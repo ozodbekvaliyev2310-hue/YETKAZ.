@@ -1112,3 +1112,26 @@ body { overscroll-behavior-y: none; }
 .mfy-empty { display: flex; align-items: center; gap: 8px; padding: 12px; font-size: 13px; color: var(--muted); }
 .mfy-note { display: block; margin-top: 5px; font-size: 11.5px; color: var(--muted); }
 @media (prefers-reduced-motion: reduce) { .mfy-list { animation: none; } }
+
+/* ---------- v18: Telegram eslatmasi, panel ogohlantirishi, tariflar ---------- */
+.tg-remind { display: flex; align-items: center; gap: 12px; padding: 14px 16px; margin-bottom: 16px; border-color: #CFE9F8; background: #F3FAFE; flex-wrap: wrap; }
+.tg-remind.on { background: var(--surface); border-color: var(--line); }
+.tg-remind strong { font-size: 14px; }
+.tg-remind span { font-size: 12.5px; color: var(--ink-2); }
+.tg-remind-ic { width: 40px; height: 40px; border-radius: 12px; background: #2AABEE; color: #fff; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.tg-remind .btn { flex: none; }
+@media (max-width: 480px) { .tg-remind .btn { width: 100%; } }
+.panel-warn { line-height: 1.5; }
+.warn-link { font-weight: 700; text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
+.plan-card { padding: 26px; position: relative; }
+.plan-card.featured { border-color: var(--green); box-shadow: var(--shadow-md); }
+.plan-price { font-size: 28px; font-weight: 800; letter-spacing: -0.02em; }
+.plan-price small { font-size: 12.5px; color: var(--muted); font-weight: 500; }
+.plan-feats { font-size: 13px; padding-top: 12px; border-top: 1px solid var(--line); }
+.plan-feats div { display: flex; gap: 8px; align-items: flex-start; }
+.plan-feats svg { color: var(--green); flex: none; margin-top: 1px; }
+.plan-flow { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; font-size: 13px; color: var(--ink-2); }
+.plan-flow b { color: var(--ink); }
+.plan-flow svg { color: var(--muted); }
+.plan-flow { text-align: center; max-width: 680px; margin: 0 auto; padding: 12px 16px; border-radius: var(--r-md); background: var(--green-soft); border: 1px solid var(--green-border); }
+@media (max-width: 600px) { .plan-flow { flex-direction: column; gap: 4px; } .plan-flow svg { transform: rotate(90deg); } }

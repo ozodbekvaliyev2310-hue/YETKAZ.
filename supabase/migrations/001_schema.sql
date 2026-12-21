@@ -67,6 +67,12 @@ create table if not exists plans (
   description  text not null default '',
   sort         int  not null default 0
 );
+-- Tarif muddati: period_days bo'lsa — shuncha kun (masalan sinov 15 kun), bo'lmasa — kalendar oy
+alter table plans add column if not exists period_days int check (period_days is null or period_days between 1 and 366);
+-- Sinov tarifi har bir kafe uchun faqat 1 marta
+alter table plans add column if not exists is_trial  boolean not null default false;
+-- Individual tarif: narx va limitlar har kafe bilan alohida kelishiladi
+alter table plans add column if not exists is_custom boolean not null default false;
 
 create table if not exists settings (
   id                      int primary key default 1 check (id = 1),
@@ -249,6 +255,12 @@ alter table stores add column if not exists free_from int check (free_from is nu
 alter table stores add column if not exists delivery_areas jsonb not null default '[]';
 -- Kafe joylashgan mahalla (MFY) — kuryer va mijoz uchun aniq manzil
 alter table stores add column if not exists mfy text not null default '' check (char_length(mfy) <= 120);
+-- Tarif: sinov ishlatilganmi, individual shartlar, oxirgi eslatma qaysi muddat uchun yuborilgan
+alter table stores add column if not exists trial_used boolean not null default false;
+alter table stores add column if not exists custom_price int check (custom_price is null or custom_price between 0 and 100000000);
+alter table stores add column if not exists custom_max_products int check (custom_max_products is null or custom_max_products between 1 and 100000);
+alter table stores add column if not exists custom_max_staff int check (custom_max_staff is null or custom_max_staff between 0 and 1000);
+alter table stores add column if not exists reminded_for timestamptz;
 create trigger stores_validate_trg before insert or update of schedule, delivery_fee, delivery_areas on stores
   for each row execute function stores_validate();
 
@@ -486,7 +498,7 @@ create or replace function check_product_limit() returns trigger
 language plpgsql security definer set search_path = public as $$
 declare v_max int; v_cnt int;
 begin
-  select p.max_products into v_max from stores s join plans p on p.id = s.plan_id where s.id = new.store_id;
+  select coalesce(s.custom_max_products, p.max_products) into v_max from stores s join plans p on p.id = s.plan_id where s.id = new.store_id;
   select count(*) into v_cnt from products where store_id = new.store_id;
   if v_cnt >= v_max then
     raise exception 'Tarif limiti: ko''pi bilan % ta mahsulot', v_max using errcode = 'P0001';
@@ -1076,6 +1088,9 @@ begin
   end if;
   if char_length(trim(coalesce(p_name, ''))) not between 2 and 80 then raise exception 'Kafe nomini kiriting (2–80 belgi)' using errcode = 'P0001'; end if;
   if not exists (select 1 from plans where id = p_plan) then raise exception 'Tarif topilmadi' using errcode = 'P0001'; end if;
+  if exists (select 1 from plans where id = p_plan and is_custom) then
+    raise exception 'Individual tarif uchun Telegramda @ozodbekvaliyevv ga yozing' using errcode = 'P0001';
+  end if;
   if not exists (select 1 from regions where id = p_region) then raise exception 'Viloyatni tanlang' using errcode = 'P0001'; end if;
   if char_length(trim(coalesce(p_district, ''))) < 2 then raise exception 'Tuman yoki shaharni tanlang' using errcode = 'P0001'; end if;
   if not exists (select 1 from districts where region_id = p_region and name = trim(p_district)) then
@@ -1119,33 +1134,108 @@ end $$;
 -- 7.8 Super admin: do'kon holati va tarif to'lovi
 create or replace function admin_set_store_status(p_store uuid, p_status store_status, p_months int default 0)
 returns void language plpgsql security definer set search_path = public as $$
-declare s stores%rowtype;
+-- p_months — to'langan davrlar soni: oylik tarifda oy, kunlik (sinov) tarifda davr (sinov faqat 1)
+declare s stores%rowtype; v_plan plans%rowtype; v_add interval;
 begin
   if not is_super_admin() then raise exception 'Ruxsat yo''q' using errcode = 'P0001'; end if;
   if p_months < 0 or p_months > 24 then raise exception 'Oy soni 0–24' using errcode = 'P0001'; end if;
   select * into s from stores where id = p_store for update;
   if not found then raise exception 'Do''kon topilmadi' using errcode = 'P0001'; end if;
+  select * into v_plan from plans where id = s.plan_id;
+
+  if p_months > 0 then
+    if v_plan.is_trial then
+      if s.trial_used then
+        raise exception 'Bu kafe 15 kunlik sinovdan foydalangan — oylik tarifga o''tkazing' using errcode = 'P0001';
+      end if;
+      if p_months <> 1 then raise exception 'Sinov tarifi faqat 1 marta beriladi' using errcode = 'P0001'; end if;
+    end if;
+    v_add := case when v_plan.period_days is not null then make_interval(days => v_plan.period_days * p_months)
+                  else make_interval(months => p_months) end;
+  end if;
 
   update stores set status = p_status,
-         plan_paid_until = case when p_months > 0
-           then greatest(coalesce(plan_paid_until, now()), now()) + make_interval(months => p_months)
-           else plan_paid_until end
+         plan_paid_until = case when p_months > 0 then greatest(coalesce(plan_paid_until, now()), now()) + v_add else plan_paid_until end,
+         trial_used = trial_used or (p_months > 0 and v_plan.is_trial)
    where id = p_store;
 
   if p_status = 'APPROVED' then
     update profiles set role = case when role = 'customer' then 'seller'::user_role else role end, store_id = p_store
      where id = s.owner_id;
   end if;
-  perform log_audit('Super Admin', s.name || ' → ' || p_status || case when p_months > 0 then ' (+' || p_months || ' oy)' else '' end);
+  perform log_audit('Super Admin', s.name || ' → ' || p_status || case when p_months > 0
+    then ' (+' || case when v_plan.period_days is not null then (v_plan.period_days * p_months) || ' kun' else p_months || ' oy' end || ')' else '' end);
 end $$;
 
-create or replace function admin_change_plan(p_store uuid, p_plan text) returns void
-language plpgsql security definer set search_path = public as $$
+drop function if exists admin_change_plan(uuid, text);
+create or replace function admin_change_plan(p_store uuid, p_plan text, p_price int default null, p_products int default null, p_staff int default null)
+returns void language plpgsql security definer set search_path = public as $$
+declare v_plan plans%rowtype; s stores%rowtype;
 begin
   if not is_super_admin() then raise exception 'Ruxsat yo''q' using errcode = 'P0001'; end if;
-  update stores set plan_id = p_plan where id = p_store;
-  perform log_audit('Super Admin', 'Tarif o''zgardi: ' || p_plan);
+  select * into s from stores where id = p_store for update;
+  if not found then raise exception 'Do''kon topilmadi' using errcode = 'P0001'; end if;
+  select * into v_plan from plans where id = p_plan;
+  if not found then raise exception 'Tarif topilmadi' using errcode = 'P0001'; end if;
+  if v_plan.is_trial and s.trial_used and s.plan_id <> p_plan then
+    raise exception 'Bu kafe 15 kunlik sinovdan foydalangan' using errcode = 'P0001';
+  end if;
+  if v_plan.is_custom then
+    if p_price is null or p_price not between 0 and 100000000 then raise exception 'Individual narxni kiriting' using errcode = 'P0001'; end if;
+    if p_products is null or p_products not between 1 and 100000 then raise exception 'Mahsulot limitini kiriting (1–100 000)' using errcode = 'P0001'; end if;
+    if p_staff is null or p_staff not between 0 and 1000 then raise exception 'Xodim limitini kiriting (0–1000)' using errcode = 'P0001'; end if;
+  end if;
+  update stores set plan_id = p_plan,
+         custom_price = case when v_plan.is_custom then p_price end,
+         custom_max_products = case when v_plan.is_custom then p_products end,
+         custom_max_staff = case when v_plan.is_custom then p_staff end
+   where id = p_store;
+  perform log_audit('Super Admin', s.name || ': tarif → ' || v_plan.name ||
+    case when v_plan.is_custom then ' (' || p_price || ' so''m, ' || p_products || ' mahsulot)' else '' end);
 end $$;
+
+-- 7.8.1 Obuna eslatmasi (faqat server: Edge Function "plan-reminders" service_role bilan chaqiradi)
+-- Tarif tugashiga 24 soat yoki kamroq qolgan, shu muddat uchun hali eslatilmagan kafelar va ularning panel xodimlari Telegram id'lari
+create or replace function due_plan_reminders()
+returns table(store_id uuid, store_name text, plan_name text, paid_until timestamptz, chats bigint[])
+language sql security definer set search_path = public stable as $$
+  select s.id, s.name, p.name, s.plan_paid_until,
+         array(select distinct pr.telegram_id from profiles pr
+                where pr.telegram_id is not null
+                  and (pr.id = s.owner_id or (pr.store_id = s.id and pr.role in ('seller','manager'))))
+    from stores s join plans p on p.id = s.plan_id
+   where s.status = 'APPROVED'
+     and s.plan_paid_until > now() and s.plan_paid_until <= now() + interval '24 hours'
+     and s.reminded_for is distinct from s.plan_paid_until
+   order by s.plan_paid_until
+   limit 500
+$$;
+
+create or replace function mark_plan_reminded(p_store uuid, p_until timestamptz) returns void
+language sql security definer set search_path = public as $$
+  update stores set reminded_for = p_until where id = p_store and plan_paid_until = p_until;
+$$;
+
+create or replace function admin_telegram_chats() returns bigint[]
+language sql security definer set search_path = public stable as $$
+  select coalesce(array_agg(telegram_id), '{}') from profiles where role = 'super_admin' and telegram_id is not null;
+$$;
+
+revoke all on function due_plan_reminders(), mark_plan_reminded(uuid, timestamptz), admin_telegram_chats() from public, anon, authenticated;
+grant execute on function due_plan_reminders(), mark_plan_reminded(uuid, timestamptz), admin_telegram_chats() to service_role;
+
+-- Foydalanuvchi Telegram eslatmalarini o'chiradi (Telegram orqali ochilgan hisobda o'chirib bo'lmaydi — kirish shunga bog'liq)
+create or replace function unlink_telegram() returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then raise exception 'Avval tizimga kiring' using errcode = 'P0001'; end if;
+  if exists (select 1 from profiles where id = auth.uid() and email like 'tg%@telegram.yetkaz.app') then
+    raise exception 'Bu hisob Telegram orqali ochilgan — Telegramni uzib bo''lmaydi' using errcode = 'P0001';
+  end if;
+  update profiles set telegram_id = null where id = auth.uid();
+end $$;
+revoke all on function unlink_telegram() from public, anon;
+grant execute on function unlink_telegram() to authenticated;
 
 -- 7.9 Super admin: foydalanuvchi roli
 create or replace function admin_set_user_role(p_email text, p_role user_role, p_region text default null)
@@ -1171,7 +1261,7 @@ declare s stores%rowtype; v_id uuid; v_max int; v_cnt int; v_role user_role;
 begin
   select * into s from stores where owner_id = auth.uid();
   if not found then raise exception 'Faqat do''kon egasi uchun' using errcode = 'P0001'; end if;
-  select max_staff into v_max from plans where id = s.plan_id;
+  select coalesce(s.custom_max_staff, max_staff) into v_max from plans where id = s.plan_id;
   select count(*) into v_cnt from profiles where store_id = s.id and role = 'manager';
   if v_cnt >= v_max then raise exception 'Tarif limiti: ko''pi bilan % ta xodim', v_max using errcode = 'P0001'; end if;
   select id, role into v_id, v_role from profiles where lower(email) = lower(trim(p_email));

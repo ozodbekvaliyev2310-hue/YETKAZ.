@@ -5,6 +5,7 @@ import { useApp } from '@/lib/app';
 import { supabase, errText } from '@/lib/supabase';
 import {
   MENU_SECTIONS, STORE_TYPES, PAY_LABEL, PAY_STATUS_LABEL, STATUS_LABEL, dateTimeLabel, fmt, isFinalStatus, prettyPhone, scheduleError, svgFallback, tashkentDate, deliveryError,
+  planLimits, planPrice,
 } from '@/lib/format';
 import type { Order, OrderStatus, Plan, Product, Profile, Store } from '@/lib/types';
 import { Empty, Img, Loader, Modal, ModalHead, StatCard } from '../ui';
@@ -248,7 +249,7 @@ export function ProductsAdmin({ store, plan }: { store: Store; plan?: Plan }) {
         <button type="button" className="btn btn-primary btn-sm" onClick={() => openForm(emptyForm(MENU_SECTIONS[0]))}>+ Yangi mahsulot</button>
       </div>
       <div className="grid-3">
-        <StatCard label="MAHSULOTLAR" value={`${items.length}${plan ? ' / ' + plan.max_products : ''} ta`} />
+        <StatCard label="MAHSULOTLAR" value={`${items.length}${plan ? ' / ' + planLimits(store, plan).products : ''} ta`} />
         <StatCard label="KAM QOLGAN (≤5)" value={low + ' ta'} color="var(--amber)" />
         <StatCard label="RASMSIZ" value={items.filter((p) => !p.image_url).length + ' ta'} color={items.some((p) => !p.image_url) ? 'var(--amber)' : 'var(--green)'} />
       </div>
@@ -376,7 +377,7 @@ export function StaffAdmin({ store, plan }: { store: Store; plan?: Plan }) {
           <input className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="xodim@gmail.com" />
           <button type="button" className="btn btn-primary" onClick={add}>Qo‘shish</button>
         </div>
-        {plan && <span style={{ fontSize: 12, color: 'var(--muted)' }}>Tarif limiti: {staff?.length || 0} / {plan.max_staff}</span>}
+        {plan && <span style={{ fontSize: 12, color: 'var(--muted)' }}>Tarif limiti: {staff?.length || 0} / {planLimits(store, plan).staff}</span>}
       </div>
       {!staff ? <Loader kind="list" /> : !staff.length ? <Empty>Hali xodim yo‘q.</Empty> : (
         <div className="card" style={{ overflowX: 'auto' }}>
@@ -748,7 +749,7 @@ export function StoreStats({ store, plan }: { store: Store; plan?: Plan }) {
         </div>
       )}
       <div className="card col g-1" style={{ padding: 15, fontSize: 13 }}>
-        <div>Tarif: <strong>{plan?.name || store.plan_id}</strong>{plan ? ' — ' + fmt(plan.price) + '/oy' : ''}</div>
+        <div>Tarif: <strong>{plan?.name || store.plan_id}</strong>{plan ? ' — ' + planPrice(plan, store.custom_price).amount + ' ' + planPrice(plan, store.custom_price).per : ''}</div>
         <div>To‘langan muddat: <strong>{paid ? paid.toLocaleDateString('uz-UZ') : 'to‘lanmagan'}</strong></div>
         <span style={{ fontSize: 12, color: 'var(--muted)' }}>Hisobotga faqat “Yetkazildi” holatidagi buyurtmalar kiradi. Tannarx mahsulotga kiritilgan qiymatdan olinadi.</span>
       </div>

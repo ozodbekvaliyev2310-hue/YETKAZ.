@@ -1,4 +1,4 @@
-import type { DaySchedule, DeliveryArea, District, OrderStatus, Store } from './types';
+import type { DaySchedule, DeliveryArea, District, OrderStatus, Plan, Store } from './types';
 
 /** Ovqatlanish joyi turlari (do'kon kategoriyasi) */
 export const STORE_TYPES = ['Milliy taomlar', 'Fast food', 'Kafe', 'Pitsa', 'Choyxona', 'Qandolat'];
@@ -264,4 +264,37 @@ export function paymentUrl(method: 'CLICK' | 'PAYME', orderId: number, total: nu
     amount: String(total), transaction_param: String(orderId), return_url: ret,
   });
   return 'https://my.click.uz/services/pay?' + q.toString();
+}
+
+
+/* ---------------- Tariflar ---------------- */
+export const SUPPORT_TG = '@ozodbekvaliyevv';
+export const SUPPORT_TG_URL = 'https://t.me/ozodbekvaliyevv';
+
+/** "77 000 so‘m / 15 kun", "199 000 so‘m / oy", individual — "Kelishiladi" */
+export function planPrice(p: Plan, customPrice?: number | null): { amount: string; per: string } {
+  if (p.is_custom) return customPrice != null ? { amount: fmt(customPrice), per: '/ oy' } : { amount: 'Kelishiladi', per: '' };
+  return { amount: fmt(p.price), per: p.period_days ? '/ ' + p.period_days + ' kun' : '/ oy' };
+}
+
+/** Kafe uchun amaldagi limitlar (individual shartlar bo'lsa — o'shalar) */
+export function planLimits(store: Pick<Store, 'custom_max_products' | 'custom_max_staff' | 'custom_price'>, p?: Plan) {
+  return {
+    products: store.custom_max_products ?? p?.max_products ?? 0,
+    staff: store.custom_max_staff ?? p?.max_staff ?? 0,
+    price: store.custom_price ?? p?.price ?? 0,
+  };
+}
+
+/** Toshkent vaqti: "bugun soat 20:21" / "ertaga soat 20:21" / "23-dekabr soat 20:21" */
+export function expiryWhen(iso: string, now: Date = new Date()): string {
+  const d = new Date(iso);
+  const tz = 'Asia/Tashkent';
+  const day = (x: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(x);
+  const time = new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit', hour12: false }).format(d);
+  if (day(d) === day(now)) return 'bugun soat ' + time;
+  if (day(d) === day(new Date(now.getTime() + 864e5))) return 'ertaga soat ' + time;
+  const months = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'];
+  const [, m, dd] = day(d).split('-').map(Number);
+  return dd + '-' + months[m - 1] + ' soat ' + time;
 }

@@ -69,3 +69,44 @@ export function telegramLogin(): Promise<'ok' | 'cancel'> {
     });
   });
 }
+
+const DEMO_LINK_KEY = 'yetkaz_demo_tg_linked';
+/** Ko'rinish rejimida "ulangan" holati brauzerda saqlanadi */
+export function demoTelegramLinked(): boolean {
+  if (!DEMO || typeof window === 'undefined') return false;
+  try { return localStorage.getItem(DEMO_LINK_KEY) === '1'; } catch { return false; }
+}
+
+/**
+ * "Telegramni ulash" — email bilan kirgan kafe egasi/xodim obuna eslatmalarini Telegramda oladi.
+ * 'ok' — ulandi (sent: bot birinchi xabarni yubora oldimi), 'cancel' — oyna yopildi.
+ */
+export function telegramLink(): Promise<{ status: 'ok' | 'cancel'; sent?: boolean }> {
+  if (DEMO) {
+    try { localStorage.setItem(DEMO_LINK_KEY, '1'); } catch { /* */ }
+    return Promise.resolve({ status: 'ok', sent: true });
+  }
+  if (!TELEGRAM_BOT_ID) return Promise.reject(new Error('Telegram hali sozlanmagan'));
+  const login = window.Telegram?.Login;
+  if (!login) return preloadTelegram().then(() => { throw new Error('Telegram tayyor — tugmani yana bir bor bosing'); });
+  return new Promise((resolve, reject) => {
+    login.auth({ bot_id: TELEGRAM_BOT_ID, request_access: 'write' }, (user) => {
+      if (!user) { resolve({ status: 'cancel' }); return; }
+      supabase.functions.invoke('telegram-auth', { body: { mode: 'link', user } }).then(async ({ data, error }) => {
+        if (error) {
+          let msg = 'Telegramni ulab bo‘lmadi';
+          try { const j = await (error as { context?: Response }).context?.json(); if (j?.error) msg = j.error; } catch { /* */ }
+          reject(new Error(msg)); return;
+        }
+        resolve({ status: 'ok', sent: !!(data as { sent?: boolean } | null)?.sent });
+      }, reject);
+    });
+  });
+}
+
+/** Telegram eslatmalarini o'chirish */
+export async function telegramUnlink(): Promise<void> {
+  if (DEMO) { try { localStorage.removeItem(DEMO_LINK_KEY); } catch { /* */ } return; }
+  const { error } = await supabase.rpc('unlink_telegram');
+  if (error) throw error;
+}

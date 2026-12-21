@@ -172,6 +172,7 @@ export function AdminStores({ canEdit }: { canEdit: boolean }) {
   const [tab, setTab] = useState<'PENDING' | 'APPROVED' | 'BLOCKED'>('PENDING');
   const [act, setAct] = useState<StoreRow | null>(null);
   const [months, setMonths] = useState(1);
+  const [custom, setCustom] = useState<{ s: StoreRow; price: string; products: string; staff: string } | null>(null);
   const [qr, setQr] = useState<StoreRow | null>(null);
   const [view, setView] = useState<StoreRow | null>(null);
   const [q, setQ] = useState('');
@@ -186,9 +187,23 @@ export function AdminStores({ canEdit }: { canEdit: boolean }) {
     const { error } = await supabase.rpc('admin_set_store_status', { p_store: s.id, p_status: status, p_months: m });
     if (error) toast(errText(error), 'error'); else { toast(s.name + ' → ' + status); setAct(null); load(); }
   };
-  const changePlan = async (s: StoreRow, plan: string) => {
-    const { error } = await supabase.rpc('admin_change_plan', { p_store: s.id, p_plan: plan });
-    if (error) toast(errText(error), 'error'); else { toast('Tarif o‘zgardi'); load(); }
+  const changePlan = async (s: StoreRow, plan: string, terms?: { price: number; products: number; staff: number }) => {
+    const pl = plans.find((p) => p.id === plan);
+    if (pl?.is_custom && !terms) {
+      setCustom({ s, price: String(s.custom_price ?? ''), products: String(s.custom_max_products ?? pl.max_products), staff: String(s.custom_max_staff ?? pl.max_staff) });
+      return;
+    }
+    const { error } = await supabase.rpc('admin_change_plan', { p_store: s.id, p_plan: plan, p_price: terms?.price ?? null, p_products: terms?.products ?? null, p_staff: terms?.staff ?? null });
+    if (error) toast(errText(error), 'error'); else { toast('Tarif o‘zgardi'); setCustom(null); load(); }
+  };
+  const saveCustom = () => {
+    if (!custom) return;
+    const price = Math.round(Number(custom.price)); const products = Math.round(Number(custom.products)); const staff = Math.round(Number(custom.staff));
+    if (!custom.price.trim() || !(price >= 0)) { toast('Kelishilgan oylik narxni kiriting', 'error'); return; }
+    if (!(products >= 1 && products <= 100000)) { toast('Mahsulot limiti 1 – 100 000', 'error'); return; }
+    if (!(staff >= 0 && staff <= 1000)) { toast('Xodim limiti 0 – 1000', 'error'); return; }
+    const pl = plans.find((p) => p.is_custom);
+    if (pl) changePlan(custom.s, pl.id, { price, products, staff });
   };
 
   if (!rows) return <Loader kind="list" />;
@@ -221,8 +236,9 @@ export function AdminStores({ canEdit }: { canEdit: boolean }) {
                     <td>{s.owner?.full_name}<div style={{ fontSize: 11, color: 'var(--muted)' }}>{s.owner?.email} • {prettyPhone(s.phone)}</div></td>
                     <td>{canEdit ? (
                       <select className="select" style={{ height: 32, width: 'auto' }} value={s.plan_id} onChange={(e) => changePlan(s, e.target.value)}>
-                        {plans.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-                      </select>) : s.plan_id}</td>
+                        {plans.map((p) => <option key={p.id} value={p.id} disabled={p.is_trial && !!s.trial_used && s.plan_id !== p.id}>{p.name}{p.is_trial && s.trial_used ? ' (ishlatilgan)' : ''}</option>)}
+                      </select>) : plans.find((p) => p.id === s.plan_id)?.name || s.plan_id}
+                      {s.custom_price != null && <div style={{ fontSize: 11, color: 'var(--muted)' }} className="tabular">{fmt(s.custom_price)} / oy • {s.custom_max_products} taom</div>}</td>
                     <td><span className={'badge ' + (active ? 'badge-green' : 'badge-amber')}>{paid ? paid.toLocaleDateString('uz-UZ') : 'yo‘q'}</span></td>
                     {canEdit && (
                       <td>
@@ -247,16 +263,43 @@ export function AdminStores({ canEdit }: { canEdit: boolean }) {
         {act && (
           <div className="col g-3">
             <ModalHead title={act.name} sub={act.status === 'APPROVED' ? 'Tarif muddatini uzaytirish' : 'Tasdiqlash va tarif muddati'} onClose={() => setAct(null)} />
-            <label className="field-label">Necha oy to‘landi?</label>
-            <select className="select" value={months} onChange={(e) => setMonths(Number(e.target.value))}>
-              {act.status !== 'APPROVED' && <option value={0}>0 — hozircha to‘lanmagan (mijozlarga ko‘rinmaydi)</option>}
-              {[1, 2, 3, 6, 12].map((m) => <option key={m} value={m}>{m} oy</option>)}
-            </select>
-            <div style={{ fontSize: 12.5, color: 'var(--muted)' }}>
-              Tarif: {plans.find((p: Plan) => p.id === act.plan_id)?.name} — {fmt((plans.find((p: Plan) => p.id === act.plan_id)?.price || 0) * months)}
-            </div>
+            {(() => {
+              const pl = plans.find((p: Plan) => p.id === act.plan_id);
+              const trialBlocked = !!pl?.is_trial && !!act.trial_used;
+              const unit = pl?.period_days ? pl.period_days + ' kun' : 'oy';
+              const price = act.custom_price ?? pl?.price ?? 0;
+              return (
+                <>
+                  <label className="field-label">{pl?.is_trial ? 'Sinov to‘landimi?' : 'Necha oy to‘landi?'}</label>
+                  <select className="select" value={months} onChange={(e) => setMonths(Number(e.target.value))}>
+                    {act.status !== 'APPROVED' && <option value={0}>0 — hozircha to‘lanmagan (mijozlarga ko‘rinmaydi)</option>}
+                    {pl?.is_trial
+                      ? !trialBlocked && <option value={1}>{unit} — sinov (1 marta)</option>
+                      : [1, 2, 3, 6, 12].map((m) => <option key={m} value={m}>{m} oy</option>)}
+                  </select>
+                  {trialBlocked && <div className="notice red">Bu kafe 15 kunlik sinovdan foydalangan. Jadvalda tarifni “Oylik”ga o‘zgartiring.</div>}
+                  <div style={{ fontSize: 12.5, color: 'var(--muted)' }}>
+                    Tarif: {pl?.name} — {fmt(price * Math.max(months, 0))}{months > 0 && !pl?.is_trial ? ' (' + months + ' × ' + fmt(price) + ')' : ''}
+                  </div>
+                </>
+              );
+            })()}
             <button type="button" className="btn btn-primary" onClick={() => setStatus(act, 'APPROVED', months)}>Tasdiqlash</button>
           </div>
+        )}
+      </Modal>
+      <Modal open={!!custom} onClose={() => setCustom(null)}>
+        {custom && (
+          <form className="col g-3" onSubmit={(e) => { e.preventDefault(); saveCustom(); }}>
+            <ModalHead title="Individual tarif" sub={custom.s.name + ' — kelishilgan shartlar'} onClose={() => setCustom(null)} />
+            <div><label className="field-label" htmlFor="ind-price">Oylik narx (so‘m)</label><input id="ind-price" className="input tabular" inputMode="numeric" value={custom.price} onChange={(e) => setCustom({ ...custom, price: e.target.value.replace(/\D/g, '') })} placeholder="Masalan: 450000" /></div>
+            <div className="grid-2">
+              <div><label className="field-label" htmlFor="ind-prod">Mahsulot limiti</label><input id="ind-prod" className="input tabular" inputMode="numeric" value={custom.products} onChange={(e) => setCustom({ ...custom, products: e.target.value.replace(/\D/g, '') })} /></div>
+              <div><label className="field-label" htmlFor="ind-staff">Xodim limiti</label><input id="ind-staff" className="input tabular" inputMode="numeric" value={custom.staff} onChange={(e) => setCustom({ ...custom, staff: e.target.value.replace(/\D/g, '') })} /></div>
+            </div>
+            <span style={{ fontSize: 12, color: 'var(--muted)' }}>Muddatni keyin “Muddat uzaytirish” orqali oy bo‘yicha qo‘shasiz.</span>
+            <button type="submit" className="btn btn-primary">Saqlash</button>
+          </form>
         )}
       </Modal>
     </div>
@@ -457,8 +500,14 @@ export function AdminSettings() {
         {plans.map((p, i) => (
           <div key={p.id} className="card col g-2" style={{ padding: 15 }}>
             <strong>{p.name}</strong>
-            <label className="field-label">Narx / oy</label>
+            {p.is_custom ? (
+              <span style={{ fontSize: 12.5, color: 'var(--muted)' }}>Narx va limit har kafe uchun alohida: Do‘konlar → Tarif → Individual. Quyidagilar — yangi individual kafe uchun boshlang‘ich qiymat.</span>
+            ) : (
+            <>
+            <label className="field-label">Narx / {p.period_days ? p.period_days + ' kun' : 'oy'}{p.is_trial ? ' (sinov, 1 marta)' : ''}</label>
             <input className="input tabular" type="number" value={p.price} onChange={(e) => setPlans(plans.map((x, j) => (j === i ? { ...x, price: Math.max(0, Number(e.target.value)) } : x)))} />
+            </>
+            )}
             <div className="grid-2">
               <div><label className="field-label">Mahsulot</label><input className="input tabular" type="number" value={p.max_products} onChange={(e) => setPlans(plans.map((x, j) => (j === i ? { ...x, max_products: Math.max(1, Number(e.target.value)) } : x)))} /></div>
               <div><label className="field-label">Xodim</label><input className="input tabular" type="number" value={p.max_staff} onChange={(e) => setPlans(plans.map((x, j) => (j === i ? { ...x, max_staff: Math.max(0, Number(e.target.value)) } : x)))} /></div>

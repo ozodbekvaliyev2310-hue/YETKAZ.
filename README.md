@@ -26,6 +26,8 @@ yetkaz/
 │   │   ├── 003_seed.sql        ← 14 hudud, tariflar
 │   │   └── 004_hududlar_mfy.sql ← 210 tuman/shahar va ~9 800 mahalla (MFY)
 │   └── functions/
+│       ├── plan-reminders/     ← obuna tugashidan 1 kun oldin Telegram eslatma
+│       ├── telegram-auth/      ← Telegram orqali kirish va Telegramni ulash
 │       ├── payme/index.ts      ← Payme Merchant API
 │       └── click/index.ts      ← Click Prepare/Complete
 ├── src/
@@ -223,6 +225,46 @@ Qanday ishlaydi: mijoz “Telegram orqali kirish”ni bosadi → Telegram oynasi
 - **Naqd pul** — kuryerga.
 - **Kafe kartasiga o‘tkazma** — kafe egasi “Kafe sozlamalari → Kartaga o‘tkazma”da karta raqami va egasini kiritadi. Karta kiritilmagan kafeda bu usul yopiq. Karta faqat o‘sha buyurtma egasiga, buyurtmadan keyin kuzatish sahifasida ko‘rsatiladi (umumiy ro‘yxatda ko‘rinmaydi).
 - **Karta orqali (Click/Payme)** — hozircha “Tez orada”. Server tomoni (6-bo‘lim) tayyor; merchant shartnomasi tuzilgach yoqiladi.
+
+## 12. Tariflar va obuna eslatmasi
+
+**Tariflar** (`003_seed.sql`, narxni Super Admin → Sozlamalar → Tariflar’da o‘zgartirsa bo‘ladi):
+
+| Tarif | Narx | Taom | Muddat |
+|---|---|---|---|
+| Sinov — 15 kun | 77 000 so‘m | 100 ta | 15 kun, har kafe uchun **1 marta** |
+| Oylik | 199 000 so‘m / oy | 100 ta (narx oshmaydi) | har oy |
+| Individual | kelishiladi | kelishiladi | Telegram: @ozodbekvaliyevv |
+
+- Kafe egasi arizada “Sinov” yoki “Oylik”ni tanlaydi. Individual — “Telegramda yozish” tugmasi orqali.
+- Super Admin → Do‘konlar: **Tasdiqlash** (sinov → +15 kun, oylik → +N oy). Sinov tugagach jadvalda tarifni **Oylik**ga o‘zgartirib, **Muddat uzaytirish**.
+  Individual tanlansa, kelishilgan oylik narx, mahsulot va xodim limiti so‘raladi.
+- Muddat tugasa kafe mijozlarga avtomatik ko‘rinmay qoladi.
+
+**Eslatma — tarif tugashidan 1 kun oldin:**
+- **Saytda:** kafe egasi va xodimlari paneli tepasida qizil yozuv: *“Obunani uzaytiring — tarif ertaga soat 20:21 da tugaydi. To‘lov: @ozodbekvaliyevv”* (3 kun qolganda sariq ogohlantirish).
+- **Telegramda:** panelda yoki Profil sahifasida **“Telegramni ulash”**ni bosgan har bir xodimga bot xabar yuboradi. Super Adminga (Telegram ulagan bo‘lsa) tugayotgan kafelar ro‘yxati keladi.
+  Har bir muddat uchun bitta xabar; muddat uzaytirilsa, keyingi safar yana eslatadi.
+
+**Telegram eslatmani yoqish (bir marta, 10-bo‘limdagi bot sozlangandan keyin):**
+1. O‘zingiz uzun maxfiy so‘z o‘ylab toping (masalan 30+ belgi). Uni hech kimga bermang.
+   ```bash
+   supabase secrets set CRON_SECRET=<maxfiy-so‘z>
+   supabase functions deploy plan-reminders --no-verify-jwt
+   ```
+2. Supabase → **Database → Extensions**: `pg_cron` va `pg_net` ni yoqing.
+3. **SQL Editor**da (o‘z loyihangiz manzili va maxfiy so‘zingiz bilan) bir marta ishga tushiring:
+   ```sql
+   select cron.schedule('yetkaz-obuna-eslatma', '*/10 * * * *', $$
+     select net.http_post(
+       url     := 'https://<LOYIHA-ID>.supabase.co/functions/v1/plan-reminders',
+       headers := jsonb_build_object('Content-Type', 'application/json', 'x-cron-secret', '<maxfiy-so‘z>'),
+       body    := '{}'::jsonb
+     );
+   $$);
+   ```
+   Har 10 daqiqada tekshiradi — xabar tugashdan 24 soat oldin (10 daqiqa aniqlikda) ketadi.
+4. Tekshirish: Supabase → Edge Functions → `plan-reminders` → Logs. Javob `{"stores":0,"sent":0}` — hozircha tugayotgan kafe yo‘q.
 
 ## 9. Ko‘rinish rejimi (Supabase’siz sinash)
 

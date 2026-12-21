@@ -7,6 +7,8 @@
 //   2) Bu funksiya hash'ni bot tokeni bilan tekshiradi (soxta ma'lumot o'tmaydi), 24 soatdan eski bo'lsa rad etadi.
 //   3) Telegram id bo'yicha foydalanuvchini topadi yoki yaratadi va bir martalik kirish kodini (token_hash) qaytaradi.
 //   4) Brauzer supabase.auth.verifyOtp({ type: 'magiclink', token_hash }) bilan sessiya ochadi.
+// "Telegramni ulash" (mode: 'link'): email bilan kirgan kafe egasi/xodim o'z hisobiga Telegramni bog'laydi —
+//   obuna eslatmalari shu Telegramga keladi. Kim ekanligi so'rovdagi sessiya tokenidan aniqlanadi.
 // Bot tokeni faqat shu serverda turadi, brauzerga hech qachon berilmaydi.
 // =====================================================================
 import { createClient } from 'npm:@supabase/supabase-js@2';
@@ -57,7 +59,11 @@ Deno.serve(async (req) => {
   if (!BOT_TOKEN) return json({ error: 'Telegram kirish hali sozlanmagan' }, 503, origin);
 
   let u: TgUser;
-  try { u = await req.json(); } catch { return json({ error: 'Noto‘g‘ri so‘rov' }, 400, origin); }
+  let linkMode = false;
+  try {
+    const body = await req.json();
+    if (body && body.mode === 'link' && body.user) { linkMode = true; u = body.user as TgUser; } else u = body as TgUser;
+  } catch { return json({ error: 'Noto‘g‘ri so‘rov' }, 400, origin); }
 
   if (!validTelegram(u)) return json({ error: 'Telegram ma’lumoti tasdiqlanmadi' }, 401, origin);
   const age = Math.floor(Date.now() / 1000) - Number(u.auth_date);
@@ -65,6 +71,28 @@ Deno.serve(async (req) => {
 
   const tgId = String(u.id);
   if (!/^[0-9]{1,20}$/.test(tgId)) return json({ error: 'Noto‘g‘ri Telegram id' }, 400, origin);
+
+  if (linkMode) {
+    const jwt = (req.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '');
+    const { data: who } = jwt ? await admin.auth.getUser(jwt) : { data: { user: null } };
+    const uid = who?.user?.id;
+    if (!uid) return json({ error: 'Avval hisobingizga kiring' }, 401, origin);
+    const { data: other } = await admin.from('profiles').select('id').eq('telegram_id', tgId).maybeSingle();
+    if (other && other.id !== uid) return json({ error: 'Bu Telegram boshqa YETKAZ hisobiga ulangan' }, 409, origin);
+    const { error: uErr } = await admin.from('profiles').update({ telegram_id: tgId }).eq('id', uid);
+    if (uErr) return json({ error: 'Saqlab bo‘lmadi' }, 500, origin);
+    // Sinov xabari: bot yoza olishini tekshiradi (foydalanuvchi "botga yozishga ruxsat" bergan bo'lsa ketadi)
+    let sent = false;
+    try {
+      const r = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ chat_id: tgId, text: '✅ YETKAZ ulandi. Obuna tugashidan 1 kun oldin shu yerga eslatma keladi.' }),
+      });
+      sent = r.ok;
+    } catch { /* */ }
+    return json({ ok: true, sent }, 200, origin);
+  }
+
   const fullName = [u.first_name, u.last_name].filter(Boolean).join(' ').trim().slice(0, 80) || (u.username ? '@' + u.username : 'Telegram foydalanuvchi');
   const photo = typeof u.photo_url === 'string' && u.photo_url.startsWith('https://') ? u.photo_url : null;
   // Telegram email bermaydi — ichki, foydalanuvchiga ko'rinmaydigan manzil

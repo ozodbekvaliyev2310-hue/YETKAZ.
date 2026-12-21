@@ -48,7 +48,7 @@ export function PanelLoading() { return <Loader />; }
 export interface NavItem { key: string; label: string; icon: string; badge?: number }
 
 export function PanelShell({ role, subtitle, nav, section, onSection, warn, hero, children }: {
-  role: Role; subtitle?: string; nav: NavItem[]; section: string; onSection: (k: string) => void; warn?: string | null; hero?: ReactNode; children: ReactNode;
+  role: Role; subtitle?: string; nav: NavItem[]; section: string; onSection: (k: string) => void; warn?: ReactNode; hero?: ReactNode; children: ReactNode;
 }) {
   const th = ROLE_THEME[role];
   const { profile } = useApp();
@@ -75,7 +75,7 @@ export function PanelShell({ role, subtitle, nav, section, onSection, warn, hero
       </aside>
       <div className="panel-body">
         {hero}
-        {warn && <div className="notice red" style={{ marginBottom: 16 }}>{warn}</div>}
+        {warn && <div className="notice red panel-warn" role="alert" style={{ marginBottom: 16 }}>{warn}</div>}
         {children}
       </div>
     </div>

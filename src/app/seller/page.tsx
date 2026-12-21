@@ -9,7 +9,8 @@ import Link from 'next/link';
 import { Img } from '@/components/ui';
 import { QrModal } from '@/components/Catalog';
 import { storeCover } from '@/lib/art';
-import { nextOpenLabel, storeOpenNow } from '@/lib/format';
+import { SUPPORT_TG, SUPPORT_TG_URL, expiryWhen, nextOpenLabel, storeOpenNow } from '@/lib/format';
+import { TelegramReminders } from '@/components/panel/TelegramReminders';
 import { InventoryLog, OrdersBoard, ProductsAdmin, PromosAdmin, StaffAdmin, StoreSettings, StoreStats } from '@/components/panel/StorePanel';
 
 /** Panel tepasidagi aniq "qaysi kafedasiz" kartasi: surat, nom, holat, tezkor yopish/ochish */
@@ -81,13 +82,18 @@ export default function SellerPage() {
   ];
   const plan = plans.find((p) => p.id === store.plan_id);
   const paid = store.plan_paid_until ? new Date(store.plan_paid_until) : null;
+  const left = paid ? paid.getTime() - Date.now() : -1;
+  const pay = <a href={SUPPORT_TG_URL} target="_blank" rel="noopener noreferrer" className="warn-link">{SUPPORT_TG}</a>;
   const warn = store.status === 'BLOCKED' ? 'Do‘kon bloklangan — mijozlarga ko‘rinmaydi.'
-    : !paid || paid < new Date() ? 'Tarif muddati tugagan — do‘kon mijozlarga ko‘rinmaydi. To‘lov uchun administrator bilan bog‘laning.'
-      : paid.getTime() - Date.now() < 5 * 864e5 ? 'Tarif muddati ' + paid.toLocaleDateString('uz-UZ') + ' da tugaydi.' : null;
+    : !paid || left <= 0 ? <>Tarif muddati tugagan — do‘kon mijozlarga ko‘rinmaydi. Obunani yangilash: {pay}</>
+      : left <= 864e5 ? <><strong>Obunani uzaytiring</strong> — tarif {expiryWhen(store.plan_paid_until as string)} da tugaydi. To‘lov: {pay}</>
+        : left <= 3 * 864e5 ? <>Tarif {expiryWhen(store.plan_paid_until as string)} da tugaydi. Uzaytirish: {pay}</> : null;
+  const soon = !!paid && left > 0 && left <= 3 * 864e5;
 
   return (
     <PanelShell role={profile.role} subtitle={store.name} nav={nav} section={section} onSection={setSection} warn={warn}
       hero={<StoreHero store={store} isOwner={isOwner} planName={plan?.name} onChanged={loadStore} />}>
+      {(soon || section === 'store') && <TelegramReminders hideWhenLinked={section !== 'store'} />}
       {section === 'orders' && <OrdersBoard store={store} onNewCount={setNewCount} />}
       {section === 'products' && <ProductsAdmin store={store} plan={plan} />}
       {section === 'staff' && isOwner && <StaffAdmin store={store} plan={plan} />}

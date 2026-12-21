@@ -18,6 +18,7 @@ export interface Profile {
   home_district: string | null;
   home_mfy: string | null;
   avatar_url: string | null;
+  telegram_id?: number | null;
   created_at: string;
 }
 
@@ -28,6 +29,11 @@ export interface District { id: number; region_id: string; name: string; lat: nu
 
 export interface Plan {
   id: string; name: string; price: number; max_products: number; max_staff: number; description: string; sort: number;
+  /** kunlarda (masalan sinov 15); null — kalendar oy */
+  period_days: number | null;
+  is_trial: boolean;
+  /** Individual: narx va limit kafe bilan kelishiladi */
+  is_custom: boolean;
 }
 
 export interface Settings {
@@ -71,6 +77,10 @@ export interface Store {
   status: StoreStatus;
   plan_id: string;
   plan_paid_until: string | null;
+  trial_used?: boolean;
+  custom_price?: number | null;
+  custom_max_products?: number | null;
+  custom_max_staff?: number | null;
   banner_url: string | null;
   rating_sum: number;
   rating_count: number;

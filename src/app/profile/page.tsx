@@ -10,6 +10,7 @@ import { Loader } from '@/components/ui';
 import { AddressFields } from '@/components/AddressFields';
 import { IconUser } from '@/components/Icons';
 import { uploadAvatar } from '@/lib/upload';
+import { TelegramReminders } from '@/components/panel/TelegramReminders';
 
 export default function ProfilePage() {
   const { ready, session, profile, refreshProfile, signOut, toast } = useApp();
@@ -77,6 +78,7 @@ export default function ProfilePage() {
       <div><label className="field-label">Telefon</label><input className="input" value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" /></div>
       <AddressFields stacked regionId={addr.regionId} district={addr.district} mfy={addr.mfy} onChange={(v) => setAddr({ regionId: v.regionId, district: v.district, mfy: v.mfy })} />
       <button type="button" className="btn btn-primary" disabled={busy} onClick={save}>Saqlash</button>
+      {(profile.role === 'seller' || profile.role === 'manager' || profile.role === 'super_admin') && <TelegramReminders />}
       <div style={{ borderTop: '1px solid var(--line)', paddingTop: 14 }} className="col g-2">
         <label className="field-label">Yangi parol</label>
         <div className="row g-2"><input className="input" type="password" value={pass} onChange={(e) => setPass(e.target.value)} autoComplete="new-password" /><button type="button" className="btn btn-outline" onClick={changePass}>Yangilash</button></div>

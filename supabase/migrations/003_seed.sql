@@ -21,11 +21,17 @@ on conflict (id) do update set name = excluded.name, sort = excluded.sort;
 
 -- Tuman/shaharlar va mahallalar (MFY) — 004_hududlar_mfy.sql faylida (barcha 14 hudud).
 
-insert into plans (id, name, price, max_products, max_staff, description, sort) values
-  ('START', 'START', 199000, 100, 3, 'Kichik oshxona, choyxona va kafelar uchun', 1),
-  ('BUSINESS', 'BUSINESS', 499000, 500, 10, 'Faol kafe va fast food — kuryer jamoasi bilan', 2),
-  ('PREMIUM', 'PREMIUM', 999000, 3000, 30, 'Restoran tarmoqlari va filiallar uchun', 3)
+-- Tariflar: 15 kunlik sinov (1 marta) → oylik → individual (narx kelishiladi, @ozodbekvaliyevv)
+insert into plans (id, name, price, max_products, max_staff, description, sort, period_days, is_trial, is_custom) values
+  ('TRIAL', 'Sinov — 15 kun', 77000, 100, 3, '15 kun to‘liq ishlab ko‘ring. Har bir kafe uchun 1 marta.', 1, 15, true, false),
+  ('START', 'Oylik', 199000, 100, 3, 'Sinovdan keyin har oy. 100 tagacha taom — narx oshmaydi.', 2, null, false, false),
+  ('INDIVIDUAL', 'Individual', 0, 3000, 30, 'Ko‘proq taom, filiallar yoki boshqacha shart — o‘zingizga moslab kelishamiz.', 3, null, false, true)
 on conflict (id) do nothing;
+-- Avvalgi o'rnatishdan o'tish: START nomi "Oylik"ga, BUSINESS/PREMIUM dagi kafelar Oylik tarifga, eski tariflar o'chiriladi
+update plans set name = 'Oylik', description = 'Sinovdan keyin har oy. 100 tagacha taom — narx oshmaydi.', sort = 2
+ where id = 'START' and name = 'START';
+update stores set plan_id = 'START' where plan_id in ('BUSINESS', 'PREMIUM');
+delete from plans where id in ('BUSINESS', 'PREMIUM');
 
 insert into settings (id) values (1) on conflict (id) do nothing;
 

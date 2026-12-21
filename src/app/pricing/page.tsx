@@ -5,7 +5,8 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { useApp } from '@/lib/app';
 import { supabase, errText } from '@/lib/supabase';
-import { STORE_TYPES, WEEKDAYS, defaultSchedule, fmt, hoursLabel, normalizePhone, scheduleError, svgFallback, deliveryError, districtIdOf, freeLabel } from '@/lib/format';
+import { STORE_TYPES, WEEKDAYS, defaultSchedule, fmt, hoursLabel, normalizePhone, scheduleError, svgFallback, deliveryError, districtIdOf, freeLabel, planPrice, SUPPORT_TG, SUPPORT_TG_URL } from '@/lib/format';
+import { TIcon } from '@/components/Icons';
 import { docSignedUrl, removeDoc, removeImages, uploadDoc, uploadToImages } from '@/lib/upload';
 import type { Store } from '@/lib/types';
 import { ErrorBox, Loader, Modal, ModalHead } from '@/components/ui';
@@ -44,31 +45,66 @@ export default function PricingPage() {
           {myStore.status === 'PENDING' && 'ariza ko‘rib chiqilmoqda. Administrator tasdiqlagach panel ochiladi.'}
           {myStore.status === 'APPROVED' && (myStore.plan_paid_until && new Date(myStore.plan_paid_until) > new Date()
             ? <>faol, tarif {new Date(myStore.plan_paid_until).toLocaleDateString('uz-UZ')} gacha to‘langan. <Link href="/panel/" style={{ textDecoration: 'underline' }}>Panelga o‘tish</Link></>
-            : 'tasdiqlangan, lekin tarif to‘lanmagan — do‘kon mijozlarga ko‘rinmaydi. To‘lov uchun administrator bilan bog‘laning.')}
+            : <>tasdiqlangan, lekin tarif to‘lanmagan — do‘kon mijozlarga ko‘rinmaydi. To‘lov: <a href={SUPPORT_TG_URL} target="_blank" rel="noopener noreferrer" className="warn-link">{SUPPORT_TG}</a></>)}
           {myStore.status === 'BLOCKED' && 'bloklangan. Administrator bilan bog‘laning.'}
         </div>
       )}
+
+      {(() => {
+        const trial = plans.find((p) => p.is_trial); const monthly = plans.find((p) => !p.is_trial && !p.is_custom);
+        return trial && monthly ? (
+          <div className="plan-flow">
+            <span><b>{trial.period_days} kun sinov</b> — {fmt(trial.price)}</span><TIcon name="arrow-right" size={16} />
+            <span>keyin <b>har oy {fmt(monthly.price)}</b> — {monthly.max_products} tagacha taom, narx oshmaydi</span>
+          </div>
+        ) : null;
+      })()}
 
       <div className="grid-3">
         {plans.length === 0 && (ready
           ? <ErrorBox text="Tariflar yuklanmadi. Internetni tekshirib, qayta urinib ko‘ring." onRetry={() => window.location.reload()} />
           : <Loader kind="cards" />)}
-        {plans.map((pl, i) => (
-          <div key={pl.id} className="card col g-4" style={{ padding: 26, borderColor: i === 1 ? 'var(--green)' : 'var(--line)', boxShadow: i === 1 ? 'var(--shadow-md)' : 'var(--shadow-sm)' }}>
-            <div className="between"><strong style={{ fontSize: 19 }}>{pl.name}</strong>{i === 1 && <span className="badge badge-solid">Tavsiya etiladi</span>}</div>
-            <div className="tabular" style={{ fontSize: 28, fontWeight: 800 }}>{fmt(pl.price)}<span style={{ fontSize: 12.5, color: 'var(--muted)', fontWeight: 500 }}> / oy</span></div>
-            <p style={{ fontSize: 13, color: 'var(--muted)' }}>{pl.description}</p>
-            <div style={{ fontSize: 13, paddingTop: 10, borderTop: '1px solid var(--line)' }} className="col g-2">
-              <div>Menyu: <strong>{pl.max_products}</strong> tagacha taom</div>
-              <div>Jamoa: <strong>{pl.max_staff}</strong> xodim</div>
-              <div>QR kod, promokodlar, o‘z yetkazish narxi va tumanlari</div>
+        {plans.map((pl) => {
+          const featured = !pl.is_trial && !pl.is_custom;
+          const pr = planPrice(pl);
+          return (
+            <div key={pl.id} className={'card col g-4 plan-card' + (featured ? ' featured' : '')}>
+              <div className="between">
+                <strong style={{ fontSize: 19 }}>{pl.name}</strong>
+                {pl.is_trial && <span className="badge badge-green">Boshlash uchun</span>}
+                {featured && <span className="badge badge-solid">Sinovdan keyin</span>}
+              </div>
+              <div className="tabular plan-price">{pr.amount}{pr.per && <small> {pr.per}</small>}</div>
+              <p style={{ fontSize: 13, color: 'var(--muted)' }}>{pl.description}</p>
+              <div className="plan-feats col g-2">
+                {pl.is_custom ? (
+                  <>
+                    <div><TIcon name="check" size={16} sw={2.4} /><span>Taom va xodim soni — kelishuv bo‘yicha</span></div>
+                    <div><TIcon name="check" size={16} sw={2.4} /><span>Filiallar va maxsus shartlar</span></div>
+                    <div><TIcon name="check" size={16} sw={2.4} /><span>Telegramda yozing: {SUPPORT_TG}</span></div>
+                  </>
+                ) : (
+                  <>
+                    <div><TIcon name="check" size={16} sw={2.4} /><span>Menyu: <strong>{pl.max_products}</strong> tagacha taom</span></div>
+                    <div><TIcon name="check" size={16} sw={2.4} /><span>Jamoa: <strong>{pl.max_staff}</strong> xodim</span></div>
+                    <div><TIcon name="check" size={16} sw={2.4} /><span>{pl.is_trial ? 'Har bir kafe uchun 1 marta' : 'QR kod, promokod, o‘z yetkazish narxi'}</span></div>
+                    <div><TIcon name="check" size={16} sw={2.4} /><span>Tugashidan 1 kun oldin eslatma</span></div>
+                  </>
+                )}
+              </div>
+              {pl.is_custom ? (
+                <a href={SUPPORT_TG_URL} target="_blank" rel="noopener noreferrer" className="btn btn-telegram" style={{ marginTop: 'auto' }}>
+                  <TIcon name="brand-telegram" size={18} />Telegramda yozish
+                </a>
+              ) : (
+                <button type="button" className={'btn ' + (featured ? 'btn-primary' : 'btn-outline')} style={{ marginTop: 'auto' }}
+                  disabled={!!myStore} onClick={() => start(pl.id)}>
+                  {myStore ? 'Ariza yuborilgan' : pl.is_trial ? 'Sinovdan boshlash' : 'Ulanish'}
+                </button>
+              )}
             </div>
-            <button type="button" className={'btn ' + (i === 1 ? 'btn-primary' : 'btn-outline')} style={{ marginTop: 'auto' }}
-              disabled={!!myStore} onClick={() => start(pl.id)}>
-              {myStore ? 'Ariza yuborilgan' : 'Ulanish'}
-            </button>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       {wizPlan && profile && (
@@ -163,9 +199,9 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
   if (step === 1) body = (
     <div className="col g-3">
       <div className="plan-pick">
-        {plans.map((p) => (
+        {plans.filter((p) => !p.is_custom).map((p) => (
           <button key={p.id} type="button" className={'plan-opt' + (f.plan === p.id ? ' active' : '')} onClick={() => set({ plan: p.id })} aria-pressed={f.plan === p.id}>
-            <strong>{p.name}</strong><span className="tabular">{fmt(p.price)} / oy</span>
+            <strong>{p.name}</strong><span className="tabular">{planPrice(p).amount} {planPrice(p).per}</span>
           </button>
         ))}
       </div>
@@ -213,7 +249,7 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
     <div className="col g-3">
       <div className="review">
         <div><span>Kafe</span><strong>{f.name} • {f.category}</strong></div>
-        <div><span>Tarif</span><strong>{plan ? plan.name + ' — ' + fmt(plan.price) + ' / oy' : f.plan}</strong></div>
+        <div><span>Tarif</span><strong>{plan ? plan.name + ' — ' + planPrice(plan).amount + ' ' + planPrice(plan).per : f.plan}</strong></div>
         <div><span>Egasi</span><strong>{f.owner} • {f.phone}</strong></div>
         <div><span>Manzil</span><strong>{regions.find((r) => r.id === f.loc.regionId)?.name}, {f.loc.district}, {f.loc.mfy}, {f.loc.address}{f.loc.landmark ? ' (' + f.loc.landmark + ')' : ''}</strong></div>
         <div><span>Ish vaqti</span><strong>{hoursLabel({ schedule: f.schedule })}{f.schedule.some((d) => d.off) ? ' • dam olish: ' + f.schedule.map((d, i) => (d.off ? WEEKDAYS[i] : '')).filter(Boolean).join(', ') : ''}</strong></div>
