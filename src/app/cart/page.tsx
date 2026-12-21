@@ -6,9 +6,8 @@ import { useEffect, useState } from 'react';
 import { useApp } from '@/lib/app';
 import { supabase, errText } from '@/lib/supabase';
 import {
-  deliveryQuote, districtIdOf, fmt, haversineKm, nextOpenLabel, normalizePhone, paymentUrl, storeOpenNow, todayHours,
+  deliveryQuote, districtIdOf, fmt, nextOpenLabel, normalizePhone, paymentUrl, storeOpenNow, todayHours,
 } from '@/lib/format';
-import { getGps, nearestDistrict, reverseGeocode } from '@/lib/geo';
 import type { CartItem, PaymentMethod, Product, Store } from '@/lib/types';
 import { Img, Loader, Stepper } from '@/components/ui';
 import { AddressFields } from '@/components/AddressFields';
@@ -18,7 +17,7 @@ import { productArt } from '@/lib/art';
 
 export default function CartPage() {
   const app = useApp();
-  const { cart, cartStoreId, setQty, clearCart, replaceCart, settings, location, setLocation, locSaved, adoptArea, districts, regions, profile, toast, guest, setGuest, saveOrder } = app;
+  const { cart, cartStoreId, setQty, clearCart, replaceCart, settings, location, setLocation, setLocOpen, locSaved, adoptArea, districts, regions, profile, toast, guest, setGuest, saveOrder } = app;
   const router = useRouter();
   const [store, setStore] = useState<Store | null | undefined>(undefined);
   const [name, setName] = useState('');
@@ -89,7 +88,6 @@ export default function CartPage() {
     adoptArea({ regionId: store.region_id, city: store.district, lat: d ? d.lat : store.lat, lng: d ? d.lng : store.lng });
   }, [store, locSaved, districts, adoptArea]);
 
-  const km = store ? haversineKm(store.lat, store.lng, location.lat, location.lng) : 0;
   // Yetkazish narxi faqat shu kafening o'z sozlamasidan (boshqa kafe narxi aralashmaydi); server ham aynan shunday hisoblaydi
   const quote = store ? deliveryQuote(store, districtIdOf(districts, location.regionId, location.city), subtotal) : { status: 'ok' as const, fee: 0, free: false, areaFee: 0 };
   const toFree = store && quote.status === 'ok' && !quote.free && store.free_from ? store.free_from - subtotal : 0;
@@ -102,23 +100,6 @@ export default function CartPage() {
   const pct = minOrder ? Math.min(100, Math.round((subtotal / minOrder) * 100)) : 100;
   const blockReason = !store ? '' : quote.status === 'off' ? 'Bu do‘kon yetkazib berishni yoqmagan'
     : quote.status === 'outside' ? (locSaved === false ? 'Avval manzilingizni aniqlang' : 'Bu kafe ' + location.city + 'ga yetkazmaydi') : !open ? 'Kafe hozir yopiq' : short > 0 ? 'Yana ' + fmt(short) + ' qo‘shing' : '';
-
-  const moveTo = async (lat: number, lng: number, accuracy: number | null = null) => {
-    const nd = nearestDistrict(lat, lng, districts);
-    const base = { ...location, lat, lng, accuracy, regionId: nd?.region_id || location.regionId, city: nd?.name || location.city };
-    setLocation(base);
-    const addr = await reverseGeocode(lat, lng);
-    if (addr) setLocation({ ...base, address: addr });
-  };
-
-  const gps = async () => {
-    try {
-      toast('GPS aniqlanmoqda...', 'info');
-      const p = await getGps();
-      await moveTo(p.lat, p.lng, p.accuracy);
-      toast('Aniqlik: ±' + p.accuracy + ' metr');
-    } catch (e) { toast((e as Error).message, 'error'); }
-  };
 
   const applyPromo = async () => {
     setPromoErr('');
@@ -266,11 +247,11 @@ export default function CartPage() {
               <span className="co-route-b"><TIcon name="home" size={18} /><strong>{routeTo}</strong></span>
             </div>
             <div className="co-tiles">
-              <div className="co-tile"><span>Masofa</span><strong className="tabular">{km.toFixed(1)} km</strong></div>
+              <div className="co-tile"><span>Yetkazish</span><strong className={'tabular' + (quote.status === 'ok' && quote.free ? ' co-green' : '')}>{quote.status !== 'ok' ? '—' : quote.free ? 'Bepul' : fmt(quote.fee)}</strong></div>
               <div className="co-tile"><span>Tayyor bo‘ladi</span><strong className="tabular">{store.prep_minutes ? '~' + store.prep_minutes + ' daq' : 'Kafe aytadi'}</strong></div>
             </div>
-            <button type="button" className="btn btn-outline co-gps" onClick={gps}>
-              <TIcon name="current-location" size={19} sw={2} />{location.accuracy ? 'Joylashuv aniqlandi • ±' + location.accuracy + ' m' : 'Joylashuvimni aniqlash'}
+            <button type="button" className="btn btn-outline co-gps" onClick={() => setLocOpen(true)}>
+              <TIcon name="map-pin" size={19} sw={2} />Manzilni xaritada belgilash
             </button>
             <span className="co-hint">Ixtiyoriy — kuryer sizni aniq topishi uchun</span>
             {quote.status === 'off' && <div className="notice red">Bu do‘kon yetkazib berishni yoqmagan. Buyurtma berib bo‘lmaydi — boshqa kafeni tanlang.</div>}

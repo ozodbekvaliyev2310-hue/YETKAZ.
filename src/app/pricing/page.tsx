@@ -90,7 +90,7 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
   const [f, setF] = useState({
     plan: initialPlan, name: '', category: STORE_TYPES[0], description: '',
     owner: profile?.full_name || '', phone: profile?.phone || '+998 ',
-    loc: { regionId: location.regionId, district: location.city, address: '', landmark: '', lat: location.lat, lng: location.lng } as LocValue,
+    loc: { regionId: location.regionId, district: location.city, mfy: '', address: '', landmark: '', lat: location.lat, lng: location.lng } as LocValue,
     locSet: false,
     schedule: defaultSchedule(), dl: { fee: null, freeFrom: null, areas: [] } as DeliveryValue,
     minOrder: '30000', prep: '25',
@@ -106,8 +106,10 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
     if (step === 1 && f.name.trim().length < 2) return 'Kafe nomini kiriting';
     if (step === 2 && f.owner.trim().length < 3) return 'Ism va familiyangizni kiriting';
     if (step === 2 && !normalizePhone(f.phone)) return 'Telefon +998 90 123 45 67 ko‘rinishida bo‘lsin';
+    if (step === 3 && districtIdOf(districts, f.loc.regionId, f.loc.district) === null) return 'Tuman yoki shaharni tanlang';
+    if (step === 3 && f.loc.mfy.trim().length < 2) return 'Mahallani (MFY) ro‘yxatdan tanlang';
     if (step === 3 && f.loc.address.trim().length < 5) return 'Ko‘cha va uy raqamini aniq yozing';
-    if (step === 3 && !f.locSet) return 'Kafe joyini xaritada belgilang yoki “Men hozir kafedaman (GPS)” ni bosing';
+    if (step === 3 && !f.locSet) return 'Kafe joyini xaritada belgilang: xaritaga bosing yoki pinni kafe eshigiga suring';
     if (step === 4) return scheduleError(f.schedule);
     if (step === 5) {
       const z = deliveryError(f.dl.fee, f.dl.freeFrom, f.dl.areas); if (z) return z;
@@ -142,7 +144,7 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
     }
     const { data, error } = await supabase.rpc('register_store', {
       p_name: f.name.trim(), p_category: f.category, p_description: f.description.trim(), p_plan: f.plan,
-      p_region: f.loc.regionId, p_district: f.loc.district, p_address: f.loc.address.trim(), p_landmark: f.loc.landmark.trim(),
+      p_region: f.loc.regionId, p_district: f.loc.district, p_mfy: f.loc.mfy.trim(), p_address: f.loc.address.trim(), p_landmark: f.loc.landmark.trim(),
       p_phone: normalizePhone(f.phone) || f.phone, p_lat: f.loc.lat, p_lng: f.loc.lng,
       p_schedule: f.schedule, p_delivery_fee: f.dl.fee, p_free_from: f.dl.freeFrom, p_areas: f.dl.areas,
       p_min_order: Math.round(Number(f.minOrder) || 0), p_prep: Math.round(Number(f.prep)),
@@ -213,7 +215,7 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
         <div><span>Kafe</span><strong>{f.name} • {f.category}</strong></div>
         <div><span>Tarif</span><strong>{plan ? plan.name + ' — ' + fmt(plan.price) + ' / oy' : f.plan}</strong></div>
         <div><span>Egasi</span><strong>{f.owner} • {f.phone}</strong></div>
-        <div><span>Manzil</span><strong>{regions.find((r) => r.id === f.loc.regionId)?.name}, {f.loc.district}, {f.loc.address}{f.loc.landmark ? ' (' + f.loc.landmark + ')' : ''}</strong></div>
+        <div><span>Manzil</span><strong>{regions.find((r) => r.id === f.loc.regionId)?.name}, {f.loc.district}, {f.loc.mfy}, {f.loc.address}{f.loc.landmark ? ' (' + f.loc.landmark + ')' : ''}</strong></div>
         <div><span>Ish vaqti</span><strong>{hoursLabel({ schedule: f.schedule })}{f.schedule.some((d) => d.off) ? ' • dam olish: ' + f.schedule.map((d, i) => (d.off ? WEEKDAYS[i] : '')).filter(Boolean).join(', ') : ''}</strong></div>
         <div><span>Yetkazish</span><strong>{f.dl.fee === null ? 'Yoqilmagan — buyurtma qabul qilinmaydi' : (f.dl.fee ? fmt(f.dl.fee) : 'Bepul') + (f.dl.freeFrom ? ' • ' + freeLabel({ free_from: f.dl.freeFrom }) : '') + ' • ' + f.dl.areas.length + ' ta tuman'}</strong></div>
         <div><span>Eng kam buyurtma</span><strong>{Number(f.minOrder) ? fmt(Number(f.minOrder)) : 'Cheklovsiz'} • tayyorlash ~{f.prep} daq</strong></div>

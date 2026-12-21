@@ -6,9 +6,9 @@ import { useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { useApp } from '@/lib/app';
 import { fmt } from '@/lib/format';
-import { getGps, nearestDistrict, reverseGeocode } from '@/lib/geo';
+import { reverseGeocode } from '@/lib/geo';
 import type { UserLocation } from '@/lib/types';
-import { IconArrow, IconCalendar, IconCart, IconGps, IconGrid, IconHome, IconPin, IconSearch, IconSend, IconStore, IconUser, TIcon } from './Icons';
+import { IconArrow, IconCalendar, IconCart, IconGrid, IconHome, IconPin, IconSearch, IconSend, IconStore, IconUser, TIcon } from './Icons';
 import { Modal, ModalHead } from './ui';
 import { panelPath } from './panel/PanelShell';
 import { NetBanner } from './Net';
@@ -209,23 +209,13 @@ export function LocationModal() {
 
   const regionDistricts = districts.filter((d) => d.region_id === draft.regionId);
 
-  const pick = async (lat: number, lng: number, accuracy: number | null = null, recenter = false) => {
-    const nd = nearestDistrict(lat, lng, districts);
-    setDraft((d) => ({ ...d, lat, lng, accuracy, regionId: nd?.region_id || d.regionId, city: nd?.name || d.city }));
-    if (recenter) setCenterKey(String(Date.now()));
+  // Xaritaga bosish faqat aniq nuqtani belgilaydi; viloyat/tuman (va yetkazish narxi) ro'yxatdan tanlanganicha qoladi
+  const pick = async (lat: number, lng: number) => {
+    setDraft((d) => ({ ...d, lat, lng, accuracy: null }));
     setBusy(true);
     const addr = await reverseGeocode(lat, lng);
     setBusy(false);
     if (addr) setDraft((d) => (d.lat === lat && d.lng === lng ? { ...d, address: addr } : d));
-  };
-
-  const gps = async () => {
-    try {
-      toast('GPS aniqlanmoqda...', 'info');
-      const p = await getGps();
-      await pick(p.lat, p.lng, p.accuracy, true);
-      toast('Aniqlik: ±' + p.accuracy + ' metr');
-    } catch (e) { toast((e as Error).message, 'error'); }
   };
 
   const save = () => {
@@ -238,21 +228,20 @@ export function LocationModal() {
   return (
     <Modal open={locOpen} onClose={() => setLocOpen(false)} wide>
       <div className="col g-4">
-        <ModalHead title="Manzilni xaritadan belgilang" sub="O‘zbekistonning 14 ta hududi • GPS yoki xaritaga bosing" onClose={() => setLocOpen(false)} />
-        <div className="grid-3" style={{ gap: 10 }}>
-          <select className="select" value={draft.regionId} onChange={(e) => {
+        <ModalHead title="Manzilni xaritadan belgilang" sub="Viloyat va tumanni tanlang, so‘ng xaritada uyingizni belgilang" onClose={() => setLocOpen(false)} />
+        <div className="grid-2" style={{ gap: 10 }}>
+          <select className="select" aria-label="Viloyat" value={draft.regionId} onChange={(e) => {
             const d = districts.find((x) => x.region_id === e.target.value);
             if (d) { setDraft({ ...draft, regionId: d.region_id, city: d.name, lat: d.lat, lng: d.lng, accuracy: null, address: '' }); setCenterKey(String(Date.now())); }
           }}>
             {regions.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
           </select>
-          <select className="select" value={draft.city} onChange={(e) => {
+          <select className="select" aria-label="Tuman / shahar" value={draft.city} onChange={(e) => {
             const d = regionDistricts.find((x) => x.name === e.target.value);
             if (d) { setDraft({ ...draft, city: d.name, lat: d.lat, lng: d.lng, accuracy: null, address: '' }); setCenterKey(String(Date.now())); }
           }}>
             {regionDistricts.map((d) => <option key={d.id} value={d.name}>{d.name}</option>)}
           </select>
-          <button type="button" className="btn btn-soft" onClick={gps}><IconGps /><span>GPS aniqlash</span></button>
         </div>
 
         {locOpen && (

@@ -9,14 +9,15 @@ import STUBS from './stubs.sql';
 import SCHEMA from '../supabase/migrations/001_schema.sql';
 import PAYMENTS from '../supabase/migrations/002_payments.sql';
 import SEED from '../supabase/migrations/003_seed.sql';
+import AREAS from '../supabase/migrations/004_hududlar_mfy.sql';
 import DEMO_FULL from './demo-seed.sql';
 import DEMO_EMPTY from './demo-seed-empty.sql';
 declare const __DEMO_FULL__: boolean;
 // Odatiy ko'rinish — bo'sh platforma (namuna kafelarsiz). Testlar uchun PREVIEW_SEED=full bilan to'liq namuna
 const DEMO = __DEMO_FULL__ ? DEMO_FULL : DEMO_EMPTY;
 
-const DB_NAME = __DEMO_FULL__ ? 'idb://yetkaz-preview-full-v13' : 'idb://yetkaz-preview-v13';
-const SESSION_KEY = 'yetkaz_preview_session_v13';
+const DB_NAME = __DEMO_FULL__ ? 'idb://yetkaz-preview-full-v14' : 'idb://yetkaz-preview-v14';
+const SESSION_KEY = 'yetkaz_preview_session_v14';
 export const DEMO_PASSWORD = '123456';
 
 type Row = Record<string, unknown>;
@@ -95,6 +96,8 @@ export function initLocalDb(onProgress: (label: string, pct: number) => void): P
       await inst.exec(SCHEMA);
       await inst.exec(PAYMENTS);
       await inst.exec(SEED);
+      onProgress('Viloyat, tuman va mahallalar yuklanmoqda', 96);
+      await inst.exec(AREAS);
       onProgress('Namuna do‘konlar qo‘shilmoqda', 98);
       await inst.exec(DEMO.split('{{PW}}').join(await sha256(DEMO_PASSWORD)));
     }

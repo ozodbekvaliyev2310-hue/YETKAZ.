@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from './supabase';
+import { sortDistricts } from './geo';
 import type { CartItem, District, GuestInfo, Plan, Product, Profile, Region, SavedOrder, Settings, UserLocation } from './types';
 
 const LOC_KEY = 'yetkaz_location_v1';
@@ -156,7 +157,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setSession(s.session);
       if (st.data) setSettings(st.data as Settings);
       setRegions((rg.data as Region[]) || []);
-      setDistricts((ds.data as District[]) || []);
+      setDistricts(sortDistricts((ds.data as District[]) || []));
       setPlans((pl.data as Plan[]) || []);
       await loadProfile(s.session?.user.id);
       if (active) setReady(true);

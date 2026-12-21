@@ -8,7 +8,7 @@ insert into auth.users (id, email, raw_user_meta_data, password_hash) values
  ('a0000000-0000-4000-8000-000000000003', 'sotuvchi@yetkaz.uz', '{"full_name":"Jasur Rahimov","phone":"+998901000003"}', '{{PW}}'),
  ('a0000000-0000-4000-8000-000000000004', 'menejer@yetkaz.uz',  '{"full_name":"Malika Usmonova","phone":"+998901000004"}', '{{PW}}'),
  ('a0000000-0000-4000-8000-000000000005', 'kuryer@yetkaz.uz',   '{"full_name":"Azizbek Tursunov","phone":"+998901000005"}', '{{PW}}'),
- ('a0000000-0000-4000-8000-000000000006', 'mijoz@yetkaz.uz',    '{"full_name":"Nodira Aliyeva","phone":"+998901000006","home_region":"fergana","home_district":"Farg‘ona shahri","home_mfy":"Yangi hayot MFY"}', '{{PW}}'),
+ ('a0000000-0000-4000-8000-000000000006', 'mijoz@yetkaz.uz',    '{"full_name":"Nodira Aliyeva","phone":"+998901000006","home_region":"fergana","home_district":"Farg‘ona shahri","home_mfy":"Mustaqillik MFY"}', '{{PW}}'),
  ('a0000000-0000-4000-8000-000000000007', 'taom@yetkaz.uz',     '{"full_name":"Bekzod Qodirov","phone":"+998901000007"}', '{{PW}}'),
  ('a0000000-0000-4000-8000-000000000008', 'gul@yetkaz.uz',      '{"full_name":"Shahnoza Ergasheva","phone":"+998901000008"}', '{{PW}}'),
  ('a0000000-0000-4000-8000-000000000009', 'tech@yetkaz.uz',     '{"full_name":"Sardor Mirzayev","phone":"+998901000009"}', '{{PW}}'),
@@ -20,9 +20,6 @@ update profiles set role = 'super_admin' where email = 'admin@yetkaz.uz';
 update profiles set role = 'pro_admin' where email = 'pro@yetkaz.uz';
 update profiles set role = 'courier', region_id = 'fergana' where email = 'kuryer@yetkaz.uz';
 
-insert into mahallas (district_id, name)
-select d.id, n from districts d, unnest(array['Yangi hayot MFY','Mustaqillik MFY','Navbahor MFY','Do‘stlik MFY','Bog‘ishamol MFY','Istiqlol MFY']) n
-where d.region_id = 'fergana' and d.name = 'Farg‘ona shahri';
 
 insert into stores (id, owner_id, slug, name, category, description, region_id, district, address, landmark, phone, lat, lng,
                     prep_minutes, status, plan_id, plan_paid_until) values
@@ -150,7 +147,7 @@ begin
   -- 1) Yetkazilgan va baholangan buyurtma
   perform set_config('test.uid', 'a0000000-0000-4000-8000-000000000006', false);
   r := place_order('b0000000-0000-4000-8000-000000000001', json_build_array(json_build_object('product_id', p1, 'qty', 3), json_build_object('product_id', p2, 'qty', 2))::jsonb,
-                   40.3842, 71.7843, 'fergana', 'Farg‘ona shahri', 'Yangi hayot MFY', 'Islom Karimov ko‘chasi 15, 3-xonadon', 'FDTU yonida', '', 'Nodira Aliyeva', '+998901000006', 'CASH', null);
+                   40.3842, 71.7843, 'fergana', 'Farg‘ona shahri', 'Mustaqillik MFY', 'Islom Karimov ko‘chasi 15, 3-xonadon', 'FDTU yonida', '', 'Nodira Aliyeva', '+998901000006', 'CASH', null);
   v_id := (r->>'id')::bigint;
   perform set_config('test.uid', 'a0000000-0000-4000-8000-000000000003', false);
   perform set_order_status(v_id, 'TASDIQLANDI'); perform set_order_status(v_id, 'TAYYORLANMOQDA'); perform set_order_status(v_id, 'TAYYOR');
@@ -161,14 +158,14 @@ begin
 
   -- 2) Do'kon tasdig'ini kutayotgan yangi buyurtma (sotuvchi panelida ovozli signal bilan chiqadi)
   r := place_order('b0000000-0000-4000-8000-000000000001', json_build_array(json_build_object('product_id', p1, 'qty', 2), json_build_object('product_id', p2, 'qty', 1))::jsonb,
-                   40.3842, 71.7843, 'fergana', 'Farg‘ona shahri', 'Yangi hayot MFY', 'Islom Karimov ko‘chasi 15, 3-xonadon', 'FDTU yonida', 'Eshik qo‘ng‘irog‘i ishlamaydi, qo‘ng‘iroq qiling', 'Nodira Aliyeva', '+998901000006', 'CASH', null);
+                   40.3842, 71.7843, 'fergana', 'Farg‘ona shahri', 'Mustaqillik MFY', 'Islom Karimov ko‘chasi 15, 3-xonadon', 'FDTU yonida', 'Eshik qo‘ng‘irog‘i ishlamaydi, qo‘ng‘iroq qiling', 'Nodira Aliyeva', '+998901000006', 'CASH', null);
 
   -- 3) Ko'rib chiqilayotgan do'kon arizasi (Super Admin → Moderatsiya)
   perform set_config('test.uid', 'a0000000-0000-4000-8000-000000000012', false);
   perform register_store('Marg‘ilon kafe', 'Kafe', 'Qahva, nonushta va milliy shirinliklar.', 'START', 'fergana', 'Marg‘ilon shahri',
     'Xo‘jamag‘iz ko‘chasi 3', 'Bozor yonida', '+998901000012', 40.4718, 71.7247,
     pg_temp.week('08:00', '22:00', true), 6000, 80000, pg_temp.areas('Marg‘ilon shahri=', 'Farg‘ona shahri=9000'), 30000, 20,
-    null, 'img/cover_kafe.jpg', 'img/latte.jpg', 'a0000000-0000-4000-8000-000000000012/guvohnoma.webp');
+    null, 'img/cover_kafe.jpg', 'img/latte.jpg', 'a0000000-0000-4000-8000-000000000012/guvohnoma.webp', 'Ariq bo‘yi MFY');
 
   perform set_config('test.uid', '', false);
 end $$;

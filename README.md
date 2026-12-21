@@ -23,7 +23,8 @@ yetkaz/
 │   ├── migrations/
 │   │   ├── 001_schema.sql      ← jadvallar, xavfsizlik (RLS), biznes funksiyalar
 │   │   ├── 002_payments.sql    ← to‘lov yordamchi funksiyalari
-│   │   └── 003_seed.sql        ← 14 hudud, tumanlar, tariflar
+│   │   ├── 003_seed.sql        ← 14 hudud, tariflar
+│   │   └── 004_hududlar_mfy.sql ← 210 tuman/shahar va ~9 800 mahalla (MFY)
 │   └── functions/
 │       ├── payme/index.ts      ← Payme Merchant API
 │       └── click/index.ts      ← Click Prepare/Complete
@@ -42,7 +43,8 @@ yetkaz/
 
 1. https://supabase.com → **New project** oching. Parolni saqlab qo‘ying.
 2. **SQL Editor → New query**: `supabase/migrations/001_schema.sql` ni to‘liq nusxalab **Run** bosing.
-3. Xuddi shunday `002_payments.sql`, keyin `003_seed.sql` ni ishga tushiring (tartib muhim).
+3. Xuddi shunday `002_payments.sql`, `003_seed.sql`, keyin `004_hududlar_mfy.sql` ni ishga tushiring (tartib muhim).
+   `004` fayli katta (~550 KB, barcha tuman va mahallalar) — to‘liq nusxalab bitta so‘rovda **Run** bosing.
 4. **Authentication → Sign In / Providers → Email** yoqilgan bo‘lsin.
    Tez boshlash uchun **Confirm email** ni o‘chirib qo‘yishingiz mumkin (keyin yoqasiz).
 5. **Authentication → URL Configuration → Site URL**: saytingiz manzili (masalan `https://yetkaz.uz`).
@@ -242,7 +244,7 @@ npx serve preview/dist          # brauzerda ochib ko‘ring
 ---
 
 ## Saytga chiqarishdan oldin (tekshiruv ro‘yxati)
-1. Supabase: `001_schema.sql` → `002_payments.sql` → `003_seed.sql` ni **toza bazada** shu tartibda ishga tushiring.
+1. Supabase: `001_schema.sql` → `002_payments.sql` → `003_seed.sql` → `004_hududlar_mfy.sql` ni **toza bazada** shu tartibda ishga tushiring.
 2. Supabase → Authentication → URL Configuration: **Site URL** = `https://yetkaz.uz` (o‘z domeningiz), Redirect URLs’ga `https://yetkaz.uz/**` qo‘shing.
 3. Hosting (Vercel) → Environment Variables: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_SITE_URL=https://yetkaz.uz`. **`service_role` kalitini hech qachon qo‘ymang.**
 4. Deploy’dan so‘ng: o‘zingiz ro‘yxatdan o‘ting → SQL Editor’da o‘zingizni `super_admin` qiling (2-bo‘lim).
@@ -250,3 +252,18 @@ npx serve preview/dist          # brauzerda ochib ko‘ring
 6. Telegram’da `https://yetkaz.uz` havolasini yuboring — yashil YETKAZ rasmi (`og.png`) chiqishi kerak.
 
 Tayyor fayllar: `robots.txt` (panellar qidiruvdan yopiq), `sitemap.xml`, `404` sahifa, telefon ekraniga qo‘shish ikonkalari (`icon-192/512.png`, `apple-touch-icon.png`).
+
+
+---
+
+## Hududlar ma’lumoti (viloyat → tuman/shahar → MFY)
+
+- **Mahallalar ro‘yxati:** [kenjebaev/regions](https://github.com/kenjebaev/regions) ochiq ma’lumotlari (2025-yil aprel holati) asosida.
+  Tozalangan: o‘/g‘ tutuq belgilari, buzilgan harflar, takrorlar; tuman nomlari rasmiy yozuvga keltirilgan
+  (masalan Bo‘z → **Bo‘ston tumani**, M.Ulug‘bek → **Mirzo Ulug‘bek tumani**).
+- Manbada bo‘lmagan, lekin rasman mavjud tuman/shaharlar qo‘shilgan: Yangihayot tumani, Davlatobod tumani, Yangi Namangan tumani,
+  G‘ozg‘on shahri, Nurafshon shahri, Shahrisabz shahri, Xiva shahri. Ulardan ba’zilarida MFY ro‘yxati hali yo‘q — mijoz/sotuvchi nomini o‘zi yozadi.
+- **Tuman markazlari (xarita uchun):** [geoBoundaries](https://www.geoboundaries.org) (CC BY 4.0) va
+  [akbartus/Uzbekistan-GeoJSON](https://github.com/akbartus) chegaralaridan hisoblangan. 8 ta tumanda viloyat/qo‘shni markazi olingan —
+  bu faqat xarita boshlanish nuqtasi; yetkazish narxi tumanga qarab hisoblanadi.
+- Yangi mahalla qo‘shish: **Super Admin → MFY bo‘limi** (har bir nomni yangi qatordan yozing).

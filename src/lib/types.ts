@@ -50,6 +50,8 @@ export interface Store {
   description: string;
   region_id: string;
   district: string;
+  /** Kafe joylashgan mahalla (MFY) */
+  mfy?: string;
   address: string;
   landmark: string;
   phone: string;

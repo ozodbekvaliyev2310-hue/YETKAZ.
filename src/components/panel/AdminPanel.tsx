@@ -153,7 +153,7 @@ function StoreReview({ s, regionName, onClose, onApprove, canEdit }: { s: StoreR
         <div className="review">
           <div><span>Egasi</span><strong>{s.owner?.full_name} • {s.owner?.email}</strong></div>
           <div><span>Telefon</span><strong className="tabular">{prettyPhone(s.phone)}</strong></div>
-          <div><span>Manzil</span><strong>{regionName}, {s.district}, {s.address}{s.landmark ? ' (' + s.landmark + ')' : ''}</strong></div>
+          <div><span>Manzil</span><strong>{regionName}, {s.district}{s.mfy ? ', ' + s.mfy : ''}, {s.address}{s.landmark ? ' (' + s.landmark + ')' : ''}</strong></div>
           <div><span>Joy (xarita)</span><strong><a href={map} target="_blank" rel="noreferrer" style={{ color: 'var(--green)', textDecoration: 'underline' }}>{s.lat.toFixed(5)}, {s.lng.toFixed(5)} — Yandex xaritada ochish</a></strong></div>
           <div><span>Ish jadvali</span><strong>{s.schedule.map((d, i) => WEEKDAYS_SHORT[i] + ' ' + dayLabel(d)).join(' • ')}</strong></div>
           <div><span>Yetkazish</span><strong>{areasLabel(s, districts)}{s.free_from ? ' • ' + freeLabel(s) : ''}</strong></div>

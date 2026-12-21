@@ -6,7 +6,7 @@ import { useSearchParams } from 'next/navigation';
 import { useApp } from '@/lib/app';
 import { errText, supabase } from '@/lib/supabase';
 import { LoadMore } from '@/components/Net';
-import { WEEKDAYS, dayLabel, deliveryQuote, fmt, haversineKm, monogram, nextOpenLabel, ratingLabel, storeOpenNow, deliveryFrom, districtIdOf, freeLabel, tashkentWeekday, todayHours } from '@/lib/format';
+import { WEEKDAYS, dayLabel, deliveryQuote, fmt, monogram, nextOpenLabel, ratingLabel, storeOpenNow, deliveryFrom, districtIdOf, freeLabel, tashkentWeekday, todayHours } from '@/lib/format';
 import { TIcon } from '@/components/Icons';
 import { storeArt, storeCover } from '@/lib/art';
 import type { Product, Store } from '@/lib/types';
@@ -123,7 +123,6 @@ function StoreInner() {
     );
   }
 
-  const km = haversineKm(store.lat, store.lng, location.lat, location.lng);
   const open = storeOpenNow(store);
   // narx faqat shu kafening o'z sozlamasidan
   const quote = deliveryQuote(store, districtIdOf(districts, location.regionId, location.city));
@@ -144,7 +143,7 @@ function StoreInner() {
                 : <span className="store-mono" style={{ width: 56, height: 56, fontSize: 16 }}>{monogram(store.name)}</span>}
               <div>
                 <h1 style={{ fontSize: 26, fontWeight: 800 }}>{store.name}</h1>
-                <p style={{ fontSize: 13, color: 'rgba(255,255,255,0.86)' }}>{store.category} • {store.district}{approx ? '' : ' • ' + km.toFixed(1) + ' km'}</p>
+                <p style={{ fontSize: 13, color: 'rgba(255,255,255,0.86)' }}>{store.category} • {store.district}</p>
               </div>
             </div>
             <div className="row g-2">
@@ -201,7 +200,7 @@ function StoreInner() {
                 );
               })}
             {store.delivery_fee !== null && store.free_from ? <div style={{ fontSize: 12.5, color: 'var(--green)', fontWeight: 700 }}>{freeLabel(store)}</div> : null}
-            <div style={{ fontSize: 12.5, color: 'var(--muted)', marginTop: 6 }}>{store.address}{store.landmark ? ' • ' + store.landmark : ''}</div>
+            <div style={{ fontSize: 12.5, color: 'var(--muted)', marginTop: 6 }}>{[store.mfy, store.address].filter(Boolean).join(', ')}{store.landmark ? ' • ' + store.landmark : ''}</div>
           </div>
           {store.storefront_url && <Img src={store.storefront_url} alt={store.name + ' tashqi ko‘rinishi'} fallback={storeArt(store.name, store.category)} className="store-front" />}
         </div>

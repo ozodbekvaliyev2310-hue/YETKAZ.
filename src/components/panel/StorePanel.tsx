@@ -399,10 +399,10 @@ export function StaffAdmin({ store, plan }: { store: Store; plan?: Plan }) {
 /* Do'kon sozlamalari                                                  */
 /* ------------------------------------------------------------------ */
 export function StoreSettings({ store, onSaved }: { store: Store; onSaved: () => void }) {
-  const { toast, profile } = useApp();
+  const { toast, profile, districts } = useApp();
   const [f, setF] = useState({
     name: store.name, category: store.category, description: store.description, phone: store.phone,
-    loc: { regionId: store.region_id, district: store.district, address: store.address, landmark: store.landmark, lat: store.lat, lng: store.lng } as LocValue,
+    loc: { regionId: store.region_id, district: store.district, mfy: store.mfy || '', address: store.address, landmark: store.landmark, lat: store.lat, lng: store.lng } as LocValue,
     schedule: store.schedule, dl: { fee: store.delivery_fee, freeFrom: store.free_from, areas: store.delivery_areas || [] } as DeliveryValue, minOrder: String(store.min_order || 0),
     is_open: store.is_open, banner_url: store.banner_url, logo_url: store.logo_url, storefront_url: store.storefront_url,
     prep: store.prep_minutes ? String(store.prep_minutes) : '',
@@ -428,11 +428,13 @@ export function StoreSettings({ store, onSaved }: { store: Store; onSaved: () =>
     const de = deliveryError(f.dl.fee, f.dl.freeFrom, f.dl.areas); if (de) { toast(de, 'error'); return; }
     const minOrder = Math.round(Number(f.minOrder) || 0);
     if (!(minOrder >= 0 && minOrder <= 1000000)) { toast('Eng kam buyurtma 0 – 1 000 000 so‘m', 'error'); return; }
+    if (!districts.some((d) => d.region_id === f.loc.regionId && d.name === f.loc.district)) { toast('Tuman yoki shaharni tanlang', 'error'); return; }
+    if (f.loc.mfy.trim().length < 2) { toast('Mahallani (MFY) tanlang', 'error'); return; }
     if (f.loc.address.trim().length < 5) { toast('Ko‘cha va uy raqamini yozing', 'error'); return; }
     setBusy(true);
     const { error } = await supabase.from('stores').update({
       name: f.name.trim(), category: f.category, description: f.description.trim(), phone: f.phone.trim(),
-      region_id: f.loc.regionId, district: f.loc.district, address: f.loc.address.trim(), landmark: f.loc.landmark.trim(), lat: f.loc.lat, lng: f.loc.lng,
+      region_id: f.loc.regionId, district: f.loc.district, mfy: f.loc.mfy.trim(), address: f.loc.address.trim(), landmark: f.loc.landmark.trim(), lat: f.loc.lat, lng: f.loc.lng,
       schedule: f.schedule, delivery_fee: f.dl.fee, free_from: f.dl.freeFrom, delivery_areas: f.dl.areas, min_order: minOrder, is_open: f.is_open,
       banner_url: f.banner_url, logo_url: f.logo_url, storefront_url: f.storefront_url, prep_minutes: prep,
     }).eq('id', store.id);

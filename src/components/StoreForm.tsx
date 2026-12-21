@@ -4,9 +4,10 @@ import dynamic from 'next/dynamic';
 import { useEffect, useState } from 'react';
 import { useApp } from '@/lib/app';
 import { WEEKDAYS, WEEKDAYS_SHORT, defaultSchedule, deliveryError, fmt } from '@/lib/format';
-import { getGps, reverseGeocode } from '@/lib/geo';
+import { reverseGeocode } from '@/lib/geo';
 import type { DaySchedule, DeliveryArea } from '@/lib/types';
-import { IconGps, TIcon } from './Icons';
+import { TIcon } from './Icons';
+import { MfyPicker } from './MfyPicker';
 
 const MapView = dynamic(() => import('./MapView'), { ssr: false, loading: () => <div className="map-box" style={{ height: 260 }} /> });
 
@@ -182,17 +183,17 @@ export function DeliveryEditor({ value, onChange, homeRegion, homeDistrict }: { 
 }
 
 /* ------------------------------------------------------------------ */
-/* Manzil: viloyat, tuman, ko'cha + xaritada aniq nuqta va GPS             */
+/* Manzil: viloyat → tuman/shahar → mahalla (MFY) → ko'cha + xaritada nuqta */
 /* ------------------------------------------------------------------ */
-export interface LocValue { regionId: string; district: string; address: string; landmark: string; lat: number; lng: number }
+export interface LocValue { regionId: string; district: string; mfy: string; address: string; landmark: string; lat: number; lng: number }
 
 export function LocationPicker({ value, onChange, onPinned, pinned = false }: { value: LocValue; onChange: (v: LocValue) => void; onPinned?: () => void; pinned?: boolean }) {
-  const { regions, districts, toast } = useApp();
+  const { regions, districts } = useApp();
   const [centerKey, setCenterKey] = useState('init');
-  const [busy, setBusy] = useState(false);
   const [movedState, setMoved] = useState(false);
   const moved = pinned || movedState;
   const regDistricts = districts.filter((d) => d.region_id === value.regionId);
+  const dist = regDistricts.find((d) => d.name === value.district);
 
   const pick = async (lat: number, lng: number) => {
     setMoved(true);
@@ -203,39 +204,31 @@ export function LocationPicker({ value, onChange, onPinned, pinned = false }: { 
       if (a) onChange({ ...value, lat, lng, address: a });
     }
   };
-  const gps = async () => {
-    setBusy(true);
-    try {
-      const p = await getGps();
-      setCenterKey(String(Date.now()));
-      await pick(p.lat, p.lng);
-      toast('Joylashuv aniqlandi: ±' + p.accuracy + ' m');
-    } catch (e) { toast((e as Error).message, 'error'); }
-    setBusy(false);
-  };
 
   return (
     <div className="col g-3">
       <div className="grid-2">
-        <div><label className="field-label">Viloyat</label>
-          <select className="select" value={value.regionId} onChange={(e) => {
+        <div><label className="field-label" htmlFor="loc-region">Viloyat</label>
+          <select id="loc-region" className="select" value={value.regionId} onChange={(e) => {
             const d = districts.find((x) => x.region_id === e.target.value);
             setCenterKey(String(Date.now()));
-            onChange({ ...value, regionId: e.target.value, district: d?.name || '', lat: d?.lat ?? value.lat, lng: d?.lng ?? value.lng });
+            onChange({ ...value, regionId: e.target.value, district: '', mfy: '', lat: d?.lat ?? value.lat, lng: d?.lng ?? value.lng });
           }}>
             {regions.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
           </select>
         </div>
-        <div><label className="field-label">Tuman / shahar</label>
-          <select className="select" value={value.district} onChange={(e) => {
+        <div><label className="field-label" htmlFor="loc-district">Tuman / shahar</label>
+          <select id="loc-district" className="select" value={dist ? value.district : ''} onChange={(e) => {
             const d = regDistricts.find((x) => x.name === e.target.value);
             setCenterKey(String(Date.now()));
-            onChange({ ...value, district: e.target.value, lat: d?.lat ?? value.lat, lng: d?.lng ?? value.lng });
+            onChange({ ...value, district: e.target.value, mfy: '', lat: d?.lat ?? value.lat, lng: d?.lng ?? value.lng });
           }}>
+            {!dist && <option value="">Tanlang ({regDistricts.length} ta)</option>}
             {regDistricts.map((d) => <option key={d.id} value={d.name}>{d.name}</option>)}
           </select>
         </div>
       </div>
+      <MfyPicker id="loc-mfy" districtId={dist?.id ?? null} value={value.mfy} onChange={(mfy) => onChange({ ...value, mfy })} label="Mahalla (MFY)" />
       <div><label className="field-label">Ko‘cha, uy raqami</label>
         <input className="input" value={value.address} maxLength={160} onChange={(e) => onChange({ ...value, address: e.target.value })} placeholder="Masalan: Al-Farg‘oniy ko‘chasi 12" />
       </div>
@@ -243,10 +236,7 @@ export function LocationPicker({ value, onChange, onPinned, pinned = false }: { 
         <input className="input" value={value.landmark} maxLength={120} onChange={(e) => onChange({ ...value, landmark: e.target.value })} placeholder="Masalan: Dehqon bozori yonida" />
       </div>
       <div className="col g-2">
-        <div className="between wrap g-2">
-          <strong style={{ fontSize: 14 }}>Kafe joyi xaritada</strong>
-          <button type="button" className="btn btn-soft btn-sm" disabled={busy} onClick={gps}><IconGps size={14} />{busy ? 'Aniqlanmoqda...' : 'Men hozir kafedaman (GPS)'}</button>
-        </div>
+        <strong style={{ fontSize: 14 }}>Kafe joyi xaritada</strong>
         <MapView height={260} center={[value.lat, value.lng]} zoom={16} centerKey={centerKey}
           markers={[{ id: 's', lat: value.lat, lng: value.lng, label: 'K', color: '#119B55', size: 32, draggable: true }]}
           onPick={pick} />

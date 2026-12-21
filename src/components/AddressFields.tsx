@@ -1,8 +1,7 @@
 'use client';
 
-import { useEffect, useId, useState } from 'react';
 import { useApp } from '@/lib/app';
-import { supabase } from '@/lib/supabase';
+import { MfyPicker } from './MfyPicker';
 
 interface Props {
   regionId: string;
@@ -14,22 +13,11 @@ interface Props {
   show?: ('region' | 'district' | 'mfy')[];
 }
 
-/** Viloyat → tuman/shahar → MFY. MFY ro'yxatda bo'lsa tanlanadi, bo'lmasa qo'lda yoziladi. */
+/** Viloyat → tuman/shahar → MFY. MFY rasmiy ro'yxatdan qidirib tanlanadi, bo'lmasa qo'lda yoziladi. */
 export function AddressFields({ regionId, district, mfy, onChange, stacked, show = ['region', 'district', 'mfy'] }: Props) {
   const { regions, districts } = useApp();
-  const listId = useId();
-  const [mfyList, setMfyList] = useState<string[]>([]);
   const regDistricts = districts.filter((d) => d.region_id === regionId);
   const dist = regDistricts.find((d) => d.name === district);
-
-  useEffect(() => {
-    setMfyList([]);
-    if (!dist) return;
-    let on = true;
-    supabase.from('mahallas').select('name').eq('district_id', dist.id).order('name').limit(500)
-      .then(({ data }) => { if (on) setMfyList((data || []).map((r: { name: string }) => r.name)); });
-    return () => { on = false; };
-  }, [dist]);
 
   const regionSel = (
     <div>
@@ -55,12 +43,7 @@ export function AddressFields({ regionId, district, mfy, onChange, stacked, show
     </div>
   );
   const mfyInput = (
-    <div>
-      <label className="field-label">MFY (mahalla)</label>
-      <input className="input" list={listId} value={mfy} onChange={(e) => onChange({ regionId, district, mfy: e.target.value })}
-        placeholder={mfyList.length ? 'Tanlang yoki yozing' : 'Mahalla nomini yozing'} autoComplete="off" />
-      <datalist id={listId}>{mfyList.map((n) => <option key={n} value={n} />)}</datalist>
-    </div>
+    <MfyPicker districtId={dist?.id ?? null} value={mfy} onChange={(v) => onChange({ regionId, district, mfy: v })} />
   );
 
   const parts = [show.includes('region') && regionSel, show.includes('district') && districtSel, show.includes('mfy') && mfyInput].filter(Boolean);
