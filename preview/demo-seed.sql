@@ -172,3 +172,9 @@ begin
 
   perform set_config('test.uid', '', false);
 end $$;
+
+-- Kafe kartasiga o'tkazma (namuna kartalar — haqiqiy emas). Navbahor va Lavash House yoqgan, qolganlarida yopiq.
+insert into store_payout (store_id, card_number, card_holder) values
+  ('b0000000-0000-4000-8000-000000000001', '1111222233334444', 'NAVBAHOR OSHXONASI (namuna)'),
+  ('b0000000-0000-4000-8000-000000000002', '5555666677778888', 'LAVASH HOUSE (namuna)')
+on conflict (store_id) do nothing;

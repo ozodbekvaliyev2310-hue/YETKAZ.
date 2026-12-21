@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import { useApp } from '@/lib/app';
-import { deliveryQuote, districtIdOf, fmt, freeLabel, haversineKm, hoursLabel, nextOpenLabel, siteUrl, storeOpenNow } from '@/lib/format';
+import { deliveryQuote, districtIdOf, fmt, freeLabel, hoursLabel, nextOpenLabel, siteUrl, storeOpenNow } from '@/lib/format';
 import { TIcon } from './Icons';
 import { catTheme, productArt, storeArt } from '@/lib/art';
 import type { Product, Store } from '@/lib/types';
@@ -12,7 +12,6 @@ import { Img, Modal, ModalHead, Stepper } from './ui';
 
 export function StoreCard({ s }: { s: Store }) {
   const { location, districts } = useApp();
-  const km = haversineKm(s.lat, s.lng, location.lat, location.lng);
   const open = storeOpenNow(s);
   // narx faqat shu kafening o'z sozlamasidan, mijoz tumani bo'yicha
   const q = deliveryQuote(s, districtIdOf(districts, location.regionId, location.city));
@@ -32,7 +31,7 @@ export function StoreCard({ s }: { s: Store }) {
           <span className="rating-pill tabular"><TIcon name="star" size={14} sw={2.2} />{s.rating_count ? (s.rating_sum / s.rating_count).toFixed(1) : 'Yangi'}</span>
         </div>
         <div className="sc-row">
-          <span>{s.category}</span><span className="dot" /><span className="tabular">{km.toFixed(1)} km</span>
+          <span>{s.category}</span>
           {s.prep_minutes ? <><span className="dot" /><span className="tabular">~{s.prep_minutes} daq</span></> : <><span className="dot" /><span>{hoursLabel(s)}</span></>}
         </div>
         <div className="sc-foot">

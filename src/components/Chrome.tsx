@@ -8,7 +8,7 @@ import { useApp } from '@/lib/app';
 import { fmt } from '@/lib/format';
 import { getGps, nearestDistrict, reverseGeocode } from '@/lib/geo';
 import type { UserLocation } from '@/lib/types';
-import { IconArrow, IconCalendar, IconCart, IconGps, IconGrid, IconHome, IconPin, IconSearch, IconSend, IconStore, IconUser } from './Icons';
+import { IconArrow, IconCalendar, IconCart, IconGps, IconGrid, IconHome, IconPin, IconSearch, IconSend, IconStore, IconUser, TIcon } from './Icons';
 import { Modal, ModalHead } from './ui';
 import { panelPath } from './panel/PanelShell';
 import { NetBanner } from './Net';
@@ -27,7 +27,9 @@ function routeKey(path: string): string {
 }
 
 export function Header() {
-  const { cart, location, setLocOpen, search, setSearch, profile, session } = useApp();
+  const { cart, location, setLocOpen, search, setSearch, profile, session, regions } = useApp();
+  const regionName = regions.find((r) => r.id === location.regionId)?.name || '';
+  const areaLabel = [location.city, regionName && regionName !== location.city ? regionName : ''].filter(Boolean).join(', ');
   const path = usePathname();
   const router = useRouter();
   const key = routeKey(path);
@@ -72,12 +74,14 @@ export function Header() {
             ))}
           </nav>
 
-          <button type="button" className="loc-pill mobile-loc" onClick={() => setLocOpen(true)} aria-label="Manzilni tanlash">
+          <button type="button" className="loc-pill mobile-loc area-pill" onClick={() => setLocOpen(true)} aria-label={'Yetkazish hududi: ' + areaLabel}>
             <IconPin />
+            <span className="area-text"><small>Yetkazish hududi</small><span className="truncate">{areaLabel}</span></span>
+            <TIcon name="chevron-down" size={15} sw={2.2} />
           </button>
 
           {session ? (
-            <Link href="/profile/" className="user-chip" aria-label="Profil" title={profile?.full_name || profile?.email || ''}>
+            <Link href="/profile/" className="user-chip hide-mobile" aria-label="Profil" title={profile?.full_name || profile?.email || ''}>
               {profile?.avatar_url
                 // eslint-disable-next-line @next/next/no-img-element
                 ? <img src={profile.avatar_url} alt="" style={{ width: 22, height: 22, borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }} />
@@ -85,7 +89,7 @@ export function Header() {
               <span className="truncate uc-name">{profile?.full_name || 'Profil'}</span>
             </Link>
           ) : (
-            <Link href="/login/" className="user-chip" aria-label="Kirish"><IconUser /><span className="uc-name">Kirish</span></Link>
+            <Link href="/login/" className="user-chip hide-mobile" aria-label="Kirish"><IconUser /><span className="uc-name">Kirish</span></Link>
           )}
 
           <Link href="/cart/" className="cart-top-btn">
@@ -108,6 +112,9 @@ function demoCredits() {
 export function Footer() {
   const { toast } = useApp();
   const [credits, setCredits] = useState(false);
+  // Buyurtma berish bosqichlarida pastki qism chalg'itmasin (pastda to'lov tugmasi turadi)
+  const path = usePathname();
+  if (path?.startsWith('/cart')) return null;
   return (
     <footer className="footer">
       {process.env.NEXT_PUBLIC_DEMO === '1' && <Modal open={credits} onClose={() => setCredits(false)} wide>

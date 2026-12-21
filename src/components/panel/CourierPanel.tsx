@@ -112,7 +112,9 @@ export function CourierPanel({ me }: { me: Profile }) {
         {st && <div style={{ fontSize: 12.5 }}>Olish: <strong>{st.address}</strong>{st.landmark ? ' • ' + st.landmark : ''} • {prettyPhone(st.phone)}</div>}
         <div style={{ fontSize: 12.5 }}>Yetkazish: <strong>{[o.district, o.mfy, o.address].filter(Boolean).join(', ')}</strong>{o.landmark ? ' • Mo‘ljal: ' + o.landmark : ''}</div>
         <div style={{ fontSize: 12.5, color: 'var(--muted)' }}>Mijoz: {o.customer_name} • {prettyPhone(o.customer_phone)}{o.comment ? ' • Izoh: ' + o.comment : ''}</div>
-        <div className={'notice ' + (collect ? '' : 'green')}>{collect ? `Mijozdan naqd olinadi: ${fmt(o.total)}` : `To‘langan (${PAY_LABEL[o.payment_method]}) — pul olinmaydi`}</div>
+        <div className={'notice ' + (collect ? '' : 'green')}>{collect ? `Mijozdan naqd olinadi: ${fmt(o.total)}`
+          : o.payment_method === 'TRANSFER' && o.payment_status !== 'PAID' ? `Mijoz kafe kartasiga o‘tkazadi (${fmt(o.total)}) — naqd olinmaydi`
+          : `To‘langan (${PAY_LABEL[o.payment_method]}) — pul olinmaydi`}</div>
         <div className="row g-2 wrap">
           {actions}
           <a className="btn btn-outline btn-sm" href={navLink(o.store_lat, o.store_lng)} target="_blank" rel="noreferrer">Do‘konga yo‘l</a>

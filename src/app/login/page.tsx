@@ -8,7 +8,9 @@ import { normalizePhone, siteUrl } from '@/lib/format';
 import { uploadAvatar } from '@/lib/upload';
 import { AddressFields } from '@/components/AddressFields';
 import { Loader } from '@/components/ui';
-import { IconUser } from '@/components/Icons';
+import { IconUser, TIcon } from '@/components/Icons';
+import { preloadTelegram, telegramConfigured, telegramLogin } from '@/lib/telegram';
+import Link from 'next/link';
 
 const STEPS = ['Ismingiz', 'Telefon raqamingiz', 'Viloyat va tuman', 'MFY (mahalla)', 'Hisob yaratish', 'Profil rasmi'];
 
@@ -18,6 +20,28 @@ function LoginInner() {
   const safeNext = next.startsWith('/') && !next.startsWith('//') ? next : '/';
   const { session, toast, ready, location, refreshProfile } = useApp();
   const [mode, setMode] = useState<'in' | 'up'>('in');
+  // Birinchi ekran — "Xush kelibsiz" (mehmon / Telegram / buyurtmalar / sotuvchi). Panelga kirish uchun kelgan bo'lsa — darhol email formasi
+  const staffNext = /^\/(seller|courier|admin|panel)/.test(safeNext);
+  const [view, setView] = useState<'welcome' | 'email'>(staffNext ? 'email' : 'welcome');
+  const [tgBusy, setTgBusy] = useState(false);
+  useEffect(() => { preloadTelegram().catch(() => { /* tugma bosilganda xabar beriladi */ }); }, []);
+
+  const asGuest = () => {
+    try { localStorage.setItem('yetkaz_guest', '1'); } catch { /* */ }
+    toast('Mehmon sifatida davom etyapsiz');
+    router.replace(safeNext === '/login/' ? '/' : safeNext);
+  };
+
+  const viaTelegram = async () => {
+    setErr(''); setInfo('');
+    if (!telegramConfigured) { setErr('Telegram orqali kirish hali sozlanmagan'); return; }
+    setTgBusy(true);
+    try {
+      const r = await telegramLogin();
+      if (r === 'ok') { await refreshProfile(); toast('Telegram orqali kirdingiz'); router.replace(safeNext); }
+    } catch (e) { setErr(errText(e)); }
+    setTgBusy(false);
+  };
 
   // Kirish
   const [email, setEmail] = useState('');
@@ -114,11 +138,35 @@ function LoginInner() {
     setStep((s) => s + 1);
   };
 
+  if (view === 'welcome') {
+    return (
+      <div className="card auth-card welcome col g-3">
+        <span className="welcome-ic" aria-hidden="true"><TIcon name="device-mobile-message" size={28} sw={1.8} /></span>
+        <div className="col g-1" style={{ textAlign: 'center' }}>
+          <h1 style={{ fontSize: 22, fontWeight: 800 }}>Xush kelibsiz!</h1>
+          <p style={{ fontSize: 13.5, color: 'var(--muted)', lineHeight: 1.5 }}>Buyurtma berish uchun ro‘yxatdan o‘tish shart emas. Ismingiz va telefoningizni buyurtma paytida yozasiz.</p>
+        </div>
+        <button type="button" className="btn btn-primary btn-lg" onClick={asGuest}>Mehmon sifatida buyurtma berish</button>
+        <button type="button" className="btn btn-lg btn-telegram" onClick={viaTelegram} disabled={tgBusy}>
+          <TIcon name="brand-telegram" size={19} sw={2} />{tgBusy ? 'Telegram kutilmoqda...' : 'Telegram orqali kirish'}
+        </button>
+        <Link href="/orders/" className="btn btn-outline btn-lg">Buyurtmalarimni ko‘rish</Link>
+        {err && <div className="notice red">{err}</div>}
+        <button type="button" className="link-seller" onClick={() => { setErr(''); setView('email'); }}>
+          <TIcon name="building-store" size={16} sw={2} />Sotuvchi sifatida kirish
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div className="card auth-card col g-4">
+      <button type="button" className="back-link" onClick={() => { setErr(''); setInfo(''); setView('welcome'); }}>
+        <TIcon name="chevron-left" size={17} sw={2.2} />Orqaga
+      </button>
       <div className="col g-1" style={{ textAlign: 'center' }}>
         <h1 style={{ fontSize: 22, fontWeight: 800 }}>{mode === 'in' ? 'Tizimga kirish' : 'Ro‘yxatdan o‘tish'}</h1>
-        <p style={{ fontSize: 13, color: 'var(--muted)' }}>Buyurtma berish uchun ro‘yxatdan o‘tish shart emas — bu ixtiyoriy.</p>
+        <p style={{ fontSize: 13, color: 'var(--muted)' }}>Kafe egalari, xodimlar va email bilan ro‘yxatdan o‘tganlar uchun.</p>
       </div>
       <div className="tab-row">
         <button type="button" className={mode === 'in' ? 'active' : ''} onClick={() => { setMode('in'); setErr(''); }}>Kirish</button>

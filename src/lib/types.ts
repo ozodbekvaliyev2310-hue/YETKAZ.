@@ -3,7 +3,7 @@ export type StoreStatus = 'PENDING' | 'APPROVED' | 'BLOCKED';
 export type OrderStatus =
   | 'AWAITING_PAYMENT' | 'YANGI' | 'TASDIQLANDI' | 'TAYYORLANMOQDA' | 'TAYYOR'
   | 'ON_THE_WAY' | 'YETKAZILDI' | 'BEKOR' | 'RAD_ETILDI';
-export type PaymentMethod = 'CASH' | 'CLICK' | 'PAYME';
+export type PaymentMethod = 'CASH' | 'TRANSFER' | 'CLICK' | 'PAYME';
 export type PaymentStatus = 'PENDING' | 'PAID' | 'REFUND_NEEDED' | 'REFUNDED';
 
 export interface Profile {
@@ -95,6 +95,8 @@ export interface OrderItem { id: number; order_id: number; product_id: string | 
 export interface OrderEvent { id: number; order_id: number; status: OrderStatus; note: string | null; created_at: string }
 
 export interface Order {
+  /** Faqat kuzatish sahifasida (track_order): kafe kartasiga o'tkazma tanlangan bo'lsa */
+  payout?: { card_number: string; card_holder: string } | null;
   id: number;
   tracking_token: string;
   customer_id?: string | null;

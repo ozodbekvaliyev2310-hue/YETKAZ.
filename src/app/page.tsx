@@ -107,21 +107,6 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Platforma bannerlari (haqiqiy imkoniyatlar, soxta aksiya yo'q) */}
-      <section className="banners no-scrollbar" aria-label="Imkoniyatlar">
-        <Link href="/orders/" className="banner b-amber">
-          <span className="banner-ic"><TIcon name="truck-delivery" size={22} /></span>
-          <span className="banner-txt"><strong>Ro‘yxatdan o‘tmasdan buyurtma</strong><span>Ism, telefon va manzil kifoya — kuryerni jonli kuzating</span></span>
-        </Link>
-        <Link href="/pricing/" className="banner b-green">
-          <span className="banner-ic"><TIcon name="chef-hat" size={22} /></span>
-          <span className="banner-txt"><strong>Kafe yoki oshxonangiz bormi?</strong><span>YETKAZ’ga ulaning — menyu, buyurtma, kuryer bitta panelda</span></span>
-        </Link>
-        <button type="button" className="banner b-blue" onClick={() => setLocOpen(true)}>
-          <span className="banner-ic"><TIcon name="map-pin" size={22} /></span>
-          <span className="banner-txt"><strong>Manzilingizni aniqlang</strong><span>Yaqin kafelar va aniq yetkazish narxi chiqadi</span></span>
-        </button>
-      </section>
 
       {/* Bo'limlar — hammasi ko'rinadi, har birida nechta joy ochiq; tanlangan bo'lim qayta bosilsa bekor bo'ladi */}
       {stores === null && !storeErr && (
@@ -129,7 +114,7 @@ export default function HomePage() {
           {[0, 1, 2, 3, 4, 5].map((i) => (
             <div key={i} className="cat-tile is-sk">
               <span className="ci sk" />
-              <span className="cat-tile-text"><span className="sk sk-line w80" /><span className="sk sk-line w55 thin" /></span>
+              <span className="cat-tile-text"><span className="sk sk-line w80" /></span>
             </div>
           ))}
         </section>
@@ -141,12 +126,9 @@ export default function HomePage() {
             const on = cat === c;
             return (
               <button key={c} type="button" className={'cat-tile' + (on ? ' active' : '')} onClick={() => setCat(on ? 'Barchasi' : c)} aria-pressed={on}
-                title={on ? 'Bekor qilish' : c + ' — ' + open + ' ta ochiq'}>
-                <span className="ci" style={{ background: t.bg, color: t.dark }}><TIcon name={t.icon} size={20} sw={1.8} /></span>
-                <span className="cat-tile-text">
-                  <strong className="truncate">{c}</strong>
-                  <span className={'cat-tile-count' + (open ? ' on' : '')}>{open ? open + ' ta ochiq' : 'Hozir yopiq'}{total > open ? ' • ' + total + ' ta' : ''}</span>
-                </span>
+                title={on ? 'Bekor qilish' : c + ' — ' + open + ' ta ochiq' + (total > open ? ', jami ' + total : '')}>
+                <span className="ci" style={{ background: t.bg, color: t.dark }}><TIcon name={t.icon} size={22} sw={1.8} /></span>
+                <span className="cat-tile-text"><strong>{c}</strong></span>
                 {on && <span className="cat-tile-x" aria-hidden="true">×</span>}
               </button>
             );
@@ -157,11 +139,14 @@ export default function HomePage() {
       {/* Do'konlar */}
       <section id="stores-section" className="col g-3">
         <div className="sec-head">
-          <h2>{cat === 'Barchasi' ? 'Yaqin oshxona va kafelar' : cat}{stores ? <span className="sec-sub" style={{ marginLeft: 8 }}>{storeList.length} ta • {openCount} ochiq</span> : null}</h2>
-          <select className="select" style={{ width: 'auto', minWidth: 150, height: 36 }} value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="Saralash">
+          <div className="col">
+            <h2>{cat === 'Barchasi' ? 'Yaqin oshxona va kafelar' : cat}</h2>
+            {stores ? <span className="sec-sub">{openCount} ta ochiq{storeList.length > openCount ? ' • jami ' + storeList.length : ''}</span> : null}
+          </div>
+          <select className="sort-mini" value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="Saralash">
             <option value="near">Eng yaqin</option>
-            <option value="rating">Yuqori reyting</option>
-            <option value="popular">Ko‘p baholangan</option>
+            <option value="rating">Reyting</option>
+            <option value="popular">Ommabop</option>
             <option value="open">Faqat ochiq</option>
           </select>
         </div>

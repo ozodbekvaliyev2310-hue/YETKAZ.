@@ -205,6 +205,23 @@ Telefon GPS ruxsati uchun `AndroidManifest.xml` ga `ACCESS_FINE_LOCATION` qo‘s
 
 ---
 
+## 10. Telegram orqali kirish (bir marta sozlanadi)
+1. Telegram’da **@BotFather** → `/newbot` → bot nomi va username (masalan `yetkaz_login_bot`). BotFather **token** beradi: `7123456789:AAH...`.
+2. Shu botga domen biriktiring: @BotFather → `/setdomain` → botni tanlang → `yetkaz.uz` (saytingiz domeni). Busiz Telegram oynasi ochilmaydi.
+3. Tokenni **faqat serverga** qo‘ying va funksiyani yoqing:
+   ```bash
+   supabase secrets set TELEGRAM_BOT_TOKEN=7123456789:AAH... SITE_URL=https://yetkaz.uz
+   supabase functions deploy telegram-auth --no-verify-jwt
+   ```
+4. Vercel → Environment Variables: `NEXT_PUBLIC_TELEGRAM_BOT_ID=7123456789` (tokenning `:` gacha qismi, bu maxfiy emas) → Redeploy.
+
+Qanday ishlaydi: mijoz “Telegram orqali kirish”ni bosadi → Telegram oynasida tasdiqlaydi → server (`supabase/functions/telegram-auth`) Telegram imzosini bot tokeni bilan tekshiradi (soxta ma’lumot o‘tmaydi, 24 soatdan eskisi rad etiladi) → foydalanuvchi topiladi yoki yaratiladi (ismi va rasmi Telegram’dan) → sessiya ochiladi. Bot tokeni brauzerga hech qachon chiqmaydi.
+
+## 11. To‘lov usullari
+- **Naqd pul** — kuryerga.
+- **Kafe kartasiga o‘tkazma** — kafe egasi “Kafe sozlamalari → Kartaga o‘tkazma”da karta raqami va egasini kiritadi. Karta kiritilmagan kafeda bu usul yopiq. Karta faqat o‘sha buyurtma egasiga, buyurtmadan keyin kuzatish sahifasida ko‘rsatiladi (umumiy ro‘yxatda ko‘rinmaydi).
+- **Karta orqali (Click/Payme)** — hozircha “Tez orada”. Server tomoni (6-bo‘lim) tayyor; merchant shartnomasi tuzilgach yoqiladi.
+
 ## 9. Ko‘rinish rejimi (Supabase’siz sinash)
 
 `preview/` papkasida xuddi shu sahifalar brauzer ichidagi PostgreSQL (PGlite) bilan ishlaydi — xuddi shu SQL fayllar, RLS va funksiyalar.

@@ -24,8 +24,10 @@ do $$ begin
 exception when duplicate_object then null; end $$;
 
 do $$ begin
-  create type payment_method as enum ('CASH','CLICK','PAYME');
+  create type payment_method as enum ('CASH','TRANSFER','CLICK','PAYME');
 exception when duplicate_object then null; end $$;
+-- Oldingi versiyadan yangilanganda: kafe kartasiga o'tkazma
+alter type payment_method add value if not exists 'TRANSFER' after 'CASH';
 
 do $$ begin
   create type payment_status as enum ('PENDING','PAID','REFUND_NEEDED','REFUNDED');
@@ -88,8 +90,10 @@ create table if not exists profiles (
   home_district text,
   home_mfy      text,
   avatar_url    text,
+  telegram_id   bigint unique,          -- Telegram orqali kirganlar uchun
   created_at timestamptz not null default now()
 );
+alter table profiles add column if not exists telegram_id bigint unique;
 
 create table if not exists stores (
   id              uuid primary key default gen_random_uuid(),
@@ -141,6 +145,15 @@ alter table stores add column if not exists prep_minutes int check (prep_minutes
 create table if not exists store_docs (
   store_id     uuid primary key references stores(id) on delete cascade,
   license_path text not null,           -- 'docs' (yopiq) omboridagi fayl yo'li: <owner_id>/...
+  updated_at   timestamptz not null default now()
+);
+
+-- Kafe kartasi (mijoz "kafe kartasiga o'tkazma" tanlasa). Yopiq: faqat egasi, admin
+-- va shu kartaga to'lov qiladigan buyurtma egasi (track_order orqali) ko'radi.
+create table if not exists store_payout (
+  store_id     uuid primary key references stores(id) on delete cascade,
+  card_number  text not null check (card_number ~ '^[0-9]{16}$'),
+  card_holder  text not null check (char_length(trim(card_holder)) between 2 and 60),
   updated_at   timestamptz not null default now()
 );
 
@@ -449,13 +462,15 @@ $$;
 create or replace function handle_new_user() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
-  insert into profiles(id, email, full_name, phone, home_region, home_district, home_mfy)
+  insert into profiles(id, email, full_name, phone, home_region, home_district, home_mfy, avatar_url, telegram_id)
   values (new.id, new.email,
           coalesce(new.raw_user_meta_data->>'full_name', ''),
           coalesce(new.raw_user_meta_data->>'phone', ''),
           (select id from regions where id = new.raw_user_meta_data->>'home_region'),
           nullif(new.raw_user_meta_data->>'home_district', ''),
-          nullif(new.raw_user_meta_data->>'home_mfy', ''))
+          nullif(new.raw_user_meta_data->>'home_mfy', ''),
+          nullif(new.raw_user_meta_data->>'avatar_url', ''),
+          case when new.raw_user_meta_data->>'telegram_id' ~ '^[0-9]{1,20}$' then (new.raw_user_meta_data->>'telegram_id')::bigint end)
   on conflict (id) do nothing;
   return new;
 end $$;
@@ -583,6 +598,18 @@ grant update (name, category, description, region_id, district, address, landmar
               free_from, delivery_areas, min_order, is_open, banner_url, logo_url, storefront_url, prep_minutes) on stores to authenticated;
 
 -- Hujjatlar: faqat do'kon egasi va admin
+alter table store_payout enable row level security;
+drop policy if exists store_payout_rw on store_payout;
+create policy store_payout_rw on store_payout for all
+  using (is_admin() or exists (select 1 from stores s where s.id = store_payout.store_id and s.owner_id = auth.uid()))
+  with check (exists (select 1 from stores s where s.id = store_payout.store_id and s.owner_id = auth.uid()));
+
+-- Savatda "kafe kartasiga o'tkazma" usulini yoqish uchun: faqat ha/yo'q (raqamning o'zi emas)
+create or replace function store_accepts_transfer(p_store uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from store_payout where store_id = p_store)
+$$;
+
 alter table store_docs enable row level security;
 drop policy if exists store_docs_rw on store_docs;
 create policy store_docs_rw on store_docs for all
@@ -764,7 +791,11 @@ begin
 
   select * into v_set from settings where id = 1;
 
-  v_status := case when p_payment = 'CASH' then 'YANGI'::order_status else 'AWAITING_PAYMENT'::order_status end;
+  if p_payment = 'TRANSFER' and not exists (select 1 from store_payout where store_id = p_store_id) then
+    raise exception 'Bu kafe karta orqali o''tkazmani yoqmagan — naqd pulni tanlang' using errcode = 'P0001';
+  end if;
+  -- Naqd va kafe kartasiga o'tkazma: buyurtma darhol kafega boradi; Click/Payme — to'lov kutiladi
+  v_status := case when p_payment in ('CASH', 'TRANSFER') then 'YANGI'::order_status else 'AWAITING_PAYMENT'::order_status end;
 
   insert into orders(customer_id, store_id, status, store_name, store_lat, store_lng,
                      customer_name, customer_phone, region_id, district, mfy, address, landmark, comment,
@@ -928,7 +959,7 @@ begin
   update orders set status = p_status,
          reject_reason = case when p_status = 'RAD_ETILDI' then trim(p_reason) else reject_reason end,
          payment_status = case
-           when p_status = 'YETKAZILDI' and payment_method = 'CASH' then 'PAID'::payment_status
+           when p_status = 'YETKAZILDI' and payment_method in ('CASH', 'TRANSFER') then 'PAID'::payment_status
            when p_status in ('RAD_ETILDI','BEKOR') and payment_status = 'PAID' then 'REFUND_NEEDED'::payment_status
            else payment_status end
    where id = p_order_id;
@@ -1002,6 +1033,10 @@ begin
     'order', (select to_jsonb(x) - 'customer_id' - 'courier_id' from orders x where x.id = o.id),
     'items', (select coalesce(json_agg(i order by i.id), '[]'::json) from order_items i where i.order_id = o.id),
     'events', (select coalesce(json_agg(e order by e.id), '[]'::json) from order_events e where e.order_id = o.id),
+    -- kafe kartasi faqat shu buyurtma egasiga (token faqat unda) va faqat o'tkazma tanlanganda
+    'payout', case when o.payment_method = 'TRANSFER'
+      then (select json_build_object('card_number', p.card_number, 'card_holder', p.card_holder)
+            from store_payout p where p.store_id = o.store_id) end,
     'courier', case when o.courier_id is not null and o.status in ('TAYYOR','ON_THE_WAY')
       then (select json_build_object('lat', c.lat, 'lng', c.lng, 'updated_at', c.updated_at)
             from courier_locations c where c.courier_id = o.courier_id) end

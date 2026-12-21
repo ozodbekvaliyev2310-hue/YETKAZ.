@@ -939,3 +939,145 @@ body { overscroll-behavior-y: none; }
 /* Panel jadvallari telefonda: nom ustuni siqilib qolmasin, raqamlar bir qatorda */
 .panel-body table td:first-child, .panel-body table th:first-child { min-width: 170px; }
 .panel-body table td.tabular, .panel-body table th { white-space: nowrap; }
+
+/* v16 — "Xush kelibsiz" kirish ekrani */
+.auth-card.welcome { align-items: stretch; text-align: center; padding: 28px 22px 22px; }
+.welcome-ic { width: 56px; height: 56px; border-radius: 50%; background: var(--green-soft); color: var(--green); display: grid; place-items: center; margin: 0 auto; }
+.btn-lg { min-height: 50px; font-size: 15px; border-radius: 14px; }
+.btn-telegram { background: #2AABEE; color: #fff; border: 0; display: inline-flex; align-items: center; justify-content: center; gap: 8px; box-shadow: 0 6px 16px rgba(42, 171, 238, .28); }
+.btn-telegram:hover:not(:disabled) { background: #229ED9; }
+.btn-telegram:disabled { opacity: .7; }
+.link-seller { display: inline-flex; align-items: center; justify-content: center; gap: 6px; color: var(--green); font-weight: 750; font-size: 14px; padding: 8px; margin-top: 2px; }
+.back-link { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-weight: 700; font-size: 13.5px; align-self: flex-start; }
+
+/* v16 — header (telefonda): logo • yetkazish hududi • savat */
+@media (max-width: 860px) {
+  .hide-mobile { display: none !important; }
+  .header-inner { gap: 8px; }
+  .header-inner > .row:last-child { flex: 1; justify-content: flex-end; min-width: 0; gap: 8px; }
+  .area-pill { height: 46px; max-width: none; flex: 1 1 auto; min-width: 0; border-radius: 14px; padding: 0 10px; gap: 7px; justify-content: flex-start; color: var(--ink); }
+  .area-pill > svg:first-child { color: var(--green); flex-shrink: 0; }
+  .area-pill > svg:last-child { color: var(--green); flex-shrink: 0; margin-left: auto; }
+  .area-text { display: flex; flex-direction: column; min-width: 0; text-align: left; line-height: 1.15; }
+  .area-text small { font-size: 10.5px; font-weight: 600; color: var(--green); }
+  .area-text .truncate { font-size: 12px; font-weight: 700; color: var(--ink); }
+  .cart-top-btn { height: 44px; padding: 0 12px; gap: 7px; }
+}
+@media (max-width: 380px) {
+  .brand-word { display: none; }
+}
+
+/* v16 — bosh sahifa: bo'limlar (4 tasi ko'rinadi, qolgani suriladi), kafe kartasi belgisi */
+.cat-grid { display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; padding: 2px 2px 4px; margin: 0 -2px; scroll-snap-type: x proximity; }
+.cat-grid::-webkit-scrollbar { display: none; }
+.cat-grid > .cat-tile { flex: 0 0 calc((100% - 30px) / 4); scroll-snap-align: start; padding: 14px 6px 12px; gap: 8px; border-radius: 16px; }
+@media (min-width: 900px) { .cat-grid > .cat-tile { flex-basis: calc((100% - 50px) / 6); } }
+.cat-grid > .cat-tile .ci { width: 46px; height: 46px; border-radius: 14px; }
+.cat-grid > .cat-tile .cat-tile-text strong { font-size: 13.5px; font-weight: 750; }
+.cat-grid > .cat-tile.is-sk .cat-tile-text { width: 80%; }
+.sec-head { align-items: flex-end; }
+.sec-head .col .sec-sub { margin-top: 2px; font-size: 13px; }
+.sort-mini { appearance: none; -webkit-appearance: none; border: 0; background: transparent; color: var(--green); font-weight: 750; font-size: 13px; padding: 4px 18px 4px 6px; cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23119B55' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6l6 -6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 2px center; }
+.sc .media-store { aspect-ratio: 16 / 8; }
+.sc-logo { width: 58px; height: 58px; border-radius: 16px; bottom: -26px; left: 16px; border-width: 0; box-shadow: 0 8px 20px rgba(23,33,28,0.14); }
+.sc .sc-body { padding-top: 36px; }
+.payout-box { border: 1.5px solid var(--green-border); background: var(--green-soft); border-radius: 14px; padding: 14px; }
+.payout-title { font-size: 13px; font-weight: 700; color: var(--ink-2); }
+.payout-num { font-size: 19px; letter-spacing: .04em; color: var(--ink); }
+.payout-holder { font-size: 12.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; }
+
+/* v16 — 3 bosqichli buyurtma: Savat → Manzil → Tasdiqlash (rasmdagidek) */
+.checkout { max-width: 640px; margin: 0 auto; padding-bottom: 96px; }
+.co-head { display: grid; grid-template-columns: 48px 1fr auto; align-items: center; gap: 12px; }
+.co-head h1 { font-size: 30px; font-weight: 850; letter-spacing: -0.03em; }
+.co-head.center { grid-template-columns: 48px 1fr 48px; }
+.co-head.center h1 { font-size: 21px; text-align: center; letter-spacing: -0.02em; }
+.co-back { width: 48px; height: 48px; border-radius: 50%; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow-sm); display: grid; place-items: center; color: var(--ink); }
+.co-back-space { width: 48px; }
+.co-clear { color: var(--red); font-weight: 750; font-size: 15px; padding: 8px 4px; }
+.co-card { padding: 20px; border-radius: 20px; }
+.co-title { font-size: 19px; font-weight: 800; letter-spacing: -0.015em; }
+.co-store { font-size: 18px; font-weight: 800; color: var(--ink); letter-spacing: -0.015em; }
+.co-item { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; align-items: center; gap: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+.co-thumb { width: 64px; height: 64px; border-radius: 14px; object-fit: cover; }
+.co-item-text { display: flex; flex-direction: column; min-width: 0; gap: 2px; }
+.co-item-text strong { font-size: 15.5px; font-weight: 750; }
+.co-item-text span { font-size: 13.5px; color: var(--muted); }
+.co-route { display: grid; grid-template-columns: auto 18px minmax(0, 1fr); align-items: start; gap: 10px; font-size: 15px; }
+.co-route > svg { color: var(--muted); margin-top: 3px; }
+.co-route-a, .co-route-b { display: flex; align-items: flex-start; gap: 7px; min-width: 0; line-height: 1.35; }
+.co-route-a svg, .co-route-b svg { color: var(--ink-2); flex-shrink: 0; margin-top: 2px; }
+.co-route-b strong { overflow-wrap: anywhere; }
+.co-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.co-tile { background: var(--surface-alt); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; }
+.co-tile span { font-size: 13px; color: var(--muted); font-weight: 600; }
+.co-tile strong { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
+.co-gps { height: 50px; border: 1.5px solid var(--green); color: var(--green); font-size: 15px; font-weight: 750; border-radius: 14px; background: var(--surface); }
+.co-hint { text-align: center; font-size: 12.5px; color: var(--muted); }
+.co-opt { font-weight: 500; color: var(--muted); }
+.co-bar { position: fixed; left: 0; right: 0; bottom: 62px; z-index: 44; display: flex; align-items: center; gap: 14px;
+  padding: 10px max(14px, calc((100% - 640px) / 2)); background: rgba(255,255,255,0.97); border-top: 1px solid var(--line); box-shadow: 0 -6px 20px rgba(23,33,28,0.06); }
+@media (min-width: 861px) { .co-bar { bottom: 0; } .checkout { padding-bottom: 110px; } }
+.co-sum { display: flex; flex-direction: column; line-height: 1.15; flex-shrink: 0; }
+.co-sum span { font-size: 12.5px; color: var(--muted); font-weight: 650; white-space: nowrap; }
+.co-sum strong { font-size: 21px; font-weight: 850; white-space: nowrap; letter-spacing: -0.02em; }
+.co-bar-btn { flex: 1; min-width: 0; height: 52px; border-radius: 14px; font-size: 16px; font-weight: 800; white-space: normal; line-height: 1.2; text-align: center; box-shadow: 0 8px 18px rgba(17,155,85,0.25); }
+.co-bar-btn.full { width: 100%; }
+.co-bar-btn:disabled { box-shadow: none; font-size: 14px; }
+.co-steps { list-style: none; display: flex; align-items: center; gap: 8px; margin: 0; padding: 12px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow-sm); }
+.co-step { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; font-size: 14px; font-weight: 700; color: var(--muted); }
+.co-step:not(:last-child)::after { content: ''; flex: 1; height: 1.5px; background: var(--line-strong); margin-left: 4px; min-width: 8px; }
+.co-dot { width: 26px; height: 26px; border-radius: 50%; flex-shrink: 0; display: grid; place-items: center; font-size: 13px; font-weight: 800; border: 1.5px solid var(--line-strong); color: var(--muted); background: var(--surface); }
+.co-step.done .co-dot { background: var(--green-soft); border-color: var(--green-border); color: var(--green); }
+.co-step.now { color: var(--green); }
+.co-step.now .co-dot { background: var(--green); border-color: var(--green); color: #fff; }
+.co-label { white-space: nowrap; }
+@media (max-width: 380px) { .co-step { font-size: 12.5px; gap: 5px; } .co-dot { width: 22px; height: 22px; } }
+.phone-in { position: relative; }
+.phone-pre { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); font-weight: 750; color: var(--ink); font-size: 15px; pointer-events: none; }
+.phone-in .input { padding-left: 62px; font-size: 15px; letter-spacing: .02em; }
+.pay-opt { display: grid; grid-template-columns: 52px minmax(0, 1fr) 28px; align-items: center; gap: 14px; text-align: left; padding: 14px; border-radius: 16px; border: 1.5px solid var(--line); background: var(--surface); transition: border-color var(--ease), background var(--ease); }
+.pay-opt.on { border-color: var(--green); background: var(--green-soft); }
+.pay-opt:disabled { background: var(--surface-alt); cursor: default; grid-template-columns: 52px minmax(0, 1fr); }
+.pay-opt:disabled .pay-txt, .pay-opt:disabled .pay-ic { opacity: .6; }
+.pay-ic { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-alt); color: var(--green); }
+.pay-opt.on .pay-ic { background: #CFEFDC; }
+.pay-txt { display: flex; flex-direction: column; min-width: 0; gap: 2px; }
+.pay-txt strong { font-size: 16px; font-weight: 750; color: var(--ink); }
+.pay-txt span { font-size: 13px; color: var(--muted); }
+.pay-radio { width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--line-strong); display: grid; place-items: center; color: #fff; }
+.pay-opt.on .pay-radio { background: var(--green); border-color: var(--green); }
+.co-link { color: var(--green); font-weight: 650; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
+.co-rows { display: flex; flex-direction: column; gap: 14px; font-size: 15px; }
+.co-rows span { color: var(--muted); }
+.co-green, .co-rows .co-green span, .co-rows strong.co-green { color: var(--green) !important; }
+.co-x { margin-left: 4px; color: var(--muted); font-weight: 800; }
+.co-total { padding-top: 16px; border-top: 1.5px dashed var(--line-strong); font-size: 21px; }
+.co-total strong:last-child { color: var(--green); font-weight: 850; }
+.co-terms { text-align: center; font-size: 13px; color: var(--muted); }
+.cat-grid > .cat-tile .cat-tile-text strong { white-space: normal; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; font-size: 13px; }
+@media (max-width: 860px) {
+  .header-inner { gap: 6px; }
+  .brand-btn { gap: 7px; }
+  .brand-word { font-size: 16.5px; }
+  .area-text .truncate { font-size: 11.5px; }
+}
+@media (max-width: 420px) { .brand-word { display: none; } .area-pill { padding: 0 12px; } }
+@media (max-width: 860px) {
+  .area-text .truncate { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.15; }
+  .area-text small { line-height: 1.1; }
+}
+.co-route { grid-template-columns: minmax(0, 1fr) 18px minmax(0, 1.25fr); }
+.co-route-b strong, .co-route-a strong { overflow-wrap: normal; word-break: normal; }
+.co-item-text span { white-space: nowrap; }
+@media (max-width: 360px) {
+  .co-head.center h1 { font-size: 17.5px; }
+  .co-head h1 { font-size: 26px; }
+  .co-card { padding: 16px; }
+  .co-item { grid-template-columns: 52px minmax(0, 1fr) auto; gap: 10px; }
+  .co-thumb { width: 52px; height: 52px; }
+  .co-sum strong { font-size: 18px; }
+  .co-bar-btn { font-size: 15px; }
+}

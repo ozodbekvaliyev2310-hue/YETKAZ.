@@ -513,6 +513,8 @@ export function StoreSettings({ store, onSaved }: { store: Store; onSaved: () =>
         </div>
       </section>
 
+      <PayoutSettings storeId={store.id} />
+
       <section className="card col g-3 set-sec">
         <h3>Hujjat</h3>
         {lic === undefined ? <Loader kind="inline" /> : (
@@ -526,6 +528,66 @@ export function StoreSettings({ store, onSaved }: { store: Store; onSaved: () =>
       </div>
       <QrModal store={store} open={qr} onClose={() => setQr(false)} />
     </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Kafe kartasi — mijoz "Kafe kartasiga o'tkazma" tanlasa, buyurtmadan keyin shu karta ko'rsatiladi */
+/* ------------------------------------------------------------------ */
+function PayoutSettings({ storeId }: { storeId: string }) {
+  const { toast } = useApp();
+  const [card, setCard] = useState('');
+  const [holder, setHolder] = useState('');
+  const [has, setHas] = useState<boolean | null>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    let on = true;
+    supabase.from('store_payout').select('card_number, card_holder').eq('store_id', storeId).maybeSingle().then(({ data, error }) => {
+      if (!on) return;
+      if (error) { toast(errText(error), 'error'); setHas(false); return; }
+      setHas(!!data);
+      if (data) { setCard(data.card_number); setHolder(data.card_holder); }
+    });
+    return () => { on = false; };
+  }, [storeId, toast]);
+  const digits = card.replace(/\D/g, '').slice(0, 16);
+  const show = digits.replace(/(\d{4})(?=\d)/g, '$1 ');
+  const save = async () => {
+    if (digits.length !== 16) { toast('Karta raqami 16 ta raqam bo‘lsin', 'error'); return; }
+    if (holder.trim().length < 2) { toast('Karta egasining ism-familiyasini yozing', 'error'); return; }
+    setBusy(true);
+    const { error } = await supabase.from('store_payout').upsert({ store_id: storeId, card_number: digits, card_holder: holder.trim(), updated_at: new Date().toISOString() });
+    setBusy(false);
+    if (error) { toast(errText(error), 'error'); return; }
+    setHas(true); toast('Karta saqlandi — mijozlar endi o‘tkazma bilan to‘lay oladi');
+  };
+  const remove = async () => {
+    setBusy(true);
+    const { error } = await supabase.from('store_payout').delete().eq('store_id', storeId);
+    setBusy(false);
+    if (error) { toast(errText(error), 'error'); return; }
+    setHas(false); setCard(''); setHolder(''); toast('Karta o‘chirildi — o‘tkazma usuli yopildi');
+  };
+  return (
+    <section className="card col g-3 set-sec">
+      <h3>Kartaga o‘tkazma</h3>
+      <p className="hint">Mijoz “Kafe kartasiga o‘tkazma”ni tanlasa, buyurtmadan keyin faqat o‘sha mijozga shu karta ko‘rsatiladi. Karta kiritilmasa — bu usul yopiq.</p>
+      {has === null ? <Loader kind="inline" /> : (
+        <>
+          <div className="grid-2">
+            <div><label className="field-label" htmlFor="po-card">Karta raqami</label>
+              <input id="po-card" className="input tabular" inputMode="numeric" autoComplete="off" value={show} onChange={(e) => setCard(e.target.value)} placeholder="8600 0000 0000 0000" /></div>
+            <div><label className="field-label" htmlFor="po-holder">Karta egasi</label>
+              <input id="po-holder" className="input" value={holder} onChange={(e) => setHolder(e.target.value)} placeholder="Ism Familiya" /></div>
+          </div>
+          <div className="row g-2 wrap">
+            <button type="button" className="btn btn-primary btn-sm" disabled={busy} onClick={save}>{has ? 'Kartani yangilash' : 'Kartani saqlash'}</button>
+            {has && <button type="button" className="btn btn-outline btn-sm" disabled={busy} onClick={remove}>O‘tkazmani o‘chirish</button>}
+            <span className={'badge ' + (has ? 'badge-green' : 'badge-amber')}>{has ? 'O‘tkazma yoqilgan' : 'O‘tkazma yopiq'}</span>
+          </div>
+        </>
+      )}
+    </section>
   );
 }
 

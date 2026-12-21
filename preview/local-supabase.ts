@@ -11,8 +11,8 @@ import PAYMENTS from '../supabase/migrations/002_payments.sql';
 import SEED from '../supabase/migrations/003_seed.sql';
 import DEMO from './demo-seed.sql';
 
-const DB_NAME = 'idb://yetkaz-preview-v11';
-const SESSION_KEY = 'yetkaz_preview_session_v11';
+const DB_NAME = 'idb://yetkaz-preview-v12';
+const SESSION_KEY = 'yetkaz_preview_session_v12';
 export const DEMO_PASSWORD = '123456';
 
 type Row = Record<string, unknown>;
@@ -186,7 +186,7 @@ const RELS: Record<string, { table: string; many: boolean; on: string }> = {
   'orders.order_events': { table: 'order_events', many: true, on: 'c.order_id = t.id' },
   'stores.profiles': { table: 'profiles', many: false, on: 'c.id = t.owner_id' },
 };
-const PK: Record<string, string> = { product_costs: 'product_id', courier_locations: 'courier_id', settings: 'id', store_docs: 'store_id' };
+const PK: Record<string, string> = { product_costs: 'product_id', courier_locations: 'courier_id', settings: 'id', store_docs: 'store_id', store_payout: 'store_id' };
 
 function splitTop(s: string): string[] {
   const out: string[] = []; let depth = 0, cur = '';

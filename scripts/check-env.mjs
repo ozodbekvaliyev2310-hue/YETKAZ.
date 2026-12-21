@@ -21,6 +21,10 @@ if (url.includes('XXXXXXXX')) errors.push('NEXT_PUBLIC_SUPABASE_URL hali namunav
 if (key.length < 40) errors.push('NEXT_PUBLIC_SUPABASE_ANON_KEY — Supabase "anon public" kaliti');
 if (/service_role/.test(Buffer.from((key.split('.')[1] || ''), 'base64').toString('utf8'))) errors.push('Bu service_role kaliti! Saytga faqat "anon public" kalit qo‘yiladi — service_role hech qachon brauzerga chiqmasin');
 if (!/^https:\/\/[^/]+/.test(site)) errors.push('NEXT_PUBLIC_SITE_URL — saytning haqiqiy manzili (https://...). QR kodlar va to‘lovdan qaytish shu manzilga ishlaydi');
+const tg = process.env.NEXT_PUBLIC_TELEGRAM_BOT_ID || '';
+if (tg.includes(':')) errors.push('NEXT_PUBLIC_TELEGRAM_BOT_ID ga bot TOKENI yozilgan! Bu yerga faqat ":" gacha bo‘lgan raqam yoziladi; token Supabase secret’ga qo‘yiladi');
+else if (tg && !/^[0-9]{5,15}$/.test(tg)) errors.push('NEXT_PUBLIC_TELEGRAM_BOT_ID — faqat raqam (bot tokenining ":" gacha qismi)');
+if (!tg) warn.push('NEXT_PUBLIC_TELEGRAM_BOT_ID bo‘sh — "Telegram orqali kirish" bosilganda "hali sozlanmagan" deydi (README, 10-bo‘lim)');
 if (/localhost|127\.0\.0\.1/.test(site)) warn.push('NEXT_PUBLIC_SITE_URL localhost — QR kodlar faqat shu kompyuterda ishlaydi');
 
 if (warn.length) console.warn('\n⚠  ' + warn.join('\n⚠  ') + '\n');

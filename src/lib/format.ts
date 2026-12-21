@@ -27,7 +27,7 @@ export const STATUS_LABEL: Record<OrderStatus, string> = {
   RAD_ETILDI: 'Rad etildi',
 };
 
-export const PAY_LABEL = { CASH: 'Naqd pul', CLICK: 'Click', PAYME: 'Payme' } as const;
+export const PAY_LABEL = { CASH: 'Naqd pul', TRANSFER: 'Kafe kartasiga o‘tkazma', CLICK: 'Click', PAYME: 'Payme' } as const;
 export const PAY_STATUS_LABEL = { PENDING: 'To‘lanmagan', PAID: 'To‘langan', REFUND_NEEDED: 'Qaytarish kerak', REFUNDED: 'Qaytarildi' } as const;
 
 export const ROLE_LABEL = {

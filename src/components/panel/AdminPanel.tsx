@@ -479,7 +479,7 @@ export function AdminSettings() {
 const ENUM_RE = /\b(AWAITING_PAYMENT|YANGI|TASDIQLANDI|TAYYORLANMOQDA|TAYYOR|ON_THE_WAY|YETKAZILDI|BEKOR|RAD_ETILDI|PENDING|APPROVED|BLOCKED|courier|pro_admin|super_admin|seller|manager|customer|CASH|CLICK|PAYME)\b/g;
 const ENUM_LABEL: Record<string, string> = {
   ...STATUS_LABEL, PENDING: 'Ko‘rib chiqilmoqda', APPROVED: 'Tasdiqlandi', BLOCKED: 'Bloklandi',
-  ...ROLE_LABEL, CASH: 'Naqd', CLICK: 'Click', PAYME: 'Payme',
+  ...ROLE_LABEL, CASH: 'Naqd', TRANSFER: 'Kartaga o‘tkazma', CLICK: 'Click', PAYME: 'Payme',
 };
 /** Jurnal matnidagi texnik kodlarni o'zbekcha nomlarga almashtirish */
 function prettyAudit(t: string) { return t.replace(ENUM_RE, (m) => ENUM_LABEL[m] || m); }

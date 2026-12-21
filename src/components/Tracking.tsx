@@ -12,9 +12,30 @@ const MapView = dynamic(() => import('./MapView'), { ssr: false, loading: () => 
 export interface CourierLoc { lat: number; lng: number; updated_at: string }
 
 /** track_order() RPC javobini Order ko'rinishiga keltirish */
-export function fromTrack(r: { order: Order; items: Order['order_items']; events: Order['order_events']; courier: CourierLoc | null } | null) {
+export function fromTrack(r: { order: Order; items: Order['order_items']; events: Order['order_events']; courier: CourierLoc | null; payout?: Order['payout'] } | null) {
   if (!r || !r.order) return null;
-  return { order: { ...r.order, order_items: r.items || [], order_events: r.events || [] } as Order, courier: r.courier || null };
+  return { order: { ...r.order, order_items: r.items || [], order_events: r.events || [], payout: r.payout || null } as Order, courier: r.courier || null };
+}
+
+/** Kafe kartasiga o'tkazma: karta faqat shu buyurtma egasiga ko'rinadi */
+function PayoutBox({ o }: { o: Order }) {
+  const [copied, setCopied] = useState(false);
+  if (!o.payout) return <div className="notice">Kafe kartasi hozircha ko‘rsatilmadi. Kafe siz bilan bog‘lanadi yoki naqd to‘laysiz.</div>;
+  const num = o.payout.card_number.replace(/(\d{4})(?=\d)/g, '$1 ');
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(o.payout?.card_number || ''); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { /* */ }
+  };
+  return (
+    <div className="payout-box col g-2">
+      <span className="payout-title">Kafe kartasiga o‘tkazing: <strong className="tabular">{fmt(o.total)}</strong></span>
+      <div className="between g-2">
+        <strong className="payout-num tabular">{num}</strong>
+        <button type="button" className="btn btn-outline btn-sm" onClick={copy}>{copied ? 'Nusxalandi ✓' : 'Nusxalash'}</button>
+      </div>
+      <span className="payout-holder">{o.payout.card_holder}</span>
+      <span className="hint">O‘tkazgach chekni kuryerga ko‘rsating. Pul kafe hisobiga boradi.</span>
+    </div>
+  );
 }
 
 export function TrackingCard({ o, courierLoc, onCancel, onRate }: { o: Order; courierLoc: CourierLoc | null; onCancel: () => void; onRate: () => void }) {
@@ -52,6 +73,8 @@ export function TrackingCard({ o, courierLoc, onCancel, onRate }: { o: Order; co
               <a className="btn btn-primary" href={paymentUrl(o.payment_method, o.id, o.total, o.tracking_token)}>{PAY_LABEL[o.payment_method]} orqali to‘lash — {fmt(o.total)}</a>
             </div>
           )}
+
+          {o.payment_method === 'TRANSFER' && o.payment_status !== 'PAID' && !final && <PayoutBox o={o} />}
 
           {o.courier_name && (
             <div className="card-alt between" style={{ padding: '12px 14px' }}>
