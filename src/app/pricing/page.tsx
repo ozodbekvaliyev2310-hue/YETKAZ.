@@ -1,8 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { useApp } from '@/lib/app';
 import { supabase, errText } from '@/lib/supabase';
 import { STORE_TYPES, WEEKDAYS, defaultSchedule, fmt, hoursLabel, normalizePhone, scheduleError, svgFallback, deliveryError, districtIdOf, freeLabel, planPrice, SUPPORT_TG, SUPPORT_TG_URL } from '@/lib/format';
@@ -13,7 +13,7 @@ import { ErrorBox, Loader, Modal, ModalHead } from '@/components/ui';
 import { ImagePicker } from '@/components/ImagePicker';
 import { DeliveryEditor, LocationPicker, MoneyInput, ScheduleEditor, type DeliveryValue, type LocValue } from '@/components/StoreForm';
 
-export default function PricingPage() {
+function PricingInner() {
   const { plans, session, profile, ready } = useApp();
   const router = useRouter();
   const [myStore, setMyStore] = useState<Store | null | undefined>(undefined);
@@ -25,6 +25,14 @@ export default function PricingPage() {
     supabase.from('stores').select('*').eq('owner_id', session.user.id).maybeSingle()
       .then(({ data }) => setMyStore((data as Store) || null));
   }, [ready, session]);
+
+  // /pricing/?ulanish=TRIAL — ariza oynasi darhol ochiladi (tarif tanlangan holda)
+  const wanted = useSearchParams().get('ulanish');
+  useEffect(() => {
+    if (!wanted || !ready || !session || !profile || myStore !== null || !plans.length) return;
+    const p = plans.find((x) => x.id === wanted && !x.is_custom) || plans.find((x) => x.is_trial);
+    if (p) setWizPlan(p.id);
+  }, [wanted, ready, session, profile, myStore, plans]);
 
   const start = (planId: string) => {
     if (!session) { router.push('/login/?next=/pricing/'); return; }
@@ -279,4 +287,8 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
       </div>
     </Modal>
   );
+}
+
+export default function PricingPage() {
+  return <Suspense fallback={<Loader kind="cards" />}><PricingInner /></Suspense>;
 }

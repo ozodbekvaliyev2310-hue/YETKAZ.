@@ -5,6 +5,7 @@ import '../src/app/globals.css';
 import { AppProvider, useApp } from '@/lib/app';
 import { FloatCart, Footer, Header, LocationModal, MobileNav } from '@/components/Chrome';
 import { ConfirmHost, Toasts } from '@/components/ui';
+import { TIcon } from '@/components/Icons';
 import { RouterProvider, useRoute } from './shims/router';
 import { DEMO_PASSWORD, initLocalDb, resetLocalDb, supabase } from './local-supabase';
 import HomePage from '../src/app/page';
@@ -41,41 +42,116 @@ import AdminPage from '../src/app/admin/page';
 })();
 
 declare const __DEMO_FULL__: boolean;
-const ROLES: [string, string][] = __DEMO_FULL__ ? [
-  ['', 'Mehmon'], ['mijoz@yetkaz.uz', 'Mijoz'], ['sotuvchi@yetkaz.uz', 'Sotuvchi'], ['menejer@yetkaz.uz', 'Menejer'],
-  ['kuryer@yetkaz.uz', 'Kuryer'], ['pro@yetkaz.uz', 'Pro Admin'], ['admin@yetkaz.uz', 'Super Admin'],
-] : [
-  ['', 'Mehmon'], ['mijoz@yetkaz.uz', 'Mijoz'], ['kuryer@yetkaz.uz', 'Kuryer'], ['pro@yetkaz.uz', 'Pro Admin'], ['admin@yetkaz.uz', 'Super Admin'],
+
+// Namuna hisoblar: email → nomi, qisqa izohi, ikonka. '' — Mehmon (hisobsiz)
+interface DemoRole { email: string; label: string; hint: string; icon: string }
+const OWNER = 'kafe@yetkaz.uz'; // do'koni yo'q namuna kafe egasi — "Do'kon ochish" shu hisob bilan
+const CUSTOMER_SIDE: DemoRole[] = [
+  { email: '', label: 'Mehmon', hint: 'Ro‘yxatsiz buyurtma', icon: 'user' },
+  { email: 'mijoz@yetkaz.uz', label: 'Mijoz', hint: 'Buyurtma beradi', icon: 'shopping-cart' },
 ];
+const WORK_SIDE: DemoRole[] = [
+  { email: 'kuryer@yetkaz.uz', label: 'Kuryer', hint: 'Yetkazib beradi', icon: 'motorbike' },
+  __DEMO_FULL__
+    ? { email: 'sotuvchi@yetkaz.uz', label: 'Sotuvchi', hint: 'Navbahor paneli', icon: 'building-store' }
+    : { email: OWNER, label: 'Sotuvchi', hint: 'O‘z kafe paneli', icon: 'building-store' },
+  ...(__DEMO_FULL__ ? [{ email: 'menejer@yetkaz.uz', label: 'Menejer', hint: 'Kafe xodimi', icon: 'users' }] : []),
+  { email: 'pro@yetkaz.uz', label: 'Pro Admin', hint: 'Kuzatadi', icon: 'shield-check' },
+  { email: 'admin@yetkaz.uz', label: 'Super Admin', hint: 'Tasdiqlaydi', icon: 'crown' },
+];
+const ALL_ROLES = [...CUSTOMER_SIDE, ...WORK_SIDE];
 
 // Namuna hisoblar — faqat "Kirish" va "Profil" sahifalarida, sahifa oqimi ichida (hech narsani to'smaydi)
 function DemoAccounts() {
   const { session, toast, ask } = useApp();
   const { go } = useRoute();
+  const [busy, setBusy] = useState('');
   const email = session?.user.email || '';
-  const switchTo = async (e: string) => {
-    if (e === email) return;
-    if (!e) { await supabase.auth.signOut(); go('/'); return; }
+
+  const signIn = async (e: string) => {
+    if (e === email) return true;
+    if (!e) { await supabase.auth.signOut(); return true; }
     const { error } = await supabase.auth.signInWithPassword({ email: e, password: DEMO_PASSWORD });
-    if (error) { toast(error.message, 'error'); return; }
-    toast((ROLES.find((r) => r[0] === e)?.[1] || '') + ' sifatida kirdingiz');
-    go(e === 'mijoz@yetkaz.uz' ? '/' : e === 'kuryer@yetkaz.uz' ? '/courier/' : e.startsWith('admin') || e.startsWith('pro') ? '/admin/' : '/seller/');
+    if (error) { toast(error.message, 'error'); return false; }
+    return true;
   };
+
+  /** Kafe egasining hozirgi holati: do'kon yo'q / ariza kutilmoqda / faol */
+  const ownerStore = async () => {
+    const { data } = await supabase.from('stores').select('status').eq('owner_id', (await supabase.auth.getSession()).data.session?.user.id || '').maybeSingle();
+    return (data as { status: string } | null)?.status || null;
+  };
+
+  const switchTo = async (r: DemoRole) => {
+    setBusy(r.label);
+    try {
+      if (!(await signIn(r.email))) return;
+      if (!r.email) { toast('Mehmon sifatida davom etyapsiz'); go('/'); return; }
+      if (r.email === OWNER && !__DEMO_FULL__) {
+        const st = await ownerStore();
+        if (st !== 'APPROVED') {
+          toast(st ? 'Ariza hali tasdiqlanmagan — Super Admin → Moderatsiya' : 'Avval do‘kon oching', 'info');
+          go(st ? '/pricing/' : '/pricing/?ulanish=TRIAL');
+          return;
+        }
+      }
+      toast(r.label + ' sifatida kirdingiz');
+      go(r.email === 'mijoz@yetkaz.uz' ? '/' : r.email === 'kuryer@yetkaz.uz' ? '/courier/' : /^(admin|pro)@/.test(r.email) ? '/admin/' : '/seller/');
+    } finally { setBusy(''); }
+  };
+
+  const openStore = async () => {
+    setBusy('open');
+    try {
+      if (!(await signIn(OWNER))) return;
+      const st = await ownerStore();
+      if (st === 'APPROVED') { toast('Kafe ochilgan — sotuvchi paneli'); go('/seller/'); return; }
+      if (st) { toast('Ariza yuborilgan — Super Admin tasdiqlashi kerak', 'info'); go('/pricing/'); return; }
+      toast('Kafe egasi sifatida kirdingiz — arizani to‘ldiring');
+      go('/pricing/?ulanish=TRIAL');
+    } finally { setBusy(''); }
+  };
+
+  const tile = (r: DemoRole) => {
+    const on = r.email === email && !!session === !!r.email;
+    return (
+      <button key={r.label} type="button" className={'demo-tile' + (on ? ' on' : '')} aria-pressed={on} disabled={!!busy} onClick={() => switchTo(r)}>
+        <span className="demo-ic"><TIcon name={r.icon} size={19} sw={1.9} /></span>
+        <strong>{r.label}</strong>
+        <span className="demo-hint">{on ? 'Hozir shu rol' : r.hint}</span>
+      </button>
+    );
+  };
+  const current = ALL_ROLES.find((r) => r.email === email && !!session === !!r.email);
+
   return (
-    <div className="card col g-3" style={{ maxWidth: 420, margin: '16px auto 0', padding: 20 }}>
+    <div className="card demo-card col g-3">
       <div>
-        <strong style={{ fontSize: 15 }}>Namuna hisoblar bilan sinash</strong>
-        <p style={{ fontSize: 12.5, color: 'var(--muted)' }}>Bir bosishda kerakli rolga kiring. Hammasining paroli: 123456</p>
-        {!__DEMO_FULL__ && <p style={{ fontSize: 12.5, color: 'var(--muted)', marginTop: 6 }}>Platforma bo‘sh. Kafe qo‘shish: <strong>Sotuvchi sifatida kirish → Ro‘yxatdan o‘tish</strong>, keyin <strong>Tariflar → Ulanish</strong>. Arizani <strong>Super Admin → Moderatsiya</strong>da tasdiqlang.</p>}
+        <strong style={{ fontSize: 16 }}>Namuna hisoblar</strong>
+        <p className="demo-sub">Bir bosishda kerakli rolga kiring. Parol hammasida: <b className="tabular">123456</b>{current ? <> • Hozir: <b>{current.label}</b></> : null}</p>
       </div>
-      <div className="grid-2" style={{ gap: 8 }}>
-        {ROLES.map(([e, l]) => (
-          <button key={l} type="button" className={'btn btn-sm ' + (e === email ? 'btn-primary' : 'btn-outline')} onClick={() => switchTo(e)}>{l}</button>
-        ))}
+
+      <button type="button" className="demo-open" disabled={!!busy} onClick={openStore}>
+        <span className="demo-open-ic"><TIcon name="building-store" size={22} sw={1.9} /></span>
+        <span className="col" style={{ minWidth: 0, flex: 1, textAlign: 'left' }}>
+          <strong>{busy === 'open' ? 'Ochilmoqda...' : 'Do‘kon ochish'}</strong>
+          <span>7 bosqichli ariza • 15 kun sinov</span>
+        </span>
+        <TIcon name="chevron-right" size={20} sw={2} />
+      </button>
+
+      <div className="col g-2">
+        <span className="demo-group">Mijoz tomoni</span>
+        <div className="demo-grid">{CUSTOMER_SIDE.map(tile)}</div>
       </div>
-      <button type="button" className="btn btn-danger-soft btn-sm"
+      <div className="col g-2">
+        <span className="demo-group">Ish va boshqaruv</span>
+        <div className="demo-grid">{WORK_SIDE.map(tile)}</div>
+      </div>
+
+      <button type="button" className="demo-reset" disabled={!!busy}
         onClick={async () => { if (await ask('Barcha o‘zgarishlar o‘chib, namuna ma’lumotlar qaytadan yuklanadi.', 'Qayta tiklash')) { await resetLocalDb(); location.reload(); } }}>
-        Namuna ma’lumotlarni qayta tiklash
+        <TIcon name="refresh" size={15} sw={2} />Namuna ma’lumotlarni qayta tiklash
       </button>
     </div>
   );

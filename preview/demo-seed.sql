@@ -14,7 +14,8 @@ insert into auth.users (id, email, raw_user_meta_data, password_hash) values
  ('a0000000-0000-4000-8000-000000000009', 'tech@yetkaz.uz',     '{"full_name":"Sardor Mirzayev","phone":"+998901000009"}', '{{PW}}'),
  ('a0000000-0000-4000-8000-000000000010', 'shirin@yetkaz.uz',   '{"full_name":"Gulnora Hasanova","phone":"+998901000010"}', '{{PW}}'),
  ('a0000000-0000-4000-8000-000000000011', 'dori@yetkaz.uz',     '{"full_name":"Akmal Yusupov","phone":"+998901000011"}', '{{PW}}'),
- ('a0000000-0000-4000-8000-000000000012', 'yangi@yetkaz.uz',    '{"full_name":"Otabek Nazarov","phone":"+998901000012"}', '{{PW}}');
+ ('a0000000-0000-4000-8000-000000000012', 'yangi@yetkaz.uz',    '{"full_name":"Otabek Nazarov","phone":"+998901000012"}', '{{PW}}'),
+ ('a0000000-0000-4000-8000-000000000020', 'kafe@yetkaz.uz',     '{"full_name":"Sardor Toshmatov","phone":"+998901000020","home_region":"fergana","home_district":"Farg‘ona shahri","home_mfy":"Mustaqillik MFY"}', '{{PW}}');
 
 update profiles set role = 'super_admin' where email = 'admin@yetkaz.uz';
 update profiles set role = 'pro_admin' where email = 'pro@yetkaz.uz';
