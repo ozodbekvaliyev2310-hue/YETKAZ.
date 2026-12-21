@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useApp } from '@/lib/app';
+import { supabase } from '@/lib/supabase';
 import { fmt } from '@/lib/format';
 import type { UserLocation } from '@/lib/types';
 import { MfyPicker } from './MfyPicker';
@@ -101,31 +102,89 @@ export function Header() {
   );
 }
 
-// Rasm mualliflari faqat ko'rinish (demo) rejimida kerak — haqiqiy sayt build'iga kirmaydi
-function demoCredits() {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  return process.env.NEXT_PUBLIC_DEMO === '1' ? (require('@/lib/photo-credits') as typeof import('@/lib/photo-credits')).PHOTO_CREDITS : [];
+const ADMIN_EMAIL = process.env.NEXT_PUBLIC_ADMIN_EMAIL || (process.env.NEXT_PUBLIC_DEMO === '1' ? 'admin@yetkaz.uz' : '');
+const ADMIN_EMAIL_KEY = 'yetkaz_admin_email';
+
+/**
+ * "7" — Super Admin paneliga tez kirish (Arizalar bo'limi ochiladi).
+ * Parol brauzerda saqlanmaydi va kodda yo'q: uni Supabase serveri tekshiradi.
+ */
+function AdminGate({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { session, profile, toast } = useApp();
+  const router = useRouter();
+  const [email, setEmail] = useState('');
+  const [pass, setPass] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const [fails, setFails] = useState(0);
+  const [lockedUntil, setLockedUntil] = useState(0);
+
+  useEffect(() => {
+    if (!open) return;
+    setPass(''); setErr('');
+    try { setEmail(ADMIN_EMAIL || localStorage.getItem(ADMIN_EMAIL_KEY) || ''); } catch { setEmail(ADMIN_EMAIL); }
+  }, [open]);
+
+  // Allaqachon Super Admin bo'lib kirgan bo'lsa — to'g'ridan-to'g'ri Arizalar
+  useEffect(() => {
+    if (open && session && profile?.role === 'super_admin') { onClose(); router.push('/admin/?b=apps'); }
+  }, [open, session, profile, onClose, router]);
+
+  const submit = async () => {
+    setErr('');
+    if (Date.now() < lockedUntil) { setErr('Ko‘p urinish. ' + Math.ceil((lockedUntil - Date.now()) / 1000) + ' soniyadan keyin qayta urining'); return; }
+    const em = email.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) { setErr('Admin emailini kiriting'); return; }
+    if (!pass) { setErr('Parolni kiriting'); return; }
+    setBusy(true);
+    const { data, error } = await supabase.auth.signInWithPassword({ email: em, password: pass });
+    if (error || !data.session) {
+      setBusy(false);
+      const n = fails + 1; setFails(n);
+      if (n >= 5) { setLockedUntil(Date.now() + 60000); setFails(0); }
+      setErr('Parol noto‘g‘ri');
+      return;
+    }
+    const { data: prof } = await supabase.from('profiles').select('role').eq('id', data.session.user.id).maybeSingle();
+    if ((prof as { role?: string } | null)?.role !== 'super_admin') {
+      await supabase.auth.signOut();
+      setBusy(false); setErr('Bu hisob administrator emas');
+      return;
+    }
+    try { if (!ADMIN_EMAIL) localStorage.setItem(ADMIN_EMAIL_KEY, em); } catch { /* */ }
+    setBusy(false); setFails(0); setPass('');
+    onClose();
+    toast('Admin panel — Arizalar');
+    router.push('/admin/?b=apps');
+  };
+
+  return (
+    <Modal open={open} onClose={onClose}>
+      <form className="col g-3" onSubmit={(e) => { e.preventDefault(); submit(); }}>
+        <ModalHead title="Admin panel" sub="Kafe arizalarini ko‘rish va tasdiqlash" onClose={onClose} />
+        {!ADMIN_EMAIL && (
+          <div><label className="field-label" htmlFor="ag-email">Admin email</label>
+            <input id="ag-email" className="input" type="email" value={email} onChange={(e) => { setEmail(e.target.value); setErr(''); }} autoComplete="username" /></div>
+        )}
+        {ADMIN_EMAIL && <input type="email" value={email} autoComplete="username" readOnly hidden />}
+        <div><label className="field-label" htmlFor="ag-pass">Parol</label>
+          <input id="ag-pass" className="input" type="password" value={pass} onChange={(e) => { setPass(e.target.value); setErr(''); }} autoComplete="current-password" autoFocus /></div>
+        <div className="op-err" aria-live="polite">{err}</div>
+        {process.env.NEXT_PUBLIC_DEMO === '1' && <span className="hint">Ko‘rinish rejimida namuna admin paroli: 123456. Haqiqiy saytda — o‘zingiz qo‘ygan parol.</span>}
+        <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? 'Tekshirilmoqda...' : 'Kirish'}</button>
+      </form>
+    </Modal>
+  );
 }
 
 export function Footer() {
-
-  const [credits, setCredits] = useState(false);
+  const [gate, setGate] = useState(false);
   // Buyurtma berish bosqichlarida pastki qism chalg'itmasin (pastda to'lov tugmasi turadi)
   const path = usePathname();
   if (path?.startsWith('/cart')) return null;
   return (
     <footer className="footer">
-      {process.env.NEXT_PUBLIC_DEMO === '1' && <Modal open={credits} onClose={() => setCredits(false)} wide>
-        <ModalHead title="Rasm mualliflari" sub="Suratlar: Wikimedia Commons, erkin litsenziya" onClose={() => setCredits(false)} />
-        <div className="credits-list">
-          {credits && demoCredits().map((c) => (
-            <div key={c.file} className="credit-row">
-              <strong>{c.item}</strong>
-              <span>{c.author} • {c.license}</span>
-            </div>
-          ))}
-        </div>
-      </Modal>}
+      <AdminGate open={gate} onClose={() => setGate(false)} />
       <div className="container between wrap g-4">
         <div className="col g-1">
           <div className="row g-2">
@@ -134,13 +193,14 @@ export function Footer() {
             <span className="badge badge-green">14 ta hudud • O‘zbekiston</span>
           </div>
           <span style={{ fontSize: 12.5, color: 'var(--muted)' }}>© {new Date().getFullYear()} YETKAZ — Har bir do‘kon — bitta platformada.</span>
-          <span className="foot-partner">Hamkorlik uchun: <a href="https://t.me/ozodbekvaliyevv" target="_blank" rel="noopener noreferrer">Telegram @ozodbekvaliyevv</a></span>
+          <span className="foot-partner">Hamkorlik uchun:{' '}
+            <button type="button" className="foot-seven" onClick={() => setGate(true)} aria-label="Admin panel">7</button>{' '}
+            <a href="https://t.me/ozodbekvaliyevv" target="_blank" rel="noopener noreferrer">Telegram @ozodbekvaliyevv</a></span>
         </div>
         <div className="row g-4 wrap" style={{ fontSize: 13, fontWeight: 600, color: 'var(--muted)' }}>
           <Link href="/">Bosh sahifa</Link>
           <Link href="/orders/">Buyurtmalar</Link>
           <Link href="/pricing/">Tariflar</Link>
-          {process.env.NEXT_PUBLIC_DEMO === '1' && <button type="button" onClick={() => setCredits(true)}>Rasm mualliflari</button>}
         </div>
       </div>
     </footer>

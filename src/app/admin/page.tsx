@@ -1,13 +1,16 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { AccessDenied, PanelLoading, PanelShell, usePanelAccess, type NavItem } from '@/components/panel/PanelShell';
 import { AdminApplications, AdminMahallas, AdminOrders, AdminSettings, AdminStats, AdminStores, AdminUsers, AuditLog } from '@/components/panel/AdminPanel';
 
-export default function AdminPage() {
+function AdminInner() {
   const { status, profile } = usePanelAccess(['pro_admin', 'super_admin'], '/admin/');
-  const [section, setSection] = useState('stats');
+  const want = useSearchParams().get('b');
+  const [section, setSection] = useState(want === 'apps' ? 'apps' : 'stats');
+  useEffect(() => { if (want === 'apps') setSection('apps'); }, [want]);
   const [pending, setPending] = useState(0);
   const [refunds, setRefunds] = useState(0);
 
@@ -44,4 +47,8 @@ export default function AdminPage() {
       {section === 'audit' && <AuditLog />}
     </PanelShell>
   );
+}
+
+export default function AdminPage() {
+  return <Suspense fallback={<PanelLoading />}><AdminInner /></Suspense>;
 }

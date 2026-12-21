@@ -291,6 +291,11 @@ Sozlanmagan bo‘lsa yoki Telegram javob bermasa ham buyurtmalar odatdagidek ish
 
 ## 14. Kafe ochish: ariza → to‘lov → panel
 
+**Admin panelga tez kirish:** saytning eng pastida “Hamkorlik uchun: **7** Telegram @ozodbekvaliyevv”. **7** ni bosing → parol → **Arizalar** ochiladi.
+Parol — Super Admin hisobingizning o‘z paroli (Supabase tekshiradi, kodda saqlanmaydi). Vercel’da `NEXT_PUBLIC_ADMIN_EMAIL` ga admin emailingizni yozsangiz, faqat parol so‘raladi.
+5 marta xato kiritilsa 1 daqiqa kutiladi. Parolni o‘zgartirish: Profil → “Yangi parol”.
+
+
 1. Kafe egasi **Tariflar → Ulanish** (yoki “Sinovdan boshlash”) orqali 7 bosqichli arizani yuboradi.
 2. Ariza oxirida va yuborilgandan keyin unga **to‘lov kartasi** ko‘rsatiladi: summa, karta raqami, egasi va
    *“Chekni Telegramda @ozodbekvaliyevv ga yuboring va kafe nomini yozing”*. Karta raqami `src/lib/format.ts` → `PLATFORM_CARD` da.
@@ -342,3 +347,9 @@ Tayyor fayllar: `robots.txt` (panellar qidiruvdan yopiq), `sitemap.xml`, `404` s
   [akbartus/Uzbekistan-GeoJSON](https://github.com/akbartus) chegaralaridan hisoblangan. 8 ta tumanda viloyat/qo‘shni markazi olingan —
   bu faqat ichki koordinata; yetkazish narxi tumanga qarab hisoblanadi.
 - Yangi mahalla qo‘shish: **Super Admin → MFY bo‘limi** (har bir nomni yangi qatordan yozing).
+
+
+## Rasm mualliflari (namuna ma’lumotlar)
+
+To‘liq namuna rejimidagi (`PREVIEW_SEED=full`) taom suratlari Wikimedia Commons’dan, erkin litsenziyalar (CC BY / CC BY-SA) asosida.
+Mualliflar va litsenziyalar ro‘yxati: `src/lib/photo-credits.ts`. Haqiqiy saytda bu suratlar ishlatilmaydi.

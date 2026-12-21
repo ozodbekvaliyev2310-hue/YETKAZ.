@@ -1290,3 +1290,5 @@ body { overscroll-behavior-y: none; }
 .pp-num-row { flex-wrap: wrap; }
 .pp-num { white-space: nowrap; }
 @media (max-width: 420px) { .pp-num-row .btn { width: 100%; } }
+.foot-seven { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 6px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink-2); font-size: 11.5px; font-weight: 800; cursor: pointer; vertical-align: middle; }
+.foot-seven:hover { border-color: var(--green); color: var(--green); }
