@@ -125,7 +125,7 @@ function StoreInner() {
 
   const open = storeOpenNow(store);
   // narx faqat shu kafening o'z sozlamasidan
-  const quote = deliveryQuote(store, districtIdOf(districts, location.regionId, location.city));
+  const quote = deliveryQuote(store, districtIdOf(districts, location.regionId, location.city), 0, location.mfy);
   const dname = new Map(districts.map((d) => [d.id, d.name]));
   const approx = locSaved === false; // manzil hali belgilanmagan (masalan QR orqali birinchi kirish)
 
@@ -164,15 +164,20 @@ function StoreInner() {
           <button type="button" className="btn btn-primary btn-sm" onClick={() => setLocOpen(true)}>Manzilimni belgilash</button>
         </div>
       )}
+      {!approx && quote.status === 'ok' && quote.partial && (
+        <div className="notice">Bu kafe {location.city}da faqat tanlangan mahallalarga yetkazadi: {quote.mfys.join(', ')}.</div>
+      )}
       {!approx && quote.status === 'outside' && (
         <div className="notice between wrap g-2">
-          <span>Bu kafe {location.city}ga yetkazib bermaydi. Yetkazadigan tumanlari pastda.</span>
+          <span>{quote.mfyMiss
+            ? <>Bu kafe {location.city}da faqat shu mahallalarga yetkazadi: {quote.mfys.join(', ')}.</>
+            : <>Bu kafe {location.city}ga yetkazib bermaydi. Yetkazadigan tumanlari pastda.</>}</span>
           <button type="button" className="btn btn-outline btn-sm" onClick={() => setLocOpen(true)}>Manzilni o‘zgartirish</button>
         </div>
       )}
 
       <div className="info-strip">
-        <div><span>Yetkazish</span><strong className="tabular">{quote.status === 'off' ? 'Yoqilmagan' : approx ? deliveryFrom(store) : quote.status === 'outside' ? 'Tumaningizga yo‘q' : quote.areaFee ? fmt(quote.areaFee) : 'Bepul'}</strong>
+        <div><span>Yetkazish</span><strong className="tabular">{quote.status === 'off' ? 'Yoqilmagan' : approx ? deliveryFrom(store) : quote.status === 'outside' ? (quote.mfyMiss ? 'Mahallangizga yo‘q' : 'Tumaningizga yo‘q') : quote.areaFee ? fmt(quote.areaFee) : 'Bepul'}</strong>
           {quote.status !== 'off' && store.free_from ? <em className="strip-note tabular">{freeLabel(store)}</em> : null}</div>
         <div><span>Eng kam buyurtma</span><strong className="tabular">{store.min_order ? fmt(store.min_order) : 'Yo‘q'}</strong></div>
         <div><span>Bugun</span><strong>{todayHours(store).replace('Bugun ', '')}</strong></div>
@@ -194,8 +199,9 @@ function StoreInner() {
               : (store.delivery_areas || []).map((a) => {
                 const f = a.fee ?? (store.delivery_fee as number);
                 return (
-                  <div key={a.district_id} className="between" style={{ fontSize: 13 }}>
-                    <span>{dname.get(a.district_id) || '—'}</span><strong className="tabular">{f ? fmt(f) : 'Bepul'}</strong>
+                  <div key={a.district_id} className="col" style={{ fontSize: 13 }}>
+                    <div className="between"><span>{dname.get(a.district_id) || '—'}{a.mfys?.length ? ' — ' + a.mfys.length + ' ta mahalla' : ''}</span><strong className="tabular">{f ? fmt(f) : 'Bepul'}</strong></div>
+                    {a.mfys?.length ? <span style={{ fontSize: 12, color: 'var(--muted)' }}>{a.mfys.map((m) => m.name + (m.fee !== null && m.fee !== f ? ' (' + (m.fee ? fmt(m.fee) : 'bepul') + ')' : '')).join(', ')}</span> : null}
                   </div>
                 );
               })}

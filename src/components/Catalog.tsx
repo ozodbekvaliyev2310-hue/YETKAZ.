@@ -14,7 +14,7 @@ export function StoreCard({ s }: { s: Store }) {
   const { location, districts } = useApp();
   const open = storeOpenNow(s);
   // narx faqat shu kafening o'z sozlamasidan, mijoz tumani bo'yicha
-  const q = deliveryQuote(s, districtIdOf(districts, location.regionId, location.city));
+  const q = deliveryQuote(s, districtIdOf(districts, location.regionId, location.city), 0, location.mfy);
   const t = catTheme(s.category);
   return (
     <Link href={'/store/?slug=' + encodeURIComponent(s.slug)} className={'card sc' + (open ? '' : ' sc-closed')}>
@@ -38,7 +38,7 @@ export function StoreCard({ s }: { s: Store }) {
           {q.status === 'off'
             ? <span style={{ color: 'var(--amber)' }}>Yetkazish yoqilmagan</span>
             : q.status === 'outside'
-              ? <span style={{ color: 'var(--amber)' }}>Tumaningizga yetkazmaydi</span>
+              ? <span style={{ color: 'var(--amber)' }}>{q.mfyMiss ? 'Mahallangizga yetkazmaydi' : 'Tumaningizga yetkazmaydi'}</span>
               : <span className="tabular"><TIcon name="truck-delivery" size={15} sw={2} />{q.areaFee ? 'Yetkazish ' + fmt(q.areaFee) : 'Bepul yetkazish'}{q.areaFee && s.free_from ? <span className="sc-free"> • {freeLabel(s)}</span> : null}</span>}
           {s.min_order > 0 && <span className="sc-min tabular">Min. {fmt(s.min_order)}</span>}
         </div>

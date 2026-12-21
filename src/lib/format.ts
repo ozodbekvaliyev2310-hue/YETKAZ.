@@ -114,8 +114,22 @@ export function deliveryError(fee: number | null, freeFrom: number | null, areas
     if (seen.has(a.district_id)) return 'Tuman ikki marta tanlangan';
     seen.add(a.district_id);
     if (a.fee !== null && !(Number.isInteger(a.fee) && a.fee >= 0 && a.fee <= 200000)) return 'Tuman narxi 0 dan 200 000 so‘mgacha bo‘lsin';
+    const keys = new Set<string>();
+    for (const m of a.mfys || []) {
+      const k = mfyKey(m.name);
+      if (m.name.trim().length < 2 || !k) return 'Mahalla nomini to‘liq yozing';
+      if (keys.has(k)) return m.name + ' ikki marta tanlangan';
+      keys.add(k);
+      if (m.fee !== null && !(Number.isInteger(m.fee) && m.fee >= 0 && m.fee <= 200000)) return 'Mahalla narxi 0 dan 200 000 so‘mgacha bo‘lsin';
+    }
+    if ((a.mfys || []).length > 500) return 'Bir tumanda ko‘pi bilan 500 ta mahalla';
   }
   return '';
+}
+
+/** Bazadagi mfy_key() bilan bir xil: harf katta-kichikligi, o‘/o'/o` va "MFY" so'zi farq qilmaydi */
+export function mfyKey(s: string): string {
+  return (s || '').toLowerCase().replace(/[‘’ʻʼ`']/g, '').replace(/(^|[^\p{L}\p{N}])(mfy|qfy|ofy)(?=$|[^\p{L}\p{N}])/gu, '$1').replace(/[^\p{L}\p{N}]+/gu, '');
 }
 
 /** Bazadagi store_open_at() bilan bir xil mantiq (tungi smena va tanaffus bilan) */
@@ -185,34 +199,53 @@ export function districtIdOf(districts: District[], regionId: string, name: stri
 
 /**
  * Bazadagi store_delivery_fee() bilan bir xil: narx faqat SHU kafening o'z sozlamasidan.
- * off — kafe yetkazishni yoqmagan; outside — bu tumanga yetkazmaydi; ok — fee (bepul bo'lsa 0)
+ * off — kafe yetkazishni yoqmagan; outside — bu tuman (yoki mahalla, mfyMiss) ro'yxatda yo'q; ok — fee (bepul bo'lsa 0).
+ * partial — kafe bu tumanda faqat ba'zi mahallalarga yetkazadi, mijoz mahallasi hali noma'lum.
  */
-export function deliveryQuote(s: DeliveryStore, districtId: number | null, subtotal = 0) {
-  if (s.delivery_fee === null || s.delivery_fee === undefined) return { status: 'off' as const, fee: 0, free: false, areaFee: 0 };
+export function deliveryQuote(s: DeliveryStore, districtId: number | null, subtotal = 0, mfy?: string | null) {
+  const none = { fee: 0, free: false, areaFee: 0, partial: false, mfyMiss: false, mfys: [] as string[] };
+  if (s.delivery_fee === null || s.delivery_fee === undefined) return { ...none, status: 'off' as const };
   const a = (s.delivery_areas || []).find((x) => x.district_id === districtId);
-  if (!a) return { status: 'outside' as const, fee: 0, free: false, areaFee: 0 };
-  const areaFee = a.fee ?? s.delivery_fee;
+  if (!a) return { ...none, status: 'outside' as const };
+  const list = a.mfys || [];
+  const names = list.map((m) => m.name);
+  let areaFee = a.fee ?? s.delivery_fee;
+  let partial = false;
+  if (list.length) {
+    const key = mfyKey(mfy || '');
+    if (!key) partial = true;
+    else {
+      const m = list.find((x) => mfyKey(x.name) === key);
+      if (!m) return { ...none, status: 'outside' as const, mfyMiss: true, mfys: names };
+      areaFee = m.fee ?? areaFee;
+    }
+  }
   const free = areaFee === 0 || (s.free_from !== null && subtotal >= s.free_from);
-  return { status: 'ok' as const, fee: free ? 0 : areaFee, free, areaFee };
+  return { status: 'ok' as const, fee: free ? 0 : areaFee, free, areaFee, partial, mfyMiss: false, mfys: names };
 }
 
-/** "5 000 so‘mdan" yoki "Bepul" — tumanlar bo'yicha eng arzon narx (manzil noma'lum bo'lganda) */
+/** "5 000 so‘mdan" yoki "Bepul" — tuman va mahallalar bo'yicha eng arzon narx (manzil noma'lum bo'lganda) */
 export function deliveryFrom(s: DeliveryStore): string {
   if (s.delivery_fee === null || s.delivery_fee === undefined) return 'Yoqilmagan';
-  const f = (s.delivery_areas || []).map((a) => a.fee ?? (s.delivery_fee as number));
+  const base = s.delivery_fee;
+  const f = (s.delivery_areas || []).flatMap((a) => {
+    const af = a.fee ?? base;
+    return a.mfys && a.mfys.length ? a.mfys.map((m) => m.fee ?? af) : [af];
+  });
   if (!f.length) return 'Yoqilmagan';
   const lo = Math.min(...f), hi = Math.max(...f);
   if (hi === 0) return 'Bepul';
   return lo === hi ? fmt(lo) : fmt(lo) + 'dan';
 }
 
-/** "Farg‘ona shahri — 5 000 so‘m • Marg‘ilon shahri — 8 000 so‘m" */
+/** "Farg‘ona shahri — 5 000 so‘m • Marg‘ilon shahri (3 ta mahalla) — 8 000 so‘m" */
 export function areasLabel(s: DeliveryStore, districts: District[]): string {
   if (s.delivery_fee === null || s.delivery_fee === undefined) return 'Yoqilmagan — buyurtma qabul qilinmaydi';
   const byId = new Map(districts.map((d) => [d.id, d.name]));
   return (s.delivery_areas || []).map((a) => {
     const f = a.fee ?? (s.delivery_fee as number);
-    return (byId.get(a.district_id) || 'Tuman #' + a.district_id) + ' — ' + (f ? fmt(f) : 'bepul');
+    const n = a.mfys?.length || 0;
+    return (byId.get(a.district_id) || 'Tuman #' + a.district_id) + (n ? ' (' + n + ' ta mahalla)' : '') + ' — ' + (f ? fmt(f) : 'bepul');
   }).join(' • ');
 }
 

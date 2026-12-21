@@ -37,13 +37,18 @@ interface Props {
   onChange: (v: string) => void;
   label?: string;
   id?: string;
+  /** "Qo'shish" rejimi: tanlangan nom shu yerga beriladi, maydon bo'shab qoladi (value ishlatilmaydi) */
+  onPick?: (name: string) => void;
+  /** ro'yxatda ko'rsatilmaydigan (allaqachon qo'shilgan) nomlar */
+  exclude?: string[];
+  placeholder?: string;
 }
 
 /**
  * Mahalla (MFY) tanlash: tumandagi rasmiy ro'yxatdan qidirib tanlanadi.
  * Ro'yxatda bo'lmasa — yozilgan nomni "Ro'yxatda yo'q" orqali qoldirish mumkin.
  */
-export function MfyPicker({ districtId, value, onChange, label = 'Mahalla (MFY)', id }: Props) {
+export function MfyPicker({ districtId, value, onChange, label = 'Mahalla (MFY)', id, onPick, exclude, placeholder }: Props) {
   const autoId = useId();
   const inputId = id || 'mfy-' + autoId;
   const listId = inputId + '-list';
@@ -68,17 +73,19 @@ export function MfyPicker({ districtId, value, onChange, label = 'Mahalla (MFY)'
 
   const items = useMemo(() => {
     if (!list) return [];
+    const ex = new Set((exclude || []).map(fold));
+    const src = ex.size ? list.filter((n) => !ex.has(fold(n))) : list;
     const q = fold(query);
-    if (!q) return list;
+    if (!q) return src;
     const words = q.split(' ');
     const starts: string[] = []; const rest: string[] = [];
-    for (const n of list) {
+    for (const n of src) {
       const f = fold(n);
       if (!words.every((w) => f.includes(w))) continue;
       (f.startsWith(q) ? starts : rest).push(n);
     }
     return [...starts, ...rest];
-  }, [list, query]);
+  }, [list, query, exclude]);
 
   const typed = query.trim().replace(/\s+/g, ' ');
   const exact = !!list && list.some((n) => fold(n) === fold(typed));
@@ -100,7 +107,11 @@ export function MfyPicker({ districtId, value, onChange, label = 'Mahalla (MFY)'
     return () => document.removeEventListener('pointerdown', h);
   }, [open]);
 
-  const choose = (name: string) => { onChange(name); setQuery(''); setOpen(false); };
+  const [draft, setDraft] = useState('');
+  const choose = (name: string) => {
+    if (onPick) { onPick(name); setQuery(''); return; } // qo'shish rejimida ro'yxat ochiq qoladi — ketma-ket tanlash uchun
+    onChange(name); setQuery(''); setOpen(false);
+  };
   const openList = () => { setQuery(''); setOpen(true); };
 
   const onKey = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -117,6 +128,22 @@ export function MfyPicker({ districtId, value, onChange, label = 'Mahalla (MFY)'
   const loading = !!districtId && list === null;
 
   // Ro'yxati yo'q tuman: oddiy maydon, nom qo'lda yoziladi
+  if ((!districtId || noList) && onPick) {
+    const add = () => { const t = draft.trim().replace(/\s+/g, ' '); if (t.length >= 2) { onPick(t); setDraft(''); } };
+    return (
+      <div>
+        {label && <label className="field-label" htmlFor={inputId}>{label}</label>}
+        <div className="row g-2">
+          <input id={inputId} className="input" value={draft} maxLength={120} autoComplete="off" disabled={!districtId}
+            onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } }}
+            placeholder="Mahalla nomini yozing" />
+          <button type="button" className="btn btn-outline" disabled={draft.trim().length < 2} onClick={add}>Qo‘shish</button>
+        </div>
+        {districtId && <span className="mfy-note">Bu tuman uchun ro‘yxat yo‘q — nomini yozib qo‘shing.</span>}
+      </div>
+    );
+  }
+
   if (!districtId || noList) {
     return (
       <div>
@@ -131,7 +158,7 @@ export function MfyPicker({ districtId, value, onChange, label = 'Mahalla (MFY)'
 
   return (
     <div className="mfy" ref={boxRef}>
-      <label className="field-label" htmlFor={inputId}>{label}</label>
+      {label && <label className="field-label" htmlFor={inputId}>{label}</label>}
       <div className={'mfy-field' + (open ? ' open' : '')}>
         <TIcon name="search" size={16} />
         <input
@@ -143,15 +170,15 @@ export function MfyPicker({ districtId, value, onChange, label = 'Mahalla (MFY)'
           aria-autocomplete="list"
           autoComplete="off"
           maxLength={120}
-          value={open ? query : value}
-          placeholder={loading ? 'Yuklanmoqda...' : value ? value : list ? `Qidiring — ${list.length} ta mahalla` : ''}
+          value={open || onPick ? query : value}
+          placeholder={loading ? 'Yuklanmoqda...' : placeholder || (value ? value : list ? `Qidiring — ${list.length} ta mahalla` : '')}
           onFocus={openList}
           onClick={() => { if (!open) openList(); }}
           onChange={(e) => { setQuery(e.target.value); if (!open) setOpen(true); }}
           onKeyDown={onKey}
         />
-        {value && !open && <span className="mfy-ok"><TIcon name="circle-check" size={18} sw={2} /></span>}
-        {!value && !open && <TIcon name="chevron-down" size={18} />}
+        {value && !open && !onPick && <span className="mfy-ok"><TIcon name="circle-check" size={18} sw={2} /></span>}
+        {(!value || onPick) && !open && <TIcon name={onPick ? 'plus' : 'chevron-down'} size={18} />}
       </div>
       {open && (
         <div className="mfy-list" id={listId} role="listbox" ref={listRef}>

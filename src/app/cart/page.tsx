@@ -89,7 +89,7 @@ export default function CartPage() {
   }, [store, locSaved, districts, adoptArea]);
 
   // Yetkazish narxi faqat shu kafening o'z sozlamasidan (boshqa kafe narxi aralashmaydi); server ham aynan shunday hisoblaydi
-  const quote = store ? deliveryQuote(store, districtIdOf(districts, location.regionId, location.city), subtotal) : { status: 'ok' as const, fee: 0, free: false, areaFee: 0 };
+  const quote = store ? deliveryQuote(store, districtIdOf(districts, location.regionId, location.city), subtotal, location.mfy) : { status: 'ok' as const, fee: 0, free: false, areaFee: 0, partial: false, mfyMiss: false, mfys: [] as string[] };
   const toFree = store && quote.status === 'ok' && !quote.free && store.free_from ? store.free_from - subtotal : 0;
   const service = cart.length && settings.service_fee_enabled ? settings.service_fee_amount : 0;
   const total = afterDisc + quote.fee + service;
@@ -119,7 +119,9 @@ export default function CartPage() {
     if (!location.city) return 'Tuman / shaharni tanlang';
     if ((location.mfy || '').trim().length < 2) return 'Mahalla (MFY) nomini tanlang yoki yozing';
     if (location.address.trim().length < 3) return 'Ko‘cha, uy va xonadon raqamini yozing';
-    if (quote.status === 'outside') return 'Bu kafe ' + location.city + 'ga yetkazib bermaydi — boshqa tumanni tanlang';
+    if (quote.status === 'outside') return quote.mfyMiss
+      ? 'Bu kafe ' + (location.mfy || 'mahallangiz') + 'ga yetkazib bermaydi. Yetkazadigan mahallalari: ' + quote.mfys.join(', ')
+      : 'Bu kafe ' + location.city + 'ga yetkazib bermaydi — boshqa tumanni tanlang';
     return '';
   };
   const go = (n: 1 | 2 | 3) => { setErr(''); setStep(n); window.scrollTo({ top: 0 }); };
@@ -255,7 +257,10 @@ export default function CartPage() {
             </button>
             <span className="co-hint">Ixtiyoriy — kuryer sizni aniq topishi uchun</span>
             {quote.status === 'off' && <div className="notice red">Bu do‘kon yetkazib berishni yoqmagan. Buyurtma berib bo‘lmaydi — boshqa kafeni tanlang.</div>}
-            {quote.status === 'outside' && locSaved !== false && <div className="notice">Bu kafe {location.city}ga yetkazib bermaydi. Keyingi bosqichda boshqa tumanni tanlashingiz mumkin.</div>}
+            {quote.status === 'outside' && locSaved !== false && <div className="notice">{quote.mfyMiss
+              ? <>Bu kafe {location.mfy}ga yetkazib bermaydi. Yetkazadigan mahallalari: {quote.mfys.join(', ')}.</>
+              : <>Bu kafe {location.city}ga yetkazib bermaydi. Keyingi bosqichda boshqa tumanni tanlashingiz mumkin.</>}</div>}
+            {quote.status === 'ok' && quote.partial && <div className="notice">Bu kafe {location.city}da faqat shu mahallalarga yetkazadi: {quote.mfys.join(', ')}. Keyingi bosqichda mahallangizni tanlang.</div>}
             {toFree > 0 && <div className="notice">Yana <strong className="tabular">{fmt(toFree)}</strong>lik taom qo‘shsangiz, yetkazish bepul ({fmt(store.free_from || 0)}dan).</div>}
             {quote.status === 'ok' && quote.free && quote.areaFee > 0 && <div className="notice green">Buyurtma {fmt(store.free_from || 0)}dan oshdi — yetkazish bepul.</div>}
           </div>
@@ -286,7 +291,9 @@ export default function CartPage() {
               }} />
             <div><label className="field-label" htmlFor="co-addr">Ko‘cha, uy, xonadon</label><input id="co-addr" className="input" value={location.address} onChange={(e) => setLocation({ ...location, address: e.target.value })} placeholder="Navoiy ko‘chasi 12, 5-xonadon" autoComplete="street-address" /></div>
             <div><label className="field-label" htmlFor="co-land">Mo‘ljal va izoh <span className="co-opt">(ixtiyoriy)</span></label><input id="co-land" className="input" value={location.landmark} onChange={(e) => setLocation({ ...location, landmark: e.target.value })} placeholder="Masalan: maktab yonida, 2-qavat" /></div>
-            {quote.status === 'outside' && <div className="notice red">Bu kafe {location.city}ga yetkazib bermaydi. Boshqa tumanni tanlang.</div>}
+            {quote.status === 'outside' && <div className="notice red">{quote.mfyMiss
+              ? <>Bu kafe {location.mfy}ga yetkazib bermaydi. Yetkazadigan mahallalari: {quote.mfys.join(', ')}.</>
+              : <>Bu kafe {location.city}ga yetkazib bermaydi. Boshqa tumanni tanlang.</>}</div>}
           </div>
           {err && <div className="notice red">{err}</div>}
           <div className="co-bar">

@@ -67,7 +67,7 @@ export default function HomePage() {
     // Ochiq do'konlar doim yuqorida
     // Avval sizga yetkazadigan va ochiq kafelar; yetkazishi yoqilmagan yoki tumaningizga yetkazmaydiganlar pastda
     const did = districtIdOf(districts, location.regionId, location.city);
-    const rank = (s: Store) => (deliveryQuote(s, did).status === 'ok' ? 2 : 0) + (storeOpenNow(s) ? 1 : 0);
+    const rank = (s: Store) => (deliveryQuote(s, did, 0, location.mfy).status === 'ok' ? 2 : 0) + (storeOpenNow(s) ? 1 : 0);
     const openFirst = (a: Store, b: Store) => rank(b) - rank(a);
     if (sort === 'rating') list = [...list].sort((a, b) => openFirst(a, b) || avg(b) - avg(a));
     else if (sort === 'popular') list = [...list].sort((a, b) => openFirst(a, b) || b.rating_count - a.rating_count);
@@ -85,7 +85,7 @@ export default function HomePage() {
   }).slice(0, 12), [products, storeMap, q, cat]);
 
   const myDistrict = districtIdOf(districts, location.regionId, location.city);
-  const nearOpen = (stores || []).filter((s) => storeOpenNow(s) && deliveryQuote(s, myDistrict).status === 'ok').length;
+  const nearOpen = (stores || []).filter((s) => storeOpenNow(s) && deliveryQuote(s, myDistrict, 0, location.mfy).status === 'ok').length;
   // Bo'limlar: faqat joyi bor turlar, har birida hozir nechta ochiq ekani
   const catStats = useMemo(() => STORE_TYPES.map((c) => {
     const list = (stores || []).filter((s) => s.category === c);

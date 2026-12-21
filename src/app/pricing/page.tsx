@@ -228,7 +228,7 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
   else if (step === 4) body = <ScheduleEditor value={f.schedule} onChange={(schedule) => set({ schedule })} />;
   else if (step === 5) body = (
     <div className="col g-4">
-      <div className="col g-2"><strong style={{ fontSize: 14 }}>Yetkazib berish narxi va tumanlar</strong>
+      <div className="col g-2"><strong style={{ fontSize: 14 }}>Yetkazib berish narxi va hududlar</strong>
         <DeliveryEditor value={f.dl} onChange={(dl) => set({ dl })} homeRegion={f.loc.regionId} homeDistrict={f.loc.district} /></div>
       <div className="grid-2">
         <div><label className="field-label">Eng kam buyurtma, so‘m</label><MoneyInput value={f.minOrder === '' ? null : Number(f.minOrder)} onChange={(v) => set({ minOrder: v === null ? '' : String(v) })} placeholder="0 — cheklovsiz" label="Eng kam buyurtma" /></div>

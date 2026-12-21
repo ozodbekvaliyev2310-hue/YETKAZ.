@@ -45,7 +45,10 @@ export interface Settings {
 /** Bir kunlik ish vaqti. off = dam olish kuni; break_* — tushlik tanaffusi (ixtiyoriy) */
 export interface DaySchedule { open: string; close: string; off: boolean; break_from?: string | null; break_to?: string | null }
 /** Kafe yetkazadigan tuman: fee null — kafening asosiy narxi olinadi */
-export interface DeliveryArea { district_id: number; fee: number | null }
+/** Yetkazish mahallasi: fee bo'sh — tuman narxi olinadi */
+export interface DeliveryMfy { name: string; fee: number | null }
+/** Yetkazish tumani: fee bo'sh — asosiy narx; mfys bo'sh yoki yo'q — butun tuman */
+export interface DeliveryArea { district_id: number; fee: number | null; mfys?: DeliveryMfy[] | null }
 
 export interface Store {
   id: string;

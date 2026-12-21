@@ -181,9 +181,17 @@ end $$;
 drop function if exists delivery_fee_for(jsonb, double precision);
 drop function if exists valid_zones(jsonb);
 
--- Tumanlar ro'yxati to'g'rimi: 0–200 ta, har biri {district_id: mavjud tuman, fee: null yoki 0–200 000}, takrorsiz
+-- MFY nomini solishtirish uchun: katta-kichik harf, o‘/o'/o` farqi, "MFY/QFY/OFY" so'zi va bo'shliqlar e'tiborga olinmaydi
+create or replace function mfy_key(p text) returns text language sql immutable as $$
+  select regexp_replace(
+           regexp_replace(lower(coalesce(p, '')), '[‘’ʻʼ`'']', '', 'g'),
+           '(\m(mfy|qfy|ofy)\M|[^[:alnum:]]+)', '', 'g')
+$$;
+
+-- Tumanlar ro'yxati to'g'rimi: 0–200 ta, har biri {district_id: mavjud tuman, fee: null yoki 0–200 000}, takrorsiz.
+-- Ixtiyoriy "mfys": [{name, fee}] — faqat shu mahallalarga (bo'sh yoki yo'q — butun tuman). MFY narxi bo'sh — tuman narxi.
 create or replace function valid_areas(a jsonb) returns boolean language plpgsql stable as $$
-declare d jsonb; ids int[] := '{}'; i int; f numeric;
+declare d jsonb; m jsonb; ids int[] := '{}'; keys text[]; i int; f numeric; k text;
 begin
   if a is null or jsonb_typeof(a) <> 'array' or jsonb_array_length(a) > 200 then return false; end if;
   for d in select * from jsonb_array_elements(a) loop
@@ -196,21 +204,52 @@ begin
       f := (d->>'fee')::numeric;
       if f < 0 or f > 200000 or f <> trunc(f) then return false; end if;
     end if;
+    if d ? 'mfys' and jsonb_typeof(d->'mfys') <> 'null' then
+      if jsonb_typeof(d->'mfys') <> 'array' or jsonb_array_length(d->'mfys') > 500 then return false; end if;
+      keys := '{}';
+      for m in select * from jsonb_array_elements(d->'mfys') loop
+        if jsonb_typeof(m) <> 'object' or jsonb_typeof(m->'name') <> 'string' then return false; end if;
+        if char_length(trim(m->>'name')) not between 2 and 120 then return false; end if;
+        k := mfy_key(m->>'name');
+        if k = '' or k = any(keys) then return false; end if;
+        keys := keys || k;
+        if m ? 'fee' and jsonb_typeof(m->'fee') <> 'null' then
+          if jsonb_typeof(m->'fee') <> 'number' then return false; end if;
+          f := (m->>'fee')::numeric;
+          if f < 0 or f > 200000 or f <> trunc(f) then return false; end if;
+        end if;
+      end loop;
+    end if;
   end loop;
   return true;
 end $$;
 
--- Kafe shu tumanga yetkazadimi va qanchaga (taomlar summasiga qarab bepul bo'lishi mumkin).
--- NULL — yetkazilmaydi (kafe yetkazishni yoqmagan yoki bu tuman ro'yxatda yo'q)
-create or replace function store_delivery_fee(p_fee int, p_free_from int, p_areas jsonb, p_district int, p_subtotal int)
+-- Mijoz manzili kafe hududiga kiradimi: kafe narxi (MFY → tuman → asosiy), aks holda NULL
+create or replace function area_fee(p_fee int, p_areas jsonb, p_district int, p_mfy text)
 returns int language sql immutable as $$
   select case
-    when p_fee is null then null
     when a is null then null
-    when p_free_from is not null and p_subtotal >= p_free_from then 0
+    when jsonb_typeof(a->'mfys') = 'array' and jsonb_array_length(a->'mfys') > 0 then
+      (select coalesce(nullif(m->>'fee', '')::int, nullif(a->>'fee', '')::int, p_fee)
+         from jsonb_array_elements(a->'mfys') m
+        where mfy_key(m->>'name') = mfy_key(p_mfy) and mfy_key(p_mfy) <> '' limit 1)
     else coalesce(nullif(a->>'fee', '')::int, p_fee)
   end
   from (select (select e from jsonb_array_elements(p_areas) e where (e->>'district_id')::int = p_district limit 1) as a) x
+$$;
+
+-- Kafe shu manzilga yetkazadimi va qanchaga (taomlar summasiga qarab bepul bo'lishi mumkin).
+-- NULL — yetkazilmaydi (kafe yetkazishni yoqmagan, tuman yoki mahalla ro'yxatda yo'q)
+drop function if exists store_delivery_fee(int, int, jsonb, int, int);
+create or replace function store_delivery_fee(p_fee int, p_free_from int, p_areas jsonb, p_district int, p_subtotal int, p_mfy text default null)
+returns int language sql immutable as $$
+  select case
+    when p_fee is null then null
+    when f is null then null
+    when p_free_from is not null and p_subtotal >= p_free_from then 0
+    else f
+  end
+  from (select area_fee(p_fee, p_areas, p_district, p_mfy) as f) x
 $$;
 
 -- Jadval bo'yicha hozir ochiqmi (Toshkent vaqti; tungi ish vaqti va tanaffus hisobga olinadi)
@@ -239,7 +278,7 @@ begin
     raise exception 'Ish jadvali noto''g''ri: har kun uchun ochilish va yopilish vaqti (HH:MM) kerak' using errcode = 'P0001';
   end if;
   if not valid_areas(new.delivery_areas) then
-    raise exception 'Yetkazish tumanlari noto''g''ri: tuman takrorlanmasin, narx 0–200 000 so''m' using errcode = 'P0001';
+    raise exception 'Yetkazish hududlari noto''g''ri: tuman va mahalla takrorlanmasin, narx 0–200 000 so''m' using errcode = 'P0001';
   end if;
   if new.delivery_fee is not null and jsonb_array_length(new.delivery_areas) = 0 then
     raise exception 'Yetkazadigan kamida bitta tumanni tanlang' using errcode = 'P0001';
@@ -802,6 +841,9 @@ begin
   if v_dist is null or not exists (select 1 from jsonb_array_elements(v_store.delivery_areas) e where (e->>'district_id')::int = v_dist) then
     raise exception 'Bu kafe %ga yetkazib bermaydi', trim(p_district) using errcode = 'P0001';
   end if;
+  if area_fee(v_store.delivery_fee, v_store.delivery_areas, v_dist, p_mfy) is null then
+    raise exception 'Bu kafe % mahallasiga yetkazib bermaydi — boshqa kafeni tanlang', trim(p_mfy) using errcode = 'P0001';
+  end if;
 
   select * into v_set from settings where id = 1;
 
@@ -861,7 +903,7 @@ begin
 
   if v_set.service_fee_enabled then v_service := v_set.service_fee_amount; end if;
   -- bepul chegarasi taomlar summasi bo'yicha (chegirmagacha)
-  v_delivery := store_delivery_fee(v_store.delivery_fee, v_store.free_from, v_store.delivery_areas, v_dist, v_subtotal);
+  v_delivery := store_delivery_fee(v_store.delivery_fee, v_store.free_from, v_store.delivery_areas, v_dist, v_subtotal, p_mfy);
 
   update orders set subtotal = v_subtotal, discount = v_discount, delivery_fee = v_delivery,
                     service_fee = v_service, total = v_subtotal - v_discount + v_delivery + v_service,

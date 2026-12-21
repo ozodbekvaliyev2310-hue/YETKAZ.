@@ -176,3 +176,7 @@ insert into store_payout (store_id, card_number, card_holder) values
   ('b0000000-0000-4000-8000-000000000001', '1111222233334444', 'NAVBAHOR OSHXONASI (namuna)'),
   ('b0000000-0000-4000-8000-000000000002', '5555666677778888', 'LAVASH HOUSE (namuna)')
 on conflict (store_id) do nothing;
+
+-- Namuna kafelar mahallasi (MFY) — sozlamalarni saqlashda talab qilinadi
+update stores set mfy = 'Mustaqillik MFY' where mfy = '' and district = 'Farg‘ona shahri';
+update stores set mfy = 'Ariq bo‘yi MFY' where mfy = '' and district = 'Marg‘ilon shahri';
