@@ -1236,6 +1236,52 @@ begin
     case when v_plan.is_custom then ' (' || p_price || ' so''m, ' || p_products || ' mahsulot)' else '' end);
 end $$;
 
+-- 7.8.0 Kuryerlarga "yangi tayyor buyurtma" Telegram xabari.
+-- Buyurtma TAYYOR bo'lib, kuryer biriktirilmagan bo'lsa — Edge Function "courier-notify" chaqiriladi (pg_net orqali, kutmasdan).
+-- Sozlama (bir marta, README 13-bo'lim): insert into notify_config values (1, '<funksiya manzili>', '<CRON_SECRET>');
+-- Sozlanmagan yoki pg_net yo'q bo'lsa — hech narsa qilmaydi; buyurtma jarayoniga hech qachon xalaqit bermaydi.
+create table if not exists notify_config (
+  id           int primary key default 1 check (id = 1),
+  courier_url  text not null,
+  secret       text not null
+);
+alter table notify_config enable row level security;          -- siyosat yo'q: faqat server (postgres / service_role)
+revoke all on notify_config from anon, authenticated;
+
+create or replace function notify_courier_ready() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare c notify_config%rowtype;
+begin
+  if new.status = 'TAYYOR' and new.courier_id is null and (tg_op = 'INSERT' or old.status is distinct from 'TAYYOR') then
+    select * into c from notify_config where id = 1;
+    if found and to_regprocedure('net.http_post(text,jsonb,jsonb,jsonb,integer)') is not null then
+      begin
+        execute 'select net.http_post(url := $1, body := $2, headers := $3, timeout_milliseconds := 5000)'
+          using c.courier_url, jsonb_build_object('order_id', new.id),
+                jsonb_build_object('Content-Type', 'application/json', 'x-cron-secret', c.secret);
+      exception when others then null;   -- xabar ketmasa ham buyurtma davom etadi
+      end;
+    end if;
+  end if;
+  return new;
+end $$;
+drop trigger if exists orders_notify_courier on orders;
+create trigger orders_notify_courier after insert or update of status on orders
+  for each row execute function notify_courier_ready();
+
+-- Edge Function uchun: buyurtma ma'lumoti va shu hududdagi Telegram ulagan kuryerlar
+create or replace function courier_notify_payload(p_order bigint)
+returns table(id bigint, status order_status, courier_id uuid, store_name text, district text, mfy text,
+              total int, payment_method payment_method, payment_status payment_status, chats bigint[])
+language sql security definer set search_path = public stable as $$
+  select o.id, o.status, o.courier_id, o.store_name, o.district, o.mfy, o.total, o.payment_method, o.payment_status,
+         array(select distinct p.telegram_id from profiles p
+                where p.role = 'courier' and p.region_id = o.region_id and p.telegram_id is not null)
+    from orders o where o.id = p_order
+$$;
+revoke all on function courier_notify_payload(bigint) from public, anon, authenticated;
+grant execute on function courier_notify_payload(bigint) to service_role;
+
 -- 7.8.1 Obuna eslatmasi (faqat server: Edge Function "plan-reminders" service_role bilan chaqiradi)
 -- Tarif tugashiga 24 soat yoki kamroq qolgan, shu muddat uchun hali eslatilmagan kafelar va ularning panel xodimlari Telegram id'lari
 create or replace function due_plan_reminders()

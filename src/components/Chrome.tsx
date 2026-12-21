@@ -156,7 +156,11 @@ export function MobileNav() {
   const { cart, profile, session } = useApp();
   const key = routeKey(usePathname());
   const qty = cart.reduce((s, i) => s + i.qty, 0);
-  const items: [string, string, string, React.ReactNode][] = [
+  // Kuryerga faqat ishi kerak: Yetkazishlar va Profil
+  const items: [string, string, string, React.ReactNode][] = profile?.role === 'courier' ? [
+    ['panel', '/courier/', 'Yetkazishlar', <TIcon key="k" name="motorbike" size={21} sw={1.8} />],
+    ['profile', '/profile/', 'Profil', <IconUser key="u" size={20} sw={1.9} />],
+  ] : [
     ['home', '/', 'Bosh', <IconHome key="h" />],
     ['orders', '/orders/', 'Buyurtmalar', <IconCalendar key="o" />],
     ['cart', '/cart/', 'Savat', <IconCart key="c" size={20} sw={1.9} />],
@@ -165,7 +169,7 @@ export function MobileNav() {
       : ['profile', session ? '/profile/' : '/login/', session ? 'Profil' : 'Kirish', <IconUser key="u" size={20} sw={1.9} />],
   ];
   return (
-    <nav className="mobile-nav" aria-label="Mobil menyu">
+    <nav className="mobile-nav" aria-label="Mobil menyu" style={{ gridTemplateColumns: 'repeat(' + items.length + ', 1fr)' }}>
       {items.map(([k, href, label, icon]) => (
         <Link key={k} href={href} className={'mnav-item' + (key === k ? ' active' : '')}>
           {icon}

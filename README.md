@@ -27,6 +27,7 @@ yetkaz/
 │   │   └── 004_hududlar_mfy.sql ← 210 tuman/shahar va ~9 800 mahalla (MFY)
 │   └── functions/
 │       ├── plan-reminders/     ← obuna tugashidan 1 kun oldin Telegram eslatma
+│       ├── courier-notify/     ← kuryerlarga yangi tayyor buyurtma haqida Telegram xabar
 │       ├── telegram-auth/      ← Telegram orqali kirish va Telegramni ulash
 │       ├── payme/index.ts      ← Payme Merchant API
 │       └── click/index.ts      ← Click Prepare/Complete
@@ -265,6 +266,24 @@ Qanday ishlaydi: mijoz “Telegram orqali kirish”ni bosadi → Telegram oynasi
    ```
    Har 10 daqiqada tekshiradi — xabar tugashdan 24 soat oldin (10 daqiqa aniqlikda) ketadi.
 4. Tekshirish: Supabase → Edge Functions → `plan-reminders` → Logs. Javob `{"stores":0,"sent":0}` — hozircha tugayotgan kafe yo‘q.
+
+## 13. Kuryerlarga “Yangi buyurtma” Telegram xabari
+
+Kafe buyurtmani **“Tayyor”** qilganda va hali kuryer olmagan bo‘lsa, shu hududdagi **Telegramni ulagan** barcha kuryerlarga bot xabar yuboradi:
+*“🛵 Yangi buyurtma #100042 — Olish: Navbahor, Yetkazish: Farg‘ona shahri, Mustaqillik MFY, Naqd olinadi: 87 000 so‘m”*. Birinchi “Qabul qilish”ni bosgan kuryer oladi.
+Kuryer Telegramni panel tepasidagi yoki Profil sahifasidagi **“Telegramni ulash”** tugmasi bilan ulaydi.
+
+**Yoqish (bir marta, 12-bo‘limdagi `CRON_SECRET` va `pg_net` tayyor bo‘lgandan keyin):**
+```bash
+supabase functions deploy courier-notify --no-verify-jwt
+```
+SQL Editor’da (o‘z loyiha manzilingiz va o‘sha maxfiy so‘z bilan):
+```sql
+insert into notify_config (id, courier_url, secret)
+values (1, 'https://<LOYIHA-ID>.supabase.co/functions/v1/courier-notify', '<maxfiy-so‘z>')
+on conflict (id) do update set courier_url = excluded.courier_url, secret = excluded.secret;
+```
+Sozlanmagan bo‘lsa yoki Telegram javob bermasa ham buyurtmalar odatdagidek ishlayveradi — xabar shunchaki ketmaydi.
 
 ## 9. Ko‘rinish rejimi (Supabase’siz sinash)
 

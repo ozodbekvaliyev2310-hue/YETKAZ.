@@ -1193,3 +1193,50 @@ body { overscroll-behavior-y: none; }
 .dl-chip.on { background: var(--green-soft); border-color: var(--green); color: var(--green-hover); }
 .dl-chip.ghost { border-color: transparent; color: var(--muted); }
 @media (max-width: 380px) { .area-mfy { padding-left: 12px; } .mfy-row { grid-template-columns: minmax(0, 1fr) 84px 32px; } .seg button { padding: 0 9px; font-size: 12px; } }
+
+/* ---------- v21: Kuryer paneli ---------- */
+.kr-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.kr-top .badge { display: inline-flex; align-items: center; gap: 4px; }
+.kr-pill { height: 32px; padding: 0 12px; border-radius: var(--r-pill); border: 1px solid var(--line-strong); background: var(--surface); font-size: 12.5px; font-weight: 650; color: var(--ink-2); display: inline-flex; align-items: center; gap: 7px; cursor: pointer; }
+.kr-pill.on { border-color: var(--green); background: var(--green-soft); color: var(--green-hover); }
+.kr-led { width: 8px; height: 8px; border-radius: 50%; background: var(--line-strong); }
+.kr-pill.on .kr-led { background: var(--green); box-shadow: 0 0 0 3px rgba(17, 155, 85, .18); }
+.kr-sound { margin-left: auto; font-size: 13px; font-weight: 650; }
+.kr-hint { font-size: 12px; color: var(--muted); margin-top: -4px; }
+.kr-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: var(--r-md); background: var(--surface-alt); border: 1px solid var(--line); }
+.kr-tabs button { height: 40px; border: 0; border-radius: 10px; background: transparent; font-size: 13.5px; font-weight: 700; color: var(--ink-2); display: inline-flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; }
+.kr-tabs button.on { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-sm); border: 1px solid var(--line); }
+.kr-count { min-width: 22px; height: 20px; padding: 0 6px; border-radius: var(--r-pill); background: var(--line); font-size: 11.5px; display: inline-flex; align-items: center; justify-content: center; }
+.kr-tabs button.on .kr-count { background: var(--green); color: #fff; }
+.kr-card { padding: 15px; display: flex; flex-direction: column; gap: 10px; }
+.kr-id { font-size: 16px; }
+.kr-meta { font-size: 12px; color: var(--muted); margin-top: -6px; }
+.kr-route { display: flex; flex-direction: column; gap: 0; position: relative; }
+.kr-stop { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px; position: relative; padding-bottom: 12px; }
+.kr-stop:first-child::after { content: ''; position: absolute; left: 14px; top: 32px; bottom: 2px; border-left: 2px dashed var(--line-strong); }
+.kr-stop:last-child { padding-bottom: 0; }
+.kr-dot { width: 30px; height: 30px; border-radius: 10px; background: var(--surface-alt); border: 1px solid var(--line); color: var(--ink-2); display: inline-flex; align-items: center; justify-content: center; }
+.kr-dot.to { background: var(--green); border-color: var(--green); color: #fff; }
+.kr-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 13px; }
+.kr-body > span { overflow-wrap: anywhere; line-height: 1.4; }
+.kr-label { font-size: 11px; font-weight: 700; color: var(--muted); letter-spacing: .02em; }
+.kr-body strong { font-size: 14px; }
+.kr-land { color: var(--ink-2); font-size: 12.5px; }
+.kr-acts { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.kr-acts .btn { display: inline-flex; align-items: center; gap: 5px; }
+.kr-money { display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; border-radius: var(--r-sm); font-size: 13px; line-height: 1.4; }
+.kr-money svg { flex: none; margin-top: 1px; }
+.kr-money.cash { background: var(--amber-soft); color: #92400E; }
+.kr-money.paid { background: var(--green-soft); color: var(--green-hover); }
+.kr-main { width: 100%; height: 46px; font-size: 15px; }
+.kr-hist { padding: 4px 14px; }
+.kr-hrow { display: flex; justify-content: space-between; gap: 12px; padding: 11px 0; border-top: 1px solid var(--line); font-size: 13px; }
+.kr-hrow:first-child { border-top: 0; }
+.kr-hrow span { font-size: 12px; color: var(--muted); }
+.kr-hrow .kr-ok { color: var(--green); font-weight: 650; }
+.kr-hrow .kr-bad { color: var(--red); font-weight: 650; }
+.kr-top { gap: 6px; }
+.kr-top .badge { height: 32px; padding: 0 11px; }
+.kr-pill svg { flex: none; }
+@media (max-width: 360px) { .kr-pill, .kr-top .badge { font-size: 12px; padding: 0 9px; } }
+.kr-top + .kr-hint + .tg-remind { margin-bottom: 0; }

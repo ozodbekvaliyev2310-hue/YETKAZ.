@@ -79,6 +79,7 @@ export default function ProfilePage() {
       <AddressFields stacked regionId={addr.regionId} district={addr.district} mfy={addr.mfy} onChange={(v) => setAddr({ regionId: v.regionId, district: v.district, mfy: v.mfy })} />
       <button type="button" className="btn btn-primary" disabled={busy} onClick={save}>Saqlash</button>
       {(profile.role === 'seller' || profile.role === 'manager' || profile.role === 'super_admin') && <TelegramReminders />}
+      {profile.role === 'courier' && <TelegramReminders kind="courier" />}
       <div style={{ borderTop: '1px solid var(--line)', paddingTop: 14 }} className="col g-2">
         <label className="field-label">Yangi parol</label>
         <div className="row g-2"><input className="input" type="password" value={pass} onChange={(e) => setPass(e.target.value)} autoComplete="new-password" /><button type="button" className="btn btn-outline" onClick={changePass}>Yangilash</button></div>
