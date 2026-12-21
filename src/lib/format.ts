@@ -1,0 +1,267 @@
+import type { DaySchedule, DeliveryArea, District, OrderStatus, Store } from './types';
+
+/** Ovqatlanish joyi turlari (do'kon kategoriyasi) */
+export const STORE_TYPES = ['Milliy taomlar', 'Fast food', 'Kafe', 'Pitsa', 'Choyxona', 'Qandolat'];
+export const CATEGORIES = ['Barchasi', ...STORE_TYPES];
+/** Menyu bo'limlari (taom kategoriyasi) */
+export const MENU_SECTIONS = ['Birinchi taomlar', 'Ikkinchi taomlar', 'Kaboblar', 'Fast food', 'Pitsa', 'Salatlar', 'Non va somsa', 'Ichimliklar', 'Shirinliklar'];
+
+export const ORDER_STEPS: { key: OrderStatus; label: string }[] = [
+  { key: 'YANGI', label: 'Buyurtma qabul qilindi' },
+  { key: 'TASDIQLANDI', label: 'Do‘kon tasdiqladi' },
+  { key: 'TAYYORLANMOQDA', label: 'Tayyorlanmoqda' },
+  { key: 'TAYYOR', label: 'Kuryerga tayyor' },
+  { key: 'ON_THE_WAY', label: 'Kuryer yo‘lda' },
+  { key: 'YETKAZILDI', label: 'Yetkazildi' },
+];
+
+export const STATUS_LABEL: Record<OrderStatus, string> = {
+  AWAITING_PAYMENT: 'To‘lov kutilmoqda',
+  YANGI: 'Yangi',
+  TASDIQLANDI: 'Tasdiqlandi',
+  TAYYORLANMOQDA: 'Tayyorlanmoqda',
+  TAYYOR: 'Tayyor',
+  ON_THE_WAY: 'Yo‘lda',
+  YETKAZILDI: 'Yetkazildi',
+  BEKOR: 'Bekor qilindi',
+  RAD_ETILDI: 'Rad etildi',
+};
+
+export const PAY_LABEL = { CASH: 'Naqd pul', CLICK: 'Click', PAYME: 'Payme' } as const;
+export const PAY_STATUS_LABEL = { PENDING: 'To‘lanmagan', PAID: 'To‘langan', REFUND_NEEDED: 'Qaytarish kerak', REFUNDED: 'Qaytarildi' } as const;
+
+export const ROLE_LABEL = {
+  customer: 'Mijoz', seller: 'Sotuvchi', manager: 'Menejer', courier: 'Kuryer',
+  pro_admin: 'Pro Admin', super_admin: 'Super Admin',
+} as const;
+
+export function fmt(n: number | null | undefined): string {
+  return String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' so‘m';
+}
+
+export function isFinalStatus(s: OrderStatus) {
+  return s === 'YETKAZILDI' || s === 'BEKOR' || s === 'RAD_ETILDI';
+}
+
+/** +998 90 123 45 67 → +998901234567; noto'g'ri bo'lsa null */
+export function normalizePhone(v: string): string | null {
+  let d = (v || '').replace(/[^\d+]/g, '');
+  if (/^\d{9}$/.test(d)) d = '+998' + d;
+  if (/^998\d{9}$/.test(d)) d = '+' + d;
+  return /^\+998\d{9}$/.test(d) ? d : null;
+}
+
+export function prettyPhone(v: string): string {
+  const d = normalizePhone(v);
+  if (!d) return v;
+  return `${d.slice(0, 4)} ${d.slice(4, 6)} ${d.slice(6, 9)} ${d.slice(9, 11)} ${d.slice(11, 13)}`;
+}
+
+export function haversineKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
+  const R = 6371;
+  const dLat = ((lat2 - lat1) * Math.PI) / 180;
+  const dLng = ((lng2 - lng1) * Math.PI) / 180;
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos((lat1 * Math.PI) / 180) * Math.cos((lat2 * Math.PI) / 180) * Math.sin(dLng / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+/** Toshkent vaqti bo'yicha "HH:MM" */
+export function tashkentHHMM(d = new Date()): string {
+  return new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Tashkent', hour: '2-digit', minute: '2-digit', hour12: false }).format(d);
+}
+
+export function tashkentDate(d = new Date()): string {
+  // YYYY-MM-DD
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tashkent', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+}
+
+export const WEEKDAYS = ['Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba', 'Yakshanba'];
+export const WEEKDAYS_SHORT = ['Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh', 'Ya'];
+
+/** Toshkent bo'yicha hafta kuni: 0 = Dushanba ... 6 = Yakshanba */
+export function tashkentWeekday(d = new Date()): number {
+  const w = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Tashkent', weekday: 'short' }).format(d);
+  return ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(w);
+}
+
+export function defaultSchedule(open = '09:00', close = '22:00'): DaySchedule[] {
+  return Array.from({ length: 7 }, () => ({ open, close, off: false, break_from: null, break_to: null }));
+}
+
+const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
+/** Bazadagi valid_schedule() bilan bir xil tekshiruv; xato matnini qaytaradi */
+export function scheduleError(s: DaySchedule[]): string {
+  if (!Array.isArray(s) || s.length !== 7) return 'Har 7 kun uchun ish vaqti kerak';
+  if (s.every((d) => d.off)) return 'Kamida bitta ish kuni bo‘lsin';
+  for (let i = 0; i < 7; i++) {
+    const d = s[i];
+    if (!HHMM.test(d.open) || !HHMM.test(d.close)) return WEEKDAYS[i] + ': vaqtni HH:MM ko‘rinishida kiriting';
+    const bf = d.break_from || '', bt = d.break_to || '';
+    if (bf || bt) {
+      if (!HHMM.test(bf) || !HHMM.test(bt) || bf >= bt) return WEEKDAYS[i] + ': tanaffus boshlanishi tugashidan oldin bo‘lsin';
+    }
+  }
+  return '';
+}
+
+/** Bazadagi tekshiruv bilan bir xil: narx 0–200 000, bepul summa ≥ 1 000, narx bo'lsa kamida bitta tuman */
+export function deliveryError(fee: number | null, freeFrom: number | null, areas: DeliveryArea[]): string {
+  if (fee !== null && !(Number.isInteger(fee) && fee >= 0 && fee <= 200000)) return 'Yetkazish narxi 0 dan 200 000 so‘mgacha bo‘lsin';
+  if (freeFrom !== null && !(Number.isInteger(freeFrom) && freeFrom >= 1000 && freeFrom <= 10000000)) return 'Bepul yetkazish summasi kamida 1 000 so‘m bo‘lsin';
+  if (fee !== null && areas.length === 0) return 'Yetkazadigan kamida bitta tumanni tanlang';
+  const seen = new Set<number>();
+  for (const a of areas) {
+    if (seen.has(a.district_id)) return 'Tuman ikki marta tanlangan';
+    seen.add(a.district_id);
+    if (a.fee !== null && !(Number.isInteger(a.fee) && a.fee >= 0 && a.fee <= 200000)) return 'Tuman narxi 0 dan 200 000 so‘mgacha bo‘lsin';
+  }
+  return '';
+}
+
+/** Bazadagi store_open_at() bilan bir xil mantiq (tungi smena va tanaffus bilan) */
+export function storeOpenNow(s: Pick<Store, 'schedule' | 'is_open'>, at = new Date()): boolean {
+  if (!s.is_open || !Array.isArray(s.schedule) || s.schedule.length !== 7) return false;
+  const t = tashkentHHMM(at), i = tashkentWeekday(at);
+  const d = s.schedule[i], y = s.schedule[(i + 6) % 7];
+  if (!y.off && y.close < y.open && t < y.close) return true;
+  if (d.off) return false;
+  if (d.break_from && d.break_to && t >= d.break_from && t < d.break_to) return false;
+  if (d.open === d.close) return true;
+  if (d.open < d.close) return t >= d.open && t < d.close;
+  return t >= d.open;
+}
+
+/** Bugungi ish vaqti: "09:00 – 22:00", "24 soat", "Bugun dam olish kuni" */
+export function todayHours(s: Pick<Store, 'schedule'>): string {
+  const d = s.schedule?.[tashkentWeekday()];
+  if (!d) return '';
+  if (d.off) return 'Bugun dam olish kuni';
+  return dayLabel(d);
+}
+export function dayLabel(d: DaySchedule): string {
+  if (d.off) return 'Dam olish';
+  const base = d.open === d.close ? '24 soat' : `${d.open} – ${d.close}`;
+  return d.break_from && d.break_to ? `${base} (tanaffus ${d.break_from}–${d.break_to})` : base;
+}
+/** Hafta bo'yi bir xil bo'lsa qisqa: "Har kuni 09:00 – 22:00" */
+export function hoursLabel(s: Pick<Store, 'schedule'>): string {
+  const sc = s.schedule || [];
+  if (sc.length === 7 && sc.every((d) => dayLabel(d) === dayLabel(sc[0]))) return sc[0].off ? 'Dam olish' : sc[0].open === sc[0].close && !sc[0].break_from ? '24/7' : 'Har kuni ' + dayLabel(sc[0]);
+  return todayHours(s);
+}
+
+/** Yopiq bo'lsa qachon ochilishi: "14:00 da ochiladi", "Ertaga 09:00 da", "Dushanba 09:00 da" */
+export function nextOpenLabel(s: Pick<Store, 'schedule' | 'is_open'>, at = new Date()): string {
+  if (!s.is_open) return 'Vaqtincha yopiq';
+  const sc = s.schedule; if (!sc || sc.length !== 7) return 'Yopiq';
+  const t = tashkentHHMM(at), i = tashkentWeekday(at), d = sc[i];
+  if (!d.off) {
+    if (d.break_from && d.break_to && t >= d.break_from && t < d.break_to) return 'Tanaffus • ' + d.break_to + ' da ochiladi';
+    if (t < d.open) return 'Yopiq • ' + d.open + ' da ochiladi';
+  }
+  for (let k = 1; k <= 7; k++) {
+    const n = sc[(i + k) % 7];
+    if (!n.off) return 'Yopiq • ' + (k === 1 ? 'Ertaga ' : WEEKDAYS[(i + k) % 7] + ' ') + n.open + ' da';
+  }
+  return 'Yopiq';
+}
+
+export function ratingLabel(s: Pick<Store, 'rating_sum' | 'rating_count'>): string {
+  if (!s.rating_count) return 'Yangi';
+  return (s.rating_sum / s.rating_count).toFixed(1) + ' (' + s.rating_count + ')';
+}
+
+export function monogram(name: string): string {
+  const parts = name.trim().split(/\s+/);
+  return ((parts[0]?.[0] || '') + (parts[1]?.[0] || parts[0]?.[1] || '')).toUpperCase();
+}
+
+type DeliveryStore = Pick<Store, 'delivery_fee' | 'free_from' | 'delivery_areas'>;
+
+/** Mijoz manzili (viloyat + tuman nomi) → tuman id */
+export function districtIdOf(districts: District[], regionId: string, name: string): number | null {
+  return districts.find((d) => d.region_id === regionId && d.name === name)?.id ?? null;
+}
+
+/**
+ * Bazadagi store_delivery_fee() bilan bir xil: narx faqat SHU kafening o'z sozlamasidan.
+ * off — kafe yetkazishni yoqmagan; outside — bu tumanga yetkazmaydi; ok — fee (bepul bo'lsa 0)
+ */
+export function deliveryQuote(s: DeliveryStore, districtId: number | null, subtotal = 0) {
+  if (s.delivery_fee === null || s.delivery_fee === undefined) return { status: 'off' as const, fee: 0, free: false, areaFee: 0 };
+  const a = (s.delivery_areas || []).find((x) => x.district_id === districtId);
+  if (!a) return { status: 'outside' as const, fee: 0, free: false, areaFee: 0 };
+  const areaFee = a.fee ?? s.delivery_fee;
+  const free = areaFee === 0 || (s.free_from !== null && subtotal >= s.free_from);
+  return { status: 'ok' as const, fee: free ? 0 : areaFee, free, areaFee };
+}
+
+/** "5 000 so‘mdan" yoki "Bepul" — tumanlar bo'yicha eng arzon narx (manzil noma'lum bo'lganda) */
+export function deliveryFrom(s: DeliveryStore): string {
+  if (s.delivery_fee === null || s.delivery_fee === undefined) return 'Yoqilmagan';
+  const f = (s.delivery_areas || []).map((a) => a.fee ?? (s.delivery_fee as number));
+  if (!f.length) return 'Yoqilmagan';
+  const lo = Math.min(...f), hi = Math.max(...f);
+  if (hi === 0) return 'Bepul';
+  return lo === hi ? fmt(lo) : fmt(lo) + 'dan';
+}
+
+/** "Farg‘ona shahri — 5 000 so‘m • Marg‘ilon shahri — 8 000 so‘m" */
+export function areasLabel(s: DeliveryStore, districts: District[]): string {
+  if (s.delivery_fee === null || s.delivery_fee === undefined) return 'Yoqilmagan — buyurtma qabul qilinmaydi';
+  const byId = new Map(districts.map((d) => [d.id, d.name]));
+  return (s.delivery_areas || []).map((a) => {
+    const f = a.fee ?? (s.delivery_fee as number);
+    return (byId.get(a.district_id) || 'Tuman #' + a.district_id) + ' — ' + (f ? fmt(f) : 'bepul');
+  }).join(' • ');
+}
+
+/** "50 000 so‘mdan bepul" (bo'lmasa bo'sh) */
+export function freeLabel(s: Pick<Store, 'free_from'>): string {
+  return s.free_from ? fmt(s.free_from) + 'dan bepul' : '';
+}
+
+export function dateTimeLabel(iso: string): string {
+  const d = new Date(iso);
+  const day = tashkentDate(d), today = tashkentDate(), yest = tashkentDate(new Date(Date.now() - 864e5));
+  const hm = tashkentHHMM(d);
+  if (day === today) return 'Bugun, ' + hm;
+  if (day === yest) return 'Kecha, ' + hm;
+  return day.split('-').reverse().join('.') + ', ' + hm;
+}
+
+export function svgFallback(title: string, bg = '#EBF7F0'): string {
+  const clean = String(title || 'YETKAZ').replace(/[<>&"]/g, '').slice(0, 28);
+  return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="420" viewBox="0 0 640 420">' +
+    '<rect width="640" height="420" fill="' + bg + '"/>' +
+    '<circle cx="320" cy="175" r="40" fill="#119B55" fill-opacity="0.14"/>' +
+    '<text x="320" y="182" text-anchor="middle" font-family="Arial,sans-serif" font-size="20" font-weight="800" fill="#119B55">YK</text>' +
+    '<text x="320" y="248" text-anchor="middle" font-family="Arial,sans-serif" font-size="22" font-weight="700" fill="#17211C">' + clean + '</text>' +
+    '</svg>'
+  );
+}
+
+export function siteUrl(): string {
+  const env = process.env.NEXT_PUBLIC_SITE_URL;
+  if (env) return env.replace(/\/$/, '');
+  if (typeof window !== 'undefined') return window.location.origin;
+  return 'https://yetkaz.uz';
+}
+
+export const PAYME_MERCHANT_ID = process.env.NEXT_PUBLIC_PAYME_MERCHANT_ID || '';
+export const CLICK_SERVICE_ID = process.env.NEXT_PUBLIC_CLICK_SERVICE_ID || '';
+export const CLICK_MERCHANT_ID = process.env.NEXT_PUBLIC_CLICK_MERCHANT_ID || '';
+
+export function paymentUrl(method: 'CLICK' | 'PAYME', orderId: number, total: number, token: string): string {
+  const ret = siteUrl() + '/track/?t=' + token + '&paid=1';
+  if (method === 'PAYME') {
+    const params = `m=${PAYME_MERCHANT_ID};ac.order_id=${orderId};a=${total * 100};c=${ret}`;
+    return 'https://checkout.paycom.uz/' + btoa(params);
+  }
+  const q = new URLSearchParams({
+    service_id: CLICK_SERVICE_ID, merchant_id: CLICK_MERCHANT_ID,
+    amount: String(total), transaction_param: String(orderId), return_url: ret,
+  });
+  return 'https://my.click.uz/services/pay?' + q.toString();
+}

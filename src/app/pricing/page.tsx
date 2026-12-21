@@ -1,0 +1,244 @@
+'use client';
+
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useEffect, useRef, useState } from 'react';
+import { useApp } from '@/lib/app';
+import { supabase, errText } from '@/lib/supabase';
+import { STORE_TYPES, WEEKDAYS, defaultSchedule, fmt, hoursLabel, normalizePhone, scheduleError, svgFallback, deliveryError, districtIdOf, freeLabel } from '@/lib/format';
+import { docSignedUrl, removeDoc, removeImages, uploadDoc, uploadToImages } from '@/lib/upload';
+import type { Store } from '@/lib/types';
+import { ErrorBox, Loader, Modal, ModalHead } from '@/components/ui';
+import { ImagePicker } from '@/components/ImagePicker';
+import { DeliveryEditor, LocationPicker, MoneyInput, ScheduleEditor, type DeliveryValue, type LocValue } from '@/components/StoreForm';
+
+export default function PricingPage() {
+  const { plans, session, profile, ready } = useApp();
+  const router = useRouter();
+  const [myStore, setMyStore] = useState<Store | null | undefined>(undefined);
+  const [wizPlan, setWizPlan] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!ready) return;
+    if (!session) { setMyStore(null); return; }
+    supabase.from('stores').select('*').eq('owner_id', session.user.id).maybeSingle()
+      .then(({ data }) => setMyStore((data as Store) || null));
+  }, [ready, session]);
+
+  const start = (planId: string) => {
+    if (!session) { router.push('/login/?next=/pricing/'); return; }
+    setWizPlan(planId);
+  };
+
+  return (
+    <div className="col g-6">
+      <div style={{ textAlign: 'center', maxWidth: 580, margin: '0 auto' }} className="col g-2">
+        <span className="badge badge-green" style={{ width: 'fit-content', margin: '0 auto' }}>Biznes hamkorlik</span>
+        <h1 style={{ fontSize: 30, fontWeight: 800 }}>Kafe va oshxonalar uchun tariflar</h1>
+        <p style={{ fontSize: 14.5, color: 'var(--muted)' }}>Menyu, buyurtmalar, kuryer va hisobot — bitta panelda. 7 bosqichda ariza yuboring — tasdiqlangach menyuni qo‘shasiz.</p>
+      </div>
+
+      {myStore && (
+        <div className={'notice ' + (myStore.status === 'APPROVED' ? 'green' : myStore.status === 'BLOCKED' ? 'red' : '')}>
+          Do‘koningiz: <strong>{myStore.name}</strong> —{' '}
+          {myStore.status === 'PENDING' && 'ariza ko‘rib chiqilmoqda. Administrator tasdiqlagach panel ochiladi.'}
+          {myStore.status === 'APPROVED' && (myStore.plan_paid_until && new Date(myStore.plan_paid_until) > new Date()
+            ? <>faol, tarif {new Date(myStore.plan_paid_until).toLocaleDateString('uz-UZ')} gacha to‘langan. <Link href="/panel/" style={{ textDecoration: 'underline' }}>Panelga o‘tish</Link></>
+            : 'tasdiqlangan, lekin tarif to‘lanmagan — do‘kon mijozlarga ko‘rinmaydi. To‘lov uchun administrator bilan bog‘laning.')}
+          {myStore.status === 'BLOCKED' && 'bloklangan. Administrator bilan bog‘laning.'}
+        </div>
+      )}
+
+      <div className="grid-3">
+        {plans.length === 0 && (ready
+          ? <ErrorBox text="Tariflar yuklanmadi. Internetni tekshirib, qayta urinib ko‘ring." onRetry={() => window.location.reload()} />
+          : <Loader kind="cards" />)}
+        {plans.map((pl, i) => (
+          <div key={pl.id} className="card col g-4" style={{ padding: 26, borderColor: i === 1 ? 'var(--green)' : 'var(--line)', boxShadow: i === 1 ? 'var(--shadow-md)' : 'var(--shadow-sm)' }}>
+            <div className="between"><strong style={{ fontSize: 19 }}>{pl.name}</strong>{i === 1 && <span className="badge badge-solid">Tavsiya etiladi</span>}</div>
+            <div className="tabular" style={{ fontSize: 28, fontWeight: 800 }}>{fmt(pl.price)}<span style={{ fontSize: 12.5, color: 'var(--muted)', fontWeight: 500 }}> / oy</span></div>
+            <p style={{ fontSize: 13, color: 'var(--muted)' }}>{pl.description}</p>
+            <div style={{ fontSize: 13, paddingTop: 10, borderTop: '1px solid var(--line)' }} className="col g-2">
+              <div>Menyu: <strong>{pl.max_products}</strong> tagacha taom</div>
+              <div>Jamoa: <strong>{pl.max_staff}</strong> xodim</div>
+              <div>QR kod, promokodlar, o‘z yetkazish narxi va tumanlari</div>
+            </div>
+            <button type="button" className={'btn ' + (i === 1 ? 'btn-primary' : 'btn-outline')} style={{ marginTop: 'auto' }}
+              disabled={!!myStore} onClick={() => start(pl.id)}>
+              {myStore ? 'Ariza yuborilgan' : 'Ulanish'}
+            </button>
+          </div>
+        ))}
+      </div>
+
+      {wizPlan && profile && (
+        <Wizard initialPlan={wizPlan} onClose={() => setWizPlan(null)} onDone={(s) => { setMyStore(s); setWizPlan(null); }} />
+      )}
+    </div>
+  );
+}
+
+const STEPS = ['Kafe haqida', 'Egasi va aloqa', 'Manzil', 'Ish vaqti', 'Yetkazish', 'Suratlar va hujjat', 'Tasdiqlash'];
+
+function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose: () => void; onDone: (s: Store) => void }) {
+  const { plans, regions, districts, profile, location, toast, refreshProfile } = useApp();
+  const [step, setStep] = useState(1);
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [agree, setAgree] = useState(false);
+  const uploads = useRef<string[]>([]);
+  const [f, setF] = useState({
+    plan: initialPlan, name: '', category: STORE_TYPES[0], description: '',
+    owner: profile?.full_name || '', phone: profile?.phone || '+998 ',
+    loc: { regionId: location.regionId, district: location.city, address: '', landmark: '', lat: location.lat, lng: location.lng } as LocValue,
+    locSet: false,
+    schedule: defaultSchedule(), dl: { fee: null, freeFrom: null, areas: [] } as DeliveryValue,
+    minOrder: '30000', prep: '25',
+    logo: null as string | null, banner: null as string | null, storefront: null as string | null,
+    licPath: null as string | null, licPreview: null as string | null,
+  });
+  const set = (patch: Partial<typeof f>) => setF((x) => ({ ...x, ...patch }));
+  const uid = profile?.id || 'anon';
+  const appFolder = 'applications/' + uid;
+  const track = async (p: Promise<string>) => { const u = await p; uploads.current.push(u); return u; };
+
+  const validate = (): string => {
+    if (step === 1 && f.name.trim().length < 2) return 'Kafe nomini kiriting';
+    if (step === 2 && f.owner.trim().length < 3) return 'Ism va familiyangizni kiriting';
+    if (step === 2 && !normalizePhone(f.phone)) return 'Telefon +998 90 123 45 67 ko‘rinishida bo‘lsin';
+    if (step === 3 && f.loc.address.trim().length < 5) return 'Ko‘cha va uy raqamini aniq yozing';
+    if (step === 3 && !f.locSet) return 'Kafe joyini xaritada belgilang yoki “Men hozir kafedaman (GPS)” ni bosing';
+    if (step === 4) return scheduleError(f.schedule);
+    if (step === 5) {
+      const z = deliveryError(f.dl.fee, f.dl.freeFrom, f.dl.areas); if (z) return z;
+      const m = Number(f.minOrder); if (!(m >= 0 && m <= 1000000)) return 'Eng kam buyurtma 0 – 1 000 000 so‘m';
+      const pr = Number(f.prep); if (!(pr >= 5 && pr <= 180)) return 'Tayyorlash vaqti 5 – 180 daqiqa';
+    }
+    if (step === 6) {
+      if (!f.banner) return 'Muqova suratini yuklang — mijozlar birinchi shuni ko‘radi';
+      if (!f.storefront) return 'Kafening tashqi suratini yuklang (peshtaxta / kirish eshigi)';
+      if (!f.licPath) return 'Guvohnoma (yoki patent) suratini yuklang';
+    }
+    if (step === 7 && !agree) return 'Ma’lumotlar to‘g‘riligini tasdiqlang';
+    return '';
+  };
+
+  // Yetkazish bosqichiga kelganda kafening o'z tumani oldindan belgilanadi (sotuvchi o'zgartira oladi)
+  useEffect(() => {
+    if (step !== 5 || f.dl.areas.length) return;
+    const id = districtIdOf(districts, f.loc.regionId, f.loc.district);
+    if (id !== null) setF((x) => ({ ...x, dl: { ...x.dl, areas: [{ district_id: id, fee: null }] } }));
+  }, [step]); // eslint-disable-line react-hooks/exhaustive-deps
+  const next = () => { const e = validate(); setErr(e); if (!e) setStep((s) => Math.min(STEPS.length, s + 1)); };
+  const prev = () => { setErr(''); setStep((s) => Math.max(1, s - 1)); };
+  const cancel = () => { removeImages(uploads.current); removeDoc(f.licPath); onClose(); };
+
+  const submit = async () => {
+    const e = validate(); if (e) { setErr(e); return; }
+    setBusy(true); setErr('');
+    if (profile && f.owner.trim() !== profile.full_name) {
+      await supabase.from('profiles').update({ full_name: f.owner.trim() }).eq('id', profile.id);
+      refreshProfile();
+    }
+    const { data, error } = await supabase.rpc('register_store', {
+      p_name: f.name.trim(), p_category: f.category, p_description: f.description.trim(), p_plan: f.plan,
+      p_region: f.loc.regionId, p_district: f.loc.district, p_address: f.loc.address.trim(), p_landmark: f.loc.landmark.trim(),
+      p_phone: normalizePhone(f.phone) || f.phone, p_lat: f.loc.lat, p_lng: f.loc.lng,
+      p_schedule: f.schedule, p_delivery_fee: f.dl.fee, p_free_from: f.dl.freeFrom, p_areas: f.dl.areas,
+      p_min_order: Math.round(Number(f.minOrder) || 0), p_prep: Math.round(Number(f.prep)),
+      p_logo: f.logo, p_banner: f.banner, p_storefront: f.storefront, p_license: f.licPath,
+    });
+    if (error) { setBusy(false); setErr(errText(error)); return; }
+    removeImages(uploads.current.filter((u) => u !== f.logo && u !== f.banner && u !== f.storefront));
+    const { data: s } = await supabase.from('stores').select('*').eq('id', data as string).single();
+    setBusy(false);
+    toast('Ariza yuborildi! Odatda 1 ish kunida ko‘rib chiqiladi.');
+    onDone(s as Store);
+  };
+
+  const plan = plans.find((p) => p.id === f.plan);
+  let body: React.ReactNode = null;
+  if (step === 1) body = (
+    <div className="col g-3">
+      <div className="plan-pick">
+        {plans.map((p) => (
+          <button key={p.id} type="button" className={'plan-opt' + (f.plan === p.id ? ' active' : '')} onClick={() => set({ plan: p.id })} aria-pressed={f.plan === p.id}>
+            <strong>{p.name}</strong><span className="tabular">{fmt(p.price)} / oy</span>
+          </button>
+        ))}
+      </div>
+      <div><label className="field-label">Kafe nomi</label><input className="input" value={f.name} maxLength={80} onChange={(e) => set({ name: e.target.value })} placeholder="Masalan: Navbahor oshxonasi" autoFocus /></div>
+      <div><label className="field-label">Turi</label>
+        <select className="select" value={f.category} onChange={(e) => set({ category: e.target.value })}>{STORE_TYPES.map((c) => <option key={c}>{c}</option>)}</select>
+      </div>
+      <div><label className="field-label">Qisqa tavsif (ixtiyoriy)</label><textarea className="textarea" rows={2} maxLength={300} value={f.description} onChange={(e) => set({ description: e.target.value })} placeholder="Masalan: Farg‘ona oshi, sho‘rva va manti — har kuni yangi" /></div>
+    </div>
+  );
+  else if (step === 2) body = (
+    <div className="col g-3">
+      <div><label className="field-label">Egasining ismi va familiyasi</label><input className="input" value={f.owner} onChange={(e) => set({ owner: e.target.value })} placeholder="Ism Familiya" /></div>
+      <div><label className="field-label">Kafe telefoni (kuryer va mijozlar uchun)</label><input className="input" value={f.phone} onChange={(e) => set({ phone: e.target.value })} inputMode="tel" placeholder="+998 90 123 45 67" /></div>
+    </div>
+  );
+  else if (step === 3) body = <LocationPicker value={f.loc} pinned={f.locSet} onPinned={() => set({ locSet: true })} onChange={(loc) => set({ loc })} />;
+  else if (step === 4) body = <ScheduleEditor value={f.schedule} onChange={(schedule) => set({ schedule })} />;
+  else if (step === 5) body = (
+    <div className="col g-4">
+      <div className="col g-2"><strong style={{ fontSize: 14 }}>Yetkazib berish narxi va tumanlar</strong>
+        <DeliveryEditor value={f.dl} onChange={(dl) => set({ dl })} homeRegion={f.loc.regionId} homeDistrict={f.loc.district} /></div>
+      <div className="grid-2">
+        <div><label className="field-label">Eng kam buyurtma, so‘m</label><MoneyInput value={f.minOrder === '' ? null : Number(f.minOrder)} onChange={(v) => set({ minOrder: v === null ? '' : String(v) })} placeholder="0 — cheklovsiz" label="Eng kam buyurtma" /></div>
+        <div><label className="field-label">O‘rtacha tayyorlash, daqiqa</label><input className="input tabular" type="number" inputMode="numeric" min={5} max={180} value={f.prep} onChange={(e) => set({ prep: e.target.value })} /></div>
+      </div>
+    </div>
+  );
+  else if (step === 6) body = (
+    <div className="col g-4">
+      <div className="grid-2">
+        <div className="logo-pick"><ImagePicker label="Logo (ixtiyoriy)" hint="Kvadrat, 1:1" ratio="1 / 1" value={f.logo} fallback={svgFallback(f.name || 'Logo')}
+          upload={(file) => track(uploadToImages(appFolder, file, 'logo'))} onChange={(logo) => set({ logo })} /></div>
+        <ImagePicker label="Kafe tashqi surati *" hint="Kirish eshigi yoki peshtaxta, nomi ko‘rinsin" ratio="4 / 3" value={f.storefront} fallback={svgFallback('Kafe surati')}
+          upload={(file) => track(uploadToImages(appFolder, file, 'storefront'))} onChange={(storefront) => set({ storefront })} />
+      </div>
+      <ImagePicker label="Muqova surati *" hint="Eng chiroyli taomingiz yoki zal — mijozlar birinchi shuni ko‘radi (16:7)" ratio="16 / 7" value={f.banner} fallback={svgFallback('Muqova')}
+        upload={(file) => track(uploadToImages(appFolder, file, 'banner'))} onChange={(banner) => set({ banner })} />
+      <ImagePicker label="Guvohnoma yoki patent *" hint="Faqat administrator ko‘radi, mijozlarga ko‘rsatilmaydi. Matn o‘qiladigan bo‘lsin." ratio="4 / 3" value={f.licPreview} fallback={svgFallback('Guvohnoma')}
+        upload={async (file) => { const path = await uploadDoc(uid, file); removeDoc(f.licPath); set({ licPath: path }); return (await docSignedUrl(path)) || ''; }}
+        onChange={(v) => { if (!v) { removeDoc(f.licPath); set({ licPath: null, licPreview: null }); } else set({ licPreview: v }); }} />
+    </div>
+  );
+  else body = (
+    <div className="col g-3">
+      <div className="review">
+        <div><span>Kafe</span><strong>{f.name} • {f.category}</strong></div>
+        <div><span>Tarif</span><strong>{plan ? plan.name + ' — ' + fmt(plan.price) + ' / oy' : f.plan}</strong></div>
+        <div><span>Egasi</span><strong>{f.owner} • {f.phone}</strong></div>
+        <div><span>Manzil</span><strong>{regions.find((r) => r.id === f.loc.regionId)?.name}, {f.loc.district}, {f.loc.address}{f.loc.landmark ? ' (' + f.loc.landmark + ')' : ''}</strong></div>
+        <div><span>Ish vaqti</span><strong>{hoursLabel({ schedule: f.schedule })}{f.schedule.some((d) => d.off) ? ' • dam olish: ' + f.schedule.map((d, i) => (d.off ? WEEKDAYS[i] : '')).filter(Boolean).join(', ') : ''}</strong></div>
+        <div><span>Yetkazish</span><strong>{f.dl.fee === null ? 'Yoqilmagan — buyurtma qabul qilinmaydi' : (f.dl.fee ? fmt(f.dl.fee) : 'Bepul') + (f.dl.freeFrom ? ' • ' + freeLabel({ free_from: f.dl.freeFrom }) : '') + ' • ' + f.dl.areas.length + ' ta tuman'}</strong></div>
+        <div><span>Eng kam buyurtma</span><strong>{Number(f.minOrder) ? fmt(Number(f.minOrder)) : 'Cheklovsiz'} • tayyorlash ~{f.prep} daq</strong></div>
+      </div>
+      <label className="row g-2" style={{ fontSize: 13.5, alignItems: 'flex-start' }}>
+        <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} style={{ marginTop: 3 }} />
+        <span>Ma’lumotlar to‘g‘ri, hujjat haqiqiy. Administrator tekshirib, tasdiqlagach kafe mijozlarga ko‘rinadi.</span>
+      </label>
+    </div>
+  );
+
+  return (
+    <Modal open onClose={cancel} wide={step >= 3 && step <= 6}>
+      <div className="col g-4">
+        <ModalHead title={STEPS[step - 1]} sub={`${step}-bosqich, jami ${STEPS.length} ta`} onClose={cancel} />
+        <div className="steps" aria-hidden="true">{STEPS.map((_, i) => <span key={i} className={i < step ? 'on' : ''} />)}</div>
+        <form className="col g-4" onSubmit={(e) => { e.preventDefault(); if (step < STEPS.length) next(); else submit(); }}>
+          {body}
+          {err && <div className="notice red" role="alert">{err}</div>}
+          <div className="grid-2">
+            {step > 1 ? <button type="button" className="btn btn-outline" onClick={prev}>Orqaga</button> : <button type="button" className="btn btn-outline" onClick={cancel}>Bekor qilish</button>}
+            <button type="submit" className="btn btn-primary" disabled={busy}>{step < STEPS.length ? 'Davom etish' : busy ? 'Yuborilmoqda...' : 'Arizani yuborish'}</button>
+          </div>
+        </form>
+      </div>
+    </Modal>
+  );
+}

@@ -1,0 +1,100 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import { useApp } from '@/lib/app';
+import { supabase } from '@/lib/supabase';
+import type { Store } from '@/lib/types';
+import { AccessDenied, PanelLoading, PanelShell, usePanelAccess, type NavItem } from '@/components/panel/PanelShell';
+import Link from 'next/link';
+import { Img } from '@/components/ui';
+import { QrModal } from '@/components/Catalog';
+import { storeCover } from '@/lib/art';
+import { nextOpenLabel, storeOpenNow } from '@/lib/format';
+import { InventoryLog, OrdersBoard, ProductsAdmin, PromosAdmin, StaffAdmin, StoreSettings, StoreStats } from '@/components/panel/StorePanel';
+
+/** Panel tepasidagi aniq "qaysi kafedasiz" kartasi: surat, nom, holat, tezkor yopish/ochish */
+function StoreHero({ store, isOwner, planName, onChanged }: { store: Store; isOwner: boolean; planName?: string; onChanged: () => void }) {
+  const { toast } = useApp();
+  const [busy, setBusy] = useState(false);
+  const [qr, setQr] = useState(false);
+  const open = storeOpenNow(store);
+  const toggle = async () => {
+    setBusy(true);
+    const { error } = await supabase.from('stores').update({ is_open: !store.is_open }).eq('id', store.id);
+    setBusy(false);
+    if (error) { toast('Saqlanmadi: ' + error.message); return; }
+    toast(store.is_open ? 'Buyurtma qabul qilish to‘xtatildi' : 'Buyurtma qabul qilish yoqildi');
+    onChanged();
+  };
+  return (
+    <div className="store-hero">
+      <Img src={store.banner_url} alt={store.name} fallback={storeCover(store.name, store.category)} className="store-hero-img" />
+      <div className="store-hero-info">
+        <span className="store-hero-kicker">{store.category}{planName ? ' • ' + planName : ''}</span>
+        <strong className="truncate" style={{ fontSize: 18, letterSpacing: '-0.02em' }}>{store.name}</strong>
+        <span className={'store-hero-status ' + (open ? 'on' : 'off')}>
+          <i />{open ? 'Hozir buyurtma qabul qilinmoqda' : store.is_open ? 'Ish vaqti emas — ' + nextOpenLabel(store).replace('Yopiq • ', '').replace(' da', ' da ochiladi').replace('ochiladi ochiladi', 'ochiladi') : 'Buyurtma qabul qilish to‘xtatilgan'}
+        </span>
+      </div>
+      <div className="store-hero-actions">
+        <Link href={'/store/?slug=' + encodeURIComponent(store.slug)} className="btn btn-outline btn-sm">Mijoz ko‘rinishi</Link>
+        <button type="button" className="btn btn-outline btn-sm" onClick={() => setQr(true)}>QR kod</button>
+        {isOwner && (
+          <button type="button" className={'btn btn-sm ' + (store.is_open ? 'btn-outline' : 'btn-primary')} disabled={busy} onClick={toggle}>
+            {store.is_open ? 'Vaqtincha yopish' : 'Qabulni yoqish'}
+          </button>
+        )}
+      </div>
+      <QrModal store={store} open={qr} onClose={() => setQr(false)} />
+    </div>
+  );
+}
+
+export default function SellerPage() {
+  const { status, profile } = usePanelAccess(['seller', 'manager'], '/seller/');
+  const { plans } = useApp();
+  const [store, setStore] = useState<Store | null | undefined>(undefined);
+  const [section, setSection] = useState('orders');
+  const [newCount, setNewCount] = useState(0);
+
+  const loadStore = useCallback(async () => {
+    if (!profile) return;
+    const q = profile.store_id
+      ? supabase.from('stores').select('*').eq('id', profile.store_id).maybeSingle()
+      : supabase.from('stores').select('*').eq('owner_id', profile.id).maybeSingle();
+    const { data } = await q;
+    setStore((data as Store) || null);
+  }, [profile]);
+  useEffect(() => { if (status === 'ok') loadStore(); }, [status, loadStore]);
+
+  if (status === 'loading') return <PanelLoading />;
+  if (status === 'denied' || !profile) return <AccessDenied profile={profile!} need="do‘kon egalari va menejerlar" />;
+  if (store === undefined) return <PanelLoading />;
+  if (!store) return <div className="notice red">Sizga do‘kon biriktirilmagan. Administrator bilan bog‘laning.</div>;
+
+  const isOwner = profile.role === 'seller';
+  const nav: NavItem[] = [
+    { key: 'orders', label: 'Buyurtmalar', icon: 'receipt', badge: newCount },
+    { key: 'products', label: 'Mahsulotlar', icon: 'package' },
+    ...(isOwner ? [{ key: 'staff', label: 'Xodimlar', icon: 'users' }, { key: 'promos', label: 'Promokodlar', icon: 'discount' }, { key: 'store', label: 'Kafe sozlamalari', icon: 'settings' }, { key: 'stats', label: 'Hisobot', icon: 'chart-bar' }] : []),
+    { key: 'inventory', label: 'Ombor jurnali', icon: 'list-check' },
+  ];
+  const plan = plans.find((p) => p.id === store.plan_id);
+  const paid = store.plan_paid_until ? new Date(store.plan_paid_until) : null;
+  const warn = store.status === 'BLOCKED' ? 'Do‘kon bloklangan — mijozlarga ko‘rinmaydi.'
+    : !paid || paid < new Date() ? 'Tarif muddati tugagan — do‘kon mijozlarga ko‘rinmaydi. To‘lov uchun administrator bilan bog‘laning.'
+      : paid.getTime() - Date.now() < 5 * 864e5 ? 'Tarif muddati ' + paid.toLocaleDateString('uz-UZ') + ' da tugaydi.' : null;
+
+  return (
+    <PanelShell role={profile.role} subtitle={store.name} nav={nav} section={section} onSection={setSection} warn={warn}
+      hero={<StoreHero store={store} isOwner={isOwner} planName={plan?.name} onChanged={loadStore} />}>
+      {section === 'orders' && <OrdersBoard store={store} onNewCount={setNewCount} />}
+      {section === 'products' && <ProductsAdmin store={store} plan={plan} />}
+      {section === 'staff' && isOwner && <StaffAdmin store={store} plan={plan} />}
+      {section === 'promos' && isOwner && <PromosAdmin store={store} />}
+      {section === 'store' && isOwner && <StoreSettings key={store.id + store.name} store={store} onSaved={loadStore} />}
+      {section === 'stats' && isOwner && <StoreStats store={store} plan={plan} />}
+      {section === 'inventory' && <InventoryLog store={store} />}
+    </PanelShell>
+  );
+}

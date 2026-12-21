@@ -1,0 +1,31 @@
+// Serverga chiqarishdan oldin tekshiruv: kerakli sozlamalar yo'q bo'lsa build to'xtaydi
+// (aks holda sayt ochiladi-yu, ishlamaydi). Lokal .env.local ham o'qiladi.
+import fs from 'node:fs';
+
+for (const f of ['.env', '.env.local', '.env.production', '.env.production.local']) {
+  if (!fs.existsSync(f)) continue;
+  for (const line of fs.readFileSync(f, 'utf8').split(/\r?\n/)) {
+    const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/);
+    if (m && process.env[m[1]] === undefined) process.env[m[1]] = m[2].replace(/^["']|["']$/g, '');
+  }
+}
+
+const errors = [];
+const warn = [];
+const url = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
+const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
+const site = process.env.NEXT_PUBLIC_SITE_URL || '';
+
+if (!/^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/.test(url) && !/^https:\/\//.test(url)) errors.push('NEXT_PUBLIC_SUPABASE_URL — Supabase "Project URL" (https://xxxx.supabase.co)');
+if (url.includes('XXXXXXXX')) errors.push('NEXT_PUBLIC_SUPABASE_URL hali namunaviy qiymatda');
+if (key.length < 40) errors.push('NEXT_PUBLIC_SUPABASE_ANON_KEY — Supabase "anon public" kaliti');
+if (/service_role/.test(Buffer.from((key.split('.')[1] || ''), 'base64').toString('utf8'))) errors.push('Bu service_role kaliti! Saytga faqat "anon public" kalit qo‘yiladi — service_role hech qachon brauzerga chiqmasin');
+if (!/^https:\/\/[^/]+/.test(site)) errors.push('NEXT_PUBLIC_SITE_URL — saytning haqiqiy manzili (https://...). QR kodlar va to‘lovdan qaytish shu manzilga ishlaydi');
+if (/localhost|127\.0\.0\.1/.test(site)) warn.push('NEXT_PUBLIC_SITE_URL localhost — QR kodlar faqat shu kompyuterda ishlaydi');
+
+if (warn.length) console.warn('\n⚠  ' + warn.join('\n⚠  ') + '\n');
+if (errors.length) {
+  console.error('\n✖ Serverga chiqarish to‘xtatildi — .env sozlamalarini to‘ldiring:\n  - ' + errors.join('\n  - ') + '\n  (namuna: .env.example)\n');
+  process.exit(1);
+}
+console.log('✓ Sozlamalar joyida: ' + site);

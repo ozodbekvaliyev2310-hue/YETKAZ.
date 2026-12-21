@@ -1,0 +1,119 @@
+'use client';
+
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useCallback, useEffect, useState } from 'react';
+import { useApp } from '@/lib/app';
+import { supabase, errText } from '@/lib/supabase';
+import { PAY_LABEL, STATUS_LABEL, dateTimeLabel, fmt, isFinalStatus, normalizePhone } from '@/lib/format';
+import type { Order } from '@/lib/types';
+import { Empty, ErrorBox, Loader } from '@/components/ui';
+import { fromTrack } from '@/components/Tracking';
+
+type Filter = 'all' | 'active' | 'done' | 'cancel';
+
+export default function OrdersPage() {
+  const { ready, session, savedOrders, guest, toast } = useApp();
+  const router = useRouter();
+  const [orders, setOrders] = useState<Order[] | null>(null);
+  const [filter, setFilter] = useState<Filter>('all');
+  const [phone, setPhone] = useState('');
+  const [num, setNum] = useState('');
+  const [finding, setFinding] = useState(false);
+
+  useEffect(() => { setPhone((v) => v || guest.phone || '+998 '); }, [guest]);
+
+  const [loadErr, setLoadErr] = useState<string | null>(null);
+  const load = useCallback(async () => {
+    const map = new Map<number, Order>();
+    let fail: unknown = null;
+    // 1) Hisobdagi buyurtmalar (ro'yxatdan o'tgan bo'lsa)
+    if (session) {
+      const { data, error } = await supabase.from('orders').select('*, order_items(*)').eq('customer_id', session.user.id)
+        .order('created_at', { ascending: false }).limit(50);
+      if (error) fail = error;
+      (data as Order[] | null)?.forEach((o) => map.set(o.id, o));
+    }
+    // 2) Shu qurilmadan berilgan buyurtmalar (havola orqali)
+    const rest = savedOrders.filter((s) => !map.has(s.id)).slice(0, 20);
+    const results = await Promise.all(rest.map((s) => supabase.rpc('track_order', { p_token: s.token })));
+    results.forEach((r) => { if (r.error) fail = r.error; const t = fromTrack(r.data); if (t) map.set(t.order.id, t.order); });
+    // hech narsa kelmagan va xato bo'lsa — "buyurtma yo'q" deb aldamaymiz
+    if (fail && map.size === 0) { setLoadErr(errText(fail)); return; }
+    setLoadErr(null);
+    setOrders(Array.from(map.values()).sort((a, b) => b.created_at.localeCompare(a.created_at)));
+  }, [session, savedOrders]);
+
+  useEffect(() => { if (ready) load(); }, [ready, load]);
+
+  const find = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const ph = normalizePhone(phone);
+    const id = Number(num.replace(/[^\d]/g, ''));
+    if (!ph) { toast('Telefon +998 90 123 45 67 ko‘rinishida bo‘lsin', 'error'); return; }
+    if (!id) { toast('Buyurtma raqamini kiriting', 'error'); return; }
+    setFinding(true);
+    const { data, error } = await supabase.rpc('find_order', { p_phone: ph, p_order_id: id });
+    setFinding(false);
+    if (error) { toast(errText(error), 'error'); return; }
+    router.push('/track/?t=' + data);
+  };
+
+  const list = (orders || []).filter((o) => {
+    if (filter === 'active') return !isFinalStatus(o.status);
+    if (filter === 'done') return o.status === 'YETKAZILDI';
+    if (filter === 'cancel') return o.status === 'BEKOR' || o.status === 'RAD_ETILDI';
+    return true;
+  });
+
+  return (
+    <div className="col g-5">
+      <h1 style={{ fontSize: 24, fontWeight: 800 }}>Buyurtmalarim</h1>
+
+      <form className="card col g-3" style={{ padding: 18 }} onSubmit={find}>
+        <strong style={{ fontSize: 15 }}>Buyurtmani topish</strong>
+        <div className="grid-3" style={{ gap: 10 }}>
+          <input className="input" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+998 90 123 45 67" inputMode="tel" />
+          <input className="input" value={num} onChange={(e) => setNum(e.target.value)} placeholder="Buyurtma raqami, masalan 100001" inputMode="numeric" />
+          <button type="submit" className="btn btn-primary" disabled={finding}>{finding ? 'Qidirilmoqda...' : 'Topish'}</button>
+        </div>
+        <span style={{ fontSize: 12, color: 'var(--muted)' }}>Buyurtma bergan telefon raqamingiz va buyurtma raqamini kiriting.</span>
+      </form>
+
+      {orders === null ? (loadErr ? <ErrorBox text={loadErr} onRetry={() => { setLoadErr(null); load(); }} /> : <Loader kind="list" />) : (
+        <>
+          {orders.length > 0 && (
+            <div className="row g-2 wrap">
+              {([['all', 'Barchasi'], ['active', 'Faol'], ['done', 'Yetkazildi'], ['cancel', 'Bekor qilingan']] as [Filter, string][]).map(([k, l]) => (
+                <button key={k} type="button" className={'chip' + (filter === k ? ' active' : '')} onClick={() => setFilter(k)}>{l}</button>
+              ))}
+            </div>
+          )}
+          {!list.length && (
+            <Empty>
+              {orders.length ? 'Bu bo‘limda buyurtma yo‘q.' : <>Bu qurilmada buyurtma yo‘q. <Link href="/" style={{ color: 'var(--green)', fontWeight: 700 }}>Do‘konlarga o‘tish</Link></>}
+            </Empty>
+          )}
+          <div className="col g-3">
+            {list.map((o) => (
+              <Link key={o.id} href={'/track/?t=' + o.tracking_token} className="card col g-2" style={{ padding: 18 }}>
+                <div className="between wrap">
+                  <div>
+                    <strong style={{ fontSize: 16 }}>#{o.id} — {o.store_name}</strong>
+                    <div style={{ fontSize: 12.5, color: 'var(--muted)' }}>{dateTimeLabel(o.created_at)} • {PAY_LABEL[o.payment_method]}</div>
+                  </div>
+                  <span className={'badge ' + (o.status === 'BEKOR' || o.status === 'RAD_ETILDI' ? 'badge-red' : o.status === 'AWAITING_PAYMENT' ? 'badge-amber' : 'badge-green')}>{STATUS_LABEL[o.status]}</span>
+                </div>
+                <div style={{ fontSize: 13, color: 'var(--muted)' }}>{(o.order_items || []).map((i) => i.name + ' × ' + i.qty).join(', ')}</div>
+                <div className="between">
+                  <strong className="tabular">{fmt(o.total)}</strong>
+                  <span style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--green)' }}>{isFinalStatus(o.status) ? 'Batafsil →' : 'Kuzatish →'}</span>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}

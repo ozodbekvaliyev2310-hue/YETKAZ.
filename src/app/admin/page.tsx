@@ -1,0 +1,45 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { supabase } from '@/lib/supabase';
+import { AccessDenied, PanelLoading, PanelShell, usePanelAccess, type NavItem } from '@/components/panel/PanelShell';
+import { AdminMahallas, AdminOrders, AdminSettings, AdminStats, AdminStores, AdminUsers, AuditLog } from '@/components/panel/AdminPanel';
+
+export default function AdminPage() {
+  const { status, profile } = usePanelAccess(['pro_admin', 'super_admin'], '/admin/');
+  const [section, setSection] = useState('stats');
+  const [pending, setPending] = useState(0);
+  const [refunds, setRefunds] = useState(0);
+
+  useEffect(() => {
+    if (status !== 'ok') return;
+    supabase.from('stores').select('id').eq('status', 'PENDING').limit(500).then(({ data }) => setPending((data || []).length));
+    supabase.rpc('order_counts', {}).then(({ data }) => setRefunds(Number((data as { refund?: number } | null)?.refund || 0)));
+  }, [status, section]);
+
+  if (status === 'loading') return <PanelLoading />;
+  if (status === 'denied' || !profile) return <AccessDenied profile={profile!} need="administratorlar" />;
+  const sup = profile.role === 'super_admin';
+  const nav: NavItem[] = [
+    { key: 'stats', label: 'Moliyaviy tahlil', icon: 'chart-bar' },
+    { key: 'stores', label: sup ? 'Moderatsiya' : 'Do‘konlar', icon: 'building-store', badge: pending },
+    { key: 'orders', label: 'Buyurtmalar', icon: 'receipt', badge: refunds },
+    ...(sup ? [
+      { key: 'users', label: 'Foydalanuvchilar', icon: 'users' },
+      { key: 'geo', label: 'MFY ro‘yxati', icon: 'map-2' },
+      { key: 'settings', label: 'Sozlamalar', icon: 'settings' },
+    ] : []),
+    { key: 'audit', label: 'Audit jurnal', icon: 'list-check' },
+  ];
+  return (
+    <PanelShell role={profile.role} nav={nav} section={section} onSection={setSection}>
+      {section === 'stats' && <AdminStats />}
+      {section === 'stores' && <AdminStores canEdit={sup} />}
+      {section === 'orders' && <AdminOrders canEdit={sup} />}
+      {section === 'users' && sup && <AdminUsers />}
+      {section === 'geo' && sup && <AdminMahallas />}
+      {section === 'settings' && sup && <AdminSettings />}
+      {section === 'audit' && <AuditLog />}
+    </PanelShell>
+  );
+}

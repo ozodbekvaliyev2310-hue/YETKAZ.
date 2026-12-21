@@ -1,0 +1,227 @@
+# YETKAZ — Har bir do‘kon — bitta platformada
+
+Mahalliy do‘konlardan yetkazib berish platformasi: mijoz, sotuvchi, menejer, kuryer, Pro Admin va Super Admin.
+Sayt telefon va noutbukda ishlaydi, keyinchalik shu kod Android va iOS ilovaga o‘raladi.
+
+**Texnologiya:** Next.js 16 (statik eksport) + Supabase (PostgreSQL, Auth, Realtime, Storage, Edge Functions) + OpenStreetMap (Leaflet).
+
+---
+
+## 1. Papka tuzilmasi
+
+```
+yetkaz/
+├── supabase/
+│   ├── migrations/
+│   │   ├── 001_schema.sql      ← jadvallar, xavfsizlik (RLS), biznes funksiyalar
+│   │   ├── 002_payments.sql    ← to‘lov yordamchi funksiyalari
+│   │   └── 003_seed.sql        ← 14 hudud, tumanlar, tariflar
+│   └── functions/
+│       ├── payme/index.ts      ← Payme Merchant API
+│       └── click/index.ts      ← Click Prepare/Complete
+├── src/
+│   ├── app/                    ← sahifalar: /, /store, /cart, /orders, /pricing, /panel, /login, /profile
+│   ├── components/             ← Header, xarita, kartalar, panel bo‘limlari
+│   └── lib/                    ← Supabase ulanishi, hisob-kitob, geolokatsiya
+├── public/                     ← ikonka va PWA manifest
+├── .env.example
+└── package.json
+```
+
+---
+
+## 2. Supabase’ni sozlash (bir marta, ~10 daqiqa)
+
+1. https://supabase.com → **New project** oching. Parolni saqlab qo‘ying.
+2. **SQL Editor → New query**: `supabase/migrations/001_schema.sql` ni to‘liq nusxalab **Run** bosing.
+3. Xuddi shunday `002_payments.sql`, keyin `003_seed.sql` ni ishga tushiring (tartib muhim).
+4. **Authentication → Sign In / Providers → Email** yoqilgan bo‘lsin.
+   Tez boshlash uchun **Confirm email** ni o‘chirib qo‘yishingiz mumkin (keyin yoqasiz).
+5. **Authentication → URL Configuration → Site URL**: saytingiz manzili (masalan `https://yetkaz.uz`).
+   Lokal sinov uchun **Redirect URLs** ga `http://localhost:3000/**` qo‘shing.
+6. **Project Settings → API** dan `Project URL` va `anon public` kalitni oling.
+
+---
+
+## 3. Lokal ishga tushirish
+
+```bash
+npm install
+cp .env.example .env.local     # ichiga Supabase URL va anon key ni yozing
+npm run dev                    # http://localhost:3000
+```
+
+### Birinchi Super Admin
+1. Saytda **Kirish → Ro‘yxatdan o‘tish** qiling.
+2. Supabase **SQL Editor** da (emailni o‘zingiznikiga almashtiring):
+
+```sql
+update profiles set role = 'super_admin' where email = 'sizning@email.uz';
+```
+
+3. Saytdan chiqib qayta kiring → **Panel** da Super Admin bo‘limlari chiqadi.
+
+---
+
+## 4. Rollar qanday ishlaydi
+
+| Rol | Kim beradi | Nima qila oladi |
+|---|---|---|
+| Mehmon | Hech narsa kerak emas | Ro‘yxatdan o‘tmasdan buyurtma beradi: ism, telefon, viloyat, tuman, MFY, manzil. Havola yoki telefon + buyurtma raqami orqali kuzatadi |
+| Mijoz | Ixtiyoriy, 6 bosqichli ro‘yxatdan o‘tish (rasm bilan) | Ma’lumotlari avtomatik to‘ldiriladi, barcha buyurtmalari bitta joyda |
+| Sotuvchi | Super Admin do‘kon arizasini tasdiqlaganda avtomatik | Buyurtmalar, mahsulotlar, xodimlar, do‘kon sozlamalari, hisobot |
+| Menejer | Sotuvchi “Xodimlar” bo‘limida email orqali qo‘shadi | Buyurtmalar va mahsulotlar |
+| Kuryer | Super Admin “Foydalanuvchilar”da email + hudud bilan | O‘z hududidagi tayyor buyurtmalarni oladi, GPS ulashadi |
+| Pro Admin | Super Admin | Moliyaviy tahlil, do‘konlar, buyurtmalar (faqat ko‘rish) |
+| Super Admin | SQL orqali (yuqorida) | Hammasi: moderatsiya (ariza ko‘rish), rollar, tariflar, xizmat haqi, QR kodlar, MFY ro‘yxati |
+
+**MFY ro‘yxati:** Super Admin → Panel → “MFY ro‘yxati” bo‘limida tuman tanlab, mahalla nomlarini har birini yangi qatorga yozib qo‘shadi. Mijozga ro‘yxat chiqadi; ro‘yxatda bo‘lmasa, o‘zi yozadi.
+
+**Buyurtmani kuzatish:** buyurtmadan keyin mijoz `/track/?t=...` sahifasiga o‘tadi (havola qurilmada saqlanadi). Boshqa qurilmadan: “Buyurtmalar” → telefon raqami + buyurtma raqami. Spamdan himoya: bitta raqamda 3 tadan ortiq faol buyurtma va soatiga 10 tadan ortiq urinish bo‘lmaydi.
+
+**Kafe ulash jarayoni (7 bosqich, /pricing → “Ulanish”):**
+1. Kafe haqida — tarif, nomi, turi, qisqa tavsif.
+2. Egasi va aloqa — ism-familiya, telefon.
+3. Manzil — viloyat, tuman, ko‘cha/uy, mo‘ljal va **xaritada aniq nuqta** (yoki “Men hozir kafedaman (GPS)”). O‘zbekiston hududidan tashqaridagi nuqta qabul qilinmaydi.
+4. Ish vaqti — **har kun alohida**: ochilish/yopilish, dam olish kuni, tushlik tanaffusi, 24 soat yoki tungi smena (18:00–03:00).
+5. Yetkazish — har kafe **o‘zi** belgilaydi (platforma narx qo‘ymaydi):
+   - **Yetkazib berish narxi** (masalan 5 000 so‘m). Bo‘sh qoldirilsa — yetkazish **yoqilmagan**: mijozga “Bu do‘kon yetkazib berishni yoqmagan” chiqadi va buyurtma qabul qilinmaydi.
+   - **Necha so‘mdan bepul** (masalan 50 000 so‘m; ixtiyoriy) — taomlar summasi shundan oshsa yetkazish 0.
+   - **Qaysi tumanlarga** yetkazadi va **har tumanning narxi** (tuman narxi bo‘sh bo‘lsa — asosiy narx olinadi). Ro‘yxatda yo‘q tumanga buyurtma qabul qilinmaydi.
+   - **Eng kam buyurtma**, o‘rtacha tayyorlash vaqti.
+   Sotuvchi bularni keyin ham “Kafe sozlamalari → Yetkazish”da o‘zgartiradi.
+6. Suratlar va hujjat — muqova (majburiy), kafe tashqi surati (majburiy), logo (ixtiyoriy), **guvohnoma/patent** (majburiy; yopiq `docs` omborida, faqat egasi va admin ko‘radi).
+7. Tasdiqlash — umumiy ko‘rinish va rozilik.
+
+Super Admin “Moderatsiya”da **Ko‘rish** tugmasi bilan arizani to‘liq tekshiradi (suratlar, guvohnoma, Yandex xaritadagi joy, jadval, yetkazish tumanlari va narxlari), so‘ng tasdiqlab, necha oy to‘langanini belgilaydi. Tarif muddati tugasa, kafe avtomatik yashiriladi.
+Server (place_order) har buyurtmada jadval, shu kafening yetkazish narxi (mijoz tumani bo‘yicha, bepul chegarasi bilan) va eng kam summani **qayta tekshiradi** — brauzerda o‘zgartirib aldab bo‘lmaydi.
+
+**Buyurtma holatlari (qat’iy ketma-ketlik, serverda tekshiriladi):**
+`Yangi → Tasdiqlandi → Tayyorlanmoqda → Tayyor → Yo‘lda → Yetkazildi`
+Do‘kon dastlabki 3 bosqichda rad eta oladi, mijoz “Yangi” va “Tasdiqlandi”da bekor qila oladi — zaxira avtomatik qaytadi.
+
+**Xavfsizlik:** narx, chegirma, yetkazish haqi, masofa va zaxira faqat serverda (`place_order`) hisoblanadi — brauzerdan o‘zgartirib bo‘lmaydi. Tannarx mijozlarga ko‘rinmaydi.
+
+---
+
+## 5. Internetga chiqarish (serverga qo‘yish)
+
+1. Loyihani GitHub’ga yuklang (`.env.local` yuklanmaydi — `.gitignore` da bor).
+2. https://vercel.com → **Add New → Project** → reponi tanlang.
+3. **Environment Variables** ga `.env.example` dagi qiymatlarni kiriting. Majburiy uchtasi:
+   `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` (**faqat anon public**), `NEXT_PUBLIC_SITE_URL` (haqiqiy domen, `https://...`).
+4. **Deploy**. Domen ulash: Vercel → Settings → Domains.
+5. Supabase’da **Authentication → URL Configuration → Site URL** ni shu domenga almashtiring.
+
+**Himoya:** `npm run build` avval `scripts/check-env.mjs` ni ishga tushiradi. Sozlama yetishmasa yoki
+`service_role` kaliti adashib qo‘yilgan bo‘lsa, build to‘xtaydi — buzuq sayt serverga chiqmaydi.
+Kesh va xavfsizlik sarlavhalari: `vercel.json` (Vercel) va `public/_headers` (Netlify / Cloudflare Pages).
+
+Boshqa hosting: `npm run build` → hosil bo‘lgan `out/` papkani istalgan statik hostingga yuklang.
+
+### QR kodlar
+Har bir do‘konning o‘z QR kodi bor: **Super Admin → Moderatsiya** jadvalida har qatorda kichik QR turadi
+(sotuvchi ham o‘z panelida “QR kod” tugmasini ko‘radi). QR do‘konning doimiy manziliga olib boradi:
+`NEXT_PUBLIC_SITE_URL/store/?slug=<do‘kon>`. Shuning uchun **domen bir marta to‘g‘ri qo‘yilishi shart** —
+keyin QR chop etilgach o‘zgarmaydi, do‘kon nomi o‘zgarsa ham ishlayveradi.
+“Stol uchun chop etish kartasi” — 1200×1600 PNG (nom + QR + ko‘rsatma).
+
+### Rasmlar (100 000+ rasmga tayyor)
+- Rasm brauzerda kesiladi va siqiladi: mahsulot ≤ 800 px va **≤ 150 KB**, muqova ≤ 1400 px va **≤ 260 KB**, profil ≤ 40 KB.
+  Telefondagi 5–10 MB surat ham shu chegaraga tushadi.
+- Supabase omborida har fayl uchun **1 MB** chegara va faqat `webp / jpeg / png` (SQL’da o‘rnatilgan) — katta fayl umuman qabul qilinmaydi.
+- Fayllar `<do‘kon>/<YYYY-MM>/<uuid>.webp` ko‘rinishida saqlanadi, 1 yil keshlanadi.
+- Rasm almashtirilsa, mahsulot o‘chirilsa yoki oyna bekor qilinsa — eski fayl ombordan **o‘chiriladi** (keraksiz fayl yig‘ilmaydi).
+- Menyuda 48 tadan ko‘rsatiladi (“Yana ko‘rsatish”), rasmlar ekranga yaqinlashganda yuklanadi.
+- Hisob: 100 000 mahsulot rasmi × ≤150 KB ≈ **15 GB gacha**. Supabase bepul tarifida 1 GB fayl ombori bor —
+  shuning uchun real ishga tushirishda **Pro** tarif kerak (100 GB ombor). Narxlarni supabase.com/pricing da tekshiring.
+
+### Promokodlar
+Promokodni **har bir do‘kon egasi o‘zi** yaratadi: Sotuvchi paneli → **Promokodlar** (kod, %, min. summa, necha marta, tugash sanasi).
+Kod faqat o‘sha do‘kon buyurtmalariga amal qiladi, bitta do‘konda ko‘pi bilan 30 ta. Admin panelda promokod bo‘limi yo‘q.
+
+---
+
+## 6. Onlayn to‘lov (ixtiyoriy)
+
+`.env` da Payme/Click ID bo‘sh bo‘lsa, savatda faqat **Naqd pul** chiqadi. Ulash uchun Payme/Click bilan merchant shartnoma kerak.
+
+```bash
+npm i -g supabase
+supabase login
+supabase link --project-ref <PROJECT_REF>
+
+# Payme
+supabase secrets set PAYME_KEY=<kassa_kaliti>
+supabase functions deploy payme --no-verify-jwt
+# Payme kabinetida endpoint: https://<PROJECT_REF>.supabase.co/functions/v1/payme
+# Hisob maydoni nomi: order_id
+
+# Click
+supabase secrets set CLICK_SECRET_KEY=<secret> CLICK_SERVICE_ID=<service_id>
+supabase functions deploy click --no-verify-jwt
+# Click kabinetida Prepare va Complete URL: https://<PROJECT_REF>.supabase.co/functions/v1/click
+```
+
+Keyin Vercel’da `NEXT_PUBLIC_PAYME_MERCHANT_ID`, `NEXT_PUBLIC_CLICK_SERVICE_ID`, `NEXT_PUBLIC_CLICK_MERCHANT_ID` ni to‘ldirib qayta deploy qiling.
+
+Onlayn to‘lovli buyurtma to‘lov tasdiqlangunicha do‘konga ko‘rinmaydi. To‘langan buyurtma bekor bo‘lsa, Super Admin “Buyurtmalar → Qaytarish kerak” bo‘limida ko‘radi va pul qaytarilgach belgilaydi.
+
+> Payme/Click fiskal chek (OFD, MXIK kodlari) talab qilsa, buni ularning menejeri bilan aniqlang — bu kodga qo‘shimcha maydon sifatida qo‘shiladi.
+
+---
+
+## 7. Android va iOS ilova (keyingi bosqich)
+
+Sayt statik eksport qilingani uchun Capacitor bilan to‘g‘ridan-to‘g‘ri o‘raladi:
+
+```bash
+npm i @capacitor/core @capacitor/cli @capacitor/android @capacitor/ios
+npx cap init YETKAZ uz.yetkaz.app --web-dir out
+npm run build
+npx cap add android && npx cap sync
+npx cap open android        # Android Studio → Build → Generate Signed Bundle (.aab) → Play Market
+npx cap add ios && npx cap open ios   # faqat Mac + Xcode → App Store
+```
+
+Telefon GPS ruxsati uchun `AndroidManifest.xml` ga `ACCESS_FINE_LOCATION` qo‘shiladi.
+
+---
+
+## 8. Muhim eslatmalar
+
+- **Xarita:** standart OpenStreetMap plitkalari kichik va o‘rta trafik uchun. Trafik oshsa, OSM qoidalariga ko‘ra o‘z plitka provayderingizni ulang: `NEXT_PUBLIC_MAP_TILE_URL` va `NEXT_PUBLIC_MAP_ATTRIBUTION`.
+- **Manzil aniqlash** (Nominatim) sekundiga 1 so‘rov bilan cheklangan — kod buni hisobga oladi.
+- **Real vaqt:** buyurtma holati, yangi buyurtma signali va kuryer joylashuvi Supabase Realtime orqali; uzilsa panel har daqiqada o‘zi yangilanadi.
+- **Ovozli signal** brauzer qoidasiga ko‘ra sahifada bir marta biror tugma bosilgandan keyin ishlaydi.
+
+---
+
+## 9. Ko‘rinish rejimi (Supabase’siz sinash)
+
+`preview/` papkasida xuddi shu sahifalar brauzer ichidagi PostgreSQL (PGlite) bilan ishlaydi — xuddi shu SQL fayllar, RLS va funksiyalar.
+Namuna do‘konlar va 5 rol uchun hisoblar bor (parol: `123456`). Bu faqat ko‘rsatish va sinash uchun, haqiqiy mijozlar uchun emas.
+
+```bash
+node preview/build.mjs          # natija: preview/dist/
+npx serve preview/dist          # brauzerda ochib ko‘ring
+```
+
+---
+
+## Ko‘rinish (demo) va haqiqiy sayt farqi
+- Chatdagi ko‘rinishda namuna kafelar va suratlar bor (`preview/demo-seed.sql`, `preview/img/`). Ular **saytga kirmaydi**: `npm run build` faqat `src/` va `public/` ni yig‘adi.
+- Haqiqiy sayt **bo‘sh ishga tushadi**: bosh sahifada “Bu hududda kafelar endi ulanmoqda” va “Kafemni qo‘shish” tugmasi chiqadi. Birinchi kafelar ariza orqali qo‘shiladi.
+- Birinchi Super Admin qanday tayinlanishi yuqorida (2-bo‘lim) yozilgan.
+
+---
+
+## Saytga chiqarishdan oldin (tekshiruv ro‘yxati)
+1. Supabase: `001_schema.sql` → `002_payments.sql` → `003_seed.sql` ni **toza bazada** shu tartibda ishga tushiring.
+2. Supabase → Authentication → URL Configuration: **Site URL** = `https://yetkaz.uz` (o‘z domeningiz), Redirect URLs’ga `https://yetkaz.uz/**` qo‘shing.
+3. Hosting (Vercel) → Environment Variables: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_SITE_URL=https://yetkaz.uz`. **`service_role` kalitini hech qachon qo‘ymang.**
+4. Deploy’dan so‘ng: o‘zingiz ro‘yxatdan o‘ting → SQL Editor’da o‘zingizni `super_admin` qiling (2-bo‘lim).
+5. Telefonda tekshiring: bosh sahifa → kafe ulash arizasi → admin tasdiqlaydi → QR kodni telefon kamerasi bilan skanerlang → kafe ochilishi kerak → sinov buyurtmasi.
+6. Telegram’da `https://yetkaz.uz` havolasini yuboring — yashil YETKAZ rasmi (`og.png`) chiqishi kerak.
+
+Tayyor fayllar: `robots.txt` (panellar qidiruvdan yopiq), `sitemap.xml`, `404` sahifa, telefon ekraniga qo‘shish ikonkalari (`icon-192/512.png`, `apple-touch-icon.png`).

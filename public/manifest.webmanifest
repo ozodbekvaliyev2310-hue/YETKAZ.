@@ -1,0 +1,42 @@
+{
+  "name": "YETKAZ — kafe va oshxonalardan yetkazib berish",
+  "short_name": "YETKAZ",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F5F8F6",
+  "theme_color": "#119B55",
+  "lang": "uz",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "description": "Kafe va oshxonalardan tezkor yetkazib berish. Ro‘yxatdan o‘tmasdan buyurtma bering, kuryerni jonli kuzating.",
+  "scope": "/",
+  "orientation": "portrait",
+  "categories": [
+    "food",
+    "shopping"
+  ]
+}

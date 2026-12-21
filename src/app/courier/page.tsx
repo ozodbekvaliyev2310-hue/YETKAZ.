@@ -1,0 +1,17 @@
+'use client';
+
+import { useState } from 'react';
+import { AccessDenied, PanelLoading, PanelShell, usePanelAccess } from '@/components/panel/PanelShell';
+import { CourierPanel } from '@/components/panel/CourierPanel';
+
+export default function CourierPage() {
+  const { status, profile } = usePanelAccess(['courier'], '/courier/');
+  const [section, setSection] = useState('deliveries');
+  if (status === 'loading') return <PanelLoading />;
+  if (status === 'denied' || !profile) return <AccessDenied profile={profile!} need="kuryerlar" />;
+  return (
+    <PanelShell role="courier" nav={[{ key: 'deliveries', label: 'Yetkazishlar', icon: 'motorbike' }]} section={section} onSection={setSection}>
+      <CourierPanel me={profile} />
+    </PanelShell>
+  );
+}

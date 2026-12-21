@@ -1,0 +1,160 @@
+export type Role = 'customer' | 'seller' | 'manager' | 'courier' | 'pro_admin' | 'super_admin';
+export type StoreStatus = 'PENDING' | 'APPROVED' | 'BLOCKED';
+export type OrderStatus =
+  | 'AWAITING_PAYMENT' | 'YANGI' | 'TASDIQLANDI' | 'TAYYORLANMOQDA' | 'TAYYOR'
+  | 'ON_THE_WAY' | 'YETKAZILDI' | 'BEKOR' | 'RAD_ETILDI';
+export type PaymentMethod = 'CASH' | 'CLICK' | 'PAYME';
+export type PaymentStatus = 'PENDING' | 'PAID' | 'REFUND_NEEDED' | 'REFUNDED';
+
+export interface Profile {
+  id: string;
+  email: string | null;
+  full_name: string;
+  phone: string;
+  role: Role;
+  store_id: string | null;
+  region_id: string | null;
+  home_region: string | null;
+  home_district: string | null;
+  home_mfy: string | null;
+  avatar_url: string | null;
+  created_at: string;
+}
+
+export interface Mahalla { id: number; district_id: number; name: string }
+
+export interface Region { id: string; name: string; sort: number }
+export interface District { id: number; region_id: string; name: string; lat: number; lng: number }
+
+export interface Plan {
+  id: string; name: string; price: number; max_products: number; max_staff: number; description: string; sort: number;
+}
+
+export interface Settings {
+  id: number;
+  service_fee_enabled: boolean;
+  service_fee_amount: number;
+}
+
+/** Bir kunlik ish vaqti. off = dam olish kuni; break_* — tushlik tanaffusi (ixtiyoriy) */
+export interface DaySchedule { open: string; close: string; off: boolean; break_from?: string | null; break_to?: string | null }
+/** Kafe yetkazadigan tuman: fee null — kafening asosiy narxi olinadi */
+export interface DeliveryArea { district_id: number; fee: number | null }
+
+export interface Store {
+  id: string;
+  owner_id: string;
+  slug: string;
+  name: string;
+  category: string;
+  description: string;
+  region_id: string;
+  district: string;
+  address: string;
+  landmark: string;
+  phone: string;
+  lat: number;
+  lng: number;
+  schedule: DaySchedule[];
+  /** Asosiy yetkazish narxi; null — kafe yetkazishni yoqmagan */
+  delivery_fee: number | null;
+  /** Shu summadan (taomlar) yetkazish bepul; null — bepul emas */
+  free_from: number | null;
+  delivery_areas: DeliveryArea[];
+  min_order: number;
+  logo_url: string | null;
+  storefront_url: string | null;
+  is_open: boolean;
+  prep_minutes: number | null;
+  status: StoreStatus;
+  plan_id: string;
+  plan_paid_until: string | null;
+  banner_url: string | null;
+  rating_sum: number;
+  rating_count: number;
+  created_at: string;
+}
+
+export interface Product {
+  id: string;
+  store_id: string;
+  category: string;
+  name: string;
+  unit: string;
+  description: string;
+  price: number;
+  old_price: number | null;
+  stock: number;
+  popular: boolean;
+  is_active: boolean;
+  image_url: string | null;
+  created_at: string;
+}
+
+export interface OrderItem { id: number; order_id: number; product_id: string | null; name: string; price: number; qty: number }
+export interface OrderEvent { id: number; order_id: number; status: OrderStatus; note: string | null; created_at: string }
+
+export interface Order {
+  id: number;
+  tracking_token: string;
+  customer_id?: string | null;
+  store_id: string;
+  courier_id?: string | null;
+  status: OrderStatus;
+  store_name: string;
+  store_lat: number;
+  store_lng: number;
+  customer_name: string;
+  customer_phone: string;
+  courier_name: string | null;
+  courier_phone: string | null;
+  region_id: string | null;
+  district: string;
+  mfy: string;
+  address: string;
+  landmark: string;
+  comment: string;
+  cust_lat: number;
+  cust_lng: number;
+  distance_km: number;
+  subtotal: number;
+  discount: number;
+  delivery_fee: number;
+  service_fee: number;
+  total: number;
+  promo_code: string | null;
+  payment_method: PaymentMethod;
+  payment_status: PaymentStatus;
+  reject_reason: string | null;
+  rating: number | null;
+  rating_comment: string | null;
+  created_at: string;
+  updated_at: string;
+  order_items?: OrderItem[];
+  order_events?: OrderEvent[];
+}
+
+export interface CartItem {
+  product_id: string;
+  store_id: string;
+  name: string;
+  price: number;
+  image_url: string | null;
+  qty: number;
+  stock: number;
+  category?: string;
+}
+
+export interface UserLocation {
+  regionId: string;
+  city: string;
+  mfy?: string;
+  lat: number;
+  lng: number;
+  address: string;
+  landmark: string;
+  accuracy: number | null;
+}
+
+export interface SavedOrder { id: number; token: string; at: string }
+export interface GuestInfo { name: string; phone: string }

@@ -1,0 +1,83 @@
+'use client';
+
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useEffect, type ReactNode } from 'react';
+import { useApp } from '@/lib/app';
+import type { Profile, Role } from '@/lib/types';
+import { Loader } from '../ui';
+import { TIcon } from '../Icons';
+
+export const ROLE_THEME: Record<Role, { color: string; icon: string; title: string; path: string }> = {
+  customer: { color: '#119B55', icon: 'users', title: 'Mijoz', path: '/orders/' },
+  seller: { color: '#119B55', icon: 'building-store', title: 'Sotuvchi paneli', path: '/seller/' },
+  manager: { color: '#0F8C82', icon: 'list-check', title: 'Menejer paneli', path: '/seller/' },
+  courier: { color: '#2563C9', icon: 'motorbike', title: 'Kuryer ilovasi', path: '/courier/' },
+  pro_admin: { color: '#B07A0A', icon: 'chart-bar', title: 'Pro Admin paneli', path: '/admin/' },
+  super_admin: { color: '#17211C', icon: 'shield-check', title: 'Super Admin paneli', path: '/admin/' },
+};
+
+export function panelPath(role: Role | undefined | null): string {
+  if (!role || role === 'customer') return '/panel/';
+  return ROLE_THEME[role].path;
+}
+
+/** Panelga kirish huquqini tekshiradi: kirmagan → login, boshqa rol → o'z paneliga yo'naltirish taklifi */
+export function usePanelAccess(allowed: Role[], path: string): { status: 'loading' | 'ok' | 'denied'; profile: Profile | null } {
+  const { ready, session, profile } = useApp();
+  const router = useRouter();
+  useEffect(() => { if (ready && !session) router.replace('/login/?next=' + path); }, [ready, session, router, path]);
+  if (!ready || !session || !profile) return { status: 'loading', profile: null };
+  return { status: allowed.includes(profile.role) ? 'ok' : 'denied', profile };
+}
+
+export function AccessDenied({ profile, need }: { profile: Profile; need: string }) {
+  const own = ROLE_THEME[profile.role];
+  return (
+    <div className="card col g-3" style={{ padding: 28, maxWidth: 520, margin: '0 auto', textAlign: 'center', alignItems: 'center' }}>
+      <span style={{ width: 56, height: 56, borderRadius: 16, background: 'var(--red-soft)', color: 'var(--red)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}><TIcon name="shield" size={28} /></span>
+      <h1 style={{ fontSize: 20, fontWeight: 800 }}>Bu panel {need} uchun</h1>
+      <p style={{ fontSize: 13.5, color: 'var(--muted)' }}>Siz <strong>{own.title.replace(' paneli', '').replace(' ilovasi', '')}</strong> sifatida kirgansiz.</p>
+      <Link href={panelPath(profile.role)} className="btn btn-primary">{profile.role === 'customer' ? 'Buyurtmalarimga o‘tish' : 'O‘z panelimga o‘tish'}</Link>
+    </div>
+  );
+}
+
+export function PanelLoading() { return <Loader />; }
+
+export interface NavItem { key: string; label: string; icon: string; badge?: number }
+
+export function PanelShell({ role, subtitle, nav, section, onSection, warn, hero, children }: {
+  role: Role; subtitle?: string; nav: NavItem[]; section: string; onSection: (k: string) => void; warn?: string | null; hero?: ReactNode; children: ReactNode;
+}) {
+  const th = ROLE_THEME[role];
+  const { profile } = useApp();
+  return (
+    <div className="card panel-shell themed" style={{ ['--role' as string]: th.color } as React.CSSProperties}>
+      <aside className="panel-aside">
+        <div className="row g-3">
+          <span style={{ width: 40, height: 40, borderRadius: 12, background: th.color === '#17211C' ? 'rgba(255,255,255,0.14)' : th.color, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+            <TIcon name={th.icon} size={22} />
+          </span>
+          <div className="col" style={{ minWidth: 0 }}>
+            <strong className="truncate" style={{ fontSize: 15, letterSpacing: '-0.02em' }}>{th.title}</strong>
+            <span className="truncate" style={{ fontSize: 12, color: 'rgba(255,255,255,0.65)' }}>{subtitle || profile?.full_name}</span>
+          </div>
+        </div>
+        <nav className="panel-nav" aria-label={th.title}>
+          {nav.map((n) => (
+            <button key={n.key} type="button" className={'panel-btn' + (section === n.key ? ' active' : '')} onClick={() => onSection(n.key)} aria-current={section === n.key ? 'page' : undefined}>
+              <span className="row g-2"><TIcon name={n.icon} size={17} />{n.label}</span>
+              {n.badge ? <span className="panel-pill tabular">{n.badge}</span> : null}
+            </button>
+          ))}
+        </nav>
+      </aside>
+      <div className="panel-body">
+        {hero}
+        {warn && <div className="notice red" style={{ marginBottom: 16 }}>{warn}</div>}
+        {children}
+      </div>
+    </div>
+  );
+}

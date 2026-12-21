@@ -1,0 +1,32 @@
+{
+  "name": "yetkaz",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "check-env": "node scripts/check-env.mjs",
+    "build": "node scripts/check-env.mjs && next build",
+    "build:nocheck": "next build",
+    "start": "npx serve out",
+    "lint": "tsc --noEmit",
+    "preview": "node preview/build.mjs"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "2.120.1",
+    "leaflet": "1.9.4",
+    "next": "16.5.3",
+    "qrcode": "1.5.4",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.3.16",
+    "@types/leaflet": "1.9.23",
+    "@types/node": "22.10.0",
+    "@types/qrcode": "1.5.6",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "esbuild": "^0.25.12",
+    "typescript": "5.9.3"
+  }
+}
