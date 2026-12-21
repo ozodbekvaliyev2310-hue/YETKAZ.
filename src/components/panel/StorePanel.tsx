@@ -498,7 +498,7 @@ export function StoreSettings({ store, onSaved }: { store: Store; onSaved: () =>
 
       <section className="card col g-3 set-sec">
         <h3>Manzil</h3>
-        <LocationPicker value={f.loc} pinned onChange={(loc) => setF((x) => ({ ...x, loc }))} />
+        <LocationPicker value={f.loc} onChange={(loc) => setF((x) => ({ ...x, loc }))} />
       </section>
 
       <section className="card col g-3 set-sec">

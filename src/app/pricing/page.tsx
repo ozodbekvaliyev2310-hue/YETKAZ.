@@ -135,7 +135,6 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
     plan: initialPlan, name: '', category: STORE_TYPES[0], description: '',
     owner: profile?.full_name || '', phone: profile?.phone || '+998 ',
     loc: { regionId: location.regionId, district: location.city, mfy: '', address: '', landmark: '', lat: location.lat, lng: location.lng } as LocValue,
-    locSet: false,
     schedule: defaultSchedule(), dl: { fee: null, freeFrom: null, areas: [] } as DeliveryValue,
     minOrder: '30000', prep: '25',
     logo: null as string | null, banner: null as string | null, storefront: null as string | null,
@@ -153,7 +152,6 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
     if (step === 3 && districtIdOf(districts, f.loc.regionId, f.loc.district) === null) return 'Tuman yoki shaharni tanlang';
     if (step === 3 && f.loc.mfy.trim().length < 2) return 'Mahallani (MFY) ro‘yxatdan tanlang';
     if (step === 3 && f.loc.address.trim().length < 5) return 'Ko‘cha va uy raqamini aniq yozing';
-    if (step === 3 && !f.locSet) return 'Kafe joyini xaritada belgilang: xaritaga bosing yoki pinni kafe eshigiga suring';
     if (step === 4) return scheduleError(f.schedule);
     if (step === 5) {
       const z = deliveryError(f.dl.fee, f.dl.freeFrom, f.dl.areas); if (z) return z;
@@ -226,7 +224,7 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
       <div><label className="field-label">Kafe telefoni (kuryer va mijozlar uchun)</label><input className="input" value={f.phone} onChange={(e) => set({ phone: e.target.value })} inputMode="tel" placeholder="+998 90 123 45 67" /></div>
     </div>
   );
-  else if (step === 3) body = <LocationPicker value={f.loc} pinned={f.locSet} onPinned={() => set({ locSet: true })} onChange={(loc) => set({ loc })} />;
+  else if (step === 3) body = <LocationPicker value={f.loc} onChange={(loc) => set({ loc })} />;
   else if (step === 4) body = <ScheduleEditor value={f.schedule} onChange={(schedule) => set({ schedule })} />;
   else if (step === 5) body = (
     <div className="col g-4">

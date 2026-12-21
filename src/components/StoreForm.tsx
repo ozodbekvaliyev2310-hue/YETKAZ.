@@ -1,15 +1,12 @@
 'use client';
 
-import dynamic from 'next/dynamic';
 import { useEffect, useState } from 'react';
 import { useApp } from '@/lib/app';
 import { WEEKDAYS, WEEKDAYS_SHORT, defaultSchedule, deliveryError, fmt } from '@/lib/format';
-import { reverseGeocode } from '@/lib/geo';
 import type { DaySchedule, DeliveryArea } from '@/lib/types';
 import { TIcon } from './Icons';
 import { MfyPicker } from './MfyPicker';
 
-const MapView = dynamic(() => import('./MapView'), { ssr: false, loading: () => <div className="map-box" style={{ height: 260 }} /> });
 
 /** 24 soatlik vaqt maydoni (telefon tilidan qat'i nazar har doim 09:00 ko'rinishida) */
 export function TimeInput({ value, onChange, label }: { value: string; onChange: (v: string) => void; label: string }) {
@@ -183,27 +180,15 @@ export function DeliveryEditor({ value, onChange, homeRegion, homeDistrict }: { 
 }
 
 /* ------------------------------------------------------------------ */
-/* Manzil: viloyat → tuman/shahar → mahalla (MFY) → ko'cha + xaritada nuqta */
+/* Manzil: viloyat → tuman/shahar → mahalla (MFY) → ko'cha, mo'ljal        */
+/* (xarita yo'q: koordinata tanlangan tuman markazidan olinadi)           */
 /* ------------------------------------------------------------------ */
 export interface LocValue { regionId: string; district: string; mfy: string; address: string; landmark: string; lat: number; lng: number }
 
-export function LocationPicker({ value, onChange, onPinned, pinned = false }: { value: LocValue; onChange: (v: LocValue) => void; onPinned?: () => void; pinned?: boolean }) {
+export function LocationPicker({ value, onChange }: { value: LocValue; onChange: (v: LocValue) => void }) {
   const { regions, districts } = useApp();
-  const [centerKey, setCenterKey] = useState('init');
-  const [movedState, setMoved] = useState(false);
-  const moved = pinned || movedState;
   const regDistricts = districts.filter((d) => d.region_id === value.regionId);
   const dist = regDistricts.find((d) => d.name === value.district);
-
-  const pick = async (lat: number, lng: number) => {
-    setMoved(true);
-    onPinned?.();
-    onChange({ ...value, lat, lng });
-    if (!value.address.trim()) {
-      const a = await reverseGeocode(lat, lng);
-      if (a) onChange({ ...value, lat, lng, address: a });
-    }
-  };
 
   return (
     <div className="col g-3">
@@ -211,7 +196,6 @@ export function LocationPicker({ value, onChange, onPinned, pinned = false }: { 
         <div><label className="field-label" htmlFor="loc-region">Viloyat</label>
           <select id="loc-region" className="select" value={value.regionId} onChange={(e) => {
             const d = districts.find((x) => x.region_id === e.target.value);
-            setCenterKey(String(Date.now()));
             onChange({ ...value, regionId: e.target.value, district: '', mfy: '', lat: d?.lat ?? value.lat, lng: d?.lng ?? value.lng });
           }}>
             {regions.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
@@ -220,7 +204,6 @@ export function LocationPicker({ value, onChange, onPinned, pinned = false }: { 
         <div><label className="field-label" htmlFor="loc-district">Tuman / shahar</label>
           <select id="loc-district" className="select" value={dist ? value.district : ''} onChange={(e) => {
             const d = regDistricts.find((x) => x.name === e.target.value);
-            setCenterKey(String(Date.now()));
             onChange({ ...value, district: e.target.value, mfy: '', lat: d?.lat ?? value.lat, lng: d?.lng ?? value.lng });
           }}>
             {!dist && <option value="">Tanlang ({regDistricts.length} ta)</option>}
@@ -232,21 +215,8 @@ export function LocationPicker({ value, onChange, onPinned, pinned = false }: { 
       <div><label className="field-label">Ko‘cha, uy raqami</label>
         <input className="input" value={value.address} maxLength={160} onChange={(e) => onChange({ ...value, address: e.target.value })} placeholder="Masalan: Al-Farg‘oniy ko‘chasi 12" />
       </div>
-      <div><label className="field-label">Mo‘ljal (kuryer uchun)</label>
+      <div><label className="field-label">Mo‘ljal (kuryer tez topishi uchun)</label>
         <input className="input" value={value.landmark} maxLength={120} onChange={(e) => onChange({ ...value, landmark: e.target.value })} placeholder="Masalan: Dehqon bozori yonida" />
-      </div>
-      <div className="col g-2">
-        <strong style={{ fontSize: 14 }}>Kafe joyi xaritada</strong>
-        <MapView height={260} center={[value.lat, value.lng]} zoom={16} centerKey={centerKey}
-          markers={[{ id: 's', lat: value.lat, lng: value.lng, label: 'K', color: '#119B55', size: 32, draggable: true }]}
-          onPick={pick} />
-        <div className="between wrap" style={{ fontSize: 12 }}>
-          <span className={moved ? 'loc-ok' : 'loc-warn'}>
-            <TIcon name={moved ? 'check' : 'map-pin'} size={14} sw={2.2} />
-            {moved ? 'Nuqta belgilandi' : 'Xaritaga bosing yoki pinni kafe eshigiga suring'}
-          </span>
-          <span className="tabular" style={{ fontFamily: 'monospace', color: 'var(--muted)' }}>{value.lat.toFixed(5)}, {value.lng.toFixed(5)}</span>
-        </div>
       </div>
     </div>
   );
