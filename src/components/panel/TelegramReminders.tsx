@@ -45,10 +45,10 @@ export function TelegramReminders({ hideWhenLinked = false, kind = 'plan' }: { h
     <div className={'card tg-remind' + (linked ? ' on' : '')}>
       <span className="tg-remind-ic"><TIcon name="brand-telegram" size={22} sw={1.9} /></span>
       <div className="col g-1" style={{ minWidth: 0, flex: 1 }}>
-        <strong>{kind === 'courier' ? 'Yangi buyurtma Telegramda' : 'Obuna eslatmasi Telegramda'}</strong>
+        <strong>{kind === 'courier' ? 'Yangi buyurtma Telegramda' : 'Buyurtma va obuna xabarlari Telegramda'}</strong>
         <span>{kind === 'courier'
           ? (linked ? 'Ulangan. Hududingizda tayyor buyurtma chiqsa Telegramga xabar keladi.' : 'Hududingizda tayyor buyurtma chiqishi bilan Telegramga xabar keladi — panel yopiq bo‘lsa ham.')
-          : (linked ? 'Ulangan. Tarif tugashidan 1 kun oldin Telegramga xabar keladi.' : 'Tarif tugashidan 1 kun oldin Telegramga “Obunani uzaytiring” xabari keladi.')}</span>
+          : (linked ? 'Ulangan. Har yangi buyurtma va tarif tugashidan 1 kun oldin Telegramga xabar keladi.' : 'Har yangi buyurtma Telegramga darhol keladi — panel yopiq bo‘lsa ham. Tarif tugashidan 1 kun oldin eslatma ham.')}</span>
       </div>
       {linked
         ? (!tgBorn && <button type="button" className="btn btn-outline btn-sm" disabled={busy} onClick={unlink}>O‘chirish</button>)

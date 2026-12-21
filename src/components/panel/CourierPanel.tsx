@@ -8,6 +8,8 @@ import type { Order, OrderStatus, Profile, Store } from '@/lib/types';
 import { Empty, Loader } from '../ui';
 import { TIcon } from '../Icons';
 import { TelegramReminders } from './TelegramReminders';
+import { NotifyToggle } from './NotifyToggle';
+import { showNotify } from '@/lib/notify';
 
 type Tab = 'free' | 'mine' | 'history';
 type StoreInfo = Pick<Store, 'id' | 'name' | 'region_id' | 'district' | 'mfy' | 'address' | 'phone' | 'landmark'>;
@@ -34,7 +36,10 @@ export function CourierPanel({ me }: { me: Profile }) {
     const f = (a.data as Order[]) || [], m = (b.data as Order[]) || [];
     if (known.current) {
       const fresh = f.filter((o) => !known.current!.has(o.id));
-      if (fresh.length) { chime(); toast('Yangi tayyor buyurtma: #' + fresh.map((o) => o.id).join(', #')); }
+      if (fresh.length) {
+        chime(); toast('Yangi tayyor buyurtma: #' + fresh.map((o) => o.id).join(', #'));
+        showNotify('🛵 Yangi buyurtma #' + fresh[0].id, fresh[0].store_name + ' → ' + [fresh[0].district, fresh[0].mfy].filter(Boolean).join(', '), '/courier/');
+      }
     }
     known.current = new Set([...(known.current || []), ...f.map((o) => o.id)]);
     setFree(f); setMine(m); setHistory((c.data as Order[]) || []);
@@ -135,6 +140,7 @@ export function CourierPanel({ me }: { me: Profile }) {
         <button type="button" className={'kr-pill' + (sound ? ' on' : '')} aria-pressed={sound} onClick={() => setSound(!sound)} title="Yangi buyurtmada ovozli signal">
           <TIcon name="bell" size={14} sw={2} />Signal
         </button>
+        <NotifyToggle testTitle="🛵 YETKAZ kuryer" testUrl="/courier/" />
       </div>
       <span className="kr-hint">Signal yoniq bo‘lsa, yangi tayyor buyurtmada ovoz chiqadi. “Yo‘l” manzilni xaritada ochadi.</span>
       <TelegramReminders hideWhenLinked kind="courier" />

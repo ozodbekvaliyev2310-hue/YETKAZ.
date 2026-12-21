@@ -11,6 +11,7 @@ import { QrModal } from '@/components/Catalog';
 import { storeCover } from '@/lib/art';
 import { SUPPORT_TG, SUPPORT_TG_URL, expiryWhen, nextOpenLabel, storeOpenNow } from '@/lib/format';
 import { TelegramReminders } from '@/components/panel/TelegramReminders';
+import { OwnerPassword } from '@/components/panel/OwnerPassword';
 import { InventoryLog, OrdersBoard, ProductsAdmin, PromosAdmin, StaffAdmin, StoreSettings, StoreStats } from '@/components/panel/StorePanel';
 
 /** Panel tepasidagi aniq "qaysi kafedasiz" kartasi: surat, nom, holat, tezkor yopish/ochish */
@@ -93,7 +94,8 @@ export default function SellerPage() {
   return (
     <PanelShell role={profile.role} subtitle={store.name} nav={nav} section={section} onSection={setSection} warn={warn}
       hero={<StoreHero store={store} isOwner={isOwner} planName={plan?.name} onChanged={loadStore} />}>
-      {(soon || section === 'store') && <TelegramReminders hideWhenLinked={section !== 'store'} />}
+      {isOwner && store.status === 'APPROVED' && !!paid && left > 0 && <OwnerPassword storeName={store.name} />}
+      {(soon || section === 'store' || section === 'orders') && <TelegramReminders hideWhenLinked={section !== 'store'} />}
       {section === 'orders' && <OrdersBoard store={store} onNewCount={setNewCount} />}
       {section === 'products' && <ProductsAdmin store={store} plan={plan} />}
       {section === 'staff' && isOwner && <StaffAdmin store={store} plan={plan} />}

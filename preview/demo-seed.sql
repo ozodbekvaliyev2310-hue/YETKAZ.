@@ -180,3 +180,6 @@ on conflict (store_id) do nothing;
 -- Namuna kafelar mahallasi (MFY) — sozlamalarni saqlashda talab qilinadi
 update stores set mfy = 'Mustaqillik MFY' where mfy = '' and district = 'Farg‘ona shahri';
 update stores set mfy = 'Ariq bo‘yi MFY' where mfy = '' and district = 'Marg‘ilon shahri';
+
+-- Namuna hisoblar parolini allaqachon bilishadi (kafe@ — yangi kafe ochish oqimi uchun)
+update profiles set password_set_at = now() where email <> 'kafe@yetkaz.uz';

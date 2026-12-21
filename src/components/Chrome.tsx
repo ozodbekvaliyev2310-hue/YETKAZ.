@@ -108,7 +108,7 @@ function demoCredits() {
 }
 
 export function Footer() {
-  const { toast } = useApp();
+
   const [credits, setCredits] = useState(false);
   // Buyurtma berish bosqichlarida pastki qism chalg'itmasin (pastda to'lov tugmasi turadi)
   const path = usePathname();
@@ -134,16 +134,13 @@ export function Footer() {
             <span className="badge badge-green">14 ta hudud • O‘zbekiston</span>
           </div>
           <span style={{ fontSize: 12.5, color: 'var(--muted)' }}>© {new Date().getFullYear()} YETKAZ — Har bir do‘kon — bitta platformada.</span>
+          <span className="foot-partner">Hamkorlik uchun: <a href="https://t.me/ozodbekvaliyevv" target="_blank" rel="noopener noreferrer">Telegram @ozodbekvaliyevv</a></span>
         </div>
         <div className="row g-4 wrap" style={{ fontSize: 13, fontWeight: 600, color: 'var(--muted)' }}>
           <Link href="/">Bosh sahifa</Link>
           <Link href="/orders/">Buyurtmalar</Link>
           <Link href="/pricing/">Tariflar</Link>
           {process.env.NEXT_PUBLIC_DEMO === '1' && <button type="button" onClick={() => setCredits(true)}>Rasm mualliflari</button>}
-          <button type="button" style={{ color: 'var(--green)', fontWeight: 700 }}
-            onClick={() => { navigator.clipboard?.writeText('@ozodbekvaliyevv').then(() => toast('Nusxalandi')).catch(() => undefined); }}>
-            @ozodbekvaliyevv
-          </button>
         </div>
       </div>
     </footer>

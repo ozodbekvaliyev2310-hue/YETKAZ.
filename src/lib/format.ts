@@ -331,3 +331,26 @@ export function expiryWhen(iso: string, now: Date = new Date()): string {
   const [, m, dd] = day(d).split('-').map(Number);
   return dd + '-' + months[m - 1] + ' soat ' + time;
 }
+
+
+/* ---------------- Sana-vaqt (Toshkent) ---------------- */
+const OY = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'];
+/** "22-dekabr 2026, 00:53" */
+export function fullDateTime(iso: string): string {
+  const d = new Date(iso);
+  const [y, m, dd] = tashkentDate(d).split('-').map(Number);
+  return dd + '-' + OY[m - 1] + ' ' + y + ', ' + tashkentHHMM(d);
+}
+/** "hozirgina" / "5 daqiqa oldin" / "3 soat oldin" / "2 kun oldin" */
+export function agoLabel(iso: string, now = Date.now()): string {
+  const s = Math.max(0, Math.round((now - new Date(iso).getTime()) / 1000));
+  if (s < 60) return 'hozirgina';
+  if (s < 3600) return Math.floor(s / 60) + ' daqiqa oldin';
+  if (s < 86400) return Math.floor(s / 3600) + ' soat oldin';
+  return Math.floor(s / 86400) + ' kun oldin';
+}
+
+/* ---------------- Platforma to'lovi (tarif uchun) ---------------- */
+/** Kafe ochish/tarif to'lovi qabul qilinadigan karta. O'zgartirish — shu yerda. */
+export const PLATFORM_CARD = { number: '5616681817735032', holder: 'Ozodbek Valiyev' };
+export const cardGroups = (n: string) => n.replace(/\D/g, '').replace(/(\d{4})(?=\d)/g, '$1 ');

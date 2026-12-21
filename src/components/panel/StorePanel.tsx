@@ -14,6 +14,8 @@ import { docSignedUrl, removeDoc, removeImages, uploadDoc, uploadToImages } from
 import { DeliveryEditor, LocationPicker, MoneyInput, ScheduleEditor, type DeliveryValue, type LocValue } from '../StoreForm';
 import { ImagePicker } from '../ImagePicker';
 import { productArt, storeArt } from '@/lib/art';
+import { NotifyToggle } from './NotifyToggle';
+import { showNotify } from '@/lib/notify';
 
 
 /* ------------------------------------------------------------------ */
@@ -47,9 +49,12 @@ export function OrdersBoard({ store, onNewCount }: { store: Store; onNewCount?: 
     const c = data as Counts;
     setCounts(c);
     onNewCount?.(c.new);
-    if (lastNew.current !== null && c.new > lastNew.current) { chime(); toast('Yangi buyurtma keldi!'); }
+    if (lastNew.current !== null && c.new > lastNew.current) {
+      chime(); toast('Yangi buyurtma keldi!');
+      showNotify('🔔 Yangi buyurtma — ' + store.name, (c.new - lastNew.current) + ' ta yangi buyurtma. Tasdiqlang — mijoz kutyapti.', '/seller/');
+    }
     lastNew.current = c.new;
-  }, [store.id, chime, toast, onNewCount]);
+  }, [store.id, store.name, chime, toast, onNewCount]);
 
   const load = useCallback(async () => {
     let query = supabase.from('orders').select('*, order_items(*)').eq('store_id', store.id).in('status', GROUPS[filter]);
@@ -101,6 +106,7 @@ export function OrdersBoard({ store, onNewCount }: { store: Store; onNewCount?: 
         <input className="input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Qidirish: #100001, telefon yoki ism" />
         <label className="check-row"><input type="checkbox" checked={sound} onChange={(e) => setSound(e.target.checked)} /> Ovozli signal</label>
         <button type="button" className="btn btn-soft btn-sm" onClick={() => { chime(); toast('Ovozli signal sinovi', 'info'); }}>Signalni sinash</button>
+        <NotifyToggle testTitle={'🔔 ' + store.name} testUrl="/seller/" />
         <button type="button" className="btn btn-outline btn-sm" onClick={refresh}>Yangilash</button>
       </div>
       {orders === null ? <Loader kind="list" /> : !orders.length ? <Empty>{q ? 'Qidiruv bo‘yicha buyurtma topilmadi.' : 'Bu bo‘limda buyurtma yo‘q.'}</Empty> : orders.map((o) => (

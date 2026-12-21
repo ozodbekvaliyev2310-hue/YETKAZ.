@@ -1,9 +1,11 @@
 // =====================================================================
-// YETKAZ — kuryerlarga "yangi tayyor buyurtma" Telegram xabari
-// Deploy:  supabase functions deploy courier-notify --no-verify-jwt
+// YETKAZ — buyurtma bildirishnomalari (Telegram)
+// Deploy:  supabase functions deploy notify --no-verify-jwt
 // Secret:  CRON_SECRET, TELEGRAM_BOT_TOKEN, SITE_URL (plan-reminders bilan bir xil)
-// Chaqiradi: bazadagi orders_notify_courier trigger (buyurtma "Tayyor" bo'lib, kuryer olmaganda).
-// Xabar shu hududdagi, Telegramni ulagan barcha kuryerlarga ketadi. Birinchi "Qabul qilish"ni bosgan oladi.
+// Chaqiradi: bazadagi orders_notify_event trigger (pg_net):
+//   { event: 'new',   order_id } — yangi buyurtma kafega keldi → kafe egasi va xodimlariga
+//   { event: 'ready', order_id } — buyurtma tayyor, kuryer olmagan → shu hududdagi kuryerlarga
+// Xabar faqat "Telegramni ulash"ni bosganlarga ketadi.
 // =====================================================================
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { timingSafeEqual } from 'node:crypto';
@@ -18,7 +20,8 @@ const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SE
 
 type Payload = {
   id: number; status: string; courier_id: string | null; store_name: string; district: string | null; mfy: string | null;
-  total: number; payment_method: string; payment_status: string; chats: (number | string)[] | null;
+  address: string | null; total: number; payment_method: string; payment_status: string; items: string | null;
+  chats: (number | string)[] | null;
 };
 
 const json = (body: unknown, status = 200) =>
@@ -32,30 +35,44 @@ function sameSecret(given: string): boolean {
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const som = (n: number) => new Intl.NumberFormat('ru-RU').format(n).replace(/\u00a0/g, ' ') + ' so‘m';
+const PAY: Record<string, string> = { CASH: 'Naqd', TRANSFER: 'Kafe kartasiga o‘tkazma', CLICK: 'Click', PAYME: 'Payme' };
+
+function newOrderText(o: Payload): string {
+  return `🔔 <b>Yangi buyurtma #${o.id}</b>\n\n` +
+    (o.items ? `${esc(o.items).slice(0, 600)}\n` : '') +
+    `Jami: <b>${som(o.total)}</b> • ${PAY[o.payment_method] || o.payment_method}\n` +
+    `Manzil: ${esc([o.district, o.mfy, o.address].filter(Boolean).join(', ') || '—')}\n` +
+    `\nTasdiqlang — mijoz kutyapti.` + (SITE_URL ? `\n${SITE_URL}/seller/` : '');
+}
+
+function readyText(o: Payload): string {
+  const cash = o.payment_method === 'CASH' && o.payment_status !== 'PAID';
+  return `🛵 <b>Yangi buyurtma #${o.id}</b>\n\n` +
+    `Olish: ${esc(o.store_name)}\n` +
+    `Yetkazish: ${esc([o.district, o.mfy].filter(Boolean).join(', ') || '—')}\n` +
+    (cash ? `Naqd olinadi: <b>${som(o.total)}</b>\n` : `To‘langan — pul olinmaydi\n`) +
+    `\nBirinchi qabul qilgan oladi.` + (SITE_URL ? `\n${SITE_URL}/courier/` : '');
+}
 
 Deno.serve(async (req) => {
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
   if (!CRON_SECRET || !sameSecret(req.headers.get('x-cron-secret') ?? '')) return json({ error: 'Ruxsat yo‘q' }, 401);
   if (!BOT_TOKEN) return json({ error: 'TELEGRAM_BOT_TOKEN qo‘yilmagan' }, 503);
 
-  let orderId = 0;
-  try { orderId = Number((await req.json())?.order_id); } catch { /* */ }
+  let orderId = 0; let event = '';
+  try { const b = await req.json(); orderId = Number(b?.order_id); event = String(b?.event || 'ready'); } catch { /* */ }
   if (!Number.isInteger(orderId) || orderId <= 0) return json({ error: 'order_id kerak' }, 400);
+  if (event !== 'new' && event !== 'ready') return json({ error: 'event: new yoki ready' }, 400);
 
-  const { data, error } = await db.rpc('courier_notify_payload', { p_order: orderId });
+  const { data, error } = await db.rpc('order_notify_payload', { p_order: orderId, p_event: event });
   if (error) return json({ error: 'Bazadan o‘qib bo‘lmadi' }, 500);
   const o = ((data as Payload[]) || [])[0];
-  // Allaqachon olingan yoki holati o'zgargan bo'lsa — xabar kerak emas
-  if (!o || o.status !== 'TAYYOR' || o.courier_id) return json({ sent: 0, skipped: true });
+  if (!o) return json({ sent: 0, skipped: true });
+  // Holat o'zgargan yoki kuryer allaqachon olgan bo'lsa — xabar kerak emas
+  if (event === 'ready' && (o.status !== 'TAYYOR' || o.courier_id)) return json({ sent: 0, skipped: true });
+  if (event === 'new' && o.status !== 'YANGI') return json({ sent: 0, skipped: true });
 
-  const cash = o.payment_method === 'CASH' && o.payment_status !== 'PAID';
-  const text =
-    `🛵 <b>Yangi buyurtma #${o.id}</b>\n\n` +
-    `Olish: ${esc(o.store_name)}\n` +
-    `Yetkazish: ${esc([o.district, o.mfy].filter(Boolean).join(', ') || '—')}\n` +
-    (cash ? `Naqd olinadi: <b>${som(o.total)}</b>\n` : `To‘langan — pul olinmaydi\n`) +
-    `\nBirinchi qabul qilgan oladi.` + (SITE_URL ? `\n${SITE_URL}/courier/` : '');
-
+  const text = event === 'new' ? newOrderText(o) : readyText(o);
   let sent = 0;
   for (const chat of o.chats || []) {
     try {

@@ -100,6 +100,8 @@ create table if not exists profiles (
   created_at timestamptz not null default now()
 );
 alter table profiles add column if not exists telegram_id bigint unique;
+-- Kafe egasi panel parolini o'zi o'rnatgan (yoki hozirgisini tasdiqlagan) vaqt
+alter table profiles add column if not exists password_set_at timestamptz;
 
 create table if not exists stores (
   id              uuid primary key default gen_random_uuid(),
@@ -300,6 +302,8 @@ alter table stores add column if not exists custom_price int check (custom_price
 alter table stores add column if not exists custom_max_products int check (custom_max_products is null or custom_max_products between 1 and 100000);
 alter table stores add column if not exists custom_max_staff int check (custom_max_staff is null or custom_max_staff between 0 and 1000);
 alter table stores add column if not exists reminded_for timestamptz;
+-- Ariza birinchi marta tasdiqlangan vaqt (ariza yuborilgan vaqt — created_at)
+alter table stores add column if not exists approved_at timestamptz;
 create trigger stores_validate_trg before insert or update of schedule, delivery_fee, delivery_areas on stores
   for each row execute function stores_validate();
 
@@ -1198,7 +1202,8 @@ begin
 
   update stores set status = p_status,
          plan_paid_until = case when p_months > 0 then greatest(coalesce(plan_paid_until, now()), now()) + v_add else plan_paid_until end,
-         trial_used = trial_used or (p_months > 0 and v_plan.is_trial)
+         trial_used = trial_used or (p_months > 0 and v_plan.is_trial),
+         approved_at = case when p_status = 'APPROVED' then coalesce(approved_at, now()) else approved_at end
    where id = p_store;
 
   if p_status = 'APPROVED' then
@@ -1236,51 +1241,73 @@ begin
     case when v_plan.is_custom then ' (' || p_price || ' so''m, ' || p_products || ' mahsulot)' else '' end);
 end $$;
 
--- 7.8.0 Kuryerlarga "yangi tayyor buyurtma" Telegram xabari.
--- Buyurtma TAYYOR bo'lib, kuryer biriktirilmagan bo'lsa — Edge Function "courier-notify" chaqiriladi (pg_net orqali, kutmasdan).
--- Sozlama (bir marta, README 13-bo'lim): insert into notify_config values (1, '<funksiya manzili>', '<CRON_SECRET>');
+-- 7.8.0 Buyurtma bildirishnomalari (Telegram) — Edge Function "notify" (pg_net orqali, kutmasdan):
+--   • new   — yangi buyurtma kafega keldi (holat YANGI): kafe egasi va xodimlariga
+--   • ready — buyurtma tayyor, kuryer olmagan (holat TAYYOR): shu hududdagi kuryerlarga
+-- Sozlama (bir marta, README 13-bo'lim): insert into notify_config (id, url, secret) values (1, '<funksiya manzili>', '<CRON_SECRET>');
 -- Sozlanmagan yoki pg_net yo'q bo'lsa — hech narsa qilmaydi; buyurtma jarayoniga hech qachon xalaqit bermaydi.
 create table if not exists notify_config (
-  id           int primary key default 1 check (id = 1),
-  courier_url  text not null,
-  secret       text not null
+  id      int primary key default 1 check (id = 1),
+  url     text not null,
+  secret  text not null
 );
+do $$ begin
+  if exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'notify_config' and column_name = 'courier_url') then
+    alter table notify_config rename column courier_url to url;
+  end if;
+end $$;
 alter table notify_config enable row level security;          -- siyosat yo'q: faqat server (postgres / service_role)
 revoke all on notify_config from anon, authenticated;
 
-create or replace function notify_courier_ready() returns trigger
+drop trigger if exists orders_notify_courier on orders;
+drop function if exists notify_courier_ready();
+create or replace function notify_order_event() returns trigger
 language plpgsql security definer set search_path = public as $$
-declare c notify_config%rowtype;
+declare c notify_config%rowtype; v_event text;
 begin
-  if new.status = 'TAYYOR' and new.courier_id is null and (tg_op = 'INSERT' or old.status is distinct from 'TAYYOR') then
-    select * into c from notify_config where id = 1;
-    if found and to_regprocedure('net.http_post(text,jsonb,jsonb,jsonb,integer)') is not null then
-      begin
-        execute 'select net.http_post(url := $1, body := $2, headers := $3, timeout_milliseconds := 5000)'
-          using c.courier_url, jsonb_build_object('order_id', new.id),
-                jsonb_build_object('Content-Type', 'application/json', 'x-cron-secret', c.secret);
-      exception when others then null;   -- xabar ketmasa ham buyurtma davom etadi
-      end;
-    end if;
+  if new.status = 'YANGI' and (tg_op = 'INSERT' or old.status is distinct from 'YANGI') then
+    v_event := 'new';
+  elsif new.status = 'TAYYOR' and new.courier_id is null and (tg_op = 'INSERT' or old.status is distinct from 'TAYYOR') then
+    v_event := 'ready';
+  else
+    return new;
+  end if;
+  select * into c from notify_config where id = 1;
+  if found and to_regprocedure('net.http_post(text,jsonb,jsonb,jsonb,integer)') is not null then
+    begin
+      execute 'select net.http_post(url := $1, body := $2, headers := $3, timeout_milliseconds := 5000)'
+        using c.url, jsonb_build_object('event', v_event, 'order_id', new.id),
+              jsonb_build_object('Content-Type', 'application/json', 'x-cron-secret', c.secret);
+    exception when others then null;   -- xabar ketmasa ham buyurtma davom etadi
+    end;
   end if;
   return new;
 end $$;
-drop trigger if exists orders_notify_courier on orders;
-create trigger orders_notify_courier after insert or update of status on orders
-  for each row execute function notify_courier_ready();
+drop trigger if exists orders_notify_event on orders;
+create trigger orders_notify_event after insert or update of status on orders
+  for each row execute function notify_order_event();
 
--- Edge Function uchun: buyurtma ma'lumoti va shu hududdagi Telegram ulagan kuryerlar
-create or replace function courier_notify_payload(p_order bigint)
-returns table(id bigint, status order_status, courier_id uuid, store_name text, district text, mfy text,
-              total int, payment_method payment_method, payment_status payment_status, chats bigint[])
+-- Edge Function uchun: buyurtma ma'lumoti va kimga yuborish (Telegram ulaganlar).
+-- p_event = 'new' — kafe egasi va xodimlari; 'ready' — shu hududdagi kuryerlar
+drop function if exists courier_notify_payload(bigint);
+create or replace function order_notify_payload(p_order bigint, p_event text)
+returns table(id bigint, status order_status, courier_id uuid, store_name text, district text, mfy text, address text,
+              total int, payment_method payment_method, payment_status payment_status, items text, chats bigint[])
 language sql security definer set search_path = public stable as $$
-  select o.id, o.status, o.courier_id, o.store_name, o.district, o.mfy, o.total, o.payment_method, o.payment_status,
-         array(select distinct p.telegram_id from profiles p
-                where p.role = 'courier' and p.region_id = o.region_id and p.telegram_id is not null)
+  select o.id, o.status, o.courier_id, o.store_name, o.district, o.mfy, o.address, o.total, o.payment_method, o.payment_status,
+         (select string_agg(i.name || ' × ' || i.qty, ', ' order by i.id) from order_items i where i.order_id = o.id),
+         case when p_event = 'ready' then
+           array(select distinct p.telegram_id from profiles p
+                  where p.role = 'courier' and p.region_id = o.region_id and p.telegram_id is not null)
+         else
+           array(select distinct p.telegram_id from profiles p join stores s on s.id = o.store_id
+                  where p.telegram_id is not null
+                    and (p.id = s.owner_id or (p.store_id = s.id and p.role in ('seller', 'manager'))))
+         end
     from orders o where o.id = p_order
 $$;
-revoke all on function courier_notify_payload(bigint) from public, anon, authenticated;
-grant execute on function courier_notify_payload(bigint) to service_role;
+revoke all on function order_notify_payload(bigint, text) from public, anon, authenticated;
+grant execute on function order_notify_payload(bigint, text) to service_role;
 
 -- 7.8.1 Obuna eslatmasi (faqat server: Edge Function "plan-reminders" service_role bilan chaqiradi)
 -- Tarif tugashiga 24 soat yoki kamroq qolgan, shu muddat uchun hali eslatilmagan kafelar va ularning panel xodimlari Telegram id'lari
@@ -1311,6 +1338,14 @@ $$;
 
 revoke all on function due_plan_reminders(), mark_plan_reminded(uuid, timestamptz), admin_telegram_chats() from public, anon, authenticated;
 grant execute on function due_plan_reminders(), mark_plan_reminded(uuid, timestamptz), admin_telegram_chats() to service_role;
+
+-- Kafe egasi panel parolini o'rnatdi / hozirgisini qoldirdi — eslatma boshqa chiqmaydi
+create or replace function mark_password_set() returns void
+language sql security definer set search_path = public as $$
+  update profiles set password_set_at = now() where id = auth.uid();
+$$;
+revoke all on function mark_password_set() from public, anon;
+grant execute on function mark_password_set() to authenticated;
 
 -- Foydalanuvchi Telegram eslatmalarini o'chiradi (Telegram orqali ochilgan hisobda o'chirib bo'lmaydi — kirish shunga bog'liq)
 create or replace function unlink_telegram() returns void

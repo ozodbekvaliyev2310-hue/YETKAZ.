@@ -14,3 +14,6 @@ update profiles set role = 'super_admin' where email = 'admin@yetkaz.uz';
 update profiles set role = 'pro_admin' where email = 'pro@yetkaz.uz';
 update profiles set role = 'courier', region_id = 'fergana' where email = 'kuryer@yetkaz.uz';
 
+
+-- Namuna hisoblar parolini allaqachon bilishadi (kafe@ — yangi kafe ochish oqimi uchun)
+update profiles set password_set_at = now() where email <> 'kafe@yetkaz.uz';

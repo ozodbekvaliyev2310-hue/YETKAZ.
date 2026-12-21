@@ -27,7 +27,7 @@ yetkaz/
 │   │   └── 004_hududlar_mfy.sql ← 210 tuman/shahar va ~9 800 mahalla (MFY)
 │   └── functions/
 │       ├── plan-reminders/     ← obuna tugashidan 1 kun oldin Telegram eslatma
-│       ├── courier-notify/     ← kuryerlarga yangi tayyor buyurtma haqida Telegram xabar
+│       ├── notify/             ← yangi buyurtma (kafega) va tayyor buyurtma (kuryerga) Telegram xabari
 │       ├── telegram-auth/      ← Telegram orqali kirish va Telegramni ulash
 │       ├── payme/index.ts      ← Payme Merchant API
 │       └── click/index.ts      ← Click Prepare/Complete
@@ -265,23 +265,39 @@ Qanday ishlaydi: mijoz “Telegram orqali kirish”ni bosadi → Telegram oynasi
    Har 10 daqiqada tekshiradi — xabar tugashdan 24 soat oldin (10 daqiqa aniqlikda) ketadi.
 4. Tekshirish: Supabase → Edge Functions → `plan-reminders` → Logs. Javob `{"stores":0,"sent":0}` — hozircha tugayotgan kafe yo‘q.
 
-## 13. Kuryerlarga “Yangi buyurtma” Telegram xabari
+## 13. Buyurtma bildirishnomalari (Telegram, telefon ekrani, ovoz)
 
-Kafe buyurtmani **“Tayyor”** qilganda va hali kuryer olmagan bo‘lsa, shu hududdagi **Telegramni ulagan** barcha kuryerlarga bot xabar yuboradi:
-*“🛵 Yangi buyurtma #100042 — Olish: Navbahor, Yetkazish: Farg‘ona shahri, Mustaqillik MFY, Naqd olinadi: 87 000 so‘m”*. Birinchi “Qabul qilish”ni bosgan kuryer oladi.
-Kuryer Telegramni panel tepasidagi yoki Profil sahifasidagi **“Telegramni ulash”** tugmasi bilan ulaydi.
+**Kimga va qachon:**
+- **Yangi buyurtma** (mijoz zakaz berdi) → kafe egasi va xodimlariga: *“🔔 Yangi buyurtma #100042 — Osh × 2, Jami 87 000 so‘m, Manzil: …”*.
+- **Buyurtma tayyor** (kafe “Tayyor” qildi, kuryer olmagan) → shu hududdagi kuryerlarga: *“🛵 Yangi buyurtma #100042 — Olish: …, Naqd olinadi: …”*.
 
-**Yoqish (bir marta, 12-bo‘limdagi `CRON_SECRET` va `pg_net` tayyor bo‘lgandan keyin):**
+**Uch yo‘l bilan:**
+1. **Telegram** — panel yopiq bo‘lsa ham keladi. Har kim o‘zi panelda yoki Profil’da **“Telegramni ulash”**ni bir marta bosadi.
+2. **Telefon/kompyuter bildirishnomasi** — panelda **“Bildirishnomani yoqish”**. Android/kompyuterda sayt ochiq (fonda) bo‘lsa ekranga chiqadi.
+   iPhone’da: Safari → “Ulashish” → **“Bosh ekranga qo‘shish”**, keyin o‘sha belgidan ochib yoqiladi (iOS 16.4+).
+3. **Ovozli signal** — panel ochiq bo‘lsa.
+
+**Telegram xabarini yoqish (bir marta, 12-bo‘limdagi `CRON_SECRET` va `pg_net` tayyor bo‘lgandan keyin):**
 ```bash
-supabase functions deploy courier-notify --no-verify-jwt
+supabase functions deploy notify --no-verify-jwt
 ```
 SQL Editor’da (o‘z loyiha manzilingiz va o‘sha maxfiy so‘z bilan):
 ```sql
-insert into notify_config (id, courier_url, secret)
-values (1, 'https://<LOYIHA-ID>.supabase.co/functions/v1/courier-notify', '<maxfiy-so‘z>')
-on conflict (id) do update set courier_url = excluded.courier_url, secret = excluded.secret;
+insert into notify_config (id, url, secret)
+values (1, 'https://<LOYIHA-ID>.supabase.co/functions/v1/notify', '<maxfiy-so‘z>')
+on conflict (id) do update set url = excluded.url, secret = excluded.secret;
 ```
 Sozlanmagan bo‘lsa yoki Telegram javob bermasa ham buyurtmalar odatdagidek ishlayveradi — xabar shunchaki ketmaydi.
+
+## 14. Kafe ochish: ariza → to‘lov → panel
+
+1. Kafe egasi **Tariflar → Ulanish** (yoki “Sinovdan boshlash”) orqali 7 bosqichli arizani yuboradi.
+2. Ariza oxirida va yuborilgandan keyin unga **to‘lov kartasi** ko‘rsatiladi: summa, karta raqami, egasi va
+   *“Chekni Telegramda @ozodbekvaliyevv ga yuboring va kafe nomini yozing”*. Karta raqami `src/lib/format.ts` → `PLATFORM_CARD` da.
+3. Super Admin → **Arizalar**: har ariza 7 bosqichi bilan, **yuborilgan sana-vaqti** (masalan “22-dekabr 2026, 00:53 • 5 daqiqa oldin”) va to‘lov holati.
+   Chekni tekshirib **“To‘lov qabul qilindi — tasdiqlash”** → panel ochiladi. Tasdiqlangan vaqt ham saqlanadi (Moderatsiya → Faol).
+4. Kafe egasi panelga kirganda **“Panelingiz ochildi”** kartasi: panelga kirish parolini o‘zi qo‘yadi (kamida 8 belgi, harf va raqam)
+   yoki “Hozirgi parolim qolsin”. Telegram orqali kirganlarga parol so‘ralmaydi.
 
 ## 9. Ko‘rinish rejimi (Supabase’siz sinash)
 

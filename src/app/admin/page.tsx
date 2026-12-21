@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { AccessDenied, PanelLoading, PanelShell, usePanelAccess, type NavItem } from '@/components/panel/PanelShell';
-import { AdminMahallas, AdminOrders, AdminSettings, AdminStats, AdminStores, AdminUsers, AuditLog } from '@/components/panel/AdminPanel';
+import { AdminApplications, AdminMahallas, AdminOrders, AdminSettings, AdminStats, AdminStores, AdminUsers, AuditLog } from '@/components/panel/AdminPanel';
 
 export default function AdminPage() {
   const { status, profile } = usePanelAccess(['pro_admin', 'super_admin'], '/admin/');
@@ -21,8 +21,9 @@ export default function AdminPage() {
   if (status === 'denied' || !profile) return <AccessDenied profile={profile!} need="administratorlar" />;
   const sup = profile.role === 'super_admin';
   const nav: NavItem[] = [
+    ...(sup ? [{ key: 'apps', label: 'Arizalar', icon: 'file-text', badge: pending }] : []),
     { key: 'stats', label: 'Moliyaviy tahlil', icon: 'chart-bar' },
-    { key: 'stores', label: sup ? 'Moderatsiya' : 'Do‘konlar', icon: 'building-store', badge: pending },
+    { key: 'stores', label: sup ? 'Moderatsiya' : 'Do‘konlar', icon: 'building-store', badge: sup ? 0 : pending },
     { key: 'orders', label: 'Buyurtmalar', icon: 'receipt', badge: refunds },
     ...(sup ? [
       { key: 'users', label: 'Foydalanuvchilar', icon: 'users' },
@@ -33,6 +34,7 @@ export default function AdminPage() {
   ];
   return (
     <PanelShell role={profile.role} nav={nav} section={section} onSection={setSection}>
+      {section === 'apps' && sup && <AdminApplications />}
       {section === 'stats' && <AdminStats />}
       {section === 'stores' && <AdminStores canEdit={sup} />}
       {section === 'orders' && <AdminOrders canEdit={sup} />}

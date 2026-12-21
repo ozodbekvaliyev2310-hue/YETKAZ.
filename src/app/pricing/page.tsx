@@ -7,6 +7,7 @@ import { useApp } from '@/lib/app';
 import { supabase, errText } from '@/lib/supabase';
 import { STORE_TYPES, WEEKDAYS, defaultSchedule, fmt, hoursLabel, normalizePhone, scheduleError, svgFallback, deliveryError, districtIdOf, freeLabel, planPrice, SUPPORT_TG, SUPPORT_TG_URL } from '@/lib/format';
 import { TIcon } from '@/components/Icons';
+import { PlatformPay } from '@/components/PlatformPay';
 import { docSignedUrl, removeDoc, removeImages, uploadDoc, uploadToImages } from '@/lib/upload';
 import type { Store } from '@/lib/types';
 import { ErrorBox, Loader, Modal, ModalHead } from '@/components/ui';
@@ -50,13 +51,17 @@ function PricingInner() {
       {myStore && (
         <div className={'notice ' + (myStore.status === 'APPROVED' ? 'green' : myStore.status === 'BLOCKED' ? 'red' : '')}>
           Do‘koningiz: <strong>{myStore.name}</strong> —{' '}
-          {myStore.status === 'PENDING' && 'ariza ko‘rib chiqilmoqda. Administrator tasdiqlagach panel ochiladi.'}
+          {myStore.status === 'PENDING' && 'ariza yuborildi va ko‘rib chiqilmoqda. To‘lov chekini yuboring — tasdiqlangach panel ochiladi.'}
           {myStore.status === 'APPROVED' && (myStore.plan_paid_until && new Date(myStore.plan_paid_until) > new Date()
             ? <>faol, tarif {new Date(myStore.plan_paid_until).toLocaleDateString('uz-UZ')} gacha to‘langan. <Link href="/panel/" style={{ textDecoration: 'underline' }}>Panelga o‘tish</Link></>
             : <>tasdiqlangan, lekin tarif to‘lanmagan — do‘kon mijozlarga ko‘rinmaydi. To‘lov: <a href={SUPPORT_TG_URL} target="_blank" rel="noopener noreferrer" className="warn-link">{SUPPORT_TG}</a></>)}
           {myStore.status === 'BLOCKED' && 'bloklangan. Administrator bilan bog‘laning.'}
         </div>
       )}
+      {myStore && (myStore.status === 'PENDING' || (myStore.status === 'APPROVED' && !(myStore.plan_paid_until && new Date(myStore.plan_paid_until) > new Date()))) && (() => {
+        const pl = plans.find((p) => p.id === myStore.plan_id);
+        return <PlatformPay amount={myStore.custom_price ?? (pl && !pl.is_custom ? pl.price : null)} planName={pl?.name} storeName={myStore.name} />;
+      })()}
 
       {(() => {
         const trial = plans.find((p) => p.is_trial); const monthly = plans.find((p) => !p.is_trial && !p.is_custom);
@@ -196,7 +201,7 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
     removeImages(uploads.current.filter((u) => u !== f.logo && u !== f.banner && u !== f.storefront));
     const { data: s } = await supabase.from('stores').select('*').eq('id', data as string).single();
     setBusy(false);
-    toast('Ariza yuborildi! Odatda 1 ish kunida ko‘rib chiqiladi.');
+    toast('Ariza yuborildi! Endi to‘lov chekini Telegramda yuboring.');
     onDone(s as Store);
   };
 
@@ -264,8 +269,9 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
       </div>
       <label className="row g-2" style={{ fontSize: 13.5, alignItems: 'flex-start' }}>
         <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} style={{ marginTop: 3 }} />
-        <span>Ma’lumotlar to‘g‘ri, hujjat haqiqiy. Administrator tekshirib, tasdiqlagach kafe mijozlarga ko‘rinadi.</span>
+        <span>Ma’lumotlar to‘g‘ri, hujjat haqiqiy. To‘lov tekshirilib tasdiqlangach kafe mijozlarga ko‘rinadi.</span>
       </label>
+      <PlatformPay amount={plan && !plan.is_custom ? plan.price : null} planName={plan ? plan.name : undefined} storeName={f.name.trim() || undefined} compact />
     </div>
   );
 

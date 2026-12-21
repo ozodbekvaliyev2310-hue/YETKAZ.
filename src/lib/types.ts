@@ -19,6 +19,7 @@ export interface Profile {
   home_mfy: string | null;
   avatar_url: string | null;
   telegram_id?: number | null;
+  password_set_at?: string | null;
   created_at: string;
 }
 
@@ -81,6 +82,7 @@ export interface Store {
   plan_id: string;
   plan_paid_until: string | null;
   trial_used?: boolean;
+  approved_at?: string | null;
   custom_price?: number | null;
   custom_max_products?: number | null;
   custom_max_staff?: number | null;

@@ -3,12 +3,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useApp } from '@/lib/app';
 import { supabase, errText } from '@/lib/supabase';
-import { PAY_LABEL, PAY_STATUS_LABEL, ROLE_LABEL, STATUS_LABEL, WEEKDAYS_SHORT, dateTimeLabel, dayLabel, fmt, isFinalStatus, prettyPhone, svgFallback, tashkentDate, areasLabel, freeLabel } from '@/lib/format';
+import { PAY_LABEL, PAY_STATUS_LABEL, ROLE_LABEL, STATUS_LABEL, WEEKDAYS_SHORT, dateTimeLabel, dayLabel, fmt, isFinalStatus, prettyPhone, svgFallback, tashkentDate, areasLabel, freeLabel, fullDateTime, agoLabel, SUPPORT_TG, hoursLabel } from '@/lib/format';
 import { docSignedUrl } from '@/lib/upload';
 import type { Order, OrderStatus, Plan, Profile, Role, Settings, Store } from '@/lib/types';
 import { Empty, Img, Loader, Modal, ModalHead, StatCard } from '../ui';
 import QRCode from 'qrcode';
 import { QrModal, storeLink } from '../Catalog';
+import { TIcon } from '../Icons';
 
 /* ------------------------------------------------------------------ */
 /* Moliyaviy tahlil                                                    */
@@ -166,12 +167,124 @@ function StoreReview({ s, regionName, onClose, onApprove, canEdit }: { s: StoreR
   );
 }
 
+/** Tasdiqlash / muddat uzaytirish: to'lov qabul qilingach tarif muddati qo'shiladi */
+function ApproveModal({ s, onClose, onDone }: { s: StoreRow; onClose: () => void; onDone: () => void }) {
+  const { toast, plans } = useApp();
+  const [months, setMonths] = useState(1);
+  const [busy, setBusy] = useState(false);
+  const pl = plans.find((p: Plan) => p.id === s.plan_id);
+  const trialBlocked = !!pl?.is_trial && !!s.trial_used;
+  const unit = pl?.period_days ? pl.period_days + ' kun' : 'oy';
+  const price = s.custom_price ?? pl?.price ?? 0;
+  const go = async () => {
+    setBusy(true);
+    const { error } = await supabase.rpc('admin_set_store_status', { p_store: s.id, p_status: 'APPROVED', p_months: months });
+    setBusy(false);
+    if (error) { toast(errText(error), 'error'); return; }
+    toast(months > 0 ? s.name + ' — to‘lov qabul qilindi, panel ochildi' : s.name + ' tasdiqlandi (to‘lovsiz)');
+    onDone();
+  };
+  return (
+    <Modal open onClose={onClose}>
+      <div className="col g-3">
+        <ModalHead title={s.name} sub={s.status === 'APPROVED' ? 'Tarif muddatini uzaytirish' : 'To‘lovni qabul qilish va tasdiqlash'} onClose={onClose} />
+        <label className="field-label" htmlFor="ap-months">{pl?.is_trial ? 'Sinov to‘landimi?' : 'Necha oy to‘landi?'}</label>
+        <select id="ap-months" className="select" value={months} onChange={(e) => setMonths(Number(e.target.value))}>
+          {s.status !== 'APPROVED' && <option value={0}>0 — hozircha to‘lanmagan (mijozlarga ko‘rinmaydi)</option>}
+          {pl?.is_trial
+            ? !trialBlocked && <option value={1}>{unit} — sinov (1 marta)</option>
+            : [1, 2, 3, 6, 12].map((m) => <option key={m} value={m}>{m} oy</option>)}
+        </select>
+        {trialBlocked && <div className="notice red">Bu kafe 15 kunlik sinovdan foydalangan. Jadvalda tarifni “Oylik”ga o‘zgartiring.</div>}
+        <div style={{ fontSize: 12.5, color: 'var(--muted)' }}>
+          Tarif: {pl?.name} — {fmt(price * Math.max(months, 0))}{months > 0 && !pl?.is_trial ? ' (' + months + ' × ' + fmt(price) + ')' : ''}
+        </div>
+        <button type="button" className="btn btn-primary" disabled={busy} onClick={go}>{months > 0 ? 'To‘lov qabul qilindi — tasdiqlash' : 'Tasdiqlash'}</button>
+      </div>
+    </Modal>
+  );
+}
+
+/** Arizalar: kafe ochish uchun yuborilgan 7 bosqichli arizalar, yangisi tepada */
+export function AdminApplications() {
+  const { toast, plans, regions, districts, ask } = useApp();
+  const [rows, setRows] = useState<StoreRow[] | null>(null);
+  const [act, setAct] = useState<StoreRow | null>(null);
+  const [view, setView] = useState<StoreRow | null>(null);
+  const [, tick] = useState(0);
+
+  const load = useCallback(async () => {
+    const { data, error } = await supabase.from('stores').select('*, owner:profiles!stores_owner_id_fkey(email,full_name,phone)')
+      .eq('status', 'PENDING').order('created_at', { ascending: false });
+    if (error) toast(errText(error), 'error'); else setRows((data as StoreRow[]) || []);
+  }, [toast]);
+  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    const ch = supabase.channel('admin-apps').on('postgres_changes', { event: '*', schema: 'public', table: 'stores' }, () => load()).subscribe();
+    const t = setInterval(() => tick((x) => x + 1), 60000); // "N daqiqa oldin" yangilanib tursin
+    return () => { supabase.removeChannel(ch); clearInterval(t); };
+  }, [load]);
+
+  const reject = async (s: StoreRow) => {
+    if (!(await ask(s.name + ' arizasi rad etilsinmi? Do‘kon “Bloklangan” bo‘limiga o‘tadi.', 'Rad etish'))) return;
+    const { error } = await supabase.rpc('admin_set_store_status', { p_store: s.id, p_status: 'BLOCKED', p_months: 0 });
+    if (error) toast(errText(error), 'error'); else { toast(s.name + ' — ariza rad etildi'); load(); }
+  };
+
+  if (!rows) return <Loader kind="list" />;
+  return (
+    <div className="col g-4">
+      <div className="between wrap g-2">
+        <h2 style={{ fontSize: 20, fontWeight: 800 }}>Arizalar <span className="tabular" style={{ color: 'var(--muted)' }}>({rows.length})</span></h2>
+        <button type="button" className="btn btn-outline btn-sm" onClick={load}>Yangilash</button>
+      </div>
+      <div className="notice">Kafe egasi 7 bosqichli arizani yuboradi va tarif to‘lovi chekini Telegramda {SUPPORT_TG} ga yuboradi. Chekni tekshirib, <strong>“To‘lov qabul qilindi”</strong>ni bosing — panel ochiladi.</div>
+      {!rows.length ? <Empty>Yangi ariza yo‘q.</Empty> : rows.map((s) => {
+        const pl = plans.find((p) => p.id === s.plan_id);
+        const reg = regions.find((r) => r.id === s.region_id)?.name || '';
+        const amount = s.custom_price ?? (pl && !pl.is_custom ? pl.price : null);
+        return (
+          <div key={s.id} className="card app-card">
+            <div className="app-head">
+              <Img src={s.logo_url || s.banner_url} alt="" fallback={svgFallback(s.name)} className="app-logo" />
+              <div className="col" style={{ minWidth: 0, flex: 1 }}>
+                <strong className="app-name">{s.name}</strong>
+                <span className="app-sub">{s.category}</span>
+              </div>
+              <span className="badge badge-amber">To‘lov kutilmoqda</span>
+            </div>
+            <div className="app-time">
+              <TIcon name="clock" size={15} sw={2} />
+              <span>Yuborilgan: <strong>{s.created_at ? fullDateTime(s.created_at) : '—'}</strong>{s.created_at ? <em> • {agoLabel(s.created_at)}</em> : null}</span>
+            </div>
+            <ol className="app-steps">
+              <li><span>Tarif</span><strong>{pl?.name || s.plan_id}{amount !== null ? ' — ' + fmt(amount) : ' — kelishiladi'}</strong></li>
+              <li><span>Egasi</span><strong>{s.owner?.full_name} • <a href={'tel:' + s.phone}>{prettyPhone(s.phone)}</a>{s.owner?.email && !/@telegram\.yetkaz\.app$/.test(s.owner.email) ? ' • ' + s.owner.email : ''}</strong></li>
+              <li><span>Manzil</span><strong>{[reg, s.district, s.mfy, s.address].filter(Boolean).join(', ')}{s.landmark ? ' (' + s.landmark + ')' : ''}</strong></li>
+              <li><span>Ish vaqti</span><strong>{hoursLabel(s)}</strong></li>
+              <li><span>Yetkazish</span><strong>{areasLabel(s, districts)}{s.free_from ? ' • ' + freeLabel(s) : ''}{s.min_order ? ' • min. ' + fmt(s.min_order) : ''}</strong></li>
+              <li><span>Suratlar</span><strong>Muqova, tashqi surat, guvohnoma — <button type="button" className="link-btn" onClick={() => setView(s)}>ko‘rish</button></strong></li>
+              <li><span>Tasdiq</span><strong>Ma’lumotlar to‘g‘riligini tasdiqlagan ✓</strong></li>
+            </ol>
+            <div className="app-acts">
+              <button type="button" className="btn btn-primary" onClick={() => setAct(s)}>To‘lov qabul qilindi — tasdiqlash</button>
+              <button type="button" className="btn btn-outline" onClick={() => setView(s)}>To‘liq ko‘rish</button>
+              <button type="button" className="btn btn-danger-soft" onClick={() => reject(s)}>Rad etish</button>
+            </div>
+          </div>
+        );
+      })}
+      {view && <StoreReview s={view} canEdit regionName={regions.find((r) => r.id === view.region_id)?.name || ''} onClose={() => setView(null)} onApprove={() => { setAct(view); setView(null); }} />}
+      {act && <ApproveModal s={act} onClose={() => setAct(null)} onDone={() => { setAct(null); load(); }} />}
+    </div>
+  );
+}
+
 export function AdminStores({ canEdit }: { canEdit: boolean }) {
   const { toast, plans, regions, ask } = useApp();
   const [rows, setRows] = useState<StoreRow[] | null>(null);
   const [tab, setTab] = useState<'PENDING' | 'APPROVED' | 'BLOCKED'>('PENDING');
   const [act, setAct] = useState<StoreRow | null>(null);
-  const [months, setMonths] = useState(1);
   const [custom, setCustom] = useState<{ s: StoreRow; price: string; products: string; staff: string } | null>(null);
   const [qr, setQr] = useState<StoreRow | null>(null);
   const [view, setView] = useState<StoreRow | null>(null);
@@ -232,7 +345,8 @@ export function AdminStores({ canEdit }: { canEdit: boolean }) {
                 return (
                   <tr key={s.id}>
                     <td><QrThumb slug={s.slug} name={s.name} onOpen={() => setQr(s)} /></td>
-                    <td className="cell-wrap"><button type="button" className="link-btn" onClick={() => setView(s)}><strong>{s.name}</strong></button><div style={{ fontSize: 11, color: 'var(--muted)' }}>{s.category} • {regions.find((r) => r.id === s.region_id)?.name}, {s.district} • {s.address}</div></td>
+                    <td className="cell-wrap"><button type="button" className="link-btn" onClick={() => setView(s)}><strong>{s.name}</strong></button><div style={{ fontSize: 11, color: 'var(--muted)' }}>{s.category} • {regions.find((r) => r.id === s.region_id)?.name}, {s.district} • {s.address}</div>
+                      <div className="adm-dates">{s.created_at ? 'Ariza: ' + fullDateTime(s.created_at) : ''}{s.approved_at ? ' • Tasdiqlangan: ' + fullDateTime(s.approved_at) : ''}</div></td>
                     <td>{s.owner?.full_name}<div style={{ fontSize: 11, color: 'var(--muted)' }}>{s.owner?.email} • {prettyPhone(s.phone)}</div></td>
                     <td>{canEdit ? (
                       <select className="select" style={{ height: 32, width: 'auto' }} value={s.plan_id} onChange={(e) => changePlan(s, e.target.value)}>
@@ -244,8 +358,8 @@ export function AdminStores({ canEdit }: { canEdit: boolean }) {
                       <td>
                         <div className="row g-2 wrap">
                           <button type="button" className="btn btn-outline btn-xs" onClick={() => setView(s)}>Ko‘rish</button>
-                          {s.status !== 'APPROVED' && <button type="button" className="btn btn-primary btn-xs" onClick={() => { setMonths(1); setAct(s); }}>Tasdiqlash</button>}
-                          {s.status === 'APPROVED' && <button type="button" className="btn btn-soft btn-xs" onClick={() => { setMonths(1); setAct(s); }}>Muddat uzaytirish</button>}
+                          {s.status !== 'APPROVED' && <button type="button" className="btn btn-primary btn-xs" onClick={() => setAct(s)}>Tasdiqlash</button>}
+                          {s.status === 'APPROVED' && <button type="button" className="btn btn-soft btn-xs" onClick={() => setAct(s)}>Muddat uzaytirish</button>}
                           {s.status !== 'BLOCKED' && <button type="button" className="btn btn-outline btn-xs" onClick={async () => { if (await ask(s.name + ' bloklansinmi? Do‘kon mijozlarga ko‘rinmay qoladi.', 'Bloklash')) setStatus(s, 'BLOCKED'); }}>Bloklash</button>}
                         </div>
                       </td>
@@ -258,36 +372,8 @@ export function AdminStores({ canEdit }: { canEdit: boolean }) {
         </div>
       )}
       {qr && <QrModal store={qr} open={!!qr} onClose={() => setQr(null)} />}
-      {view && <StoreReview s={view} canEdit={canEdit} regionName={regions.find((r) => r.id === view.region_id)?.name || ''} onClose={() => setView(null)} onApprove={() => { setMonths(1); setAct(view); setView(null); }} />}
-      <Modal open={!!act} onClose={() => setAct(null)}>
-        {act && (
-          <div className="col g-3">
-            <ModalHead title={act.name} sub={act.status === 'APPROVED' ? 'Tarif muddatini uzaytirish' : 'Tasdiqlash va tarif muddati'} onClose={() => setAct(null)} />
-            {(() => {
-              const pl = plans.find((p: Plan) => p.id === act.plan_id);
-              const trialBlocked = !!pl?.is_trial && !!act.trial_used;
-              const unit = pl?.period_days ? pl.period_days + ' kun' : 'oy';
-              const price = act.custom_price ?? pl?.price ?? 0;
-              return (
-                <>
-                  <label className="field-label">{pl?.is_trial ? 'Sinov to‘landimi?' : 'Necha oy to‘landi?'}</label>
-                  <select className="select" value={months} onChange={(e) => setMonths(Number(e.target.value))}>
-                    {act.status !== 'APPROVED' && <option value={0}>0 — hozircha to‘lanmagan (mijozlarga ko‘rinmaydi)</option>}
-                    {pl?.is_trial
-                      ? !trialBlocked && <option value={1}>{unit} — sinov (1 marta)</option>
-                      : [1, 2, 3, 6, 12].map((m) => <option key={m} value={m}>{m} oy</option>)}
-                  </select>
-                  {trialBlocked && <div className="notice red">Bu kafe 15 kunlik sinovdan foydalangan. Jadvalda tarifni “Oylik”ga o‘zgartiring.</div>}
-                  <div style={{ fontSize: 12.5, color: 'var(--muted)' }}>
-                    Tarif: {pl?.name} — {fmt(price * Math.max(months, 0))}{months > 0 && !pl?.is_trial ? ' (' + months + ' × ' + fmt(price) + ')' : ''}
-                  </div>
-                </>
-              );
-            })()}
-            <button type="button" className="btn btn-primary" onClick={() => setStatus(act, 'APPROVED', months)}>Tasdiqlash</button>
-          </div>
-        )}
-      </Modal>
+      {view && <StoreReview s={view} canEdit={canEdit} regionName={regions.find((r) => r.id === view.region_id)?.name || ''} onClose={() => setView(null)} onApprove={() => { setAct(view); setView(null); }} />}
+      {act && <ApproveModal s={act} onClose={() => setAct(null)} onDone={() => { setAct(null); load(); }} />}
       <Modal open={!!custom} onClose={() => setCustom(null)}>
         {custom && (
           <form className="col g-3" onSubmit={(e) => { e.preventDefault(); saveCustom(); }}>
