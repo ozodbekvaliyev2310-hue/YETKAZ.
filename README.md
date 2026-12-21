@@ -1,5 +1,13 @@
 # YETKAZ — Har bir do‘kon — bitta platformada
 
+## 🔗 Jonli ko‘rinish (ishlaydigan demo)
+
+**https://ozodbekvaliyev2310-hue.github.io/YETKAZ./**
+
+Ro‘yxatdan o‘tmasdan ochiladi. “Kirish → Namuna hisoblar” orqali istalgan rolni tanlang (parol: `123456`): Mijoz, Sotuvchi, Menejer, Kuryer, Pro Admin, Super Admin.
+Demo’da baza brauzerning o‘zida ishlaydi — har bir tashrifchida ma’lumotlar alohida. Demo fayllari `gh-pages` tarmog‘ida.
+
+
 Mahalliy do‘konlardan yetkazib berish platformasi: mijoz, sotuvchi, menejer, kuryer, Pro Admin va Super Admin.
 Sayt telefon va noutbukda ishlaydi, keyinchalik shu kod Android va iOS ilovaga o‘raladi.
 
