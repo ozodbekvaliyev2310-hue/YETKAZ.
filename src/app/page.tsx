@@ -141,14 +141,14 @@ export default function HomePage() {
         <div className="sec-head">
           <div className="col">
             <h2>{cat === 'Barchasi' ? 'Yaqin oshxona va kafelar' : cat}</h2>
-            {stores ? <span className="sec-sub">{openCount} ta ochiq{storeList.length > openCount ? ' • jami ' + storeList.length : ''}</span> : null}
+            {stores && stores.length > 0 ? <span className="sec-sub">{openCount} ta ochiq{storeList.length > openCount ? ' • jami ' + storeList.length : ''}</span> : null}
           </div>
-          <select className="sort-mini" value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="Saralash">
+          {stores && stores.length > 1 && <select className="sort-mini" value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="Saralash">
             <option value="near">Eng yaqin</option>
             <option value="rating">Reyting</option>
             <option value="popular">Ommabop</option>
             <option value="open">Faqat ochiq</option>
-          </select>
+          </select>}
         </div>
         {stores === null ? (storeErr ? <LoadMore onMore={loadStores} busy={false} done={false} error={storeErr} /> : <Loader kind="cards" />) : (
           <div className="grid-3">

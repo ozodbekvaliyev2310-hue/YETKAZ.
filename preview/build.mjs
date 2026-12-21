@@ -44,7 +44,8 @@ for (const [src, dst] of [['pglite.wasm', 'pglite-wasm.txt'], ['pglite.data', 'p
   assetBytes += b64.length;
 }
 define['__ASSET_BYTES__'] = String(assetBytes);
-define['process.env.NEXT_PUBLIC_DEMO'] = '"1"'; // faqat ko'rinish rejimi: rasm mualliflari ro'yxati
+define['process.env.NEXT_PUBLIC_DEMO'] = '"1"';
+define['__DEMO_FULL__'] = process.env.PREVIEW_SEED === 'full' ? 'true' : 'false'; // faqat ko'rinish rejimi: rasm mualliflari ro'yxati
 
 await esbuild.build({
   entryPoints: [path.join(here, 'main.tsx')],

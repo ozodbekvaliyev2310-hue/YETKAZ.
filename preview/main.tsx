@@ -40,9 +40,12 @@ import AdminPage from '../src/app/admin/page';
   try { Object.defineProperty(navigator, 'geolocation', { value: geo, configurable: true }); } catch { /* */ }
 })();
 
-const ROLES: [string, string][] = [
+declare const __DEMO_FULL__: boolean;
+const ROLES: [string, string][] = __DEMO_FULL__ ? [
   ['', 'Mehmon'], ['mijoz@yetkaz.uz', 'Mijoz'], ['sotuvchi@yetkaz.uz', 'Sotuvchi'], ['menejer@yetkaz.uz', 'Menejer'],
   ['kuryer@yetkaz.uz', 'Kuryer'], ['pro@yetkaz.uz', 'Pro Admin'], ['admin@yetkaz.uz', 'Super Admin'],
+] : [
+  ['', 'Mehmon'], ['mijoz@yetkaz.uz', 'Mijoz'], ['kuryer@yetkaz.uz', 'Kuryer'], ['pro@yetkaz.uz', 'Pro Admin'], ['admin@yetkaz.uz', 'Super Admin'],
 ];
 
 // Namuna hisoblar — faqat "Kirish" va "Profil" sahifalarida, sahifa oqimi ichida (hech narsani to'smaydi)
@@ -63,6 +66,7 @@ function DemoAccounts() {
       <div>
         <strong style={{ fontSize: 15 }}>Namuna hisoblar bilan sinash</strong>
         <p style={{ fontSize: 12.5, color: 'var(--muted)' }}>Bir bosishda kerakli rolga kiring. Hammasining paroli: 123456</p>
+        {!__DEMO_FULL__ && <p style={{ fontSize: 12.5, color: 'var(--muted)', marginTop: 6 }}>Platforma bo‘sh. Kafe qo‘shish: <strong>Sotuvchi sifatida kirish → Ro‘yxatdan o‘tish</strong>, keyin <strong>Tariflar → Ulanish</strong>. Arizani <strong>Super Admin → Moderatsiya</strong>da tasdiqlang.</p>}
       </div>
       <div className="grid-2" style={{ gap: 8 }}>
         {ROLES.map(([e, l]) => (

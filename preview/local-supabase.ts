@@ -9,10 +9,14 @@ import STUBS from './stubs.sql';
 import SCHEMA from '../supabase/migrations/001_schema.sql';
 import PAYMENTS from '../supabase/migrations/002_payments.sql';
 import SEED from '../supabase/migrations/003_seed.sql';
-import DEMO from './demo-seed.sql';
+import DEMO_FULL from './demo-seed.sql';
+import DEMO_EMPTY from './demo-seed-empty.sql';
+declare const __DEMO_FULL__: boolean;
+// Odatiy ko'rinish — bo'sh platforma (namuna kafelarsiz). Testlar uchun PREVIEW_SEED=full bilan to'liq namuna
+const DEMO = __DEMO_FULL__ ? DEMO_FULL : DEMO_EMPTY;
 
-const DB_NAME = 'idb://yetkaz-preview-v12';
-const SESSION_KEY = 'yetkaz_preview_session_v12';
+const DB_NAME = __DEMO_FULL__ ? 'idb://yetkaz-preview-full-v13' : 'idb://yetkaz-preview-v13';
+const SESSION_KEY = 'yetkaz_preview_session_v13';
 export const DEMO_PASSWORD = '123456';
 
 type Row = Record<string, unknown>;
