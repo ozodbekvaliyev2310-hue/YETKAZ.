@@ -108,7 +108,7 @@ export function OrdersBoard({ store, onNewCount }: { store: Store; onNewCount?: 
           <div className="between wrap">
             <div>
               <strong style={{ fontSize: 15 }}>#{o.id} — {o.customer_name}</strong>
-              <div style={{ fontSize: 12.5, color: 'var(--muted)' }}>{dateTimeLabel(o.created_at)} • {prettyPhone(o.customer_phone)} • {o.distance_km} km</div>
+              <div style={{ fontSize: 12.5, color: 'var(--muted)' }}>{dateTimeLabel(o.created_at)} • {prettyPhone(o.customer_phone)}{o.mfy ? ' • ' + o.mfy : ''}</div>
             </div>
             <div className="row g-2 wrap">
               <span className={'badge ' + (o.payment_status === 'PAID' ? 'badge-green' : 'badge-amber')}>{PAY_LABEL[o.payment_method]} • {PAY_STATUS_LABEL[o.payment_status]}</span>

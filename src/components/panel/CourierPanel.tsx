@@ -10,9 +10,10 @@ import { TIcon } from '../Icons';
 import { TelegramReminders } from './TelegramReminders';
 
 type Tab = 'free' | 'mine' | 'history';
-type StoreInfo = Pick<Store, 'id' | 'name' | 'district' | 'mfy' | 'address' | 'phone' | 'landmark'>;
+type StoreInfo = Pick<Store, 'id' | 'name' | 'region_id' | 'district' | 'mfy' | 'address' | 'phone' | 'landmark'>;
 
-const navLink = (lat: number, lng: number) => `https://yandex.uz/maps/?rtext=~${lat},${lng}&rtt=auto`;
+/** Yo'l: manzil matni bo'yicha Yandex xaritada qidiruv (GPS nuqtasiz — aniq ko'cha va mahalla bo'yicha) */
+const navLink = (...parts: (string | null | undefined)[]) => 'https://yandex.uz/maps/?text=' + encodeURIComponent(parts.filter(Boolean).join(', '));
 
 export function CourierPanel({ me }: { me: Profile }) {
   const { toast, chime, sound, setSound, regions, ask } = useApp();
@@ -21,10 +22,6 @@ export function CourierPanel({ me }: { me: Profile }) {
   const [mine, setMine] = useState<Order[]>([]);
   const [history, setHistory] = useState<Order[]>([]);
   const [stores, setStores] = useState<Record<string, StoreInfo>>({});
-  const [sharing, setSharing] = useState(false);
-  const [lastSent, setLastSent] = useState<string>('');
-  const watchId = useRef<number | null>(null);
-  const lastPush = useRef(0);
   const known = useRef<Set<number> | null>(null);
 
   const load = useCallback(async () => {
@@ -43,7 +40,7 @@ export function CourierPanel({ me }: { me: Profile }) {
     setFree(f); setMine(m); setHistory((c.data as Order[]) || []);
     const ids = Array.from(new Set([...f, ...m].map((o) => o.store_id)));
     if (ids.length) {
-      const { data } = await supabase.from('stores').select('id,name,district,mfy,address,phone,landmark').in('id', ids);
+      const { data } = await supabase.from('stores').select('id,name,region_id,district,mfy,address,phone,landmark').in('id', ids);
       const map: Record<string, StoreInfo> = {};
       (data as StoreInfo[] | null)?.forEach((s) => { map[s.id] = s; });
       setStores(map);
@@ -59,32 +56,6 @@ export function CourierPanel({ me }: { me: Profile }) {
     return () => { supabase.removeChannel(ch); clearInterval(t); };
   }, [me.id, load]);
 
-  // GPS ulashish: mijoz kuryerni xaritada jonli ko'radi
-  const stopShare = useCallback(() => {
-    if (watchId.current !== null) navigator.geolocation.clearWatch(watchId.current);
-    watchId.current = null;
-    setSharing(false);
-  }, []);
-
-  const startShare = useCallback(() => {
-    if (!navigator.geolocation) { toast('Brauzer GPS ni qo‘llab-quvvatlamaydi', 'error'); return; }
-    watchId.current = navigator.geolocation.watchPosition(async (p) => {
-      if (Date.now() - lastPush.current < 8000) return;
-      lastPush.current = Date.now();
-      const { error } = await supabase.from('courier_locations').upsert({
-        courier_id: me.id, lat: p.coords.latitude, lng: p.coords.longitude,
-        accuracy: Math.round(p.coords.accuracy || 0), updated_at: new Date().toISOString(),
-      });
-      if (!error) setLastSent(new Date().toLocaleTimeString('uz-UZ', { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
-    }, (err) => { toast(err.code === 1 ? 'GPS ruxsati berilmadi' : 'GPS xatosi', 'error'); stopShare(); },
-    { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 });
-    setSharing(true);
-  }, [me.id, toast, stopShare]);
-
-  useEffect(() => () => stopShare(), [stopShare]);
-  // Faol buyurtma bo'lsa GPS avtomatik yoqiladi
-  useEffect(() => { if (mine.length && !sharing && watchId.current === null) startShare(); }, [mine.length, sharing, startShare]);
-
   const claim = async (o: Order) => {
     const { error } = await supabase.rpc('claim_order', { p_order_id: o.id });
     if (error) toast(errText(error), 'error'); else { toast('#' + o.id + ' sizga biriktirildi'); setTab('mine'); load(); }
@@ -99,6 +70,7 @@ export function CourierPanel({ me }: { me: Profile }) {
   }
   if (!free) return <Loader kind="list" />;
 
+  const regionName = (id?: string | null) => regions.find((r) => r.id === id)?.name;
   const card = (o: Order, action: React.ReactNode) => {
     const st = stores[o.store_id];
     const collect = o.payment_method === 'CASH' && o.payment_status !== 'PAID';
@@ -110,7 +82,7 @@ export function CourierPanel({ me }: { me: Profile }) {
           <strong className="kr-id">#{o.id}</strong>
           <span className="badge badge-green">{STATUS_LABEL[o.status]}</span>
         </div>
-        <span className="kr-meta">{dateTimeLabel(o.created_at)}{items ? ' • ' + items + ' dona' : ''}{o.distance_km ? ' • ~' + o.distance_km + ' km' : ''}</span>
+        <span className="kr-meta">{dateTimeLabel(o.created_at)}{items ? ' • ' + items + ' dona' : ''}</span>
 
         <div className="kr-route">
           <div className="kr-stop">
@@ -122,7 +94,7 @@ export function CourierPanel({ me }: { me: Profile }) {
               {st?.landmark && <span className="kr-land">Mo‘ljal: {st.landmark}</span>}
               <div className="kr-acts">
                 {st?.phone && <a className="btn btn-soft btn-xs" href={'tel:' + st.phone}><TIcon name="phone" size={14} sw={2} />{prettyPhone(st.phone)}</a>}
-                <a className="btn btn-outline btn-xs" href={navLink(o.store_lat, o.store_lng)} target="_blank" rel="noreferrer"><TIcon name="map-pin" size={14} sw={2} />Yo‘l</a>
+                <a className="btn btn-outline btn-xs" href={navLink(regionName(st?.region_id || o.region_id), st?.district, st?.mfy, st?.address)} target="_blank" rel="noreferrer"><TIcon name="map-pin" size={14} sw={2} />Yo‘l</a>
               </div>
             </div>
           </div>
@@ -136,7 +108,7 @@ export function CourierPanel({ me }: { me: Profile }) {
               {o.comment && <span className="kr-land">Izoh: {o.comment}</span>}
               <div className="kr-acts">
                 <a className="btn btn-soft btn-xs" href={'tel:' + o.customer_phone}><TIcon name="phone" size={14} sw={2} />{prettyPhone(o.customer_phone)}</a>
-                <a className="btn btn-outline btn-xs" href={navLink(o.cust_lat, o.cust_lng)} target="_blank" rel="noreferrer"><TIcon name="map-pin" size={14} sw={2} />Yo‘l</a>
+                <a className="btn btn-outline btn-xs" href={navLink(regionName(o.region_id), o.district, o.mfy, o.address)} target="_blank" rel="noreferrer"><TIcon name="map-pin" size={14} sw={2} />Yo‘l</a>
               </div>
             </div>
           </div>
@@ -153,21 +125,18 @@ export function CourierPanel({ me }: { me: Profile }) {
     );
   };
 
-  const regionName = regions.find((r) => r.id === me.region_id)?.name;
+  const myRegion = regions.find((r) => r.id === me.region_id)?.name;
   const tabs: [Tab, string, number][] = [['free', 'Bo‘sh', free.length], ['mine', 'Mening', mine.length], ['history', 'Tarix', history.length]];
 
   return (
     <div className="col g-3">
       <div className="kr-top">
-        <span className="badge badge-green"><TIcon name="map-pin" size={13} sw={2.2} />{(regionName || '').replace(/ viloyati$/, '')}</span>
-        <button type="button" className={'kr-pill' + (sharing ? ' on' : '')} onClick={sharing ? stopShare : startShare} aria-pressed={sharing}>
-          <span className="kr-led" />{sharing ? 'GPS yoniq' : 'GPS o‘chiq'}
-        </button>
+        <span className="badge badge-green"><TIcon name="map-pin" size={13} sw={2.2} />{(myRegion || '').replace(/ viloyati$/, '')}</span>
         <button type="button" className={'kr-pill' + (sound ? ' on' : '')} aria-pressed={sound} onClick={() => setSound(!sound)} title="Yangi buyurtmada ovozli signal">
           <TIcon name="bell" size={14} sw={2} />Signal
         </button>
       </div>
-      <span className="kr-hint">{sharing ? 'Joylashuv ulashilmoqda' + (lastSent ? ' • oxirgi: ' + lastSent : '') + '. Mijoz sizni xaritada ko‘radi.' : 'GPS buyurtma olsangiz o‘zi yoqiladi. Ovozli signal — yangi buyurtmada.'}</span>
+      <span className="kr-hint">Signal yoniq bo‘lsa, yangi tayyor buyurtmada ovoz chiqadi. “Yo‘l” manzilni xaritada ochadi.</span>
       <TelegramReminders hideWhenLinked kind="courier" />
 
       <div className="kr-tabs" role="tablist" aria-label="Yetkazishlar">

@@ -137,7 +137,7 @@ function StoreReview({ s, regionName, onClose, onApprove, canEdit }: { s: StoreR
     });
     return () => { on = false; };
   }, [s.id]);
-  const map = `https://yandex.uz/maps/?pt=${s.lng},${s.lat}&z=17&l=map`;
+  const map = 'https://yandex.uz/maps/?text=' + encodeURIComponent([regionName, s.district, s.mfy, s.address].filter(Boolean).join(', '));
   return (
     <Modal open onClose={onClose} wide>
       <div className="col g-4">
@@ -154,7 +154,7 @@ function StoreReview({ s, regionName, onClose, onApprove, canEdit }: { s: StoreR
           <div><span>Egasi</span><strong>{s.owner?.full_name} • {s.owner?.email}</strong></div>
           <div><span>Telefon</span><strong className="tabular">{prettyPhone(s.phone)}</strong></div>
           <div><span>Manzil</span><strong>{regionName}, {s.district}{s.mfy ? ', ' + s.mfy : ''}, {s.address}{s.landmark ? ' (' + s.landmark + ')' : ''}</strong></div>
-          <div><span>Joy (xarita)</span><strong><a href={map} target="_blank" rel="noreferrer" style={{ color: 'var(--green)', textDecoration: 'underline' }}>{s.lat.toFixed(5)}, {s.lng.toFixed(5)} — Yandex xaritada ochish</a></strong></div>
+          <div><span>Xaritada</span><strong><a href={map} target="_blank" rel="noreferrer" style={{ color: 'var(--green)', textDecoration: 'underline' }}>Manzilni Yandex xaritada qidirish</a></strong></div>
           <div><span>Ish jadvali</span><strong>{s.schedule.map((d, i) => WEEKDAYS_SHORT[i] + ' ' + dayLabel(d)).join(' • ')}</strong></div>
           <div><span>Yetkazish</span><strong>{areasLabel(s, districts)}{s.free_from ? ' • ' + freeLabel(s) : ''}</strong></div>
           <div><span>Eng kam buyurtma</span><strong>{s.min_order ? fmt(s.min_order) : 'Yo‘q'} • tayyorlash {s.prep_minutes ? '~' + s.prep_minutes + ' daq' : '—'}</strong></div>

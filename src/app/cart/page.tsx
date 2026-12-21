@@ -253,9 +253,8 @@ export default function CartPage() {
               <div className="co-tile"><span>Tayyor bo‘ladi</span><strong className="tabular">{store.prep_minutes ? '~' + store.prep_minutes + ' daq' : 'Kafe aytadi'}</strong></div>
             </div>
             <button type="button" className="btn btn-outline co-gps" onClick={() => setLocOpen(true)}>
-              <TIcon name="map-pin" size={19} sw={2} />Manzilni xaritada belgilash
+              <TIcon name="map-pin" size={19} sw={2} />Manzilni o‘zgartirish
             </button>
-            <span className="co-hint">Ixtiyoriy — kuryer sizni aniq topishi uchun</span>
             {quote.status === 'off' && <div className="notice red">Bu do‘kon yetkazib berishni yoqmagan. Buyurtma berib bo‘lmaydi — boshqa kafeni tanlang.</div>}
             {quote.status === 'outside' && locSaved !== false && <div className="notice">{quote.mfyMiss
               ? <>Bu kafe {location.mfy}ga yetkazib bermaydi. Yetkazadigan mahallalari: {quote.mfys.join(', ')}.</>

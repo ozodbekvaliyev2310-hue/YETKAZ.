@@ -3,17 +3,15 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import dynamic from 'next/dynamic';
 import { useApp } from '@/lib/app';
 import { fmt } from '@/lib/format';
-import { reverseGeocode } from '@/lib/geo';
 import type { UserLocation } from '@/lib/types';
+import { MfyPicker } from './MfyPicker';
 import { IconArrow, IconCalendar, IconCart, IconGrid, IconHome, IconPin, IconSearch, IconSend, IconStore, IconUser, TIcon } from './Icons';
 import { Modal, ModalHead } from './ui';
 import { panelPath } from './panel/PanelShell';
 import { NetBanner } from './Net';
 
-const MapView = dynamic(() => import('./MapView'), { ssr: false, loading: () => <div className="map-box" style={{ height: 290 }} /> });
 
 const isStaff = (r?: string | null) => !!r && r !== 'customer';
 
@@ -206,25 +204,18 @@ export function FloatCart() {
 export function LocationModal() {
   const { locOpen, setLocOpen, location, setLocation, regions, districts, toast } = useApp();
   const [draft, setDraft] = useState<UserLocation>(location);
-  const [busy, setBusy] = useState(false);
-  const [centerKey, setCenterKey] = useState('0');
 
-  useEffect(() => { if (locOpen) { setDraft(location); setCenterKey(String(Date.now())); } }, [locOpen, location]);
+  useEffect(() => { if (locOpen) setDraft(location); }, [locOpen, location]);
 
   const regionDistricts = districts.filter((d) => d.region_id === draft.regionId);
-
-  // Xaritaga bosish faqat aniq nuqtani belgilaydi; viloyat/tuman (va yetkazish narxi) ro'yxatdan tanlanganicha qoladi
-  const pick = async (lat: number, lng: number) => {
-    setDraft((d) => ({ ...d, lat, lng, accuracy: null }));
-    setBusy(true);
-    const addr = await reverseGeocode(lat, lng);
-    setBusy(false);
-    if (addr) setDraft((d) => (d.lat === lat && d.lng === lng ? { ...d, address: addr } : d));
-  };
+  const dist = regionDistricts.find((d) => d.name === draft.city);
 
   const save = () => {
-    if (draft.address.trim().length < 3) { toast('Manzilni kiriting yoki xaritadan tanlang', 'error'); return; }
-    setLocation(draft);
+    if (!dist) { toast('Tuman yoki shaharni tanlang', 'error'); return; }
+    if ((draft.mfy || '').trim().length < 2) { toast('Mahallani (MFY) tanlang', 'error'); return; }
+    if (draft.address.trim().length < 3) { toast('Ko‘cha va uy raqamini yozing', 'error'); return; }
+    // Koordinata — tanlangan tuman markazi (narx va kafe ro'yxati tuman/mahalla bo'yicha hisoblanadi)
+    setLocation({ ...draft, lat: dist.lat, lng: dist.lng, accuracy: null });
     setLocOpen(false);
     toast('Manzil saqlandi: ' + draft.city);
   };
@@ -232,46 +223,38 @@ export function LocationModal() {
   return (
     <Modal open={locOpen} onClose={() => setLocOpen(false)} wide>
       <div className="col g-4">
-        <ModalHead title="Manzilni xaritadan belgilang" sub="Viloyat va tumanni tanlang, so‘ng xaritada uyingizni belgilang" onClose={() => setLocOpen(false)} />
+        <ModalHead title="Yetkazish manzili" sub="Viloyat, tuman va mahallangizni tanlang — kafelar va yetkazish narxi shunga qarab chiqadi" onClose={() => setLocOpen(false)} />
         <div className="grid-2" style={{ gap: 10 }}>
-          <select className="select" aria-label="Viloyat" value={draft.regionId} onChange={(e) => {
-            const d = districts.find((x) => x.region_id === e.target.value);
-            if (d) { setDraft({ ...draft, regionId: d.region_id, city: d.name, lat: d.lat, lng: d.lng, accuracy: null, address: '' }); setCenterKey(String(Date.now())); }
-          }}>
-            {regions.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
-          </select>
-          <select className="select" aria-label="Tuman / shahar" value={draft.city} onChange={(e) => {
-            const d = regionDistricts.find((x) => x.name === e.target.value);
-            if (d) { setDraft({ ...draft, city: d.name, lat: d.lat, lng: d.lng, accuracy: null, address: '' }); setCenterKey(String(Date.now())); }
-          }}>
-            {regionDistricts.map((d) => <option key={d.id} value={d.name}>{d.name}</option>)}
-          </select>
+          <div>
+            <label className="field-label" htmlFor="lm-region">Viloyat</label>
+            <select id="lm-region" className="select" value={draft.regionId} onChange={(e) => {
+              const d = districts.find((x) => x.region_id === e.target.value);
+              if (d) setDraft({ ...draft, regionId: d.region_id, city: d.name, mfy: '', lat: d.lat, lng: d.lng, accuracy: null, address: '' });
+            }}>
+              {regions.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+            </select>
+          </div>
+          <div>
+            <label className="field-label" htmlFor="lm-district">Tuman / shahar</label>
+            <select id="lm-district" className="select" value={draft.city} onChange={(e) => {
+              const d = regionDistricts.find((x) => x.name === e.target.value);
+              if (d) setDraft({ ...draft, city: d.name, mfy: '', lat: d.lat, lng: d.lng, accuracy: null, address: '' });
+            }}>
+              {regionDistricts.map((d) => <option key={d.id} value={d.name}>{d.name}</option>)}
+            </select>
+          </div>
         </div>
-
-        {locOpen && (
-          <MapView
-            height={290}
-            center={[draft.lat, draft.lng]}
-            centerKey={centerKey}
-            markers={[{ id: 'me', lat: draft.lat, lng: draft.lng, label: 'M', color: '#DC2626', size: 32, draggable: true }]}
-            accuracy={draft.accuracy ? { lat: draft.lat, lng: draft.lng, radius: draft.accuracy } : null}
-            onPick={(lat, lng) => pick(lat, lng)}
-          />
-        )}
-
+        <MfyPicker id="lm-mfy" districtId={dist?.id ?? null} value={draft.mfy || ''} onChange={(mfy) => setDraft({ ...draft, mfy })} />
         <div className="grid-2">
           <div>
-            <label className="field-label">Manzil {busy && <span className="spinner" style={{ width: 12, height: 12, borderWidth: 2, verticalAlign: -2 }} />}</label>
-            <input className="input" value={draft.address} onChange={(e) => setDraft({ ...draft, address: e.target.value })} placeholder="Ko‘cha, uy" />
+            <label className="field-label" htmlFor="lm-addr">Ko‘cha, uy, xonadon</label>
+            <input id="lm-addr" className="input" value={draft.address} onChange={(e) => setDraft({ ...draft, address: e.target.value })} placeholder="Masalan: Navoiy ko‘chasi 12, 5-xonadon" autoComplete="street-address" />
           </div>
           <div>
-            <label className="field-label">Mo‘ljal</label>
-            <input className="input" value={draft.landmark} onChange={(e) => setDraft({ ...draft, landmark: e.target.value })} placeholder="Masalan: maktab yonida" />
+            <label className="field-label" htmlFor="lm-land">Mo‘ljal <span className="co-opt">(ixtiyoriy)</span></label>
+            <input id="lm-land" className="input" value={draft.landmark} onChange={(e) => setDraft({ ...draft, landmark: e.target.value })} placeholder="Masalan: maktab yonida" />
           </div>
         </div>
-        <span className="tabular" style={{ fontSize: 11.5, fontFamily: 'monospace', color: 'var(--ink-2)' }}>
-          {draft.lat.toFixed(6)}, {draft.lng.toFixed(6)}{draft.accuracy ? ` • ±${draft.accuracy} m` : ''}
-        </span>
 
         <div className="row g-2" style={{ justifyContent: 'flex-end' }}>
           <button type="button" className="btn btn-outline" onClick={() => setLocOpen(false)}>Bekor qilish</button>

@@ -434,7 +434,6 @@ thead th { border-top: 0; background: var(--surface-alt); color: var(--muted); f
 
 /* ---- Real ilova uchun qo'shimchalar (asl uslubda) ---- */
 .toast.info { background: var(--ink); }
-.leaflet-container { font-family: inherit; }
 .empty-box { padding: 36px; text-align: center; color: var(--muted); }
 .spinner {
   width: 22px; height: 22px; border-radius: 50%;
@@ -1240,3 +1239,4 @@ body { overscroll-behavior-y: none; }
 .kr-pill svg { flex: none; }
 @media (max-width: 360px) { .kr-pill, .kr-top .badge { font-size: 12px; padding: 0 9px; } }
 .kr-top + .kr-hint + .tg-remind { margin-bottom: 0; }
+.track-wrap { max-width: 640px; margin: 0 auto; }

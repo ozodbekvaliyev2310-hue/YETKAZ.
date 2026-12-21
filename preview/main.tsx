@@ -21,25 +21,6 @@ import SellerPage from '../src/app/seller/page';
 import CourierPage from '../src/app/courier/page';
 import AdminPage from '../src/app/admin/page';
 
-// Chat ichidagi oynada joylashuv (GPS) taqiqlangan — shuning uchun FDTU atrofida harakatlanuvchi
-// GPS simulyatsiyasi ishlatiladi. Haqiqiy saytda telefonning o'z GPS'i ishlaydi.
-(function simulateGps() {
-  const base = { lat: 40.3842, lng: 71.7843 };
-  let step = 0;
-  const pos = () => {
-    const a = step * 0.35;
-    return { coords: { latitude: base.lat + 0.0035 * Math.cos(a), longitude: base.lng + 0.0045 * Math.sin(a), accuracy: 12, altitude: null, altitudeAccuracy: null, heading: null, speed: null }, timestamp: Date.now() };
-  };
-  const geo = {
-    getCurrentPosition(ok: PositionCallback) { setTimeout(() => ok(pos() as unknown as GeolocationPosition), 400); },
-    watchPosition(ok: PositionCallback) {
-      ok(pos() as unknown as GeolocationPosition);
-      return window.setInterval(() => { step++; ok(pos() as unknown as GeolocationPosition); }, 4000);
-    },
-    clearWatch(id: number) { window.clearInterval(id); },
-  };
-  try { Object.defineProperty(navigator, 'geolocation', { value: geo, configurable: true }); } catch { /* */ }
-})();
 
 declare const __DEMO_FULL__: boolean;
 

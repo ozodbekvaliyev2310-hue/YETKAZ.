@@ -33,7 +33,7 @@ yetkaz/
 │       └── click/index.ts      ← Click Prepare/Complete
 ├── src/
 │   ├── app/                    ← sahifalar: /, /store, /cart, /orders, /pricing, /panel, /login, /profile
-│   ├── components/             ← Header, xarita, kartalar, panel bo‘limlari
+│   ├── components/             ← Header, kartalar, panel bo‘limlari
 │   └── lib/                    ← Supabase ulanishi, hisob-kitob, geolokatsiya
 ├── public/                     ← ikonka va PWA manifest
 ├── .env.example
@@ -84,7 +84,7 @@ update profiles set role = 'super_admin' where email = 'sizning@email.uz';
 | Mijoz | Ixtiyoriy, 6 bosqichli ro‘yxatdan o‘tish (rasm bilan) | Ma’lumotlari avtomatik to‘ldiriladi, barcha buyurtmalari bitta joyda |
 | Sotuvchi | Super Admin do‘kon arizasini tasdiqlaganda avtomatik | Buyurtmalar, mahsulotlar, xodimlar, do‘kon sozlamalari, hisobot |
 | Menejer | Sotuvchi “Xodimlar” bo‘limida email orqali qo‘shadi | Buyurtmalar va mahsulotlar |
-| Kuryer | Super Admin “Foydalanuvchilar”da email + hudud bilan | O‘z hududidagi tayyor buyurtmalarni oladi, GPS ulashadi |
+| Kuryer | Super Admin “Foydalanuvchilar”da email + hudud bilan | O‘z hududidagi tayyor buyurtmalarni oladi; Telegramda yangi buyurtma xabarini oladi |
 | Pro Admin | Super Admin | Moliyaviy tahlil, do‘konlar, buyurtmalar (faqat ko‘rish) |
 | Super Admin | SQL orqali (yuqorida) | Hammasi: moderatsiya (ariza ko‘rish), rollar, tariflar, xizmat haqi, QR kodlar, MFY ro‘yxati |
 
@@ -95,7 +95,7 @@ update profiles set role = 'super_admin' where email = 'sizning@email.uz';
 **Kafe ulash jarayoni (7 bosqich, /pricing → “Ulanish”):**
 1. Kafe haqida — tarif, nomi, turi, qisqa tavsif.
 2. Egasi va aloqa — ism-familiya, telefon.
-3. Manzil — viloyat, tuman, ko‘cha/uy, mo‘ljal va **xaritada aniq nuqta** (yoki “Men hozir kafedaman (GPS)”). O‘zbekiston hududidan tashqaridagi nuqta qabul qilinmaydi.
+3. Manzil — viloyat, tuman/shahar, mahalla (MFY), ko‘cha/uy va mo‘ljal. Xarita va GPS yo‘q: koordinata tanlangan tuman markazidan olinadi.
 4. Ish vaqti — **har kun alohida**: ochilish/yopilish, dam olish kuni, tushlik tanaffusi, 24 soat yoki tungi smena (18:00–03:00).
 5. Yetkazish — har kafe **o‘zi** belgilaydi (platforma narx qo‘ymaydi):
    - **Yetkazib berish narxi** (masalan 5 000 so‘m). Bo‘sh qoldirilsa — yetkazish **yoqilmagan**: mijozga “Bu do‘kon yetkazib berishni yoqmagan” chiqadi va buyurtma qabul qilinmaydi.
@@ -106,7 +106,7 @@ update profiles set role = 'super_admin' where email = 'sizning@email.uz';
 6. Suratlar va hujjat — muqova (majburiy), kafe tashqi surati (majburiy), logo (ixtiyoriy), **guvohnoma/patent** (majburiy; yopiq `docs` omborida, faqat egasi va admin ko‘radi).
 7. Tasdiqlash — umumiy ko‘rinish va rozilik.
 
-Super Admin “Moderatsiya”da **Ko‘rish** tugmasi bilan arizani to‘liq tekshiradi (suratlar, guvohnoma, Yandex xaritadagi joy, jadval, yetkazish tumanlari va narxlari), so‘ng tasdiqlab, necha oy to‘langanini belgilaydi. Tarif muddati tugasa, kafe avtomatik yashiriladi.
+Super Admin “Moderatsiya”da **Ko‘rish** tugmasi bilan arizani to‘liq tekshiradi (suratlar, guvohnoma, manzilni Yandex xaritada qidirish havolasi, jadval, yetkazish tumanlari va narxlari), so‘ng tasdiqlab, necha oy to‘langanini belgilaydi. Tarif muddati tugasa, kafe avtomatik yashiriladi.
 Server (place_order) har buyurtmada jadval, shu kafening yetkazish narxi (mijoz tumani bo‘yicha, bepul chegarasi bilan) va eng kam summani **qayta tekshiradi** — brauzerda o‘zgartirib aldab bo‘lmaydi.
 
 **Buyurtma holatlari (qat’iy ketma-ketlik, serverda tekshiriladi):**
@@ -197,13 +197,11 @@ npx cap open android        # Android Studio → Build → Generate Signed Bundl
 npx cap add ios && npx cap open ios   # faqat Mac + Xcode → App Store
 ```
 
-Telefon GPS ruxsati uchun `AndroidManifest.xml` ga `ACCESS_FINE_LOCATION` qo‘shiladi.
 
 ---
 
 ## 8. Muhim eslatmalar
 
-- **Xarita:** standart OpenStreetMap plitkalari kichik va o‘rta trafik uchun. Trafik oshsa, OSM qoidalariga ko‘ra o‘z plitka provayderingizni ulang: `NEXT_PUBLIC_MAP_TILE_URL` va `NEXT_PUBLIC_MAP_ATTRIBUTION`.
 - **Manzil aniqlash** (Nominatim) sekundiga 1 so‘rov bilan cheklangan — kod buni hisobga oladi.
 - **Real vaqt:** buyurtma holati, yangi buyurtma signali va kuryer joylashuvi Supabase Realtime orqali; uzilsa panel har daqiqada o‘zi yangilanadi.
 - **Ovozli signal** brauzer qoidasiga ko‘ra sahifada bir marta biror tugma bosilgandan keyin ishlaydi.
@@ -324,7 +322,7 @@ Tayyor fayllar: `robots.txt` (panellar qidiruvdan yopiq), `sitemap.xml`, `404` s
   (masalan Bo‘z → **Bo‘ston tumani**, M.Ulug‘bek → **Mirzo Ulug‘bek tumani**).
 - Manbada bo‘lmagan, lekin rasman mavjud tuman/shaharlar qo‘shilgan: Yangihayot tumani, Davlatobod tumani, Yangi Namangan tumani,
   G‘ozg‘on shahri, Nurafshon shahri, Shahrisabz shahri, Xiva shahri. Ulardan ba’zilarida MFY ro‘yxati hali yo‘q — mijoz/sotuvchi nomini o‘zi yozadi.
-- **Tuman markazlari (xarita uchun):** [geoBoundaries](https://www.geoboundaries.org) (CC BY 4.0) va
+- **Tuman markazlari (ichki hisob uchun):** [geoBoundaries](https://www.geoboundaries.org) (CC BY 4.0) va
   [akbartus/Uzbekistan-GeoJSON](https://github.com/akbartus) chegaralaridan hisoblangan. 8 ta tumanda viloyat/qo‘shni markazi olingan —
-  bu faqat xarita boshlanish nuqtasi; yetkazish narxi tumanga qarab hisoblanadi.
+  bu faqat ichki koordinata; yetkazish narxi tumanga qarab hisoblanadi.
 - Yangi mahalla qo‘shish: **Super Admin → MFY bo‘limi** (har bir nomni yangi qatordan yozing).

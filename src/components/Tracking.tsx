@@ -1,13 +1,10 @@
 'use client';
 
-import dynamic from 'next/dynamic';
 import { useEffect, useState } from 'react';
-import { ORDER_STEPS, PAY_LABEL, STATUS_LABEL, fmt, haversineKm, paymentUrl, prettyPhone, tashkentHHMM } from '@/lib/format';
+import { ORDER_STEPS, PAY_LABEL, STATUS_LABEL, fmt, paymentUrl, prettyPhone, tashkentHHMM } from '@/lib/format';
 import type { Order } from '@/lib/types';
 import { IconCheck } from './Icons';
 import { Modal, ModalHead } from './ui';
-
-const MapView = dynamic(() => import('./MapView'), { ssr: false, loading: () => <div className="map-box" style={{ height: 320 }} /> });
 
 export interface CourierLoc { lat: number; lng: number; updated_at: string }
 
@@ -38,33 +35,21 @@ function PayoutBox({ o }: { o: Order }) {
   );
 }
 
-export function TrackingCard({ o, courierLoc, onCancel, onRate }: { o: Order; courierLoc: CourierLoc | null; onCancel: () => void; onRate: () => void }) {
+export function TrackingCard({ o, onCancel, onRate }: { o: Order; courierLoc?: CourierLoc | null; onCancel: () => void; onRate: () => void }) {
   const sIdx = ORDER_STEPS.findIndex((x) => x.key === o.status);
   const final = o.status === 'BEKOR' || o.status === 'RAD_ETILDI';
-  const markers = [
-    { id: 'st', lat: o.store_lat, lng: o.store_lng, label: 'D', color: '#17211C', size: 28, tooltip: o.store_name },
-    { id: 'me', lat: o.cust_lat, lng: o.cust_lng, label: 'M', color: '#DC2626', size: 28, tooltip: 'Sizning manzilingiz' },
-    ...(courierLoc ? [{ id: 'k', lat: courierLoc.lat, lng: courierLoc.lng, label: 'K', color: '#119B55', size: 32, tooltip: 'Kuryer: ' + (o.courier_name || '') }] : []),
-  ];
-  const line: [number, number][] = courierLoc
-    ? [[o.store_lat, o.store_lng], [courierLoc.lat, courierLoc.lng], [o.cust_lat, o.cust_lng]]
-    : [[o.store_lat, o.store_lng], [o.cust_lat, o.cust_lng]];
-  const remainKm = courierLoc ? haversineKm(courierLoc.lat, courierLoc.lng, o.cust_lat, o.cust_lng) : null;
 
   return (
     <section className="card" style={{ overflow: 'hidden' }}>
-      <div className="grid-tracking">
-        <div style={{ minHeight: 320 }}>
-          <MapView height={320} center={[o.cust_lat, o.cust_lng]} markers={markers} line={line} fitKey={String(o.id)} showRecenter />
-        </div>
+      <div className="track-wrap">
         <div className="col g-4" style={{ padding: 20 }}>
           <div className="between wrap">
             <div>
-              <div style={{ fontSize: 11, fontWeight: 800, color: 'var(--green)' }}>JONLI KUZATUV • #{o.id}</div>
+              <div style={{ fontSize: 11, fontWeight: 800, color: 'var(--green)' }}>BUYURTMA HOLATI • #{o.id}</div>
               <h2 style={{ fontSize: 20, fontWeight: 800 }}>{STATUS_LABEL[o.status]}</h2>
               <div style={{ fontSize: 12.5, color: 'var(--muted)' }}>{o.store_name}</div>
             </div>
-            {o.status === 'ON_THE_WAY' && remainKm !== null && <span className="badge badge-green tabular">{remainKm.toFixed(1)} km qoldi</span>}
+            {o.status === 'ON_THE_WAY' && <span className="badge badge-green">Kuryer yo‘lda</span>}
           </div>
 
           {o.status === 'AWAITING_PAYMENT' && (o.payment_method === 'CLICK' || o.payment_method === 'PAYME') && (
@@ -82,7 +67,7 @@ export function TrackingCard({ o, courierLoc, onCancel, onRate }: { o: Order; co
                 <span className="store-mono" style={{ width: 40, height: 40, border: 0, background: 'var(--green)' }}>{o.courier_name.slice(0, 1).toUpperCase()}</span>
                 <div>
                   <strong style={{ fontSize: 14 }}>{o.courier_name}</strong>
-                  <div style={{ fontSize: 12, color: 'var(--muted)' }}>Kuryer{courierLoc ? ' • yangilangan ' + tashkentHHMM(new Date(courierLoc.updated_at)) : ''}</div>
+                  <div style={{ fontSize: 12, color: 'var(--muted)' }}>Kuryer{o.courier_phone ? ' • ' + prettyPhone(o.courier_phone) : ''}</div>
                 </div>
               </div>
               {o.courier_phone && <a className="btn btn-soft btn-sm" href={'tel:' + o.courier_phone}>Qo‘ng‘iroq</a>}

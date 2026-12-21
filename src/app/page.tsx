@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useApp } from '@/lib/app';
 import { supabase, errText } from '@/lib/supabase';
-import { STORE_TYPES, deliveryQuote, districtIdOf, haversineKm, storeOpenNow } from '@/lib/format';
+import { STORE_TYPES, deliveryQuote, districtIdOf, storeOpenNow } from '@/lib/format';
 import { catTheme } from '@/lib/art';
 import type { Product, Store } from '@/lib/types';
 import { ProductCard, StoreCard } from '@/components/Catalog';
@@ -53,7 +53,6 @@ export default function HomePage() {
   useEffect(() => { setShown(12); }, [cat, sort, search]);
 
   const q = search.trim().toLowerCase();
-  const dist = (s: Store) => haversineKm(s.lat, s.lng, location.lat, location.lng);
 
   const storeList = useMemo(() => {
     if (!stores) return [];
@@ -69,9 +68,11 @@ export default function HomePage() {
     const did = districtIdOf(districts, location.regionId, location.city);
     const rank = (s: Store) => (deliveryQuote(s, did, 0, location.mfy).status === 'ok' ? 2 : 0) + (storeOpenNow(s) ? 1 : 0);
     const openFirst = (a: Store, b: Store) => rank(b) - rank(a);
+    // Tavsiya: sizga yetkazadigan va ochiqlar → yetkazish arzoni → reyting
+    const fee = (s: Store) => { const x = deliveryQuote(s, did, 0, location.mfy); return x.status === 'ok' ? x.areaFee : 1e9; };
     if (sort === 'rating') list = [...list].sort((a, b) => openFirst(a, b) || avg(b) - avg(a));
     else if (sort === 'popular') list = [...list].sort((a, b) => openFirst(a, b) || b.rating_count - a.rating_count);
-    else list = [...list].sort((a, b) => openFirst(a, b) || dist(a) - dist(b));
+    else list = [...list].sort((a, b) => openFirst(a, b) || fee(a) - fee(b) || avg(b) - avg(a));
     return list;
   }, [stores, cat, sort, q, location, districts]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -144,7 +145,7 @@ export default function HomePage() {
             {stores && stores.length > 0 ? <span className="sec-sub">{openCount} ta ochiq{storeList.length > openCount ? ' • jami ' + storeList.length : ''}</span> : null}
           </div>
           {stores && stores.length > 1 && <select className="sort-mini" value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="Saralash">
-            <option value="near">Eng yaqin</option>
+            <option value="near">Tavsiya</option>
             <option value="rating">Reyting</option>
             <option value="popular">Ommabop</option>
             <option value="open">Faqat ochiq</option>
