@@ -27,7 +27,7 @@ yetkaz/
 │   │   └── 004_hududlar_mfy.sql ← 210 tuman/shahar va ~9 800 mahalla (MFY)
 │   └── functions/
 │       ├── plan-reminders/     ← obuna tugashidan 1 kun oldin Telegram eslatma
-│       ├── notify/             ← yangi buyurtma (kafega) va tayyor buyurtma (kuryerga) Telegram xabari
+│       ├── notify/             ← yangi buyurtma (kafega), tayyor (kuryerga), holat (mijozga) Telegram xabari
 │       ├── telegram-auth/      ← Telegram orqali kirish va Telegramni ulash
 │       ├── payme/index.ts      ← Payme Merchant API
 │       └── click/index.ts      ← Click Prepare/Complete
@@ -270,6 +270,7 @@ Qanday ishlaydi: mijoz “Telegram orqali kirish”ni bosadi → Telegram oynasi
 **Kimga va qachon:**
 - **Yangi buyurtma** (mijoz zakaz berdi) → kafe egasi va xodimlariga: *“🔔 Yangi buyurtma #100042 — Osh × 2, Jami 87 000 so‘m, Manzil: …”*.
 - **Buyurtma tayyor** (kafe “Tayyor” qildi, kuryer olmagan) → shu hududdagi kuryerlarga: *“🛵 Yangi buyurtma #100042 — Olish: …, Naqd olinadi: …”*.
+- **Mijozga holat** (`007_mijoz_telegram.sql`) → Telegramni ulagan mijozga: kafe qabul qildi ✅, kuryer yo‘lda 🛵 (kuryer ismi, telefoni, naqd summa), yetkazildi 🎉, kafe rad etdi ❌, kafe/admin bekor qildi ⚠️ — har birida kuzatish havolasi. Mijoz o‘zi bekor qilsa xabar ketmaydi. Mijoz Profil’da yoki buyurtmani kuzatish sahifasida **“Telegramni ulash”**ni bosadi; Telegram orqali kirganlarga avtomatik keladi.
 
 **Uch yo‘l bilan:**
 1. **Telegram** — panel yopiq bo‘lsa ham keladi. Har kim o‘zi panelda yoki Profil’da **“Telegramni ulash”**ni bir marta bosadi.
@@ -312,7 +313,7 @@ Parol — Super Admin hisobingizning o‘z paroli (Supabase tekshiradi, kodda sa
 
 Kerak: 10-bo‘limdagi bot (`TELEGRAM_BOT_TOKEN`), 13-bo‘limdagi `notify_config` (`CRON_SECRET`) — yangi maxfiy so‘z kerak emas.
 
-1. SQL Editor’da `supabase/migrations/005_admin_bot.sql` va `006_guvohnomasiz.sql` ni ishga tushiring.
+1. SQL Editor’da `supabase/migrations/005_admin_bot.sql`, `006_guvohnomasiz.sql` va `007_mijoz_telegram.sql` ni ishga tushiring.
 2. Funksiyani yoqing:
    ```bash
    supabase functions deploy admin-bot --no-verify-jwt
@@ -348,7 +349,7 @@ npx serve preview/dist          # brauzerda ochib ko‘ring
 ---
 
 ## Saytga chiqarishdan oldin (tekshiruv ro‘yxati)
-1. Supabase: `001_schema.sql` → `002_payments.sql` → `003_seed.sql` → `004_hududlar_mfy.sql` → `005_admin_bot.sql` → `006_guvohnomasiz.sql` ni **toza bazada** shu tartibda ishga tushiring.
+1. Supabase: `001_schema.sql` → `002_payments.sql` → `003_seed.sql` → `004_hududlar_mfy.sql` → `005_admin_bot.sql` → `006_guvohnomasiz.sql` → `007_mijoz_telegram.sql` ni **toza bazada** shu tartibda ishga tushiring.
 2. Supabase → Authentication → URL Configuration: **Site URL** = `https://yetkaz.uz` (o‘z domeningiz), Redirect URLs’ga `https://yetkaz.uz/**` qo‘shing.
 3. Hosting (Vercel) → Environment Variables: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_SITE_URL=https://yetkaz.uz`. **`service_role` kalitini hech qachon qo‘ymang.**
 4. Deploy’dan so‘ng: o‘zingiz ro‘yxatdan o‘ting → SQL Editor’da o‘zingizni `super_admin` qiling (2-bo‘lim).

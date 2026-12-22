@@ -8,12 +8,13 @@ import { supabase, errText } from '@/lib/supabase';
 import { isFinalStatus, siteUrl } from '@/lib/format';
 import type { Order } from '@/lib/types';
 import { Empty, ErrorBox, Loader } from '@/components/ui';
+import { TelegramReminders } from '@/components/panel/TelegramReminders';
 import { RateModal, TrackingCard, fromTrack, type CourierLoc } from '@/components/Tracking';
 
 function TrackInner() {
   const params = useSearchParams();
   const token = params.get('t') || '';
-  const { toast, saveOrder, savedOrders, ask } = useApp();
+  const { toast, saveOrder, savedOrders, ask, profile } = useApp();
   const [order, setOrder] = useState<Order | null | undefined>(undefined);
   const [courier, setCourier] = useState<CourierLoc | null>(null);
   const [rate, setRate] = useState(false);
@@ -64,6 +65,7 @@ function TrackInner() {
         </div>
       </div>
       <div className="notice green">Bu sahifa havolasini saqlab qo‘ying — u orqali buyurtmani istalgan vaqtda kuzatasiz. Shuningdek, telefon raqamingiz va buyurtma raqami (#{order.id}) orqali ham topasiz.</div>
+      {profile?.role === 'customer' && !isFinalStatus(order.status) && <TelegramReminders hideWhenLinked kind="customer" />}
       <TrackingCard
         o={order}
         courierLoc={courier}
