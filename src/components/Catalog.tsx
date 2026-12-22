@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import { useApp } from '@/lib/app';
-import { deliveryQuote, districtIdOf, fmt, freeLabel, hoursLabel, nextOpenLabel, siteUrl, storeOpenNow } from '@/lib/format';
+import { deliveryQuote, districtIdOf, fmt, freeLabel, hoursLabel, monogram, nextOpenLabel, siteUrl, storeOpenNow } from '@/lib/format';
 import { TIcon } from './Icons';
 import { catTheme, productArt, storeArt } from '@/lib/art';
 import type { Product, Store } from '@/lib/types';
@@ -143,39 +143,167 @@ export function storeLink(slug: string): string {
   return siteUrl() + '/store/?slug=' + encodeURIComponent(slug);
 }
 
-/** Stolga qo'yiladigan chop etish kartasi: do'kon nomi + QR + ko'rsatma (1200×1600 PNG) */
-async function qrPoster(name: string, link: string): Promise<string> {
-  const W = 1200, H = 1600;
+type QrStore = Pick<Store, 'slug' | 'name'> & Partial<Pick<Store, 'category' | 'logo_url'>>;
+
+const POSTER_FONT = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
+
+function rrect(x: CanvasRenderingContext2D, l: number, t: number, w: number, h: number, r: number) {
+  x.beginPath();
+  x.moveTo(l + r, t); x.lineTo(l + w - r, t); x.quadraticCurveTo(l + w, t, l + w, t + r);
+  x.lineTo(l + w, t + h - r); x.quadraticCurveTo(l + w, t + h, l + w - r, t + h);
+  x.lineTo(l + r, t + h); x.quadraticCurveTo(l, t + h, l, t + h - r);
+  x.lineTo(l, t + r); x.quadraticCurveTo(l, t, l + r, t);
+  x.closePath();
+}
+
+/** Logo surati (CORS bilan) — yuklanmasa yoki 4 soniyada kelmasa null, karta bosh harflar bilan chiziladi */
+function loadLogo(src?: string | null): Promise<HTMLImageElement | null> {
+  if (!src) return Promise.resolve(null);
+  return new Promise((res) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    const t = setTimeout(() => res(null), 4000);
+    img.onload = () => { clearTimeout(t); res(img); };
+    img.onerror = () => { clearTimeout(t); res(null); };
+    img.src = src;
+  });
+}
+
+/** Nomni kenglikka sig'diradi: avval kichraytiradi, keyin 2 qatorga bo'ladi, oxirida qisqartiradi */
+function fitName(x: CanvasRenderingContext2D, name: string, maxW: number): { lines: string[]; size: number } {
+  for (let size = 92; size >= 64; size -= 4) {
+    x.font = `800 ${size}px ${POSTER_FONT}`;
+    if (x.measureText(name).width <= maxW) return { lines: [name], size };
+  }
+  const words = name.split(/\s+/);
+  if (words.length === 1) { // bitta uzun so'z — bo'lib bo'lmaydi, ko'proq kichraytiriladi
+    for (let size = 60; size >= 48; size -= 4) {
+      x.font = `800 ${size}px ${POSTER_FONT}`;
+      if (x.measureText(name).width <= maxW) return { lines: [name], size };
+    }
+  }
+  const size = 68;
+  x.font = `800 ${size}px ${POSTER_FONT}`;
+  let first = '';
+  let i = 0;
+  for (; i < words.length; i++) {
+    const tryLine = first ? first + ' ' + words[i] : words[i];
+    if (x.measureText(tryLine).width > maxW && first) break;
+    first = tryLine;
+  }
+  let second = words.slice(i).join(' ');
+  const cut = (t: string) => { let r = t; while (r.length > 1 && x.measureText(r + '…').width > maxW) r = r.slice(0, -1); return r + '…'; };
+  if (x.measureText(first).width > maxW) first = cut(first);
+  if (second && x.measureText(second).width > maxW) second = cut(second);
+  return { lines: second ? [first, second] : [first], size };
+}
+
+/** Stolga qo'yiladigan chop etish kartasi — "Yashil premium": 1240×1754 PNG (A6 300 dpi, A5/A4 ga ham proporsional) */
+async function qrPoster(store: QrStore, link: string): Promise<string> {
+  const W = 1240, H = 1754, CX = W / 2;
+  const GREEN = '#119B55', INK = '#17211C', MUTED = '#5B6B63', SOFT = '#E7F6EE';
   const c = document.createElement('canvas');
   c.width = W; c.height = H;
   const x = c.getContext('2d');
   if (!x) throw new Error('canvas');
-  x.fillStyle = '#FFFFFF'; x.fillRect(0, 0, W, H);
-  x.fillStyle = '#119B55'; x.fillRect(0, 0, W, 210);
-  x.fillStyle = '#FFFFFF'; x.textAlign = 'center'; x.textBaseline = 'middle';
-  x.font = '800 84px Inter, Arial, sans-serif'; x.fillText('YETKAZ', W / 2, 105);
-  // do'kon nomi — sig'guncha kichraytiriladi
-  let size = 92;
-  x.fillStyle = '#17211C';
-  do { x.font = `800 ${size}px Inter, Arial, sans-serif`; size -= 4; } while (x.measureText(name).width > W - 140 && size > 40);
-  x.fillText(name, W / 2, 330);
-  x.fillStyle = '#5B6B63'; x.font = '600 40px Inter, Arial, sans-serif';
-  x.fillText('Menyu va yetkazib berish', W / 2, 410);
+  try { await document.fonts?.ready; } catch { /* shrift kutilmasa ham chiziladi */ }
+
+  // fon
+  x.fillStyle = '#F6FBF8'; x.fillRect(0, 0, W, H);
+
+  // yashil tepa, pasti egri
+  const band = 430;
+  const grad = x.createLinearGradient(0, 0, W, band);
+  grad.addColorStop(0, '#16B464'); grad.addColorStop(1, '#0E8A4A');
+  x.fillStyle = grad;
+  x.beginPath(); x.moveTo(0, 0); x.lineTo(W, 0); x.lineTo(W, band - 90);
+  x.quadraticCurveTo(CX, band + 70, 0, band - 90); x.closePath(); x.fill();
+
+  x.textAlign = 'center'; x.textBaseline = 'middle';
+  // YETKAZ — harflar orasi keng
+  x.fillStyle = 'rgba(255,255,255,0.92)'; x.font = `800 52px ${POSTER_FONT}`;
+  const brand = 'YETKAZ'.split('');
+  const gap = 22;
+  const bw = brand.reduce((s, ch) => s + x.measureText(ch).width, 0) + gap * (brand.length - 1);
+  let bx = CX - bw / 2;
+  x.textAlign = 'left';
+  brand.forEach((ch) => { x.fillText(ch, bx, 100); bx += x.measureText(ch).width + gap; });
+  x.textAlign = 'center';
+
+  // logo doirasi
+  const LY = 262, LR = 104;
+  x.save(); x.shadowColor = 'rgba(0,0,0,0.20)'; x.shadowBlur = 40; x.shadowOffsetY = 14;
+  x.fillStyle = '#FFFFFF'; x.beginPath(); x.arc(CX, LY, LR, 0, Math.PI * 2); x.fill(); x.restore();
+  const logo = await loadLogo(store.logo_url);
+  let drewLogo = false;
+  if (logo) {
+    try {
+      x.save(); x.beginPath(); x.arc(CX, LY, LR - 10, 0, Math.PI * 2); x.clip();
+      const s = Math.max((LR * 2 - 20) / logo.width, (LR * 2 - 20) / logo.height);
+      x.drawImage(logo, CX - (logo.width * s) / 2, LY - (logo.height * s) / 2, logo.width * s, logo.height * s);
+      x.restore();
+      x.getImageData(0, 0, 1, 1); // surat "ifloslantirgan" bo'lsa shu yerda xato beradi
+      drewLogo = true;
+    } catch { drewLogo = false; }
+  }
+  if (!drewLogo) {
+    if (logo) { // ifloslangan canvasni tozalab qaytadan chizish o'rniga — doirani qayta bo'yaymiz
+      return qrPoster({ ...store, logo_url: null }, link);
+    }
+    x.fillStyle = GREEN; x.font = `900 78px ${POSTER_FONT}`;
+    x.fillText(monogram(store.name.replace(/[^\p{L}\p{N}\s]/gu, ' ')) || 'YK', CX, LY + 4);
+  }
+
+  // do'kon nomi
+  const { lines, size } = fitName(x, store.name.trim(), W - 160);
+  x.fillStyle = INK; x.font = `800 ${size}px ${POSTER_FONT}`;
+  let y = 480 + size / 2;
+  lines.forEach((ln) => { x.fillText(ln, CX, y); y += size * 1.12; });
+  y += 4 - size * 0.12;
+  x.fillStyle = MUTED; x.font = `600 40px ${POSTER_FONT}`;
+  const sub = (store.category ? store.category + ' • ' : '') + 'Menyu va yetkazib berish';
+  x.fillText(sub, CX, y + 20);
+
+  // pastki qism qat'iy joyda: yashil chiziq, uning ustida 3 qadam; QR nom va qadamlar orasining o'rtasida
+  const BAR = 110;
+  const sy = H - BAR - 190; // qadam doiralari markazi
+  const QS = 580, PAD = 40, CARD = QS + PAD * 2;
+  const free0 = y + 70, free1 = sy - 46 - 50;
+  const top = Math.round(free0 + Math.max(0, (free1 - free0 - CARD) / 2));
+  const left = CX - CARD / 2;
+  x.save(); x.shadowColor = 'rgba(17,155,85,0.22)'; x.shadowBlur = 60; x.shadowOffsetY = 20;
+  x.fillStyle = '#FFFFFF'; rrect(x, left, top, CARD, CARD, 44); x.fill(); x.restore();
   const qr = document.createElement('canvas');
-  await QRCode.toCanvas(qr, link, { width: 820, margin: 2, errorCorrectionLevel: 'M', color: { dark: '#17211C', light: '#FFFFFF' } });
-  x.drawImage(qr, (W - 820) / 2, 470);
-  x.strokeStyle = '#E5ECE8'; x.lineWidth = 4; x.strokeRect((W - 820) / 2 - 10, 460, 840, 840);
-  x.fillStyle = '#17211C'; x.font = '700 44px Inter, Arial, sans-serif';
-  x.fillText('Telefon kamerasini QR kodga qarating', W / 2, 1385);
-  x.fillStyle = '#5B6B63'; x.font = '500 30px Inter, Arial, sans-serif';
-  const short = link.replace(/^https?:\/\//, '');
-  x.fillText(short.length > 64 ? short.slice(0, 61) + '...' : short, W / 2, 1460);
-  x.fillStyle = '#119B55'; x.fillRect(0, H - 40, W, 40);
+  await QRCode.toCanvas(qr, link, { width: QS, margin: 0, errorCorrectionLevel: 'M', color: { dark: INK, light: '#FFFFFF' } });
+  x.drawImage(qr, left + PAD, top + PAD, QS, QS);
+  // burchak ramkalari
+  x.strokeStyle = GREEN; x.lineWidth = 12; x.lineCap = 'round';
+  const L = 78, o = 6;
+  const corners: [number, number, number, number][] = [[left + o, top + o, 1, 1], [left + CARD - o, top + o, -1, 1], [left + o, top + CARD - o, 1, -1], [left + CARD - o, top + CARD - o, -1, -1]];
+  corners.forEach(([cx0, cy0, dx, dy]) => {
+    x.beginPath(); x.moveTo(cx0, cy0 + dy * L); x.lineTo(cx0, cy0 + dy * 18);
+    x.quadraticCurveTo(cx0, cy0, cx0 + dx * 18, cy0); x.lineTo(cx0 + dx * L, cy0); x.stroke();
+  });
+
+  // 3 qadam
+  const steps = ['Skanerlang', 'Taom tanlang', 'Eshikkacha'];
+  steps.forEach((t, i) => {
+    const sx = CX + (i - 1) * 360;
+    x.fillStyle = SOFT; x.beginPath(); x.arc(sx, sy, 46, 0, Math.PI * 2); x.fill();
+    x.fillStyle = GREEN; x.font = `800 44px ${POSTER_FONT}`; x.fillText(String(i + 1), sx, sy + 2);
+    x.fillStyle = INK; x.font = `700 38px ${POSTER_FONT}`; x.fillText(t, sx, sy + 92);
+  });
+
+  // pastki yashil chiziq va manzil
+  const host = link.replace(/^https?:\/\//, '').split('/')[0];
+  x.fillStyle = GREEN; x.fillRect(0, H - BAR, W, BAR);
+  x.fillStyle = '#FFFFFF'; x.font = `700 42px ${POSTER_FONT}`; x.fillText(host, CX, H - BAR / 2);
+
   return c.toDataURL('image/png');
 }
 
 /** QR amallari: yuklab olish (SVG / PNG / stol kartasi), havoladan nusxa, Telegramda ulashish — QR oyna va "do'kon ochildi" kartasi uchun bitta joyda */
-export function useQrActions(store: Pick<Store, 'slug' | 'name'>) {
+export function useQrActions(store: QrStore) {
   const { toast } = useApp();
   const link = storeLink(store.slug);
   const local = /^https?:\/\/(localhost|127\.|0\.0\.0\.0|\[::1\])/.test(link);
@@ -190,7 +318,7 @@ export function useQrActions(store: Pick<Store, 'slug' | 'name'>) {
       } else if (format === 'png') {
         save(await QRCode.toDataURL(link, { margin: 2, width: 1024, errorCorrectionLevel: 'M' }), store.slug + '-qr.png');
       } else {
-        save(await qrPoster(store.name, link), store.slug + '-stol-kartasi.png');
+        save(await qrPoster(store, link), store.slug + '-stol-kartasi.png');
       }
       toast(format === 'poster' ? 'Chop etish kartasi yuklab olindi' : 'QR ' + format.toUpperCase() + ' yuklab olindi');
     } catch { toast('Yuklab bo‘lmadi', 'error'); }
@@ -222,7 +350,7 @@ function useQrSvg(link: string, enabled = true) {
 const welcomeKey = (id: string) => 'yetkaz:qr-welcome:' + id;
 
 /** Do'kon ochilgandan keyin panel tepasida chiqadigan "QR tayyor" kartasi. Yopilsa shu qurilmada qayta chiqmaydi — QR tugmasi panelda doim turadi */
-export function QrWelcome({ store }: { store: Pick<Store, 'id' | 'slug' | 'name'> }) {
+export function QrWelcome({ store }: { store: QrStore & Pick<Store, 'id'> }) {
   const [show, setShow] = useState(false);
   const { link, local, download, copy, shareTelegram } = useQrActions(store);
   useEffect(() => {
@@ -256,7 +384,7 @@ export function QrWelcome({ store }: { store: Pick<Store, 'id' | 'slug' | 'name'
   );
 }
 
-export function QrModal({ store, open, onClose }: { store: Pick<Store, 'slug' | 'name'>; open: boolean; onClose: () => void }) {
+export function QrModal({ store, open, onClose }: { store: QrStore; open: boolean; onClose: () => void }) {
   const { link, local, download, copy, shareTelegram } = useQrActions(store);
   const svg = useQrSvg(link, open);
 
