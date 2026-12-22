@@ -66,16 +66,16 @@ export function AdminStats() {
       </div>
       {!s || !t ? <Loader kind="list" /> : (
         <>
-          <div className="grid-4">
-            <StatCard label="UMUMIY TUSHUM" value={fmt(t.revenue)} />
-            <StatCard label="MAHSULOT SAVDOSI" value={fmt(t.goods)} />
-            <StatCard label="YETKAZISH + XIZMAT" value={fmt(t.delivery + t.service)} color="var(--green)" />
-            <StatCard label="YETKAZILGAN" value={t.orders + ' ta'} />
+          <div className="stat-grid">
+            <StatCard label="Umumiy tushum" value={fmt(t.revenue)} />
+            <StatCard label="Mahsulot savdosi" value={fmt(t.goods)} />
+            <StatCard label="Yetkazish + xizmat" value={fmt(t.delivery + t.service)} color="var(--green)" />
+            <StatCard label="Yetkazilgan" value={t.orders + ' ta'} />
           </div>
-          <div className="grid-3">
-            <StatCard label="MAHSULOT TANNARXI" value={fmt(t.cost)} />
-            <StatCard label="DO‘KONLAR YALPI FOYDASI" value={fmt(t.goods - t.cost)} color="var(--green)" />
-            <StatCard label="BEKOR / RAD" value={s.cancelled + ' ta'} color="var(--red)" />
+          <div className="stat-grid">
+            <StatCard label="Mahsulot tannarxi" value={fmt(t.cost)} />
+            <StatCard label="Do‘konlar yalpi foydasi" value={fmt(t.goods - t.cost)} color="var(--green)" />
+            <StatCard label="Bekor / rad" value={s.cancelled + ' ta'} color="var(--red)" />
           </div>
           {s.refunds > 0 && <div className="notice red">{s.refunds} ta buyurtmada pulni qaytarish kerak — “Buyurtmalar” bo‘limida “Qaytarish kerak” filtrini oching.</div>}
           <div className="card" style={{ padding: 18 }}>

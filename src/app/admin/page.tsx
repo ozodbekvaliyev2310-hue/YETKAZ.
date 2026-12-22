@@ -29,7 +29,7 @@ function AdminInner() {
     { key: 'stores', label: sup ? 'Moderatsiya' : 'Do‘konlar', icon: 'building-store', badge: sup ? 0 : pending },
     { key: 'orders', label: 'Buyurtmalar', icon: 'receipt', badge: refunds },
     ...(sup ? [
-      { key: 'users', label: 'Foydalanuvchilar', icon: 'users' },
+      { key: 'users', label: 'Foydala\u00ADnuvchilar', icon: 'users' },
       { key: 'geo', label: 'MFY ro‘yxati', icon: 'map-2' },
       { key: 'settings', label: 'Sozlamalar', icon: 'settings' },
     ] : []),

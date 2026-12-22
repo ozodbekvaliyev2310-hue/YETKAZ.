@@ -65,18 +65,18 @@ export function PanelShell({ role, subtitle, nav, section, onSection, warn, hero
     <div className="card panel-shell themed" style={{ ['--role' as string]: th.color } as React.CSSProperties}>
       <aside className="panel-aside">
         <div className="row g-3">
-          <span style={{ width: 40, height: 40, borderRadius: 12, background: th.color === '#17211C' ? 'rgba(255,255,255,0.14)' : th.color, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+          <span style={{ width: 40, height: 40, borderRadius: 12, background: th.color, color: '#fff', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
             <TIcon name={th.icon} size={22} />
           </span>
           <div className="col" style={{ minWidth: 0 }}>
             <strong className="truncate" style={{ fontSize: 15, letterSpacing: '-0.02em' }}>{th.title}</strong>
-            <span className="truncate" style={{ fontSize: 12, color: 'rgba(255,255,255,0.65)' }}>{subtitle || profile?.full_name}</span>
+            <span className="truncate" style={{ fontSize: 12, color: 'var(--muted)' }}>{subtitle || profile?.full_name}</span>
           </div>
         </div>
-        <nav className="panel-nav" aria-label={th.title}>
+        <nav className={'panel-nav' + (nav.length < 2 ? ' single' : '')} aria-label={th.title}>
           {nav.map((n) => (
             <button key={n.key} type="button" className={'panel-btn' + (section === n.key ? ' active' : '')} onClick={() => onSection(n.key)} aria-current={section === n.key ? 'page' : undefined}>
-              <span className="row g-2"><TIcon name={n.icon} size={17} />{n.label}</span>
+              <span className="panel-lbl"><TIcon name={n.icon} size={19} /><span>{n.label}</span></span>
               {n.badge ? <span className="panel-pill tabular">{n.badge}</span> : null}
             </button>
           ))}

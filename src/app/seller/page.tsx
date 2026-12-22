@@ -12,7 +12,7 @@ import { storeCover } from '@/lib/art';
 import { SUPPORT_TG, SUPPORT_TG_URL, expiryWhen, nextOpenLabel, storeOpenNow } from '@/lib/format';
 import { TelegramReminders } from '@/components/panel/TelegramReminders';
 import { OwnerPassword } from '@/components/panel/OwnerPassword';
-import { InventoryLog, OrdersBoard, ProductsAdmin, PromosAdmin, StaffAdmin, StoreSettings, StoreStats } from '@/components/panel/StorePanel';
+import { CustomersList, InventoryLog, OrdersBoard, ProductsAdmin, PromosAdmin, StaffAdmin, StoreSettings, StoreStats, TodayCard } from '@/components/panel/StorePanel';
 
 /** Panel tepasidagi aniq "qaysi kafedasiz" kartasi: surat, nom, holat, tezkor yopish/ochish */
 function StoreHero({ store, isOwner, planName, onChanged }: { store: Store; isOwner: boolean; planName?: string; onChanged: () => void }) {
@@ -78,7 +78,7 @@ export default function SellerPage() {
   const nav: NavItem[] = [
     { key: 'orders', label: 'Buyurtmalar', icon: 'receipt', badge: newCount },
     { key: 'products', label: 'Mahsulotlar', icon: 'package' },
-    ...(isOwner ? [{ key: 'staff', label: 'Xodimlar', icon: 'users' }, { key: 'promos', label: 'Promokodlar', icon: 'discount' }, { key: 'store', label: 'Kafe sozlamalari', icon: 'settings' }, { key: 'stats', label: 'Hisobot', icon: 'chart-bar' }] : []),
+    ...(isOwner ? [{ key: 'staff', label: 'Xodimlar', icon: 'users' }, { key: 'promos', label: 'Promokodlar', icon: 'discount' }, { key: 'store', label: 'Kafe sozlamalari', icon: 'settings' }, { key: 'customers', label: 'Mijozlar', icon: 'address-book' }, { key: 'stats', label: 'Hisobot', icon: 'chart-bar' }] : []),
     { key: 'inventory', label: 'Ombor jurnali', icon: 'list-check' },
   ];
   const plan = plans.find((p) => p.id === store.plan_id);
@@ -93,15 +93,18 @@ export default function SellerPage() {
 
   return (
     <PanelShell role={profile.role} subtitle={store.name} nav={nav} section={section} onSection={setSection} warn={warn}
-      hero={<StoreHero store={store} isOwner={isOwner} planName={plan?.name} onChanged={loadStore} />}>
-      {isOwner && store.status === 'APPROVED' && !!paid && left > 0 && <QrWelcome store={store} />}
+      hero={(section === 'orders' || section === 'store') && <StoreHero store={store} isOwner={isOwner} planName={plan?.name} onChanged={loadStore} />}>
       {isOwner && store.status === 'APPROVED' && !!paid && left > 0 && <OwnerPassword storeName={store.name} />}
-      {(soon || section === 'store' || section === 'orders') && <TelegramReminders hideWhenLinked={section !== 'store'} />}
+      {(soon || section === 'store') && section !== 'orders' && <TelegramReminders hideWhenLinked={section !== 'store'} />}
+      {section === 'orders' && isOwner && <TodayCard store={store} />}
       {section === 'orders' && <OrdersBoard store={store} onNewCount={setNewCount} />}
+      {/* Yordamchi kartalar buyurtmalardan keyin — ish paytida birinchi bo'lib buyurtma ko'rinadi */}
+      {section === 'orders' && <div className="after-orders"><TelegramReminders hideWhenLinked />{isOwner && store.status === 'APPROVED' && !!paid && left > 0 && <QrWelcome store={store} />}</div>}
       {section === 'products' && <ProductsAdmin store={store} plan={plan} />}
       {section === 'staff' && isOwner && <StaffAdmin store={store} plan={plan} />}
       {section === 'promos' && isOwner && <PromosAdmin store={store} />}
       {section === 'store' && isOwner && <StoreSettings key={store.id + store.name} store={store} onSaved={loadStore} />}
+      {section === 'customers' && isOwner && <CustomersList />}
       {section === 'stats' && isOwner && <StoreStats store={store} plan={plan} />}
       {section === 'inventory' && <InventoryLog store={store} />}
     </PanelShell>

@@ -187,9 +187,9 @@ export function Img({ src, alt, fallback, style, className }: { src: string | nu
 
 export function StatCard({ label, value, color }: { label: string; value: ReactNode; color?: string }) {
   return (
-    <div className="card" style={{ padding: 15 }}>
-      <div style={{ fontSize: 11, color: 'var(--muted)', fontWeight: 700 }}>{label}</div>
-      <strong className="tabular" style={{ fontSize: 20, color }}>{value}</strong>
+    <div className="card stat">
+      <span>{label}</span>
+      <strong className="tabular" style={{ color }}>{value}</strong>
     </div>
   );
 }

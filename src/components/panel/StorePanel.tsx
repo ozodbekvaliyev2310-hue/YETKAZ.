@@ -16,6 +16,8 @@ import { ImagePicker } from '../ImagePicker';
 import { productArt, storeArt } from '@/lib/art';
 import { NotifyToggle } from './NotifyToggle';
 import { showNotify } from '@/lib/notify';
+import { getPaper, printTicket, setPaper, type Paper } from '@/lib/ticket';
+import { TIcon } from '../Icons';
 
 
 /* ------------------------------------------------------------------ */
@@ -41,6 +43,8 @@ export function OrdersBoard({ store, onNewCount }: { store: Store; onNewCount?: 
   const [reason, setReason] = useState('');
   const [busyId, setBusyId] = useState<number | null>(null);
   const lastNew = useRef<number | null>(null);
+  const [paper, setPaperState] = useState<Paper>(80);
+  useEffect(() => { setPaperState(getPaper()); }, []);
 
   // Sonlar serverda hisoblanadi — buyurtma ko'p bo'lsa ham hammasi yuklanmaydi
   const loadCounts = useCallback(async () => {
@@ -97,10 +101,10 @@ export function OrdersBoard({ store, onNewCount }: { store: Store; onNewCount?: 
       <div className="kpi-row">
         {tabs.map(([k, l, n]) => (
           <button key={k} type="button" className={'kpi' + (filter === k ? ' active' : '')} onClick={() => setFilter(k)} aria-pressed={filter === k}>
-            <span>{l.toUpperCase()}</span><strong className="tabular" style={{ color: k === 'new' && n ? 'var(--green)' : undefined }}>{n}</strong>
+            <span>{l}</span><strong className="tabular" style={{ color: k === 'new' && n ? 'var(--green)' : undefined }}>{n}</strong>
           </button>
         ))}
-        <div className="kpi"><span>BUGUN</span><strong className="tabular">{counts.today}</strong></div>
+        <div className="kpi"><span>Bugun</span><strong className="tabular">{counts.today}</strong></div>
       </div>
       <div className="toolbar">
         <input className="input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Qidirish: #100001, telefon yoki ism" />
@@ -108,6 +112,11 @@ export function OrdersBoard({ store, onNewCount }: { store: Store; onNewCount?: 
         <button type="button" className="btn btn-soft btn-sm" onClick={() => { chime(); toast('Ovozli signal sinovi', 'info'); }}>Signalni sinash</button>
         <NotifyToggle testTitle={'🔔 ' + store.name} testUrl="/seller/" />
         <button type="button" className="btn btn-outline btn-sm" onClick={refresh}>Yangilash</button>
+        <label className="paper-sel">Chek qog‘ozi
+          <select className="select" value={paper} onChange={(e) => { const v: Paper = e.target.value === '58' ? 58 : 80; setPaper(v); setPaperState(v); }}>
+            <option value="80">80 mm</option><option value="58">58 mm</option>
+          </select>
+        </label>
       </div>
       {orders === null ? <Loader kind="list" /> : !orders.length ? <Empty>{q ? 'Qidiruv bo‘yicha buyurtma topilmadi.' : 'Bu bo‘limda buyurtma yo‘q.'}</Empty> : orders.map((o) => (
         <div key={o.id} className="card col g-3" style={{ padding: 16, borderColor: o.status === 'YANGI' ? 'var(--green)' : 'var(--line)', opacity: busyId === o.id ? 0.6 : 1 }}>
@@ -140,6 +149,7 @@ export function OrdersBoard({ store, onNewCount }: { store: Store; onNewCount?: 
               {['YANGI', 'TASDIQLANDI', 'TAYYORLANMOQDA'].includes(o.status) && (
                 <button type="button" className="btn btn-danger-soft btn-sm" onClick={() => { setReason(''); setRejectFor(o); }}>Rad etish</button>
               )}
+              <button type="button" className="btn btn-outline btn-sm" onClick={() => printTicket(o, paper)}><TIcon name="printer" size={16} sw={2} />Chek</button>
               <a className="btn btn-outline btn-sm" href={'tel:' + o.customer_phone}>Qo‘ng‘iroq</a>
             </div>
           </div>
@@ -180,6 +190,7 @@ export function ProductsAdmin({ store, plan }: { store: Store; plan?: Plan }) {
   const [form, setForm] = useState<PForm | null>(null);
   const [busy, setBusy] = useState(false);
   const [q, setQ] = useState('');
+  const [pending, setPending] = useState<string | null>(null);
   // Oynada yuklangan, lekin saqlanmagan rasmlar — bekor qilinsa ombordan o'chiriladi (ortiqcha fayl qolmaydi)
   const uploads = useRef<string[]>([]);
   const origImage = useRef<string | null>(null);
@@ -232,9 +243,13 @@ export function ProductsAdmin({ store, plan }: { store: Store; plan?: Plan }) {
     load();
   };
 
-  const patch = async (p: Product, v: Partial<Product>) => {
+  const patch = async (p: Product, v: Partial<Product>, done?: string) => {
+    setPending(p.id);
     const { error } = await supabase.from('products').update(v).eq('id', p.id);
-    if (error) toast(errText(error), 'error'); else load();
+    setPending(null);
+    if (error) { toast(errText(error), 'error'); return; }
+    if (done) toast(done, 'info');
+    load();
   };
 
   const del = async (p: Product) => {
@@ -254,10 +269,11 @@ export function ProductsAdmin({ store, plan }: { store: Store; plan?: Plan }) {
         <h2 style={{ fontSize: 20, fontWeight: 800 }}>Mahsulotlar</h2>
         <button type="button" className="btn btn-primary btn-sm" onClick={() => openForm(emptyForm(MENU_SECTIONS[0]))}>+ Yangi mahsulot</button>
       </div>
-      <div className="grid-3">
-        <StatCard label="MAHSULOTLAR" value={`${items.length}${plan ? ' / ' + planLimits(store, plan).products : ''} ta`} />
-        <StatCard label="KAM QOLGAN (≤5)" value={low + ' ta'} color="var(--amber)" />
-        <StatCard label="RASMSIZ" value={items.filter((p) => !p.image_url).length + ' ta'} color={items.some((p) => !p.image_url) ? 'var(--amber)' : 'var(--green)'} />
+      <div className="stat-grid">
+        <StatCard label="Mahsulotlar" value={`${items.length}${plan ? ' / ' + planLimits(store, plan).products : ''} ta`} />
+        <StatCard label="Kam qolgan" value={low + ' ta'} color="var(--amber)" />
+        <StatCard label="Tugagan" value={items.filter((p) => p.sold_out || p.stock <= 0).length + ' ta'} color={items.some((p) => p.sold_out || p.stock <= 0) ? 'var(--red)' : undefined} />
+        <StatCard label="Rasmsiz" value={items.filter((p) => !p.image_url).length + ' ta'} color={items.some((p) => !p.image_url) ? 'var(--amber)' : 'var(--green)'} />
       </div>
       {items.some((p) => !p.image_url) && (
         <div className="notice">
@@ -266,42 +282,44 @@ export function ProductsAdmin({ store, plan }: { store: Store; plan?: Plan }) {
       )}
       <input className="input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Mahsulot qidirish..." style={{ maxWidth: 320 }} />
       {!list.length ? <Empty>Mahsulot yo‘q. “+ Yangi mahsulot” tugmasini bosing.</Empty> : (
-        <div className="card" style={{ overflowX: 'auto' }}>
-          <table>
-            <thead><tr><th>Mahsulot</th><th>Narx</th><th>Tannarx</th><th>Zaxira</th><th>Holat</th><th>Amal</th></tr></thead>
-            <tbody>
-              {list.map((p) => (
-                <tr key={p.id} style={{ opacity: p.is_active ? 1 : 0.55 }}>
-                  <td><div className="row g-2"><Img src={p.image_url} alt={p.name} fallback={productArt(p.name, p.category)} className="thumb-sm" /><div><strong>{p.name}</strong><div style={{ fontSize: 11, color: 'var(--muted)' }}>{p.category} • {p.unit}</div></div></div></td>
-                  <td className="tabular">{fmt(p.price)}</td>
-                  <td className="tabular" style={{ color: 'var(--muted)' }}>{fmt(costs[p.id] || 0)}</td>
-                  <td>
-                    <div className="row g-2">
-                      <button type="button" className="btn btn-outline btn-xs" onClick={() => patch(p, { stock: Math.max(0, p.stock - 1) })}>-1</button>
-                      <strong className="tabular" style={{ color: p.stock <= 5 ? 'var(--amber)' : undefined }}>{p.stock}</strong>
-                      <button type="button" className="btn btn-primary btn-xs" onClick={() => patch(p, { stock: p.stock + 10 })}>+10</button>
-                    </div>
-                  </td>
-                  <td>
-                    <div className="col g-1">
-                      <label className="check-row" style={{ fontSize: 12 }}><input type="checkbox" checked={p.is_active} onChange={(e) => patch(p, { is_active: e.target.checked })} /> Faol</label>
-                      <label className="check-row" style={{ fontSize: 12 }}><input type="checkbox" checked={p.popular} onChange={(e) => patch(p, { popular: e.target.checked })} /> Ommabop</label>
-                    </div>
-                  </td>
-                  <td>
-                    <div className="row g-2">
-                      <button type="button" className="btn btn-outline btn-xs" onClick={() => openForm({
-                        id: p.id, name: p.name, category: p.category, unit: p.unit, description: p.description, price: String(p.price),
-                        old_price: p.old_price ? String(p.old_price) : '', cost: String(costs[p.id] || ''), stock: String(p.stock),
-                        popular: p.popular, is_active: p.is_active, image_url: p.image_url,
-                      })}>Tahrir</button>
-                      <button type="button" className="btn btn-danger-soft btn-xs" onClick={() => del(p)}>O‘chirish</button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="pr-list">
+          {list.map((p) => {
+            const none = p.stock <= 0;
+            const off = none || !!p.sold_out;
+            return (
+              <article key={p.id} className={'card pr' + (p.is_active ? '' : ' hid')}>
+                <Img src={p.image_url} alt="" fallback={productArt(p.name, p.category)} className="pr-img" />
+                <div className="pr-main">
+                  <strong>{p.name}</strong>
+                  <small>{p.category} • {p.unit}</small>
+                  <span className="tabular"><b>{fmt(p.price)}</b>{p.old_price ? <s>{fmt(p.old_price)}</s> : null}</span>
+                  {costs[p.id] ? <small className="tabular">Tannarx {fmt(costs[p.id])}</small> : null}
+                </div>
+                <button type="button" className={'so-btn' + (off ? ' off' : '')} aria-pressed={off} disabled={pending === p.id}
+                  onClick={() => (none ? patch(p, { stock: 10, sold_out: false }, p.name + ': yana 10 ta qo‘shildi') : patch(p, { sold_out: !p.sold_out }, p.sold_out ? p.name + ' yana sotuvda' : p.name + ' — “Tugadi” qilindi'))}>
+                  <span>{off ? 'Tugagan' : 'Sotuvda'}</span><small>{none ? '+10 ta qo‘shish' : off ? 'Sotuvga qaytarish' : 'Tugadi qilish'}</small>
+                </button>
+                <div className="pr-foot">
+                  <div className="row g-2">
+                    <span className="pr-k">Zaxira</span>
+                    <button type="button" className="btn btn-outline btn-xs" aria-label={p.name + ' zaxirasini 1 ta kamaytirish'} onClick={() => patch(p, { stock: Math.max(0, p.stock - 1) })}>-1</button>
+                    <strong className="tabular" style={{ color: p.stock <= 5 ? 'var(--amber)' : undefined }}>{p.stock}</strong>
+                    <button type="button" className="btn btn-outline btn-xs" onClick={() => patch(p, { stock: p.stock + 10 })}>+10</button>
+                  </div>
+                  <label className="check-row"><input type="checkbox" checked={p.is_active} onChange={(e) => patch(p, { is_active: e.target.checked })} /> Ko‘rinadi</label>
+                  <label className="check-row"><input type="checkbox" checked={p.popular} onChange={(e) => patch(p, { popular: e.target.checked })} /> Ommabop</label>
+                  <div className="row g-2 pr-acts">
+                    <button type="button" className="btn btn-outline btn-xs" onClick={() => openForm({
+                      id: p.id, name: p.name, category: p.category, unit: p.unit, description: p.description, price: String(p.price),
+                      old_price: p.old_price ? String(p.old_price) : '', cost: String(costs[p.id] || ''), stock: String(p.stock),
+                      popular: p.popular, is_active: p.is_active, image_url: p.image_url,
+                    })}>Tahrir</button>
+                    <button type="button" className="btn btn-danger-soft btn-xs" onClick={() => del(p)}>O‘chirish</button>
+                  </div>
+                </div>
+              </article>
+            );
+          })}
         </div>
       )}
 
@@ -733,11 +751,11 @@ export function StoreStats({ store, plan }: { store: Store; plan?: Plan }) {
         </div>
       </div>
       {!s ? <Loader kind="list" /> : (
-        <div className="grid-4">
-          <StatCard label="SAVDO (mahsulot)" value={fmt(s.revenue)} />
-          <StatCard label="TANNARX" value={fmt(s.cost)} />
-          <StatCard label="YALPI FOYDA" value={fmt(s.revenue - s.cost)} color="var(--green)" />
-          <StatCard label="YETKAZILGAN" value={s.orders + ' ta'} />
+        <div className="stat-grid">
+          <StatCard label="Taomlar savdosi" value={fmt(s.revenue)} />
+          <StatCard label="Tannarx" value={fmt(s.cost)} />
+          <StatCard label="Yalpi foyda" value={fmt(s.revenue - s.cost)} color="var(--green)" />
+          <StatCard label="Yetkazilgan" value={s.orders + ' ta'} />
         </div>
       )}
       <div className="card col g-1" style={{ padding: 15, fontSize: 13 }}>
@@ -745,6 +763,93 @@ export function StoreStats({ store, plan }: { store: Store; plan?: Plan }) {
         <div>To‘langan muddat: <strong>{paid ? paid.toLocaleDateString('uz-UZ') : 'to‘lanmagan'}</strong></div>
         <span style={{ fontSize: 12, color: 'var(--muted)' }}>Hisobotga faqat “Yetkazildi” holatidagi buyurtmalar kiradi. Tannarx mahsulotga kiritilgan qiymatdan olinadi.</span>
       </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Bugungi hisob (faqat kafe egasi)                                    */
+/* ------------------------------------------------------------------ */
+interface TodayData { revenue: number; yesterday: number; orders: number; delivered: number; cancelled: number; top: { name: string; qty: number }[] }
+
+export function TodayCard({ store }: { store: Store }) {
+  const [d, setD] = useState<TodayData | null>(null);
+  const load = useCallback(async () => {
+    const { data, error } = await supabase.rpc('store_today');
+    if (!error && data) setD(data as TodayData);
+  }, []);
+  useEffect(() => {
+    load();
+    const ch = supabase.channel('store-today-' + store.id)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'orders', filter: 'store_id=eq.' + store.id }, () => load())
+      .subscribe();
+    const t = setInterval(load, 60000);
+    return () => { supabase.removeChannel(ch); clearInterval(t); };
+  }, [store.id, load]);
+  if (!d) return null;
+  const diff = d.revenue - d.yesterday;
+  return (
+    <section className="card today" aria-label="Bugungi hisob">
+      <div className="today-main">
+        <span>Bugungi tushum</span>
+        <strong className="tabular">{fmt(d.revenue)}</strong>
+        <small className="tabular">{d.yesterday ? <>Kecha jami {fmt(d.yesterday)}{diff > 0 ? <b> • {fmt(diff)} ko‘p</b> : null}</> : 'Kecha yetkazilgan buyurtma bo‘lmagan'}</small>
+      </div>
+      <dl className="today-nums">
+        <div><dt>Buyurtma</dt><dd className="tabular">{d.orders}</dd></div>
+        <div><dt>Yetkazildi</dt><dd className="tabular">{d.delivered}</dd></div>
+        <div><dt>Bekor</dt><dd className="tabular">{d.cancelled}</dd></div>
+      </dl>
+      {d.top.length > 0 && <p className="today-top">Ko‘p sotildi: {d.top.map((t, i) => <span key={t.name}>{i ? ', ' : ''}<strong>{t.name}</strong> {t.qty} ta</span>)}</p>}
+    </section>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Mijozlar (faqat kafe egasi)                                         */
+/* ------------------------------------------------------------------ */
+interface CustomerRow { phone: string; name: string; orders: number; total: number; last_at: string }
+
+export function CustomersList() {
+  const { toast } = useApp();
+  const [list, setList] = useState<CustomerRow[] | null>(null);
+  const [all, setAll] = useState(false);
+  const [q, setQ] = useState('');
+  useEffect(() => {
+    supabase.rpc('store_customers').then(({ data, error }) => {
+      if (error) { toast(errText(error), 'error'); setList([]); return; }
+      setList((data as CustomerRow[]) || []);
+    });
+  }, [toast]);
+  if (!list) return <Loader kind="list" />;
+  const loyal = list.filter((c) => c.orders >= 2).length;
+  const t = q.trim().toLowerCase(), digits = t.replace(/\D/g, '');
+  const rows = list.filter((c) => (all || c.orders >= 2) && (!t || c.name.toLowerCase().includes(t) || (digits.length > 2 && c.phone.includes(digits))));
+  return (
+    <div className="col g-3">
+      <h2 style={{ fontSize: 20, fontWeight: 800 }}>Mijozlar</h2>
+      <div className="row g-2 wrap">
+        <button type="button" className={'chip' + (!all ? ' active' : '')} aria-pressed={!all} onClick={() => setAll(false)}>Doimiy <span className="chip-count tabular">{loyal}</span></button>
+        <button type="button" className={'chip' + (all ? ' active' : '')} aria-pressed={all} onClick={() => setAll(true)}>Hammasi <span className="chip-count tabular">{list.length}{list.length >= 200 ? '+' : ''}</span></button>
+        <input className="input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ism yoki telefon" aria-label="Mijoz qidirish" style={{ maxWidth: 240, height: 38 }} />
+      </div>
+      {!rows.length ? <Empty>{q ? 'Mijoz topilmadi.' : all ? 'Hali yetkazilgan buyurtma yo‘q.' : 'Kamida 2 marta buyurtma olgan mijoz hali yo‘q.'}</Empty> : (
+        <div className="card cu-list">
+          {rows.map((c) => (
+            <div key={c.phone} className="cu">
+              <span className="cu-n tabular" title="Yetkazilgan buyurtmalar">{c.orders}</span>
+              <div className="cu-main">
+                <strong className="truncate">{c.name}</strong>
+                <small className="tabular nowrap">{prettyPhone(c.phone)}</small>
+                <small>{dateTimeLabel(c.last_at)}</small>
+              </div>
+              <strong className="tabular cu-sum">{fmt(Number(c.total))}</strong>
+              <a className="cu-call" href={'tel:' + c.phone} aria-label={c.name + 'ga qo‘ng‘iroq qilish'}><TIcon name="phone" size={19} sw={2} /></a>
+            </div>
+          ))}
+        </div>
+      )}
+      <span style={{ fontSize: 12, color: 'var(--muted)' }}>Faqat yetkazilgan buyurtmalar sanaladi (yetkazish puli kirmaydi). Bu ro‘yxatni faqat siz ko‘rasiz.</span>
     </div>
   );
 }

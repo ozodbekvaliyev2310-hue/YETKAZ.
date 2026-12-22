@@ -14,15 +14,16 @@ import ADMIN_BOT from '../supabase/migrations/005_admin_bot.sql';
 import NO_LICENSE from '../supabase/migrations/006_guvohnomasiz.sql';
 import CUSTOMER_TG from '../supabase/migrations/007_mijoz_telegram.sql';
 import DAILY_REPORT from '../supabase/migrations/008_kunlik_hisobot.sql';
+import EXTRAS from '../supabase/migrations/009_qulayliklar.sql';
 import DEMO_FULL from './demo-seed.sql';
 import DEMO_EMPTY from './demo-seed-empty.sql';
 declare const __DEMO_FULL__: boolean;
 // Odatiy ko'rinish — bo'sh platforma (namuna kafelarsiz). Testlar uchun PREVIEW_SEED=full bilan to'liq namuna
 const DEMO = __DEMO_FULL__ ? DEMO_FULL : DEMO_EMPTY;
 
-const DB_NAME = __DEMO_FULL__ ? 'idb://yetkaz-preview-full-v15' : 'idb://yetkaz-preview-v15';
-const SESSION_KEY = 'yetkaz_preview_session_v15';
-const BOOT_KEY = (__DEMO_FULL__ ? 'yetkaz_preview_full_boot_v15' : 'yetkaz_preview_boot_v15');
+const DB_NAME = __DEMO_FULL__ ? 'idb://yetkaz-preview-full-v18' : 'idb://yetkaz-preview-v18';
+const SESSION_KEY = 'yetkaz_preview_session_v18';
+const BOOT_KEY = (__DEMO_FULL__ ? 'yetkaz_preview_full_boot_v18' : 'yetkaz_preview_boot_v18');
 export const DEMO_PASSWORD = '123456';
 
 type Row = Record<string, unknown>;
@@ -120,6 +121,7 @@ export function initLocalDb(onProgress: (label: string, pct: number) => void): P
       await inst.exec(NO_LICENSE);
       await inst.exec(CUSTOMER_TG);
       await inst.exec(DAILY_REPORT);
+      await inst.exec(EXTRAS);
       onProgress('Namuna do‘konlar qo‘shilmoqda', 98);
       await inst.exec(DEMO.split('{{PW}}').join(await sha256(DEMO_PASSWORD)));
     }
@@ -218,7 +220,7 @@ const RELS: Record<string, { table: string; many: boolean; on: string }> = {
   'orders.order_events': { table: 'order_events', many: true, on: 'c.order_id = t.id' },
   'stores.profiles': { table: 'profiles', many: false, on: 'c.id = t.owner_id' },
 };
-const PK: Record<string, string> = { product_costs: 'product_id', courier_locations: 'courier_id', settings: 'id', store_docs: 'store_id', store_payout: 'store_id' };
+const PK: Record<string, string> = { product_costs: 'product_id', courier_locations: 'courier_id', settings: 'id', store_docs: 'store_id', store_payout: 'store_id', favorites: 'user_id,store_id' };
 
 function splitTop(s: string): string[] {
   const out: string[] = []; let depth = 0, cur = '';
@@ -464,7 +466,7 @@ async function rpc(name: string, args: Row = {}): Promise<Result> {
       return `${ident(k)} => $${params.length}::text::${i >= 0 ? meta.types[i] : 'text'}`;
     });
     const res = await run<{ r: unknown }>(`select ${name}(${parts.join(', ')}) as r`, params);
-    if (!['track_order', 'find_order', 'check_promo', 'store_stats', 'admin_stats', 'order_counts'].includes(name)) emitChange();
+    if (!['track_order', 'find_order', 'check_promo', 'store_stats', 'admin_stats', 'order_counts', 'store_today', 'store_customers'].includes(name)) emitChange();
     const r = res.rows[0]?.r;
     return { data: r === '' ? null : (r as unknown), error: null };
   } catch (e) {

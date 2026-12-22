@@ -11,6 +11,7 @@ import {
 import type { CartItem, PaymentMethod, Product, Store } from '@/lib/types';
 import { Img, Loader, Stepper } from '@/components/ui';
 import { AddressFields } from '@/components/AddressFields';
+import { SaveAs, SavedPick } from '@/components/AddressBook';
 import { IconCart, TIcon } from '@/components/Icons';
 import { productArt } from '@/lib/art';
 
@@ -67,7 +68,7 @@ export default function CartPage() {
       const next: CartItem[] = [];
       for (const i of cart) {
         const p = map.get(i.product_id);
-        if (!p || !p.is_active || p.stock <= 0) { changed = true; continue; }
+        if (!p || !p.is_active || p.stock <= 0 || p.sold_out) { changed = true; continue; }
         const qty = Math.min(i.qty, p.stock);
         if (qty !== i.qty || p.price !== i.price || p.stock !== i.stock || p.name !== i.name) changed = true;
         next.push({ ...i, qty, price: p.price, stock: p.stock, name: p.name, image_url: p.image_url });
@@ -282,6 +283,7 @@ export default function CartPage() {
           </div>
           <div className="card co-card col g-3">
             <strong className="co-title">Manzil</strong>
+            <SavedPick value={location} onPick={setLocation} />
             <AddressFields regionId={location.regionId} district={location.city} mfy={location.mfy || ''}
               onChange={(v) => {
                 const moved = v.lat !== undefined && v.lng !== undefined;
@@ -290,6 +292,7 @@ export default function CartPage() {
               }} />
             <div><label className="field-label" htmlFor="co-addr">Ko‘cha, uy, xonadon</label><input id="co-addr" className="input" value={location.address} onChange={(e) => setLocation({ ...location, address: e.target.value })} placeholder="Navoiy ko‘chasi 12, 5-xonadon" autoComplete="street-address" /></div>
             <div><label className="field-label" htmlFor="co-land">Mo‘ljal va izoh <span className="co-opt">(ixtiyoriy)</span></label><input id="co-land" className="input" value={location.landmark} onChange={(e) => setLocation({ ...location, landmark: e.target.value })} placeholder="Masalan: maktab yonida, 2-qavat" /></div>
+            <SaveAs value={location} />
             {quote.status === 'outside' && <div className="notice red">{quote.mfyMiss
               ? <>Bu kafe {location.mfy}ga yetkazib bermaydi. Yetkazadigan mahallalari: {quote.mfys.join(', ')}.</>
               : <>Bu kafe {location.city}ga yetkazib bermaydi. Boshqa tumanni tanlang.</>}</div>}

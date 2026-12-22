@@ -1,10 +1,11 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { ORDER_STEPS, PAY_LABEL, STATUS_LABEL, fmt, paymentUrl, prettyPhone, tashkentHHMM } from '@/lib/format';
+import { ORDER_STEPS, PAY_LABEL, STATUS_LABEL, fmt, isFinalStatus, paymentUrl, prettyPhone, tashkentHHMM } from '@/lib/format';
 import type { Order } from '@/lib/types';
 import { IconCheck } from './Icons';
 import { Modal, ModalHead } from './ui';
+import { ReorderButton } from './Reorder';
 
 export interface CourierLoc { lat: number; lng: number; updated_at: string }
 
@@ -108,6 +109,7 @@ export function TrackingCard({ o, onCancel, onRate }: { o: Order; courierLoc?: C
           <div className="row g-2 wrap">
             {['AWAITING_PAYMENT', 'YANGI', 'TASDIQLANDI'].includes(o.status) && <button type="button" className="btn btn-danger-soft btn-sm" onClick={onCancel}>Bekor qilish</button>}
             {o.status === 'YETKAZILDI' && !o.rating && <button type="button" className="btn btn-primary btn-sm" onClick={onRate}>Buyurtmani baholash</button>}
+            {isFinalStatus(o.status) && <ReorderButton o={o} />}
             {o.rating ? <span className="badge badge-amber">Bahoyingiz: {'★'.repeat(o.rating)}</span> : null}
           </div>
         </div>

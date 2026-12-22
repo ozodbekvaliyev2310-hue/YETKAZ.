@@ -3,20 +3,21 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useApp } from '@/lib/app';
-import { useFavorites } from '@/lib/favorites';
 import { supabase, errText } from '@/lib/supabase';
-import { STORE_TYPES, deliveryQuote, districtIdOf, storeOpenNow } from '@/lib/format';
-import { catTheme } from '@/lib/art';
+import { STORE_TYPES, deliveryQuote, districtIdOf, fmt, storeOpenNow } from '@/lib/format';
+import { catTheme, productArt } from '@/lib/art';
 import type { Product, Store } from '@/lib/types';
 import { ProductCard, StoreCard } from '@/components/Catalog';
-import { Empty, Loader } from '@/components/ui';
+import { Empty, Img, Loader } from '@/components/ui';
 import { LoadMore } from '@/components/Net';
 import { IconSearch, TIcon } from '@/components/Icons';
 
 type Sort = 'near' | 'rating' | 'popular' | 'open';
+const salePct = (p: Product) => Math.round((((p.old_price || p.price) - p.price) / (p.old_price || p.price || 1)) * 100);
 
 export default function HomePage() {
-  const { location, search, setSearch, setLocOpen, districts } = useApp();
+  const { location, search, setSearch, setLocOpen, districts, favorites, favOnly, setFavOnly } = useApp();
+  const [sales, setSales] = useState<Product[]>([]);
   const [stores, setStores] = useState<Store[] | null>(null);
   const [products, setProducts] = useState<Product[]>([]);
   const [cat, setCat] = useState('Barchasi');
@@ -45,19 +46,31 @@ export default function HomePage() {
     if (qs.length < 2) { setProducts([]); return; }
     let on = true;
     const t = setTimeout(async () => {
-      const { data } = await supabase.from('products').select('*').eq('is_active', true).gt('stock', 0)
+      const { data } = await supabase.from('products').select('*').eq('is_active', true).eq('sold_out', false).gt('stock', 0)
         .ilike('name', '%' + qs.replace(/[%_\\]/g, '') + '%').order('created_at', { ascending: false }).limit(20);
       if (on) setProducts((data as Product[]) || []);
     }, 350);
     return () => { on = false; clearTimeout(t); };
   }, [qs]);
-  useEffect(() => { setShown(12); }, [cat, sort, search]);
+  useEffect(() => { setShown(12); }, [cat, sort, search, favOnly]);
+
+  // Aksiyalar: eski narxi ko'rsatilgan taomlar (yengil so'rov, kafelar ro'yxatidan keyin yuklanadi)
+  const hasStores = !!stores?.length;
+  useEffect(() => {
+    if (!hasStores) return;
+    let on = true;
+    supabase.from('products').select('*').eq('is_active', true).eq('sold_out', false).gt('stock', 0).not('old_price', 'is', null)
+      .order('created_at', { ascending: false }).limit(60)
+      .then(({ data }) => { if (on) setSales(((data as Product[]) || []).filter((p) => (p.old_price || 0) > p.price)); });
+    return () => { on = false; };
+  }, [hasStores]);
 
   const q = search.trim().toLowerCase();
 
   const storeList = useMemo(() => {
     if (!stores) return [];
     let list = stores.filter((s) => {
+      if (favOnly && !favorites.includes(s.id)) return false;
       if (cat !== 'Barchasi' && s.category !== cat) return false;
       if (sort === 'open' && !storeOpenNow(s)) return false;
       if (q && !s.name.toLowerCase().includes(q) && !s.category.toLowerCase().includes(q)) return false;
@@ -75,15 +88,7 @@ export default function HomePage() {
     else if (sort === 'popular') list = [...list].sort((a, b) => openFirst(a, b) || b.rating_count - a.rating_count);
     else list = [...list].sort((a, b) => openFirst(a, b) || fee(a) - fee(b) || avg(b) - avg(a));
     return list;
-  }, [stores, cat, sort, q, location, districts]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const { ids: favIds } = useFavorites();
-  // Sevimlilar: faqat qidiruv va bo'lim tanlanmaganda, qo'shilgan tartibida (oxirgisi birinchi)
-  const favList = useMemo(() => {
-    if (!stores || q || cat !== 'Barchasi') return [];
-    const byId = new Map(stores.map((s) => [s.id, s]));
-    return favIds.map((id) => byId.get(id)).filter((s): s is Store => !!s);
-  }, [stores, favIds, q, cat]);
+  }, [stores, cat, sort, q, location, districts, favOnly, favorites]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const storeMap = useMemo(() => new Map((stores || []).map((s) => [s.id, s])), [stores]);
 
@@ -95,8 +100,11 @@ export default function HomePage() {
   }).slice(0, 12), [products, storeMap, q, cat]);
 
   const myDistrict = districtIdOf(districts, location.regionId, location.city);
-  const nearOpen = (stores || []).filter((s) => storeOpenNow(s) && deliveryQuote(s, myDistrict, 0, location.mfy).status === 'ok').length;
-  // Bo'limlar: faqat joyi bor turlar, har birida hozir nechta ochiq ekani
+  const saleList = useMemo(() => sales.filter((p) => {
+    const s = storeMap.get(p.store_id);
+    return !!s && (cat === 'Barchasi' || s.category === cat) && storeOpenNow(s) && deliveryQuote(s, myDistrict, 0, location.mfy).status === 'ok';
+  }).sort((a, b) => salePct(b) - salePct(a)).slice(0, 10), [sales, storeMap, cat, myDistrict, location.mfy]);
+  // Bo'limlar: faqat joyi bor turlar
   const catStats = useMemo(() => STORE_TYPES.map((c) => {
     const list = (stores || []).filter((s) => s.category === c);
     return { c, total: list.length, open: list.filter((s) => storeOpenNow(s)).length };
@@ -104,59 +112,55 @@ export default function HomePage() {
   const openCount = storeList.filter((s) => storeOpenNow(s)).length;
 
   return (
-    <div className="col g-6">
-      {/* Yashil tepa blok: qidiruv va qisqa ma'lumot */}
-      <section className="sa-hero">
-        <h1 className="sa-title">Bugun nima buyurtma qilamiz?</h1>
-        <div className="sa-search">
-          <IconSearch size={18} />
-          <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Osh, lavash, pitsa, kafe nomi..." aria-label="Qidirish" />
-        </div>
-        <div className="sa-chips no-scrollbar">
-          <span className="sa-chip"><TIcon name="building-store" size={15} />{stores ? (nearOpen ? nearOpen + ' ta kafe hozir sizga yetkazadi' : 'Hozir sizga yetkazadigan kafe yo‘q') : storeErr ? 'Aloqa yo‘q' : 'Yuklanmoqda...'}</span>
-        </div>
-      </section>
+    <div className="col g-4 home">
+      <h1 className="home-title">Bugun nima buyurtma qilamiz?</h1>
+      <div className="sa-search">
+        <IconSearch size={18} />
+        <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Osh, lavash, pitsa, kafe nomi..." aria-label="Qidirish" />
+      </div>
 
-
-      {/* Bo'limlar — hammasi ko'rinadi, har birida nechta joy ochiq; tanlangan bo'lim qayta bosilsa bekor bo'ladi */}
+      {/* Bo'limlar — bitta qatorda, o'ngga suriladi */}
       {stores === null && !storeErr && (
-        <section className="cat-grid" aria-hidden="true">
-          {[0, 1, 2, 3, 4, 5].map((i) => (
-            <div key={i} className="cat-tile is-sk">
-              <span className="ci sk" />
-              <span className="cat-tile-text"><span className="sk sk-line w80" /></span>
-            </div>
-          ))}
-        </section>
+        <div className="cat-bar" aria-hidden="true">{[0, 1, 2, 3].map((i) => <span key={i} className="sk sk-chip" />)}</div>
       )}
-      {catStats.length > 0 && (
-        <section className="cat-grid" aria-label="Bo‘limlar">
+      {stores !== null && (stores.length > 0 || favOnly) && (
+        <section className="cat-bar no-scrollbar" aria-label="Bo‘limlar">
+          <button type="button" className={'chip' + (cat === 'Barchasi' && !favOnly ? ' active' : '')} onClick={() => { setCat('Barchasi'); setFavOnly(false); }} aria-pressed={cat === 'Barchasi' && !favOnly}>Hammasi</button>
+          {favOnly && (
+            <button type="button" className="chip active" onClick={() => setFavOnly(false)} aria-pressed="true"><TIcon name="heart" size={16} sw={2} />Sevimlilar<span aria-hidden="true">×</span></button>
+          )}
           {catStats.map(({ c, total, open }) => {
             const t = catTheme(c);
             const on = cat === c;
             return (
-              <button key={c} type="button" className={'cat-tile' + (on ? ' active' : '')} onClick={() => setCat(on ? 'Barchasi' : c)} aria-pressed={on}
-                title={on ? 'Bekor qilish' : c + ' — ' + open + ' ta ochiq' + (total > open ? ', jami ' + total : '')}>
-                <span className="ci" style={{ background: t.bg, color: t.dark }}><TIcon name={t.icon} size={22} sw={1.8} /></span>
-                <span className="cat-tile-text"><strong>{c}</strong></span>
-                {on && <span className="cat-tile-x" aria-hidden="true">×</span>}
+              <button key={c} type="button" className={'chip' + (on ? ' active' : '')} onClick={() => setCat(on ? 'Barchasi' : c)} aria-pressed={on}
+                title={c + ' — ' + open + ' ta ochiq' + (total > open ? ', jami ' + total : '')}>
+                <span style={{ color: on ? undefined : t.dark, display: 'inline-flex' }}><TIcon name={t.icon} size={17} sw={1.9} /></span>{c}
               </button>
             );
           })}
         </section>
       )}
 
-      {/* Sevimli kafelar — yurakcha bosilganlar, tez qayta buyurtma uchun */}
-      {favList.length > 0 && (
-        <section className="col g-3" aria-label="Sevimli kafelar">
-          <div className="sec-head">
-            <div className="col">
-              <h2>Sevimli kafelaringiz</h2>
-              <span className="sec-sub">{favList.length} ta • yurakchani bosib olib tashlaysiz</span>
-            </div>
-          </div>
-          <div className="h-scroll fav-row no-scrollbar">
-            {favList.map((s) => <StoreCard key={s.id} s={s} />)}
+      {/* Aksiyalar: kafe o'zi chegirma qo'ygan taomlar (faqat ochiq va sizga yetkazadigan kafelardan) */}
+      {!favOnly && !q && saleList.length > 0 && (
+        <section className="col g-2" aria-label="Aksiyalar">
+          <div className="sec-head"><h2>Aksiyalar</h2><span className="sec-sub">{saleList.length} ta taom</span></div>
+          <div className="sale-row no-scrollbar">
+            {saleList.map((p) => {
+              const st = storeMap.get(p.store_id) as Store;
+              return (
+                <Link key={p.id} href={'/store/?slug=' + encodeURIComponent(st.slug)} className="card sale-card">
+                  <Img src={p.image_url} alt="" fallback={productArt(p.name, p.category)} className="sale-img" />
+                  <span className="sale-txt">
+                    <strong className="truncate">{p.name}</strong>
+                    <small className="truncate">{st.name}</small>
+                    <span className="tabular"><b>{fmt(p.price)}</b> <s>{fmt(p.old_price as number)}</s></span>
+                  </span>
+                  <span className="sale-pct tabular">-{salePct(p)}%</span>
+                </Link>
+              );
+            })}
           </div>
         </section>
       )}
@@ -164,8 +168,8 @@ export default function HomePage() {
       {/* Do'konlar */}
       <section id="stores-section" className="col g-3">
         <div className="sec-head">
-          <div className="col">
-            <h2>{cat === 'Barchasi' ? 'Yaqin oshxona va kafelar' : cat}</h2>
+          <div className="row g-2" style={{ alignItems: 'baseline', minWidth: 0 }}>
+            <h2>{favOnly ? 'Sevimli kafelar' : cat === 'Barchasi' ? 'Kafelar' : cat}</h2>
             {stores && stores.length > 0 ? <span className="sec-sub">{openCount} ta ochiq{storeList.length > openCount ? ' • jami ' + storeList.length : ''}</span> : null}
           </div>
           {stores && stores.length > 1 && <select className="sort-mini" value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="Saralash">
@@ -177,7 +181,9 @@ export default function HomePage() {
         </div>
         {stores === null ? (storeErr ? <LoadMore onMore={loadStores} busy={false} done={false} error={storeErr} /> : <Loader kind="cards" />) : (
           <div className="grid-3">
-            {storeList.length ? storeList.slice(0, shown).map((s) => <StoreCard key={s.id} s={s} />) : stores.length ? (
+            {storeList.length ? storeList.slice(0, shown).map((s) => <StoreCard key={s.id} s={s} />) : favOnly ? (
+              <Empty>{favorites.length ? 'Sevimli kafelar bu bo‘limda topilmadi.' : 'Hali sevimli kafe yo‘q. Kafe yonidagi yurakchani bossangiz, shu yerda turadi.'}</Empty>
+            ) : stores.length ? (
               <Empty>Bu bo‘limda joy topilmadi. Boshqa bo‘limni tanlang yoki qidiruvni o‘zgartiring.</Empty>
             ) : (
               <div className="empty-hero">

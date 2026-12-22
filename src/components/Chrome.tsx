@@ -8,6 +8,7 @@ import { supabase } from '@/lib/supabase';
 import { fmt } from '@/lib/format';
 import type { UserLocation } from '@/lib/types';
 import { MfyPicker } from './MfyPicker';
+import { SaveAs, SavedPick } from './AddressBook';
 import { IconArrow, IconCalendar, IconCart, IconGrid, IconHome, IconPin, IconSearch, IconSend, IconUser, TIcon } from './Icons';
 import { Modal, ModalHead } from './ui';
 import { panelPath } from './panel/PanelShell';
@@ -26,7 +27,7 @@ function routeKey(path: string): string {
 }
 
 export function Header() {
-  const { cart, location, setLocOpen, search, setSearch, profile, session, regions } = useApp();
+  const { cart, location, setLocOpen, search, setSearch, profile, session, regions, favorites, favOnly, setFavOnly } = useApp();
   const regionName = regions.find((r) => r.id === location.regionId)?.name || '';
   const areaLabel = [location.city, regionName && regionName !== location.city ? regionName : ''].filter(Boolean).join(', ');
   const path = usePathname();
@@ -47,7 +48,7 @@ export function Header() {
       <NetBanner />
       <div className="container header-inner">
         <div className="row g-3" style={{ minWidth: 0 }}>
-          <Link href="/" className="brand-btn">
+          <Link href="/" className="brand-btn" onClick={() => setFavOnly(false)} aria-label="YETKAZ bosh sahifa">
             <span className="brand-mark"><IconSend /></span>
             <span className="brand-word">YETKAZ</span>
           </Link>
@@ -75,9 +76,16 @@ export function Header() {
 
           <button type="button" className="loc-pill mobile-loc area-pill" onClick={() => setLocOpen(true)} aria-label={'Yetkazish hududi: ' + areaLabel}>
             <IconPin />
-            <span className="area-text"><small>Yetkazish hududi</small><span className="truncate">{areaLabel}</span></span>
+            <span className="area-text"><span className="truncate">{location.city}</span></span>
             <TIcon name="chevron-down" size={15} sw={2.2} />
           </button>
+
+          {profile?.role !== 'courier' && (
+            <button type="button" className={'fav-top' + (favOnly && key === 'home' ? ' on' : '')} aria-label={'Sevimli kafelar' + (favorites.length ? ', ' + favorites.length + ' ta' : '')} aria-pressed={favOnly && key === 'home'}
+              onClick={() => { if (key === 'home') setFavOnly(!favOnly); else { setFavOnly(true); router.push('/'); } }}>
+              <TIcon name="heart" size={21} sw={2} />{favorites.length > 0 && <span className="fav-count tabular">{favorites.length}</span>}
+            </button>
+          )}
 
           {session ? (
             <Link href="/profile/" className="user-chip hide-mobile" aria-label="Profil" title={profile?.full_name || profile?.email || ''}>
@@ -281,6 +289,7 @@ export function LocationModal() {
     <Modal open={locOpen} onClose={() => setLocOpen(false)} wide>
       <div className="col g-4">
         <ModalHead title="Yetkazish manzili" sub="Viloyat, tuman va mahallangizni tanlang — kafelar va yetkazish narxi shunga qarab chiqadi" onClose={() => setLocOpen(false)} />
+        <SavedPick value={draft} onPick={setDraft} />
         <div className="grid-2" style={{ gap: 10 }}>
           <div>
             <label className="field-label" htmlFor="lm-region">Viloyat</label>
@@ -312,6 +321,7 @@ export function LocationModal() {
             <input id="lm-land" className="input" value={draft.landmark} onChange={(e) => setDraft({ ...draft, landmark: e.target.value })} placeholder="Masalan: maktab yonida" />
           </div>
         </div>
+        <SaveAs value={draft} />
 
         <div className="row g-2" style={{ justifyContent: 'flex-end' }}>
           <button type="button" className="btn btn-outline" onClick={() => setLocOpen(false)}>Bekor qilish</button>

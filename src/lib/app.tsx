@@ -2,15 +2,18 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
-import { supabase } from './supabase';
+import { errText, supabase } from './supabase';
 import { sortDistricts } from './geo';
-import type { CartItem, District, GuestInfo, Plan, Product, Profile, Region, SavedOrder, Settings, UserLocation } from './types';
+import type { CartItem, District, GuestInfo, Plan, Product, Profile, Region, SavedAddress, SavedOrder, Settings, UserLocation } from './types';
 
 const LOC_KEY = 'yetkaz_location_v1';
 const CART_KEY = 'yetkaz_cart_v1';
 const SOUND_KEY = 'yetkaz_sound_v1';
 const SAVED_KEY = 'yetkaz_my_orders_v1';
 const GUEST_KEY = 'yetkaz_guest_v1';
+const FAV_KEY = 'yetkaz_favorites_v1';
+const ADDR_KEY = 'yetkaz_addresses_v1';
+export const MAX_ADDRESSES = 5;
 
 const DEFAULT_SETTINGS: Settings = {
   id: 1, service_fee_enabled: true, service_fee_amount: 2000,
@@ -49,6 +52,16 @@ interface AppCtx {
   removeItem: (productId: string) => void;
   clearCart: () => void;
   replaceCart: (items: CartItem[]) => void;
+  /** Savatni butunlay yangi tarkib bilan almashtirish ("Yana buyurtma") */
+  loadCart: (items: CartItem[], storeName: string) => void;
+  /** Sevimli kafelar (id). Kirgan mijozda — hisobida, mehmonda — shu qurilmada saqlanadi */
+  favorites: string[];
+  toggleFavorite: (storeId: string) => void;
+  favOnly: boolean;
+  setFavOnly: (v: boolean) => void;
+  addresses: SavedAddress[];
+  saveAddress: (a: SavedAddress) => Promise<boolean>;
+  removeAddress: (label: string) => void;
   cartStoreName: string;
   search: string;
   setSearch: (v: string) => void;
@@ -104,6 +117,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [sound, setSoundState] = useState(true);
   const [savedOrders, setSavedOrders] = useState<SavedOrder[]>([]);
   const [guest, setGuestState] = useState<GuestInfo>({ name: '', phone: '+998 ' });
+  const [favorites, setFavorites] = useState<string[]>([]);
+  const [favOnly, setFavOnly] = useState(false);
+  const [addresses, setAddresses] = useState<SavedAddress[]>([]);
   const toastId = useRef(0);
   const [confirmState, setConfirmState] = useState<{ message: string; okLabel: string } | null>(null);
   const confirmResolve = useRef<((v: boolean) => void) | null>(null);
@@ -170,6 +186,71 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return () => { active = false; sub.subscription.unsubscribe(); };
   }, [loadProfile]);
 
+  // Sevimlilar va manzillar: mehmonniki qurilmada; hisobga kirganda hisobiga ko'chiriladi va qurilmadan o'chiriladi
+  const uid = session?.user.id;
+  useEffect(() => {
+    if (!ready) return;
+    const favs = readLS<string[]>(FAV_KEY, []), addrs = readLS<SavedAddress[]>(ADDR_KEY, []);
+    const gFavs = Array.isArray(favs) ? favs : [], gAddrs = Array.isArray(addrs) ? addrs : [];
+    if (!uid) { setFavorites(gFavs); setAddresses(gAddrs); return; }
+    let on = true;
+    setFavorites([]); setAddresses([]);
+    (async () => {
+      if (gFavs.length) {
+        await Promise.all(gFavs.slice(0, 50).map((store_id) => supabase.from('favorites').upsert({ user_id: uid, store_id }, { onConflict: 'user_id,store_id', ignoreDuplicates: true })));
+        writeLS(FAV_KEY, []);
+      }
+      if (gAddrs.length) {
+        await Promise.all(gAddrs.map((a) => supabase.from('saved_addresses').upsert({ user_id: uid, ...a }, { onConflict: 'user_id,label', ignoreDuplicates: true })));
+        writeLS(ADDR_KEY, []);
+      }
+      const [f, a] = await Promise.all([
+        supabase.from('favorites').select('store_id').eq('user_id', uid),
+        supabase.from('saved_addresses').select('label,region_id,district,mfy,address,landmark').eq('user_id', uid).order('created_at'),
+      ]);
+      if (!on) return;
+      setFavorites(((f.data as { store_id: string }[]) || []).map((x) => x.store_id));
+      setAddresses((a.data as SavedAddress[]) || []);
+    })().catch(() => undefined);
+    return () => { on = false; };
+  }, [ready, uid]);
+
+  const toggleFavorite = useCallback((storeId: string) => {
+    const had = favorites.includes(storeId);
+    const next = had ? favorites.filter((x) => x !== storeId) : [storeId, ...favorites];
+    setFavorites(next);
+    if (!uid) { writeLS(FAV_KEY, next); return; }
+    (async () => {
+      const { error } = had
+        ? await supabase.from('favorites').delete().eq('user_id', uid).eq('store_id', storeId)
+        : await supabase.from('favorites').upsert({ user_id: uid, store_id: storeId }, { onConflict: 'user_id,store_id', ignoreDuplicates: true });
+      // saqlanmasa — faqat shu kafening belgisi avvalgi holatiga qaytadi
+      if (error) { setFavorites((l) => (had ? [storeId, ...l.filter((x) => x !== storeId)] : l.filter((x) => x !== storeId))); toast(errText(error), 'error'); }
+    })();
+  }, [favorites, uid, toast]);
+
+  const saveAddress = useCallback(async (a: SavedAddress) => {
+    const exists = addresses.some((x) => x.label === a.label);
+    if (!exists && addresses.length >= MAX_ADDRESSES) { toast('Ko‘pi bilan ' + MAX_ADDRESSES + ' ta manzil saqlash mumkin', 'error'); return false; }
+    const next = exists ? addresses.map((x) => (x.label === a.label ? a : x)) : [...addresses, a];
+    if (uid) {
+      const { error } = await supabase.from('saved_addresses').upsert({ user_id: uid, ...a }, { onConflict: 'user_id,label' });
+      if (error) { toast(errText(error), 'error'); return false; }
+    } else writeLS(ADDR_KEY, next);
+    setAddresses(next);
+    toast('“' + a.label + '” manzili saqlandi');
+    return true;
+  }, [addresses, uid, toast]);
+
+  const removeAddress = useCallback(async (label: string) => {
+    const next = addresses.filter((x) => x.label !== label);
+    if (uid) {
+      const { error } = await supabase.from('saved_addresses').delete().eq('user_id', uid).eq('label', label);
+      if (error) { toast(errText(error), 'error'); return; }
+    } else writeLS(ADDR_KEY, next);
+    setAddresses(next);
+  }, [addresses, uid, toast]);
+
   const refreshProfile = useCallback(async () => { await loadProfile(session?.user.id); }, [loadProfile, session]);
 
   const signOut = useCallback(async () => {
@@ -191,7 +272,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const cartStoreId = cart.length ? cart[0].store_id : null;
 
   const addToCart = useCallback((p: Product, storeName: string, force = false): 'ok' | 'conflict' | 'nostock' => {
-    if (p.stock <= 0) return 'nostock';
+    if (p.stock <= 0 || p.sold_out) return 'nostock';
     let items = cart;
     if (items.length && items[0].store_id !== p.store_id) {
       if (!force) return 'conflict';
@@ -218,6 +299,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const removeItem = useCallback((productId: string) => setQty(productId, 0), [setQty]);
   const clearCart = useCallback(() => persistCart([], ''), [persistCart]);
   const replaceCart = useCallback((items: CartItem[]) => persistCart(items, items.length ? cartStoreName : ''), [cartStoreName, persistCart]);
+
+  const loadCart = useCallback((items: CartItem[], storeName: string) => persistCart(items, storeName), [persistCart]);
 
   const setSound = useCallback((v: boolean) => { setSoundState(v); writeLS(SOUND_KEY, v); }, []);
 
@@ -252,9 +335,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const value = useMemo<AppCtx>(() => ({
     ready, session, profile, refreshProfile, signOut, settings, regions, districts, plans,
     location, setLocation, locSaved, adoptArea, locOpen, setLocOpen, cart, cartStoreId, addToCart, setQty, removeItem,
-    clearCart, replaceCart, cartStoreName, search, setSearch, toasts, toast, dismissToast, sound, setSound, chime,
+    clearCart, replaceCart, loadCart, favorites, toggleFavorite, favOnly, setFavOnly, addresses, saveAddress, removeAddress, cartStoreName, search, setSearch, toasts, toast, dismissToast, sound, setSound, chime,
     savedOrders, saveOrder, guest, setGuest, ask, confirmState, answerConfirm,
-  }), [savedOrders, saveOrder, guest, setGuest, ask, confirmState, answerConfirm, ready, session, profile, refreshProfile, signOut, settings, regions, districts, plans, location, setLocation, locSaved, adoptArea,
+  }), [loadCart, favorites, toggleFavorite, favOnly, addresses, saveAddress, removeAddress, savedOrders, saveOrder, guest, setGuest, ask, confirmState, answerConfirm, ready, session, profile, refreshProfile, signOut, settings, regions, districts, plans, location, setLocation, locSaved, adoptArea,
     locOpen, cart, cartStoreId, addToCart, setQty, removeItem, clearCart, replaceCart, cartStoreName, search,
     toasts, toast, dismissToast, sound, setSound, chime]);
 

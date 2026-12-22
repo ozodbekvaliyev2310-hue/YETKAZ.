@@ -4,24 +4,19 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import { useApp } from '@/lib/app';
-import { useFavorites } from '@/lib/favorites';
-import { deliveryQuote, districtIdOf, fmt, freeLabel, hoursLabel, monogram, nextOpenLabel, siteUrl, storeOpenNow } from '@/lib/format';
+import { deliveryQuote, districtIdOf, fmt, freeLabel, monogram, nextOpenLabel, siteUrl, storeOpenNow } from '@/lib/format';
 import { TIcon } from './Icons';
-import { catTheme, productArt, storeArt } from '@/lib/art';
+import { productArt, storeArt } from '@/lib/art';
 import type { Product, Store } from '@/lib/types';
 import { Img, Modal, ModalHead, Stepper } from './ui';
 
-/** Yurakcha: sevimlilarga qo'shish / olib tashlash */
-export function FavButton({ store, className = '' }: { store: Pick<Store, 'id' | 'name'>; className?: string }) {
-  const { toast } = useApp();
-  const { has, toggle } = useFavorites();
-  const on = has(store.id);
+/** Yurakcha: kafeni sevimlilarga qo'shish / olib tashlash */
+export function FavButton({ s, className = '' }: { s: Pick<Store, 'id' | 'name'>; className?: string }) {
+  const { favorites, toggleFavorite } = useApp();
+  const on = favorites.includes(s.id);
   return (
-    <button type="button" className={'fav-btn' + (on ? ' on' : '') + (className ? ' ' + className : '')} aria-pressed={on}
-      aria-label={on ? store.name + ' — sevimlilardan olib tashlash' : store.name + ' — sevimlilarga qo‘shish'}
-      title={on ? 'Sevimlilardan olib tashlash' : 'Sevimlilarga qo‘shish'}
-      onClick={(e) => { e.preventDefault(); e.stopPropagation(); toast(toggle(store.id) ? '«' + store.name + '» sevimlilarga qo‘shildi' : 'Sevimlilardan olib tashlandi'); }}>
-      <TIcon name="heart" size={20} sw={2} style={on ? { fill: 'currentColor' } : undefined} />
+    <button type="button" className={'fav-btn ' + className + (on ? ' on' : '')} aria-pressed={on} aria-label={s.name + (on ? ' — sevimlilardan olib tashlash' : ' — sevimlilarga qo‘shish')} onClick={() => toggleFavorite(s.id)}>
+      <TIcon name="heart" size={20} sw={2} />
     </button>
   );
 }
@@ -31,38 +26,30 @@ export function StoreCard({ s }: { s: Store }) {
   const open = storeOpenNow(s);
   // narx faqat shu kafening o'z sozlamasidan, mijoz tumani bo'yicha
   const q = deliveryQuote(s, districtIdOf(districts, location.regionId, location.city), 0, location.mfy);
-  const t = catTheme(s.category);
   return (
-    <div className="sc-wrap">
-      <Link href={'/store/?slug=' + encodeURIComponent(s.slug)} className={'card sc' + (open ? '' : ' sc-closed')}>
+    <article className={'card sc' + (open ? '' : ' sc-closed')}>
+      <Link href={'/store/?slug=' + encodeURIComponent(s.slug)} className="sc-link">
         <div className="media-store">
-          <Img src={s.banner_url} alt={s.name} fallback={storeArt(s.name, s.category)} />
-          {!open && <span className="sc-closed-tag">{nextOpenLabel(s)}</span>}
-          <span className="sc-logo" style={{ color: t.dark, background: '#fff' }}>
-            {s.logo_url ? <Img src={s.logo_url} alt="" fallback={storeArt(s.name, s.category)} className="sc-logo-img" /> : <TIcon name={t.icon} size={26} sw={1.7} />}
-          </span>
+          <Img src={s.banner_url || s.logo_url} alt="" fallback={storeArt(s.name, s.category)} />
         </div>
         <div className="sc-body">
-          <div className="between" style={{ gap: 8 }}>
-            <strong className="truncate" style={{ fontSize: 16, letterSpacing: '-0.015em' }}>{s.name}</strong>
-            <span className="rating-pill tabular"><TIcon name="star" size={14} sw={2.2} />{s.rating_count ? (s.rating_sum / s.rating_count).toFixed(1) : 'Yangi'}</span>
-          </div>
+          <strong className="sc-name truncate">{s.name}</strong>
           <div className="sc-row">
-            <span>{s.category}</span>
-            {s.prep_minutes ? <><span className="dot" /><span className="tabular">~{s.prep_minutes} daq</span></> : <><span className="dot" /><span>{hoursLabel(s)}</span></>}
+            <span className="rating-pill tabular"><TIcon name="star" size={13} sw={2.2} />{s.rating_count ? (s.rating_sum / s.rating_count).toFixed(1) : 'Yangi'}</span>
+            <span className="truncate">{s.category}</span>
+            {open && s.prep_minutes ? <span className="tabular nowrap">~{s.prep_minutes} daq</span> : null}
           </div>
           <div className="sc-foot">
-            {q.status === 'off'
-              ? <span style={{ color: 'var(--amber)' }}>Yetkazish yoqilmagan</span>
-              : q.status === 'outside'
-                ? <span style={{ color: 'var(--amber)' }}>{q.mfyMiss ? 'Mahallangizga yetkazmaydi' : 'Tumaningizga yetkazmaydi'}</span>
-                : <span className="tabular"><TIcon name="truck-delivery" size={15} sw={2} />{q.areaFee ? 'Yetkazish ' + fmt(q.areaFee) : 'Bepul yetkazish'}{q.areaFee && s.free_from ? <span className="sc-free"> • {freeLabel(s)}</span> : null}</span>}
-            {s.min_order > 0 && <span className="sc-min tabular">Min. {fmt(s.min_order)}</span>}
+            {!open ? <span className="sc-off">{nextOpenLabel(s)}</span>
+              : q.status === 'off' ? <span className="sc-warn">Yetkazish yoqilmagan</span>
+                : q.status === 'outside' ? <span className="sc-warn">{q.mfyMiss ? 'Mahallangizga yetkazmaydi' : 'Tumaningizga yetkazmaydi'}</span>
+                  : <span className="tabular"><TIcon name="truck-delivery" size={15} sw={2} />{q.areaFee ? 'Yetkazish ' + fmt(q.areaFee) : 'Bepul yetkazish'}</span>}
+            {open && q.status === 'ok' && (q.areaFee && s.free_from ? <span className="sc-free">{freeLabel(s)}</span> : s.min_order > 0 ? <span className="sc-min tabular">Min. {fmt(s.min_order)}</span> : null)}
           </div>
         </div>
       </Link>
-      <FavButton store={s} className="sc-fav" />
-    </div>
+      <FavButton s={s} className="sc-fav" />
+    </article>
   );
 }
 
@@ -72,7 +59,7 @@ function useAdd() {
   const add = (p: Product, storeName: string, force = false) => {
     const r = addToCart(p, storeName, force);
     if (r === 'ok') toast(p.name + ' savatga qo‘shildi', 'success', true);
-    else if (r === 'nostock') toast(p.stock > 0 ? 'Zaxirada jami ' + p.stock + ' ta mavjud' : 'Mahsulot tugagan', 'error');
+    else if (r === 'nostock') toast(p.stock > 0 && !p.sold_out ? 'Zaxirada jami ' + p.stock + ' ta mavjud' : 'Mahsulot tugagan', 'error');
     else setConflict({ p, storeName });
   };
   return { add, conflict, setConflict };
@@ -103,14 +90,14 @@ export function ProductCard({ p, storeName }: { p: Product; storeName: string })
   const inC = cart.find((i) => i.product_id === p.id);
   const pct = p.old_price && p.old_price > p.price ? Math.round(((p.old_price - p.price) / p.old_price) * 100) : 0;
   const fb = productArt(p.name, p.category);
-  const out = p.stock <= 0;
+  const out = p.stock <= 0 || !!p.sold_out;
 
   return (
     <article className="card pc" style={{ opacity: out ? 0.6 : 1 }}>
       <button type="button" className="media-prod" onClick={() => setOpen(true)} aria-label={p.name}>
         <Img src={p.image_url} alt={p.name} fallback={fb} />
         {pct > 0 && <span className="badge badge-red" style={{ position: 'absolute', top: 8, left: 8 }}>-{pct}%</span>}
-        {p.stock > 0 && p.stock <= 5 && <span className="badge badge-amber tabular" style={{ position: 'absolute', bottom: 8, left: 8, fontSize: 10.5 }}>{p.stock} ta qoldi</span>}
+        {!out && p.stock <= 5 && <span className="badge badge-amber tabular" style={{ position: 'absolute', bottom: 8, left: 8, fontSize: 10.5 }}>{p.stock} ta qoldi</span>}
         {out && <span className="badge badge-ink" style={{ position: 'absolute', bottom: 8, left: 8 }}>Tugadi</span>}
       </button>
       {!inC && !out && (
@@ -139,7 +126,7 @@ export function ProductCard({ p, storeName }: { p: Product; storeName: string })
               {p.old_price ? <span className="pc-old" style={{ fontSize: 13 }}>{fmt(p.old_price)}</span> : null}
               <div style={{ fontSize: 12.5, color: 'var(--muted)' }}>{p.unit}</div>
             </div>
-            <span className={'badge tabular ' + (p.stock > 0 ? 'badge-green' : 'badge-red')}>{p.stock > 0 ? 'Zaxirada: ' + p.stock + ' ta' : 'Tugadi'}</span>
+            <span className={'badge tabular ' + (!out ? 'badge-green' : 'badge-red')}>{!out ? 'Zaxirada: ' + p.stock + ' ta' : 'Tugadi'}</span>
           </div>
           <div className="grid-2">
             {inC ? (

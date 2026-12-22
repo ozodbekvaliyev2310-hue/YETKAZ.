@@ -9,6 +9,7 @@ import { PAY_LABEL, STATUS_LABEL, dateTimeLabel, fmt, isFinalStatus, normalizePh
 import type { Order } from '@/lib/types';
 import { Empty, ErrorBox, Loader } from '@/components/ui';
 import { fromTrack } from '@/components/Tracking';
+import { ReorderButton } from '@/components/Reorder';
 
 type Filter = 'all' | 'active' | 'done' | 'cancel';
 
@@ -70,16 +71,6 @@ export default function OrdersPage() {
     <div className="col g-5">
       <h1 style={{ fontSize: 24, fontWeight: 800 }}>Buyurtmalarim</h1>
 
-      <form className="card col g-3" style={{ padding: 18 }} onSubmit={find}>
-        <strong style={{ fontSize: 15 }}>Buyurtmani topish</strong>
-        <div className="grid-3" style={{ gap: 10 }}>
-          <input className="input" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+998 90 123 45 67" inputMode="tel" />
-          <input className="input" value={num} onChange={(e) => setNum(e.target.value)} placeholder="Buyurtma raqami, masalan 100001" inputMode="numeric" />
-          <button type="submit" className="btn btn-primary" disabled={finding}>{finding ? 'Qidirilmoqda...' : 'Topish'}</button>
-        </div>
-        <span style={{ fontSize: 12, color: 'var(--muted)' }}>Buyurtma bergan telefon raqamingiz va buyurtma raqamini kiriting.</span>
-      </form>
-
       {orders === null ? (loadErr ? <ErrorBox text={loadErr} onRetry={() => { setLoadErr(null); load(); }} /> : <Loader kind="list" />) : (
         <>
           {orders.length > 0 && (
@@ -96,7 +87,8 @@ export default function OrdersPage() {
           )}
           <div className="col g-3">
             {list.map((o) => (
-              <Link key={o.id} href={'/track/?t=' + o.tracking_token} className="card col g-2" style={{ padding: 18 }}>
+              <article key={o.id} className="card ord">
+              <Link href={'/track/?t=' + o.tracking_token} className="col g-2">
                 <div className="between wrap">
                   <div>
                     <strong style={{ fontSize: 16 }}>#{o.id} — {o.store_name}</strong>
@@ -107,13 +99,27 @@ export default function OrdersPage() {
                 <div style={{ fontSize: 13, color: 'var(--muted)' }}>{(o.order_items || []).map((i) => i.name + ' × ' + i.qty).join(', ')}</div>
                 <div className="between">
                   <strong className="tabular">{fmt(o.total)}</strong>
-                  <span style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--green)' }}>{isFinalStatus(o.status) ? 'Batafsil →' : 'Kuzatish →'}</span>
+                  <span style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--green-hover)' }}>{isFinalStatus(o.status) ? 'Batafsil →' : 'Kuzatish →'}</span>
                 </div>
               </Link>
+              {isFinalStatus(o.status) && <ReorderButton o={o} className="btn btn-soft ord-again" />}
+              </article>
             ))}
           </div>
         </>
       )}
+
+      <details className="card ord-find" open={orders !== null && orders.length === 0 ? true : undefined}>
+      <summary>Boshqa buyurtmani raqami bilan topish</summary>
+      <form className="col g-3" onSubmit={find}>
+        <div className="grid-3" style={{ gap: 10 }}>
+          <input className="input" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+998 90 123 45 67" inputMode="tel" />
+          <input className="input" value={num} onChange={(e) => setNum(e.target.value)} placeholder="Buyurtma raqami, masalan 100001" inputMode="numeric" />
+          <button type="submit" className="btn btn-primary" disabled={finding}>{finding ? 'Qidirilmoqda...' : 'Topish'}</button>
+        </div>
+        <span style={{ fontSize: 12, color: 'var(--muted)' }}>Buyurtma bergan telefon raqamingiz va buyurtma raqamini kiriting.</span>
+      </form>
+      </details>
     </div>
   );
 }

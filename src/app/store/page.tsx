@@ -10,7 +10,7 @@ import { WEEKDAYS, dayLabel, deliveryQuote, fmt, monogram, nextOpenLabel, rating
 import { TIcon } from '@/components/Icons';
 import { storeArt, storeCover } from '@/lib/art';
 import type { Product, Store } from '@/lib/types';
-import { ProductCard, QrModal, FavButton } from '@/components/Catalog';
+import { FavButton, ProductCard, QrModal } from '@/components/Catalog';
 import { Empty, Img, Loader, Modal, ModalHead, SkProds } from '@/components/ui';
 
 function StoreInner() {
@@ -134,9 +134,10 @@ function StoreInner() {
 
   return (
     <div className="col g-5">
-      <Link href="/" className="btn btn-outline btn-sm" style={{ width: 'fit-content' }}>Orqaga</Link>
       <section className="card" style={{ overflow: 'hidden' }}>
         <div className="media-cover">
+          <Link href="/" className="cover-back" aria-label="Orqaga"><TIcon name="chevron-left" size={22} sw={2.2} /></Link>
+          <FavButton s={store} className="cover-fav" />
           <Img src={store.banner_url} alt={store.name} fallback={storeCover(store.name, store.category)} />
           <div className="cover-scrim" />
           <div className="between wrap" style={{ position: 'absolute', left: 22, right: 22, bottom: 20, color: '#FFFFFF', gap: 14 }}>
@@ -153,7 +154,6 @@ function StoreInner() {
               <span className={'badge ' + (open ? 'badge-solid' : 'badge-red')}>{open ? 'Ochiq' : 'Yopiq'}</span>
               <span className="badge badge-white tabular">{ratingLabel(store)}</span>
               <button type="button" className="btn btn-outline btn-sm" style={{ background: '#FFFFFF' }} onClick={() => setQr(true)}>QR kod</button>
-              <FavButton store={store} className="fav-hero" />
             </div>
           </div>
         </div>
@@ -169,9 +169,7 @@ function StoreInner() {
           <span className="store-entry-kicker"><TIcon name="map-pin" size={14} sw={2.2} />Kafe kirishi</span>
           <strong className="store-entry-addr">{[store.mfy, store.address].filter(Boolean).join(', ') || store.district}</strong>
           <span className="store-entry-sub">{store.district}{store.landmark ? ' • Mo‘ljal: ' + store.landmark : ''}</span>
-          {store.storefront_url && <span className="store-entry-note">Kuryer va mijozlar kafeni shu surat bo‘yicha topadi</span>}
           <div className="store-entry-acts">
-            {store.storefront_url && <button type="button" className="btn btn-outline btn-sm" onClick={() => setFront(true)}>Suratni kattalashtirish</button>}
             <a className="btn btn-soft btn-sm" href={mapLink} target="_blank" rel="noopener noreferrer">Xaritada</a>
           </div>
         </div>

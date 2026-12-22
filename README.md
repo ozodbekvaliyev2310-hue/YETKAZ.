@@ -351,6 +351,23 @@ Egasi o‘chirib qo‘yishi mumkin: Panel → Kafe sozlamalari → “Kunlik his
    ```
 4. Darhol sinash: `curl -X POST https://<LOYIHA-ID>.supabase.co/functions/v1/daily-report -H "x-cron-secret: <maxfiy-so‘z>" -H "Content-Type: application/json" -d '{}'`
    Javob `{"day":"…","stores":N,"sent":M}`. Bir kafega kuniga faqat bitta xabar ketadi.
+## 17. Yangi qulayliklar (009)
+
+**Bazasi oldindan ishlab turgan bo‘lsa:** yangi kodni qo‘yishdan **oldin** SQL Editor’da `supabase/migrations/009_qulayliklar.sql` ni ishga tushiring (qayta ishga tushirish xavfsiz).
+
+Mijozga:
+
+- **Yana buyurtma** — “Buyurtmalar”da tugagan buyurtma savatga bugungi narx va zaxira bilan qaytadi; tugagan taomlar tashlab ketiladi.
+- **Sevimli kafelar** — kafe yonidagi yurakcha. Mehmonniki telefonida, kirgan mijozniki hisobida turadi.
+- **Saqlangan manzillar** — Uy, Ish yoki boshqa nom, ko‘pi bilan 5 ta.
+- **Aksiyalar** — mahsulotga “eski narx” yozilsa, bosh sahifadagi “Aksiyalar” qatorida o‘zi chiqadi (kafe ochiq va mijozga yetkazsa).
+
+Kafe egasiga:
+
+- **Bugungi hisob** — faqat “Yetkazildi” buyurtmalar, yetkazish pulisiz. Menejerga ko‘rinmaydi.
+- **Tugadi** — bir bosishda taom sotuvdan olinadi, zaxira soni o‘zgarmaydi. Server ham tugagan taomga buyurtma qabul qilmaydi.
+- **Chek** — buyurtmadagi “Chek” tugmasi; 58 yoki 80 mm qog‘oz. Printer telefon yoki kompyuterga oldindan ulangan bo‘lishi kerak.
+- **Mijozlar** — kim necha marta olgani va jami summasi. Faqat egasiga ko‘rinadi.
 
 ## 9. Ko‘rinish rejimi (Supabase’siz sinash)
 
@@ -372,7 +389,7 @@ npx serve preview/dist          # brauzerda ochib ko‘ring
 ---
 
 ## Saytga chiqarishdan oldin (tekshiruv ro‘yxati)
-1. Supabase: `001_schema.sql` → `002_payments.sql` → `003_seed.sql` → `004_hududlar_mfy.sql` → `005_admin_bot.sql` → `006_guvohnomasiz.sql` → `007_mijoz_telegram.sql` → `008_kunlik_hisobot.sql` ni **toza bazada** shu tartibda ishga tushiring.
+1. Supabase: `001_schema.sql` → `002_payments.sql` → `003_seed.sql` → `004_hududlar_mfy.sql` → `005_admin_bot.sql` → `006_guvohnomasiz.sql` → `007_mijoz_telegram.sql` → `008_kunlik_hisobot.sql` → `009_qulayliklar.sql` ni **toza bazada** shu tartibda ishga tushiring.
 2. Supabase → Authentication → URL Configuration: **Site URL** = `https://yetkaz.uz` (o‘z domeningiz), Redirect URLs’ga `https://yetkaz.uz/**` qo‘shing.
 3. Hosting (Vercel) → Environment Variables: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_SITE_URL=https://yetkaz.uz`. **`service_role` kalitini hech qachon qo‘ymang.**
 4. Deploy’dan so‘ng: o‘zingiz ro‘yxatdan o‘ting → SQL Editor’da o‘zingizni `super_admin` qiling (2-bo‘lim).

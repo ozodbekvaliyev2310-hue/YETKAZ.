@@ -106,6 +106,8 @@ export interface Product {
   stock: number;
   popular: boolean;
   is_active: boolean;
+  /** Kafe bir bosishda "Tugadi" qilgan — zaxira soniga qaramay sotilmaydi */
+  sold_out?: boolean;
   image_url: string | null;
   created_at: string;
 }
@@ -176,6 +178,9 @@ export interface UserLocation {
   landmark: string;
   accuracy: number | null;
 }
+
+/** Mijozning saqlangan manzili (Uy, Ish...) */
+export interface SavedAddress { label: string; region_id: string; district: string; mfy: string; address: string; landmark: string }
 
 export interface SavedOrder { id: number; token: string; at: string }
 export interface GuestInfo { name: string; phone: string }
