@@ -333,10 +333,9 @@ export function planPrice(p: Plan, customPrice?: number | null): { amount: strin
 }
 
 /** Kafe uchun amaldagi limitlar (individual shartlar bo'lsa — o'shalar) */
-export function planLimits(store: Pick<Store, 'custom_max_products' | 'custom_max_staff' | 'custom_price'>, p?: Plan) {
+export function planLimits(store: Pick<Store, 'custom_max_products' | 'custom_price'>, p?: Plan) {
   return {
     products: store.custom_max_products ?? p?.max_products ?? 0,
-    staff: store.custom_max_staff ?? p?.max_staff ?? 0,
     price: store.custom_price ?? p?.price ?? 0,
   };
 }

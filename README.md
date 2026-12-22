@@ -4,7 +4,7 @@
 
 **https://ozodbekvaliyev2310-hue.github.io/YETKAZ./**
 
-Ro‘yxatdan o‘tmasdan ochiladi. “Kirish → Namuna hisoblar” orqali istalgan rolni tanlang (parol: `123456`): Mijoz, Sotuvchi, Menejer, Kuryer, Pro Admin, Super Admin.
+Ro‘yxatdan o‘tmasdan ham buyurtma berish mumkin. Kafe egasi, kuryer va xodim **Kirish → Ro‘yxatdan o‘tish** orqali hisob ochib, parolini o‘zi qo‘yadi. Admin: sahifa pastidagi **7** — birinchi kirishda parolni o‘zingiz qo‘yasiz.
 Demo’da baza brauzerning o‘zida ishlaydi — har bir tashrifchida ma’lumotlar alohida. Demo fayllari `gh-pages` tarmog‘ida.
 
 
@@ -84,8 +84,8 @@ update profiles set role = 'super_admin' where email = 'sizning@email.uz';
 | Mehmon | Hech narsa kerak emas | Ro‘yxatdan o‘tmasdan buyurtma beradi: ism, telefon, viloyat, tuman, MFY, manzil. Havola yoki telefon + buyurtma raqami orqali kuzatadi |
 | Mijoz | Ixtiyoriy, 6 bosqichli ro‘yxatdan o‘tish (rasm bilan) | Ma’lumotlari avtomatik to‘ldiriladi, barcha buyurtmalari bitta joyda |
 | Sotuvchi | Super Admin do‘kon arizasini tasdiqlaganda avtomatik | Buyurtmalar, mahsulotlar, xodimlar, do‘kon sozlamalari, hisobot |
-| Menejer | Sotuvchi “Xodimlar” bo‘limida email orqali qo‘shadi | Buyurtmalar va mahsulotlar |
-| Kuryer | Super Admin “Foydalanuvchilar”da email + hudud bilan | O‘z hududidagi tayyor buyurtmalarni oladi; Telegramda yangi buyurtma xabarini oladi |
+| Menejer | Kafe egasi “Jamoa” bo‘limida taklif kodi beradi, odam o‘zi ro‘yxatdan o‘tadi | Buyurtmalar va mahsulotlar |
+| Kuryer | Kafe egasi “Jamoa”da kod beradi (faqat o‘sha kafe) yoki Super Admin arizani qabul qiladi (platforma kuryeri, hududi bo‘yicha) | Tayyor buyurtmalarni oladi; Telegramda xabar oladi |
 | Pro Admin | Super Admin | Moliyaviy tahlil, do‘konlar, buyurtmalar (faqat ko‘rish) |
 | Super Admin | SQL orqali (yuqorida) | Hammasi: moderatsiya (ariza ko‘rish), rollar, tariflar, xizmat haqi, QR kodlar, MFY ro‘yxati |
 
@@ -238,7 +238,7 @@ Qanday ishlaydi: mijoz “Telegram orqali kirish”ni bosadi → Telegram oynasi
 
 - Kafe egasi arizada “Sinov” yoki “Oylik”ni tanlaydi. Individual — “Telegramda yozish” tugmasi orqali.
 - Super Admin → Do‘konlar: **Tasdiqlash** (sinov → +15 kun, oylik → +N oy). Sinov tugagach jadvalda tarifni **Oylik**ga o‘zgartirib, **Muddat uzaytirish**.
-  Individual tanlansa, kelishilgan oylik narx, mahsulot va xodim limiti so‘raladi.
+  Individual tanlansa, kelishilgan oylik narx va mahsulot limiti so‘raladi.
 - Muddat tugasa kafe mijozlarga avtomatik ko‘rinmay qoladi.
 
 **Eslatma — tarif tugashidan 1 kun oldin:**
@@ -406,7 +406,7 @@ npx serve preview/dist          # brauzerda ochib ko‘ring
 ---
 
 ## Saytga chiqarishdan oldin (tekshiruv ro‘yxati)
-1. Supabase: `001_schema.sql` → `002_payments.sql` → `003_seed.sql` → `004_hududlar_mfy.sql` → `005_admin_bot.sql` → `006_guvohnomasiz.sql` → `007_mijoz_telegram.sql` → `008_kunlik_hisobot.sql` → `009_qulayliklar.sql` → `010_aksiya_banner.sql` → `011_kuryer_ariza_va_sahifalash.sql` ni **toza bazada** shu tartibda ishga tushiring.
+1. Supabase: `001_schema.sql` → `002_payments.sql` → `003_seed.sql` → `004_hududlar_mfy.sql` → `005_admin_bot.sql` → `006_guvohnomasiz.sql` → `007_mijoz_telegram.sql` → `008_kunlik_hisobot.sql` → `009_qulayliklar.sql` → `010_aksiya_banner.sql` → `011_kuryer_ariza_va_sahifalash.sql` → `012_jamoa_va_taklif.sql` ni **toza bazada** shu tartibda ishga tushiring.
 2. Supabase → Authentication → URL Configuration: **Site URL** = `https://yetkaz.uz` (o‘z domeningiz), Redirect URLs’ga `https://yetkaz.uz/**` qo‘shing.
 3. Hosting (Vercel) → Environment Variables: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_SITE_URL=https://yetkaz.uz`. **`service_role` kalitini hech qachon qo‘ymang.**
 4. Deploy’dan so‘ng: o‘zingiz ro‘yxatdan o‘ting → SQL Editor’da o‘zingizni `super_admin` qiling (2-bo‘lim).
@@ -435,3 +435,13 @@ Tayyor fayllar: `robots.txt` (panellar qidiruvdan yopiq), `sitemap.xml`, `404` s
 
 To‘liq namuna rejimidagi (`PREVIEW_SEED=full`) taom suratlari Wikimedia Commons’dan, erkin litsenziyalar (CC BY / CC BY-SA) asosida.
 Mualliflar va litsenziyalar ro‘yxati: `src/lib/photo-credits.ts`. Haqiqiy saytda bu suratlar ishlatilmaydi.
+
+## 19. Ro‘yxatdan o‘tish va jamoa (012)
+
+- **Avval** `012_jamoa_va_taklif.sql` ni ishga tushiring, keyin yangi kodni joylang.
+- **Kirish:** hamma bitta joydan kiradi, o‘z paneli o‘zi ochiladi. Parol: kamida 8 belgi, harf va raqam.
+- **Ro‘yxatdan o‘tish:** Mijoz / Kafe egasi (kafe arizasi ochiladi) / Kuryer (so‘rovnoma ochiladi) / Kafe xodimi (taklif kodi bilan).
+- **Jamoa:** kafe egasi menejer yoki kuryer uchun kod yaratadi. Kod 7 kun, bir marta ishlaydi. Xodim soniga cheklov yo‘q.
+- **Kim qaysi buyurtmani ko‘radi:** kafening o‘z kuryeri — faqat shu kafe. Platforma kuryeri — hududidagi o‘z kuryeri yo‘q yoki “Kuryer kerak” belgilagan kafelar.
+- **Email tasdiqlash** (Supabase → Authentication → Email → Confirm email): yoqilgan bo‘lsa, odam avval emailidagi havolani bosadi, keyin kiradi.
+- Ichki testlar uchun ko‘rinish: `PREVIEW_TILES=1 node preview/build.mjs` (namuna hisoblar bilan). Bu nusxa tarqatilmaydi.

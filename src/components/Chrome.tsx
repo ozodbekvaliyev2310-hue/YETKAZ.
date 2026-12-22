@@ -14,6 +14,7 @@ import { Modal, ModalHead } from './ui';
 import { panelPath } from './panel/PanelShell';
 import { NetBanner } from './Net';
 import { CourierJoin, CourierModal } from './CourierJoin';
+import { NewPassword, PasswordInput, passwordError } from './Password';
 
 
 const isStaff = (r?: string | null) => !!r && r !== 'customer';
@@ -119,7 +120,7 @@ const ADMIN_EMAIL_KEY = 'yetkaz_admin_email';
  * Parol brauzerda saqlanmaydi va kodda yo'q: uni Supabase serveri tekshiradi.
  */
 function AdminGate({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { session, profile, toast } = useApp();
+  const { session, profile, toast, ask } = useApp();
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [pass, setPass] = useState('');
@@ -127,10 +128,15 @@ function AdminGate({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [err, setErr] = useState('');
   const [fails, setFails] = useState(0);
   const [lockedUntil, setLockedUntil] = useState(0);
+  // Faqat ko'rinish rejimi: admin parolini birinchi kirgan odam o'zi qo'yadi (haqiqiy saytda bu bo'lak build'ga kirmaydi)
+  const demo = process.env.NEXT_PUBLIC_DEMO === '1' ? (supabase.auth as unknown as { demoAdmin?: { hasPassword: (e: string) => Promise<boolean>; setPassword: (e: string, p: string) => Promise<void>; reset: () => Promise<void> } }).demoAdmin : undefined;
+  const [first, setFirst] = useState(false);
+  const [pass2, setPass2] = useState('');
+  useEffect(() => { if (open && demo) demo.hasPassword(ADMIN_EMAIL).then((h) => setFirst(!h)); }, [open, demo]);
 
   useEffect(() => {
     if (!open) return;
-    setPass(''); setErr('');
+    setPass(''); setPass2(''); setErr('');
     try { setEmail(ADMIN_EMAIL || localStorage.getItem(ADMIN_EMAIL_KEY) || ''); } catch { setEmail(ADMIN_EMAIL); }
   }, [open]);
 
@@ -145,7 +151,9 @@ function AdminGate({ open, onClose }: { open: boolean; onClose: () => void }) {
     const em = email.trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) { setErr('Admin emailini kiriting'); return; }
     if (!pass) { setErr('Parolni kiriting'); return; }
+    if (first && demo) { const pe = passwordError(pass, pass2); if (pe) { setErr(pe); return; } }
     setBusy(true);
+    if (first && demo) await demo.setPassword(em, pass);
     const { data, error } = await supabase.auth.signInWithPassword({ email: em, password: pass });
     if (error || !data.session) {
       setBusy(false);
@@ -170,17 +178,18 @@ function AdminGate({ open, onClose }: { open: boolean; onClose: () => void }) {
   return (
     <Modal open={open} onClose={onClose}>
       <form className="col g-3" onSubmit={(e) => { e.preventDefault(); submit(); }}>
-        <ModalHead title="Admin panel" sub="Kafe arizalarini ko‘rish va tasdiqlash" onClose={onClose} />
+        <ModalHead title="Admin panel" sub={first ? 'Birinchi kirish — admin parolini o‘zingiz qo‘ying' : 'Kafe va kuryer arizalarini ko‘rish, tasdiqlash'} onClose={onClose} />
         {!ADMIN_EMAIL && (
           <div><label className="field-label" htmlFor="ag-email">Admin email</label>
             <input id="ag-email" className="input" type="email" value={email} onChange={(e) => { setEmail(e.target.value); setErr(''); }} autoComplete="username" /></div>
         )}
         {ADMIN_EMAIL && <input type="email" value={email} autoComplete="username" readOnly hidden />}
-        <div><label className="field-label" htmlFor="ag-pass">Parol</label>
-          <input id="ag-pass" className="input" type="password" value={pass} onChange={(e) => { setPass(e.target.value); setErr(''); }} autoComplete="current-password" autoFocus /></div>
+        {first
+          ? <NewPassword id="ag-new" p1={pass} p2={pass2} onP1={(v) => { setPass(v); setErr(''); }} onP2={(v) => { setPass2(v); setErr(''); }} />
+          : <PasswordInput id="ag-pass" label="Parol" value={pass} onChange={(v) => { setPass(v); setErr(''); }} />}
         <div className="op-err" aria-live="polite">{err}</div>
-        {process.env.NEXT_PUBLIC_DEMO === '1' && <span className="hint">Ko‘rinish rejimida namuna admin paroli: 123456. Haqiqiy saytda — o‘zingiz qo‘ygan parol.</span>}
-        <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? 'Tekshirilmoqda...' : 'Kirish'}</button>
+        <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? 'Tekshirilmoqda...' : first ? 'Parolni saqlash va kirish' : 'Kirish'}</button>
+        {demo && !first && <button type="button" className="auth-link" onClick={async () => { if (await ask('Shu telefondagi hamma sinov ma’lumotlari o‘chadi va admin paroli qaytadan qo‘yiladi.', 'Tozalash')) await demo.reset(); }}>Parolni unutdim — sinov ma’lumotlarini tozalash</button>}
       </form>
     </Modal>
   );

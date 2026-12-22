@@ -254,7 +254,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setAddresses(next);
   }, [addresses, uid, toast]);
 
-  const refreshProfile = useCallback(async () => { await loadProfile(session?.user.id); }, [loadProfile, session]);
+  const refreshProfile = useCallback(async () => {
+    // sessiyani o'zidan so'raymiz: ro'yxatdan o'tgan zahoti chaqirilsa ham to'g'ri hisob olinadi
+    const { data } = await supabase.auth.getSession();
+    await loadProfile(data.session?.user.id);
+  }, [loadProfile]);
 
   const signOut = useCallback(async () => {
     await supabase.auth.signOut();

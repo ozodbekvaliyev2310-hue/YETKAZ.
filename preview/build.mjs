@@ -1,5 +1,6 @@
 // Ko'rinish rejimini yig'ish:  node preview/build.mjs   →  preview/dist/
 import * as esbuild from 'esbuild';
+const TILES = process.env.PREVIEW_TILES === '1'; // ichki testlar uchun namuna hisoblar
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -91,9 +92,15 @@ function slimTar(tar, wal, used) {
     'supabase/migrations/003_seed.sql', 'supabase/migrations/004_hududlar_mfy.sql', 'supabase/migrations/005_admin_bot.sql',
     'supabase/migrations/006_guvohnomasiz.sql', 'supabase/migrations/007_mijoz_telegram.sql',
     'supabase/migrations/008_kunlik_hisobot.sql', 'supabase/migrations/009_qulayliklar.sql',
-    'supabase/migrations/010_aksiya_banner.sql', 'supabase/migrations/011_kuryer_ariza_va_sahifalash.sql']) await snap.exec(rd(f));
+    'supabase/migrations/010_aksiya_banner.sql', 'supabase/migrations/011_kuryer_ariza_va_sahifalash.sql',
+    'supabase/migrations/012_jamoa_va_taklif.sql']) await snap.exec(rd(f));
   const seed = rd(process.env.PREVIEW_SEED === 'full' ? 'preview/demo-seed.sql' : 'preview/demo-seed-empty.sql');
   await snap.exec(seed.split('{{PW}}').join(crypto.createHash('sha256').update('123456').digest('hex')));
+  // Tarqatiladigan nusxa: tayyor parolli hisob yo'q. Bo'sh rejimda namuna odamlar ham yo'q — faqat admin (parolini o'zi qo'yadi)
+  if (!TILES) {
+    await snap.exec('update auth.users set password_hash = null');
+    if (process.env.PREVIEW_SEED !== 'full') await snap.exec("delete from auth.users where email <> 'admin@yetkaz.uz'");
+  }
   // Ko'p kafe bilan sinash: PREVIEW_MANY=60 (faqat test)
   const many = Number(process.env.PREVIEW_MANY || 0);
   if (many) {
@@ -117,6 +124,8 @@ function slimTar(tar, wal, used) {
 }
 define['__ASSET_BYTES__'] = String(assetBytes);
 define['process.env.NEXT_PUBLIC_DEMO'] = '"1"';
+define['process.env.NEXT_PUBLIC_DEMO_TILES'] = TILES ? '"1"' : '""';
+define['__TILES__'] = String(TILES);
 define['__DEMO_FULL__'] = process.env.PREVIEW_SEED === 'full' ? 'true' : 'false'; // faqat ko'rinish rejimi: rasm mualliflari ro'yxati
 
 await esbuild.build({

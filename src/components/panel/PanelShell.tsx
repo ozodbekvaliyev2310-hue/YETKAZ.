@@ -6,7 +6,7 @@ import { useEffect, type ReactNode } from 'react';
 import { useApp } from '@/lib/app';
 import type { Profile, Role } from '@/lib/types';
 import { Loader } from '../ui';
-import { TIcon } from '../Icons';
+import { IconUser, TIcon } from '../Icons';
 
 export const ROLE_THEME: Record<Role, { color: string; icon: string; title: string; path: string }> = {
   customer: { color: '#119B55', icon: 'users', title: 'Mijoz', path: '/orders/' },
@@ -68,10 +68,11 @@ export function PanelShell({ role, subtitle, nav, section, onSection, warn, hero
           <span style={{ width: 40, height: 40, borderRadius: 12, background: th.color, color: '#fff', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
             <TIcon name={th.icon} size={22} />
           </span>
-          <div className="col" style={{ minWidth: 0 }}>
+          <div className="col" style={{ minWidth: 0, flex: 1 }}>
             <strong className="truncate" style={{ fontSize: 15, letterSpacing: '-0.02em' }}>{th.title}</strong>
             <span className="truncate" style={{ fontSize: 12, color: 'var(--muted)' }}>{subtitle || profile?.full_name}</span>
           </div>
+          <Link href="/profile/" className="panel-me" aria-label="Profil: parol va chiqish"><IconUser size={15} sw={2} />Profil</Link>
         </div>
         <nav className={'panel-nav' + (nav.length < 2 ? ' single' : '')} aria-label={th.title}>
           {nav.map((n) => (

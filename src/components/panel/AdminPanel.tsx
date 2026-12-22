@@ -356,7 +356,7 @@ export function AdminStores({ canEdit }: { canEdit: boolean }) {
   const [rows, setRows] = useState<StoreRow[] | null>(null);
   const [tab, setTab] = useState<'PENDING' | 'APPROVED' | 'BLOCKED'>('PENDING');
   const [act, setAct] = useState<StoreRow | null>(null);
-  const [custom, setCustom] = useState<{ s: StoreRow; price: string; products: string; staff: string } | null>(null);
+  const [custom, setCustom] = useState<{ s: StoreRow; price: string; products: string } | null>(null);
   const [qr, setQr] = useState<StoreRow | null>(null);
   const [view, setView] = useState<StoreRow | null>(null);
   const [q, setQ] = useState('');
@@ -374,7 +374,7 @@ export function AdminStores({ canEdit }: { canEdit: boolean }) {
   const changePlan = async (s: StoreRow, plan: string, terms?: { price: number; products: number; staff: number }) => {
     const pl = plans.find((p) => p.id === plan);
     if (pl?.is_custom && !terms) {
-      setCustom({ s, price: String(s.custom_price ?? ''), products: String(s.custom_max_products ?? pl.max_products), staff: String(s.custom_max_staff ?? pl.max_staff) });
+      setCustom({ s, price: String(s.custom_price ?? ''), products: String(s.custom_max_products ?? pl.max_products) });
       return;
     }
     const { error } = await supabase.rpc('admin_change_plan', { p_store: s.id, p_plan: plan, p_price: terms?.price ?? null, p_products: terms?.products ?? null, p_staff: terms?.staff ?? null });
@@ -382,12 +382,11 @@ export function AdminStores({ canEdit }: { canEdit: boolean }) {
   };
   const saveCustom = () => {
     if (!custom) return;
-    const price = Math.round(Number(custom.price)); const products = Math.round(Number(custom.products)); const staff = Math.round(Number(custom.staff));
+    const price = Math.round(Number(custom.price)); const products = Math.round(Number(custom.products));
     if (!custom.price.trim() || !(price >= 0)) { toast('Kelishilgan oylik narxni kiriting', 'error'); return; }
     if (!(products >= 1 && products <= 100000)) { toast('Mahsulot limiti 1 – 100 000', 'error'); return; }
-    if (!(staff >= 0 && staff <= 1000)) { toast('Xodim limiti 0 – 1000', 'error'); return; }
     const pl = plans.find((p) => p.is_custom);
-    if (pl) changePlan(custom.s, pl.id, { price, products, staff });
+    if (pl) changePlan(custom.s, pl.id, { price, products, staff: pl.max_staff }); // xodim soniga cheklov yo'q (012)
   };
 
   if (!rows) return <Loader kind="list" />;
@@ -452,7 +451,6 @@ export function AdminStores({ canEdit }: { canEdit: boolean }) {
             <div><label className="field-label" htmlFor="ind-price">Oylik narx (so‘m)</label><input id="ind-price" className="input tabular" inputMode="numeric" value={custom.price} onChange={(e) => setCustom({ ...custom, price: e.target.value.replace(/\D/g, '') })} placeholder="Masalan: 450000" /></div>
             <div className="grid-2">
               <div><label className="field-label" htmlFor="ind-prod">Mahsulot limiti</label><input id="ind-prod" className="input tabular" inputMode="numeric" value={custom.products} onChange={(e) => setCustom({ ...custom, products: e.target.value.replace(/\D/g, '') })} /></div>
-              <div><label className="field-label" htmlFor="ind-staff">Xodim limiti</label><input id="ind-staff" className="input tabular" inputMode="numeric" value={custom.staff} onChange={(e) => setCustom({ ...custom, staff: e.target.value.replace(/\D/g, '') })} /></div>
             </div>
             <span style={{ fontSize: 12, color: 'var(--muted)' }}>Muddatni keyin “Muddat uzaytirish” orqali oy bo‘yicha qo‘shasiz.</span>
             <button type="submit" className="btn btn-primary">Saqlash</button>
@@ -667,7 +665,6 @@ export function AdminSettings() {
             )}
             <div className="grid-2">
               <div><label className="field-label">Mahsulot</label><input className="input tabular" type="number" value={p.max_products} onChange={(e) => setPlans(plans.map((x, j) => (j === i ? { ...x, max_products: Math.max(1, Number(e.target.value)) } : x)))} /></div>
-              <div><label className="field-label">Xodim</label><input className="input tabular" type="number" value={p.max_staff} onChange={(e) => setPlans(plans.map((x, j) => (j === i ? { ...x, max_staff: Math.max(0, Number(e.target.value)) } : x)))} /></div>
             </div>
             <button type="button" className="btn btn-soft btn-sm" onClick={() => savePlan(p)}>Saqlash</button>
           </div>

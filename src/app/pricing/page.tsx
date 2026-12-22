@@ -36,7 +36,7 @@ function PricingInner() {
   }, [wanted, ready, session, profile, myStore, plans]);
 
   const start = (planId: string) => {
-    if (!session) { router.push('/login/?next=/pricing/'); return; }
+    if (!session) { router.push('/login/?next=' + encodeURIComponent('/pricing/?ulanish=' + planId)); return; }
     setWizPlan(planId);
   };
 
@@ -92,14 +92,14 @@ function PricingInner() {
               <div className="plan-feats col g-2">
                 {pl.is_custom ? (
                   <>
-                    <div><TIcon name="check" size={16} sw={2.4} /><span>Taom va xodim soni — kelishuv bo‘yicha</span></div>
+                    <div><TIcon name="check" size={16} sw={2.4} /><span>Taomlar soni — kelishuv bo‘yicha</span></div>
                     <div><TIcon name="check" size={16} sw={2.4} /><span>Filiallar va maxsus shartlar</span></div>
                     <div><TIcon name="check" size={16} sw={2.4} /><span>Telegramda yozing: {SUPPORT_TG}</span></div>
                   </>
                 ) : (
                   <>
                     <div><TIcon name="check" size={16} sw={2.4} /><span>Menyu: <strong>{pl.max_products}</strong> tagacha taom</span></div>
-                    <div><TIcon name="check" size={16} sw={2.4} /><span>Jamoa: <strong>{pl.max_staff}</strong> xodim</span></div>
+                    <div><TIcon name="check" size={16} sw={2.4} /><span>O‘z menejer va kuryerlaringizni qo‘shasiz</span></div>
                     <div><TIcon name="check" size={16} sw={2.4} /><span>{pl.is_trial ? 'Har bir kafe uchun 1 marta' : 'QR kod, promokod, o‘z yetkazish narxi'}</span></div>
                     <div><TIcon name="check" size={16} sw={2.4} /><span>Tugashidan 1 kun oldin eslatma</span></div>
                   </>
@@ -109,10 +109,12 @@ function PricingInner() {
                 <a href={SUPPORT_TG_URL} target="_blank" rel="noopener noreferrer" className="btn btn-telegram" style={{ marginTop: 'auto' }}>
                   <TIcon name="brand-telegram" size={18} />Telegramda yozish
                 </a>
+              ) : myStore ? (
+                myStore.plan_id === pl.id && <div className="plan-mine"><TIcon name={myStore.status === 'APPROVED' ? 'circle-check' : 'clock'} size={17} sw={2.2} />{myStore.status === 'APPROVED' ? 'Hozirgi tarifingiz' : 'Shu tarif tanlangan — ko‘rib chiqilmoqda'}</div>
               ) : (
                 <button type="button" className={'btn ' + (featured ? 'btn-primary' : 'btn-outline')} style={{ marginTop: 'auto' }}
-                  disabled={!!myStore} onClick={() => start(pl.id)}>
-                  {myStore ? 'Ariza yuborilgan' : pl.is_trial ? 'Sinovdan boshlash' : 'Ulanish'}
+                  onClick={() => start(pl.id)}>
+                  {pl.is_trial ? 'Sinovdan boshlash' : 'Ulanish'}
                 </button>
               )}
             </div>

@@ -78,7 +78,7 @@ export default function SellerPage() {
   const nav: NavItem[] = [
     { key: 'orders', label: 'Buyurtmalar', icon: 'receipt', badge: newCount },
     { key: 'products', label: 'Mahsulotlar', icon: 'package' },
-    ...(isOwner ? [{ key: 'staff', label: 'Xodimlar', icon: 'users' }, { key: 'promos', label: 'Promokodlar', icon: 'discount' }, { key: 'store', label: 'Kafe sozlamalari', icon: 'settings' }, { key: 'customers', label: 'Mijozlar', icon: 'address-book' }, { key: 'stats', label: 'Hisobot', icon: 'chart-bar' }] : []),
+    ...(isOwner ? [{ key: 'staff', label: 'Jamoa', icon: 'users' }, { key: 'promos', label: 'Promokodlar', icon: 'discount' }, { key: 'store', label: 'Kafe sozlamalari', icon: 'settings' }, { key: 'customers', label: 'Mijozlar', icon: 'address-book' }, { key: 'stats', label: 'Hisobot', icon: 'chart-bar' }] : []),
     { key: 'inventory', label: 'Ombor jurnali', icon: 'list-check' },
   ];
   const plan = plans.find((p) => p.id === store.plan_id);
@@ -101,7 +101,7 @@ export default function SellerPage() {
       {/* Yordamchi kartalar buyurtmalardan keyin — ish paytida birinchi bo'lib buyurtma ko'rinadi */}
       {section === 'orders' && <div className="after-orders"><TelegramReminders hideWhenLinked />{isOwner && store.status === 'APPROVED' && !!paid && left > 0 && <QrWelcome store={store} />}</div>}
       {section === 'products' && <ProductsAdmin store={store} plan={plan} />}
-      {section === 'staff' && isOwner && <StaffAdmin store={store} plan={plan} />}
+      {section === 'staff' && isOwner && <StaffAdmin store={store} />}
       {section === 'promos' && isOwner && <PromosAdmin store={store} />}
       {section === 'store' && isOwner && <StoreSettings key={store.id + store.name} store={store} onSaved={loadStore} />}
       {section === 'customers' && isOwner && <CustomersList />}

@@ -1,8 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { Suspense, useEffect, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { InviteBox } from '@/components/Invite';
+import { PasswordInput, passwordError } from '@/components/Password';
 import { useApp } from '@/lib/app';
 import { supabase, errText } from '@/lib/supabase';
 import { ROLE_LABEL, normalizePhone } from '@/lib/format';
@@ -13,6 +15,11 @@ import { uploadAvatar } from '@/lib/upload';
 import { TelegramReminders } from '@/components/panel/TelegramReminders';
 
 export default function ProfilePage() {
+  return <Suspense fallback={<Loader />}><ProfileInner /></Suspense>;
+}
+
+function ProfileInner() {
+  const taklif = useSearchParams().get('taklif') || '';
   const { ready, session, profile, refreshProfile, signOut, toast } = useApp();
   const router = useRouter();
   const [name, setName] = useState('');
@@ -21,7 +28,7 @@ export default function ProfilePage() {
   const [addr, setAddr] = useState({ regionId: 'fergana', district: '', mfy: '' });
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => { if (ready && !session) router.replace('/login/?next=/profile/'); }, [ready, session, router]);
+  useEffect(() => { if (ready && !session) router.replace(taklif ? '/login/?taklif=' + taklif : '/login/?next=/profile/'); }, [ready, session, router, taklif]);
   useEffect(() => {
     if (profile) {
       setName(profile.full_name); setPhone(profile.phone);
@@ -44,7 +51,7 @@ export default function ProfilePage() {
   };
 
   const changePass = async () => {
-    if (pass.length < 6) { toast('Parol kamida 6 ta belgi', 'error'); return; }
+    const pe = passwordError(pass, pass); if (pe) { toast(pe, 'error'); return; }
     const { error } = await supabase.auth.updateUser({ password: pass });
     if (error) { toast(errText(error), 'error'); return; }
     setPass(''); toast('Parol yangilandi');
@@ -56,6 +63,7 @@ export default function ProfilePage() {
         <h1 style={{ fontSize: 22, fontWeight: 800 }}>Profil</h1>
         <span className="badge badge-green">{ROLE_LABEL[profile.role]}</span>
       </div>
+      {profile.role === 'customer' && taklif && <InviteBox initial={taklif} open />}
       <div className="row g-3">
         <div style={{ width: 72, height: 72, borderRadius: '50%', overflow: 'hidden', flexShrink: 0, background: 'var(--green-soft)', color: 'var(--green)', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '2px solid var(--green-border)' }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -82,9 +90,10 @@ export default function ProfilePage() {
       {profile.role === 'courier' && <TelegramReminders kind="courier" />}
       {profile.role === 'customer' && <TelegramReminders kind="customer" />}
       <div style={{ borderTop: '1px solid var(--line)', paddingTop: 14 }} className="col g-2">
-        <label className="field-label">Yangi parol</label>
-        <div className="row g-2"><input className="input" type="password" value={pass} onChange={(e) => setPass(e.target.value)} autoComplete="new-password" /><button type="button" className="btn btn-outline" onClick={changePass}>Yangilash</button></div>
+        <PasswordInput id="pf-pass" label="Yangi parol" value={pass} onChange={setPass} fresh hint="Kamida 8 belgi: harf va raqam" />
+        <button type="button" className="btn btn-outline" disabled={!pass} onClick={changePass}>Parolni almashtirish</button>
       </div>
+      {profile.role === 'customer' && !taklif && <InviteBox />}
       <div className="grid-2">
         <Link href="/orders/" className="btn btn-soft">Buyurtmalarim</Link>
         <button type="button" className="btn btn-danger-soft" onClick={async () => { await signOut(); router.replace('/'); }}>Chiqish</button>

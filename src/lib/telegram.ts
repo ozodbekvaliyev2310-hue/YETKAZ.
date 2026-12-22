@@ -9,7 +9,8 @@ import { supabase } from './supabase';
  */
 export const TELEGRAM_BOT_ID = Number(process.env.NEXT_PUBLIC_TELEGRAM_BOT_ID || 0);
 const DEMO = process.env.NEXT_PUBLIC_DEMO === '1';
-export const telegramConfigured = DEMO || TELEGRAM_BOT_ID > 0;
+/** Ko'rinish rejimida soxta Telegram kirishi yo'q (faqat ichki testlarda) */
+export const telegramConfigured = DEMO ? process.env.NEXT_PUBLIC_DEMO_TILES === '1' : TELEGRAM_BOT_ID > 0;
 
 type TgUser = Record<string, string | number>;
 interface TgLogin { auth: (o: { bot_id: number; request_access?: string }, cb: (u: TgUser | false) => void) => void }

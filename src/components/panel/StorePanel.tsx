@@ -5,7 +5,7 @@ import { useApp } from '@/lib/app';
 import { supabase, errText } from '@/lib/supabase';
 import {
   MENU_SECTIONS, STORE_TYPES, PAY_LABEL, PAY_STATUS_LABEL, STATUS_LABEL, dateTimeLabel, fmt, prettyPhone, scheduleError, tashkentDate, deliveryError,
-  planLimits, planPrice,
+  planLimits, planPrice, siteUrl,
 } from '@/lib/format';
 import type { Order, OrderStatus, Plan, Product, Profile, Store } from '@/lib/types';
 import { Empty, Img, Loader, Modal, ModalHead, StatCard } from '../ui';
@@ -19,6 +19,7 @@ import { NotifyToggle } from './NotifyToggle';
 import { showNotify } from '@/lib/notify';
 import { getPaper, printTicket, setPaper, type Paper } from '@/lib/ticket';
 import { TIcon } from '../Icons';
+import { INVITE_ROLE, prettyCode } from '../Invite';
 
 
 /* ------------------------------------------------------------------ */
@@ -370,53 +371,100 @@ export function ProductsAdmin({ store, plan }: { store: Store; plan?: Plan }) {
 /* ------------------------------------------------------------------ */
 /* Xodimlar                                                            */
 /* ------------------------------------------------------------------ */
-export function StaffAdmin({ store, plan }: { store: Store; plan?: Plan }) {
+interface Invite { id: number; role: 'manager' | 'courier'; name: string; code: string; expires_at: string }
+const TEAM = {
+  manager: { title: 'Menejer', hint: 'Buyurtma va menyu', icon: 'list-check' },
+  courier: { title: 'Kuryer', hint: 'Faqat kafengiz buyurtmalari', icon: 'motorbike' },
+} as const;
+
+/** Jamoa: menejer va kafening o'z kuryerlari. Odam taklif kodi bilan o'zi ro'yxatdan o'tadi va parolini o'zi qo'yadi */
+export function StaffAdmin({ store }: { store: Store }) {
   const { toast, ask } = useApp();
   const [staff, setStaff] = useState<Profile[] | null>(null);
-  const [email, setEmail] = useState('');
+  const [invites, setInvites] = useState<Invite[]>([]);
+  const [role, setRole] = useState<'manager' | 'courier'>('courier');
+  const [name, setName] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
 
   const load = useCallback(async () => {
-    const { data, error } = await supabase.from('profiles').select('*').eq('store_id', store.id).eq('role', 'manager');
-    if (error) { toast(errText(error), 'error'); return; }
-    setStaff((data as Profile[]) || []);
+    const [a, b] = await Promise.all([
+      supabase.from('profiles').select('*').eq('store_id', store.id).in('role', ['manager', 'courier']).order('created_at'),
+      supabase.from('store_invites').select('id,role,name,code,expires_at').eq('store_id', store.id).is('used_at', null).gt('expires_at', new Date().toISOString()).order('created_at', { ascending: false }),
+    ]);
+    if (a.error || b.error) { toast(errText(a.error || b.error), 'error'); setStaff((x) => x || []); return; }
+    setStaff((a.data as Profile[]) || []); setInvites((b.data as Invite[]) || []);
   }, [store.id, toast]);
   useEffect(() => { load(); }, [load]);
 
-  const add = async () => {
-    if (!/^\S+@\S+\.\S+$/.test(email.trim())) { toast('Email noto‘g‘ri', 'error'); return; }
-    const { error } = await supabase.rpc('add_staff', { p_email: email.trim() });
-    if (error) toast(errText(error), 'error'); else { toast('Xodim qo‘shildi'); setEmail(''); load(); }
+  const create = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (name.trim().length < 2) { setErr('Ismini yozing'); return; }
+    setBusy(true); setErr('');
+    const { error } = await supabase.rpc('create_invite', { p_role: role, p_name: name.trim() });
+    setBusy(false);
+    if (error) { setErr(errText(error)); return; }
+    setName(''); toast('Kod tayyor — unga yuboring'); load();
+  };
+  const send = async (i: Invite) => {
+    const text = `${i.name}, sizni «${store.name}» kafesiga ${INVITE_ROLE[i.role]} qilib taklif qilamiz.\nTaklif kodi: ${prettyCode(i.code)}\nOching, ro‘yxatdan o‘ting va o‘zingiz parol qo‘ying: ${siteUrl()}/login/?taklif=${i.code}`;
+    if (navigator.share) { try { await navigator.share({ text }); return; } catch (e) { if ((e as Error).name === 'AbortError') return; } }
+    try { await navigator.clipboard.writeText(text); toast('Taklif matni nusxalandi — Telegramda yuboring'); }
+    catch { toast('Nusxalab bo‘lmadi. Kodni o‘zingiz yuboring: ' + prettyCode(i.code), 'info'); }
+  };
+  const cancel = async (i: Invite) => {
+    if (!(await ask(i.name + ' uchun taklif bekor qilinsinmi?', 'Bekor qilish'))) return;
+    const { error } = await supabase.rpc('cancel_invite', { p_id: i.id });
+    if (error) toast(errText(error), 'error'); else load();
   };
   const remove = async (p: Profile) => {
-    if (!(await ask(p.full_name + ' xodimlikdan olinsinmi?', 'Olib tashlash'))) return;
+    if (!(await ask(p.full_name + ' jamoadan olinsinmi? U panelga kira olmaydi.', 'Jamoadan olish'))) return;
     const { error } = await supabase.rpc('remove_staff', { p_user: p.id });
-    if (error) toast(errText(error), 'error'); else { toast('Olib tashlandi', 'info'); load(); }
+    if (error) toast(errText(error), 'error'); else { toast('Jamoadan olindi', 'info'); load(); }
   };
 
   return (
     <div className="col g-4">
-      <h2 style={{ fontSize: 20, fontWeight: 800 }}>Xodimlar (menejerlar)</h2>
-      <div className="card col g-2" style={{ padding: 14 }}>
-        <label className="field-label">Xodim emaili (u avval saytda ro‘yxatdan o‘tgan bo‘lishi kerak)</label>
-        <div className="row g-2">
-          <input className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="xodim@gmail.com" />
-          <button type="button" className="btn btn-primary" onClick={add}>Qo‘shish</button>
-        </div>
-        {plan && <span style={{ fontSize: 12, color: 'var(--muted)' }}>Tarif limiti: {staff?.length || 0} / {planLimits(store, plan).staff}</span>}
+      <div className="col g-1">
+        <h2 style={{ fontSize: 20, fontWeight: 800 }}>Jamoa</h2>
+        <p style={{ fontSize: 13, color: 'var(--muted)' }}>Kod yarating va yuboring. Odam shu kod bilan ro‘yxatdan o‘tadi, parolini o‘zi qo‘yadi — paneli darhol ochiladi.</p>
       </div>
-      {!staff ? <Loader kind="list" /> : !staff.length ? <Empty>Hali xodim yo‘q.</Empty> : (
-        <div className="card" style={{ overflowX: 'auto' }}>
-          <table>
-            <thead><tr><th>Ism</th><th>Email</th><th>Telefon</th><th>Amal</th></tr></thead>
-            <tbody>
-              {staff.map((p) => (
-                <tr key={p.id}><td><strong>{p.full_name || '—'}</strong></td><td>{p.email}</td><td>{prettyPhone(p.phone)}</td>
-                  <td><button type="button" className="btn btn-danger-soft btn-xs" onClick={() => remove(p)}>Olib tashlash</button></td></tr>
-              ))}
-            </tbody>
-          </table>
+      <form className="card col g-3" style={{ padding: 14 }} onSubmit={create} noValidate>
+        <div className="kind-grid" role="radiogroup" aria-label="Kimni qo‘shasiz?">
+          {(['courier', 'manager'] as const).map((r) => (
+            <button key={r} type="button" role="radio" aria-checked={role === r} className={'kind' + (role === r ? ' on' : '')} onClick={() => setRole(r)}>
+              <TIcon name={TEAM[r].icon} size={19} sw={1.9} /><span><strong>{TEAM[r].title}</strong><small>{TEAM[r].hint}</small></span>
+            </button>
+          ))}
         </div>
+        <div><label className="field-label" htmlFor="tm-name">Ismi</label><input id="tm-name" className="input" value={name} maxLength={80} onChange={(e) => { setName(e.target.value); setErr(''); }} placeholder="Masalan: Botir Aliyev" /></div>
+        {err && <div className="notice red" role="alert">{err}</div>}
+        <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? 'Yaratilmoqda...' : 'Taklif kodi yaratish'}</button>
+      </form>
+
+      {invites.length > 0 && (
+        <section className="col g-2">
+          <h3 className="tm-h">Kutilayotgan takliflar</h3>
+          {invites.map((i) => (
+            <div key={i.id} className="card tm-row">
+              <div className="tm-main"><strong>{i.name}</strong><span>{TEAM[i.role].title} • {dateTimeLabel(i.expires_at)} gacha</span></div>
+              <b className="tm-code tabular">{prettyCode(i.code)}</b>
+              <div className="tm-acts"><button type="button" className="btn btn-soft btn-sm" onClick={() => send(i)}>Yuborish</button><button type="button" className="btn btn-outline btn-sm" onClick={() => cancel(i)}>Bekor qilish</button></div>
+            </div>
+          ))}
+        </section>
       )}
+
+      <section className="col g-2">
+        <h3 className="tm-h">Ishlayotganlar</h3>
+        {!staff ? <Loader kind="list" /> : !staff.length ? <Empty>Hali hech kim yo‘q. Kuryer qo‘shmasangiz, buyurtmani hududdagi platforma kuryerlari oladi.</Empty> : staff.map((p) => (
+          <div key={p.id} className="card tm-row">
+            <div className="tm-main"><strong>{p.full_name || p.email}</strong><span>{TEAM[p.role as 'manager' | 'courier'].title}{p.phone ? ' • ' + prettyPhone(p.phone) : ''}</span></div>
+            <div className="tm-acts">{p.phone && <a href={'tel:' + p.phone} className="btn btn-soft btn-sm">Qo‘ng‘iroq</a>}<button type="button" className="btn btn-danger-soft btn-sm" onClick={() => remove(p)}>Jamoadan olish</button></div>
+          </div>
+        ))}
+        {!!staff?.some((p) => p.role === 'courier') && <p style={{ fontSize: 12.5, color: 'var(--muted)' }}>{store.needs_courier ? '“Kuryer kerak” yoqilgan: buyurtmalarni platforma kuryerlari ham ko‘radi.' : 'Buyurtmalarni faqat o‘z kuryerlaringiz ko‘radi. Yetishmasa, Kafe sozlamalarida “Kuryer kerak”ni yoqing.'}</p>}
+      </section>
     </div>
   );
 }

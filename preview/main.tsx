@@ -24,6 +24,7 @@ import AdminPage from '../src/app/admin/page';
 
 
 declare const __DEMO_FULL__: boolean;
+declare const __TILES__: boolean; // faqat ichki testlar: bir bosishda rol almashtirish. Tarqatiladigan nusxada yo'q
 
 // Namuna hisoblar: email → nomi, qisqa izohi, ikonka. '' — Mehmon (hisobsiz)
 interface DemoRole { email: string; label: string; hint: string; icon: string }
@@ -164,7 +165,7 @@ function Shell() {
     <AppProvider key="app">
       <Toasts />
       <Header />
-      <main className="main"><div className="container"><div className="route-in" key={path}><Pages />{/^\/(login|profile)/.test(path) && <DemoAccounts />}</div></div></main>
+      <main className="main"><div className="container"><div className="route-in" key={path}><Pages />{__TILES__ && /^\/(login|profile)/.test(path) && <DemoAccounts />}</div></div></main>
       <FloatCart />
       <Footer />
       <MobileNav />
