@@ -174,19 +174,12 @@ async function qrPoster(name: string, link: string): Promise<string> {
   return c.toDataURL('image/png');
 }
 
-export function QrModal({ store, open, onClose }: { store: Pick<Store, 'slug' | 'name'>; open: boolean; onClose: () => void }) {
+/** QR amallari: yuklab olish (SVG / PNG / stol kartasi), havoladan nusxa, Telegramda ulashish — QR oyna va "do'kon ochildi" kartasi uchun bitta joyda */
+export function useQrActions(store: Pick<Store, 'slug' | 'name'>) {
   const { toast } = useApp();
-  const [svg, setSvg] = useState('');
   const link = storeLink(store.slug);
   const local = /^https?:\/\/(localhost|127\.|0\.0\.0\.0|\[::1\])/.test(link);
-
-  useEffect(() => {
-    if (!open) return;
-    QRCode.toString(link, { type: 'svg', margin: 1, width: 200, errorCorrectionLevel: 'M', color: { dark: '#17211C', light: '#FFFFFF' } })
-      .then(setSvg).catch(() => setSvg(''));
-  }, [open, link]);
-
-  const save = (href: string, file: string) => { const a = document.createElement('a'); a.href = href; a.download = file; a.click(); };
+  const save = (href: string, file: string) => { const a = document.createElement('a'); a.href = href; a.download = file; document.body.appendChild(a); a.click(); a.remove(); };
   const download = async (format: 'svg' | 'png' | 'poster') => {
     try {
       if (format === 'svg') {
@@ -202,6 +195,70 @@ export function QrModal({ store, open, onClose }: { store: Pick<Store, 'slug' | 
       toast(format === 'poster' ? 'Chop etish kartasi yuklab olindi' : 'QR ' + format.toUpperCase() + ' yuklab olindi');
     } catch { toast('Yuklab bo‘lmadi', 'error'); }
   };
+  const copy = () => {
+    if (!navigator.clipboard) { toast('Nusxalab bo‘lmadi', 'error'); return; }
+    navigator.clipboard.writeText(link).then(() => toast('Havola nusxalandi')).catch(() => toast('Nusxalab bo‘lmadi', 'error'));
+  };
+  const shareTelegram = () => {
+    const url = 'https://t.me/share/url?url=' + encodeURIComponent(link) + '&text=' + encodeURIComponent(store.name + ' — menyu va yetkazib berish YETKAZ’da');
+    window.open(url, '_blank', 'noopener,noreferrer');
+  };
+  return { link, local, download, copy, shareTelegram };
+}
+
+/** QR kodning SVG ko'rinishi (ekranda) */
+function useQrSvg(link: string, enabled = true) {
+  const [svg, setSvg] = useState('');
+  useEffect(() => {
+    if (!enabled) return;
+    let on = true;
+    QRCode.toString(link, { type: 'svg', margin: 1, width: 200, errorCorrectionLevel: 'M', color: { dark: '#17211C', light: '#FFFFFF' } })
+      .then((x) => { if (on) setSvg(x); }).catch(() => { if (on) setSvg(''); });
+    return () => { on = false; };
+  }, [link, enabled]);
+  return svg;
+}
+
+const welcomeKey = (id: string) => 'yetkaz:qr-welcome:' + id;
+
+/** Do'kon ochilgandan keyin panel tepasida chiqadigan "QR tayyor" kartasi. Yopilsa shu qurilmada qayta chiqmaydi — QR tugmasi panelda doim turadi */
+export function QrWelcome({ store }: { store: Pick<Store, 'id' | 'slug' | 'name'> }) {
+  const [show, setShow] = useState(false);
+  const { link, local, download, copy, shareTelegram } = useQrActions(store);
+  useEffect(() => {
+    try { setShow(localStorage.getItem(welcomeKey(store.id)) !== '1'); } catch { setShow(true); }
+  }, [store.id]);
+  const svg = useQrSvg(link, show);
+  if (!show) return null;
+  const close = () => { try { localStorage.setItem(welcomeKey(store.id), '1'); } catch { /* xotira yopiq bo'lsa shu safar yashiriladi */ } setShow(false); };
+  return (
+    <section className="qr-welcome" aria-label="Do‘kon QR kodi">
+      <button type="button" className="qr-welcome-close" onClick={close} aria-label="Yopish">✕</button>
+      <div className="qr-welcome-code" dangerouslySetInnerHTML={{ __html: svg }} />
+      <div className="qr-welcome-body">
+        <strong className="qr-welcome-title">Tabriklaymiz! «{store.name}» ochildi</strong>
+        <p className="qr-welcome-sub">Bu sizning doimiy QR kodingiz. Mijoz skanerlasa — to‘g‘ri sizning menyuingiz ochiladi. Kafe nomini o‘zgartirsangiz ham QR ishlayveradi.</p>
+        <ol className="qr-welcome-steps">
+          <li><span>1</span>Stol kartasini yuklab oling</li>
+          <li><span>2</span>Chop eting (A5 yoki A6)</li>
+          <li><span>3</span>Stol, eshik va kassaga qo‘ying</li>
+        </ol>
+        {local && <div className="notice red">Bu sinov manzili. Serverga qo‘yganda .env da NEXT_PUBLIC_SITE_URL ni haqiqiy domen qiling — QR o‘sha manzilga ishlaydi.</div>}
+        <div className="qr-welcome-actions">
+          <button type="button" className="btn btn-primary btn-sm" onClick={() => download('poster')}>Stol kartasi (PNG)</button>
+          <button type="button" className="btn btn-outline btn-sm" onClick={() => download('png')}>PNG</button>
+          <button type="button" className="btn btn-outline btn-sm" onClick={() => download('svg')}>SVG</button>
+          <button type="button" className="btn btn-soft btn-sm" onClick={copy}>Havoladan nusxa</button>
+          <button type="button" className="btn btn-soft btn-sm" onClick={shareTelegram}>Telegramda ulashish</button>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export function QrModal({ store, open, onClose }: { store: Pick<Store, 'slug' | 'name'>; open: boolean; onClose: () => void }) {
+  const { link, local, download, copy, shareTelegram } = useQrActions(store);
+  const svg = useQrSvg(link, open);
 
   return (
     <Modal open={open} onClose={onClose}>
@@ -212,10 +269,11 @@ export function QrModal({ store, open, onClose }: { store: Pick<Store, 'slug' | 
         {local && <div className="notice red" style={{ width: '100%', textAlign: 'left' }}>Bu sinov manzili. Serverga qo‘yganda .env da NEXT_PUBLIC_SITE_URL ni haqiqiy domen qiling — QR o‘sha manzilga ishlaydi.</div>}
         <button type="button" className="btn btn-primary" style={{ width: '100%' }} onClick={() => download('poster')}>Stol uchun chop etish kartasi (PNG)</button>
         <div className="grid-3" style={{ width: '100%', gap: 8 }}>
-          <button type="button" className="btn btn-soft btn-sm" onClick={() => navigator.clipboard?.writeText(link).then(() => toast('Havola nusxalandi')).catch(() => toast('Nusxalab bo‘lmadi', 'error'))}>Havoladan nusxa</button>
+          <button type="button" className="btn btn-soft btn-sm" onClick={copy}>Havoladan nusxa</button>
           <button type="button" className="btn btn-outline btn-sm" onClick={() => download('svg')}>SVG</button>
           <button type="button" className="btn btn-outline btn-sm" onClick={() => download('png')}>PNG</button>
         </div>
+        <button type="button" className="btn btn-soft btn-sm" style={{ width: '100%' }} onClick={shareTelegram}>Telegramda ulashish</button>
       </div>
     </Modal>
   );

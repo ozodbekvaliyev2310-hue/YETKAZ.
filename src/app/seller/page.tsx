@@ -7,7 +7,7 @@ import type { Store } from '@/lib/types';
 import { AccessDenied, PanelLoading, PanelShell, usePanelAccess, type NavItem } from '@/components/panel/PanelShell';
 import Link from 'next/link';
 import { Img } from '@/components/ui';
-import { QrModal } from '@/components/Catalog';
+import { QrModal, QrWelcome } from '@/components/Catalog';
 import { storeCover } from '@/lib/art';
 import { SUPPORT_TG, SUPPORT_TG_URL, expiryWhen, nextOpenLabel, storeOpenNow } from '@/lib/format';
 import { TelegramReminders } from '@/components/panel/TelegramReminders';
@@ -94,6 +94,7 @@ export default function SellerPage() {
   return (
     <PanelShell role={profile.role} subtitle={store.name} nav={nav} section={section} onSection={setSection} warn={warn}
       hero={<StoreHero store={store} isOwner={isOwner} planName={plan?.name} onChanged={loadStore} />}>
+      {isOwner && store.status === 'APPROVED' && !!paid && left > 0 && <QrWelcome store={store} />}
       {isOwner && store.status === 'APPROVED' && !!paid && left > 0 && <OwnerPassword storeName={store.name} />}
       {(soon || section === 'store' || section === 'orders') && <TelegramReminders hideWhenLinked={section !== 'store'} />}
       {section === 'orders' && <OrdersBoard store={store} onNewCount={setNewCount} />}
