@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useApp } from '@/lib/app';
 import { supabase, errText } from '@/lib/supabase';
-import { PAY_LABEL, PAY_STATUS_LABEL, ROLE_LABEL, STATUS_LABEL, WEEKDAYS_SHORT, dateTimeLabel, dayLabel, fmt, isFinalStatus, prettyPhone, svgFallback, tashkentDate, areasLabel, freeLabel, fullDateTime, agoLabel, SUPPORT_TG, hoursLabel } from '@/lib/format';
+import { PAY_LABEL, PAY_STATUS_LABEL, ROLE_LABEL, STATUS_LABEL, WEEKDAYS_SHORT, dateTimeLabel, dayLabel, fmt, isFinalStatus, prettyPhone, svgFallback, tashkentDate, areasLabel, freeLabel, fullDateTime, agoLabel, SUPPORT_TG, hoursLabel, appCode } from '@/lib/format';
 import { docSignedUrl } from '@/lib/upload';
 import type { Order, OrderStatus, Plan, Profile, Role, Settings, Store } from '@/lib/types';
 import { Empty, Img, Loader, Modal, ModalHead, StatCard } from '../ui';
@@ -181,16 +181,15 @@ function ApproveModal({ s, onClose, onDone }: { s: StoreRow; onClose: () => void
     const { error } = await supabase.rpc('admin_set_store_status', { p_store: s.id, p_status: 'APPROVED', p_months: months });
     setBusy(false);
     if (error) { toast(errText(error), 'error'); return; }
-    toast(months > 0 ? s.name + ' — to‘lov qabul qilindi, panel ochildi' : s.name + ' tasdiqlandi (to‘lovsiz)');
+    toast(s.name + ' — to‘lov qabul qilindi, kafe ishga tushdi');
     onDone();
   };
   return (
     <Modal open onClose={onClose}>
       <div className="col g-3">
-        <ModalHead title={s.name} sub={s.status === 'APPROVED' ? 'Tarif muddatini uzaytirish' : 'To‘lovni qabul qilish va tasdiqlash'} onClose={onClose} />
+        <ModalHead title={s.name} sub={appCode(s.id) + ' • ' + (s.status === 'APPROVED' ? 'Tarif muddatini uzaytirish' : 'To‘lovni qabul qilish va tasdiqlash')} onClose={onClose} />
         <label className="field-label" htmlFor="ap-months">{pl?.is_trial ? 'Sinov to‘landimi?' : 'Necha oy to‘landi?'}</label>
         <select id="ap-months" className="select" value={months} onChange={(e) => setMonths(Number(e.target.value))}>
-          {s.status !== 'APPROVED' && <option value={0}>0 — hozircha to‘lanmagan (mijozlarga ko‘rinmaydi)</option>}
           {pl?.is_trial
             ? !trialBlocked && <option value={1}>{unit} — sinov (1 marta)</option>
             : [1, 2, 3, 6, 12].map((m) => <option key={m} value={m}>{m} oy</option>)}
@@ -199,19 +198,21 @@ function ApproveModal({ s, onClose, onDone }: { s: StoreRow; onClose: () => void
         <div style={{ fontSize: 12.5, color: 'var(--muted)' }}>
           Tarif: {pl?.name} — {fmt(price * Math.max(months, 0))}{months > 0 && !pl?.is_trial ? ' (' + months + ' × ' + fmt(price) + ')' : ''}
         </div>
-        <button type="button" className="btn btn-primary" disabled={busy} onClick={go}>{months > 0 ? 'To‘lov qabul qilindi — tasdiqlash' : 'Tasdiqlash'}</button>
+        {s.status !== 'APPROVED' && !trialBlocked && <div className="notice green">Tasdiqlangan zahoti kafe ishga tushadi: mijozlarga ko‘rinadi, egasining paneli ochiladi.</div>}
+        <button type="button" className="btn btn-primary" disabled={busy || months < 1 || trialBlocked} onClick={go}>To‘lov qabul qilindi — tasdiqlash</button>
       </div>
     </Modal>
   );
 }
 
-/** Arizalar: kafe ochish uchun yuborilgan 7 bosqichli arizalar, yangisi tepada */
+/** Arizalar: kafe ochish uchun yuborilgan arizalar, yangisi tepada; ariza raqami (#A1B2C3) bo'yicha qidiruv */
 export function AdminApplications() {
   const { toast, plans, regions, districts, ask } = useApp();
   const [rows, setRows] = useState<StoreRow[] | null>(null);
   const [act, setAct] = useState<StoreRow | null>(null);
   const [view, setView] = useState<StoreRow | null>(null);
   const [, tick] = useState(0);
+  const [find, setFind] = useState('');
 
   const load = useCallback(async () => {
     const { data, error } = await supabase.from('stores').select('*, owner:profiles!stores_owner_id_fkey(email,full_name,phone)')
@@ -232,14 +233,21 @@ export function AdminApplications() {
   };
 
   if (!rows) return <Loader kind="list" />;
+  const q = find.trim().replace(/^#/, '').toLowerCase();
+  const qDigits = q.replace(/\D/g, '');
+  const shown = !q ? rows : rows.filter((s) => appCode(s.id).slice(1).toLowerCase().startsWith(q) || s.name.toLowerCase().includes(q)
+    || (qDigits.length >= 4 && s.phone.replace(/\D/g, '').includes(qDigits)));
   return (
     <div className="col g-4">
       <div className="between wrap g-2">
         <h2 style={{ fontSize: 20, fontWeight: 800 }}>Arizalar <span className="tabular" style={{ color: 'var(--muted)' }}>({rows.length})</span></h2>
         <button type="button" className="btn btn-outline btn-sm" onClick={load}>Yangilash</button>
       </div>
-      <div className="notice">Kafe egasi 7 bosqichli arizani yuboradi va tarif to‘lovi chekini Telegramda {SUPPORT_TG} ga yuboradi. Chekni tekshirib, <strong>“To‘lov qabul qilindi”</strong>ni bosing — panel ochiladi.</div>
-      {!rows.length ? <Empty>Yangi ariza yo‘q.</Empty> : rows.map((s) => {
+      <div className="notice">Kafe egasi 3 bosqichli arizani yuboradi va chekni Telegramda {SUPPORT_TG} ga ariza raqami bilan yuboradi (masalan <span className="app-code">#A1B2C3</span>). Raqamni pastga yozing, <strong>“To‘lov qabul qilindi”</strong>ni bosing — kafe darhol ishga tushadi. Telegram’dan bir bosishda tasdiqlash uchun: Profil → “Telegramni ulash” (README 15-bo‘lim).</div>
+      {rows.length > 0 && (
+        <input className="input" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Ariza raqami, kafe nomi yoki telefon — masalan A1B2C3" aria-label="Arizani qidirish" />
+      )}
+      {!rows.length ? <Empty>Yangi ariza yo‘q.</Empty> : !shown.length ? <Empty>“{find}” bo‘yicha ariza topilmadi.</Empty> : shown.map((s) => {
         const pl = plans.find((p) => p.id === s.plan_id);
         const reg = regions.find((r) => r.id === s.region_id)?.name || '';
         const amount = s.custom_price ?? (pl && !pl.is_custom ? pl.price : null);
@@ -249,7 +257,7 @@ export function AdminApplications() {
               <Img src={s.logo_url || s.banner_url} alt="" fallback={svgFallback(s.name)} className="app-logo" />
               <div className="col" style={{ minWidth: 0, flex: 1 }}>
                 <strong className="app-name">{s.name}</strong>
-                <span className="app-sub">{s.category}</span>
+                <span className="app-sub"><span className="app-code">{appCode(s.id)}</span> {s.category}</span>
               </div>
               <span className="badge badge-amber">To‘lov kutilmoqda</span>
             </div>

@@ -304,6 +304,12 @@ export function paymentUrl(method: 'CLICK' | 'PAYME', orderId: number, total: nu
 export const SUPPORT_TG = '@ozodbekvaliyevv';
 export const SUPPORT_TG_URL = 'https://t.me/ozodbekvaliyevv';
 
+/** Ariza raqami — do'kon id'sidan 6 belgi (masalan #A1B2C3). Admin panelda va Telegram xabarida bir xil */
+export const appCode = (storeId: string) => '#' + storeId.replace(/-/g, '').slice(0, 6).toUpperCase();
+
+/** Telegramda @ozodbekvaliyevv bilan chatni tayyor xabar bilan ochadigan havola */
+export const supportTgLink = (text: string) => SUPPORT_TG_URL + '?text=' + encodeURIComponent(text);
+
 /** "77 000 so‘m / 15 kun", "199 000 so‘m / oy", individual — "Kelishiladi" */
 export function planPrice(p: Plan, customPrice?: number | null): { amount: string; per: string } {
   if (p.is_custom) return customPrice != null ? { amount: fmt(customPrice), per: '/ oy' } : { amount: 'Kelishiladi', per: '' };

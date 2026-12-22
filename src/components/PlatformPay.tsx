@@ -1,25 +1,45 @@
 'use client';
 
 import { useState } from 'react';
-import { PLATFORM_CARD, SUPPORT_TG, SUPPORT_TG_URL, cardGroups, fmt } from '@/lib/format';
+import { PLATFORM_CARD, SUPPORT_TG, appCode, cardGroups, fmt, prettyPhone, supportTgLink } from '@/lib/format';
 import { TIcon } from './Icons';
 
+/** Telegramga ketadigan tayyor xabar: admin qaysi ariza ekanini raqamidan darhol topadi */
+function payMessage(o: { storeId?: string; storeName?: string; planName?: string; amount: number | null; phone?: string; renew?: boolean }): string {
+  return [
+    'Assalomu alaykum! ' + (o.renew ? 'Tarifni uzaytirish to‘lovi.' : 'Kafe arizasi to‘lovi.'),
+    o.storeId ? 'Ariza: ' + appCode(o.storeId) : '',
+    o.storeName ? 'Kafe: «' + o.storeName + '»' : '',
+    o.planName ? 'Tarif: ' + o.planName + (o.amount !== null ? ' — ' + fmt(o.amount) : '') : '',
+    o.phone ? 'Telefon: ' + prettyPhone(o.phone) : '',
+    'Chek rasmini shu xabarga ilova qilaman.',
+  ].filter(Boolean).join('\n');
+}
+
 /**
- * Kafe ochish (tarif) to'lovi: karta raqami, summa va chekni Telegramga yuborish tartibi.
- * Ariza oxirida va ariza yuborilgandan keyin ko'rsatiladi.
+ * Kafe ochish (tarif) to'lovi: karta raqami, summa va chekni Telegramga yuborish.
+ * Telegram tugmasi chatni tayyor xabar bilan ochadi (ariza raqami, kafe, tarif, summa);
+ * eski Telegram ilovalari matnni qo'ymasa ham xabar nusxalangan bo'ladi — joylashtirish kifoya.
  */
-export function PlatformPay({ amount, planName, storeName, compact = false }: { amount: number | null; planName?: string; storeName?: string; compact?: boolean }) {
+export function PlatformPay({ amount, planName, storeName, storeId, phone, renew = false, compact = false }: {
+  amount: number | null; planName?: string; storeName?: string; storeId?: string; phone?: string; renew?: boolean; compact?: boolean;
+}) {
   const [copied, setCopied] = useState(false);
+  const [msgCopied, setMsgCopied] = useState(false);
+  const text = payMessage({ storeId, storeName, planName, amount, phone, renew });
   const copy = async () => {
     try { await navigator.clipboard.writeText(PLATFORM_CARD.number); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { /* */ }
+  };
+  const openTg = () => {
+    navigator.clipboard?.writeText(text).then(() => { setMsgCopied(true); setTimeout(() => setMsgCopied(false), 6000); }).catch(() => undefined);
   };
   return (
     <div className={'pp-card' + (compact ? ' compact' : '')}>
       <div className="between g-2 wrap">
-        <span className="pp-title"><TIcon name="credit-card" size={18} sw={2} />Tarif to‘lovi</span>
+        <span className="pp-title"><TIcon name="credit-card" size={18} sw={2} />{renew ? 'Tarifni uzaytirish' : 'Tarif to‘lovi'}</span>
         <strong className="pp-amount tabular">{amount !== null ? fmt(amount) : 'Kelishilgan summa'}</strong>
       </div>
-      {planName && <span className="pp-plan">{planName}</span>}
+      {(planName || storeId) && <span className="pp-plan">{[planName, storeId ? 'Ariza ' + appCode(storeId) : ''].filter(Boolean).join(' • ')}</span>}
       <div className="pp-num-row">
         <div className="col" style={{ minWidth: 0 }}>
           <strong className="pp-num tabular">{cardGroups(PLATFORM_CARD.number)}</strong>
@@ -29,12 +49,13 @@ export function PlatformPay({ amount, planName, storeName, compact = false }: { 
       </div>
       <ol className="pp-steps">
         <li>Shu kartaga {amount !== null ? <strong className="tabular">{fmt(amount)}</strong> : 'kelishilgan summani'} o‘tkazing (Click, Payme yoki bank ilovasi orqali).</li>
-        <li>Chekni Telegramda <strong>{SUPPORT_TG}</strong> ga yuboring va kafe nomini yozing{storeName ? <>: <strong>«{storeName}»</strong></> : ''}.</li>
-        <li>To‘lov tekshirilgach panelingiz ochiladi va panelga kirish parolini o‘zingiz qo‘yasiz.</li>
+        <li>Pastdagi tugmani bosing — <strong>{SUPPORT_TG}</strong> bilan chat tayyor xabar bilan ochiladi{storeId ? <> (ariza <strong>{appCode(storeId)}</strong>)</> : ''}. Chek rasmini qo‘shib yuboring.</li>
+        <li>To‘lov tasdiqlangan zahoti kafe ishga tushadi va mijozlarga ko‘rinadi.</li>
       </ol>
-      <a className="btn btn-telegram pp-tg" href={SUPPORT_TG_URL} target="_blank" rel="noopener noreferrer">
+      <a className="btn btn-telegram pp-tg" href={supportTgLink(text)} target="_blank" rel="noopener noreferrer" onClick={openTg}>
         <TIcon name="brand-telegram" size={18} />Chekni Telegramda yuborish
       </a>
+      {msgCopied && <span className="pp-hint" role="status">Xabar nusxalandi — Telegramda matn chiqmasa, yozish maydoniga joylashtiring.</span>}
     </div>
   );
 }

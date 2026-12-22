@@ -5,14 +5,14 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { useApp } from '@/lib/app';
 import { supabase, errText } from '@/lib/supabase';
-import { STORE_TYPES, WEEKDAYS, defaultSchedule, fmt, hoursLabel, normalizePhone, scheduleError, svgFallback, deliveryError, districtIdOf, freeLabel, planPrice, SUPPORT_TG, SUPPORT_TG_URL } from '@/lib/format';
+import { STORE_TYPES, defaultSchedule, fmt, normalizePhone, scheduleError, svgFallback, deliveryError, districtIdOf, planPrice, SUPPORT_TG, SUPPORT_TG_URL } from '@/lib/format';
 import { TIcon } from '@/components/Icons';
 import { PlatformPay } from '@/components/PlatformPay';
 import { docSignedUrl, removeDoc, removeImages, uploadDoc, uploadToImages } from '@/lib/upload';
 import type { Store } from '@/lib/types';
 import { ErrorBox, Loader, Modal, ModalHead } from '@/components/ui';
 import { ImagePicker } from '@/components/ImagePicker';
-import { DeliveryEditor, LocationPicker, MoneyInput, ScheduleEditor, type DeliveryValue, type LocValue } from '@/components/StoreForm';
+import { LocationPicker, MoneyInput, type LocValue } from '@/components/StoreForm';
 
 function PricingInner() {
   const { plans, session, profile, ready } = useApp();
@@ -45,7 +45,7 @@ function PricingInner() {
       <div style={{ textAlign: 'center', maxWidth: 580, margin: '0 auto' }} className="col g-2">
         <span className="badge badge-green" style={{ width: 'fit-content', margin: '0 auto' }}>Biznes hamkorlik</span>
         <h1 style={{ fontSize: 30, fontWeight: 800 }}>Kafe va oshxonalar uchun tariflar</h1>
-        <p style={{ fontSize: 14.5, color: 'var(--muted)' }}>Menyu, buyurtmalar, kuryer va hisobot — bitta panelda. 7 bosqichda ariza yuboring — tasdiqlangach menyuni qo‘shasiz.</p>
+        <p style={{ fontSize: 14.5, color: 'var(--muted)' }}>Menyu, buyurtmalar, kuryer va hisobot — bitta panelda. 3 bosqichda ariza yuboring — tasdiqlangach kafe darhol ishga tushadi, menyuni qo‘shasiz.</p>
       </div>
 
       {myStore && (
@@ -60,7 +60,7 @@ function PricingInner() {
       )}
       {myStore && (myStore.status === 'PENDING' || (myStore.status === 'APPROVED' && !(myStore.plan_paid_until && new Date(myStore.plan_paid_until) > new Date()))) && (() => {
         const pl = plans.find((p) => p.id === myStore.plan_id);
-        return <PlatformPay amount={myStore.custom_price ?? (pl && !pl.is_custom ? pl.price : null)} planName={pl?.name} storeName={myStore.name} />;
+        return <PlatformPay amount={myStore.custom_price ?? (pl && !pl.is_custom ? pl.price : null)} planName={pl?.name} storeName={myStore.name} storeId={myStore.id} phone={myStore.phone} renew={myStore.status === 'APPROVED'} />;
       })()}
 
       {(() => {
@@ -127,21 +127,20 @@ function PricingInner() {
   );
 }
 
-const STEPS = ['Kafe haqida', 'Egasi va aloqa', 'Manzil', 'Ish vaqti', 'Yetkazish', 'Suratlar va hujjat', 'Tasdiqlash'];
+const STEPS = ['Kafe va aloqa', 'Manzil va yetkazish', 'Suratlar va yuborish'];
 
 function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose: () => void; onDone: (s: Store) => void }) {
-  const { plans, regions, districts, profile, location, toast, refreshProfile } = useApp();
+  const { plans, districts, profile, location, toast, refreshProfile } = useApp();
   const [step, setStep] = useState(1);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const [agree, setAgree] = useState(false);
   const uploads = useRef<string[]>([]);
   const [f, setF] = useState({
-    plan: initialPlan, name: '', category: STORE_TYPES[0], description: '',
+    plan: initialPlan, name: '', category: STORE_TYPES[0],
     owner: profile?.full_name || '', phone: profile?.phone || '+998 ',
     loc: { regionId: location.regionId, district: location.city, mfy: '', address: '', landmark: '', lat: location.lat, lng: location.lng } as LocValue,
-    schedule: defaultSchedule(), dl: { fee: null, freeFrom: null, areas: [] } as DeliveryValue,
-    minOrder: '30000', prep: '25',
+    open: '09:00', close: '22:00', fee: null as number | null,
     logo: null as string | null, banner: null as string | null, storefront: null as string | null,
     licPath: null as string | null, licPreview: null as string | null,
   });
@@ -149,52 +148,51 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
   const uid = profile?.id || 'anon';
   const appFolder = 'applications/' + uid;
   const track = async (p: Promise<string>) => { const u = await p; uploads.current.push(u); return u; };
+  const schedule = defaultSchedule(f.open, f.close);
+  const homeDistrict = districtIdOf(districts, f.loc.regionId, f.loc.district);
 
   const validate = (): string => {
-    if (step === 1 && f.name.trim().length < 2) return 'Kafe nomini kiriting';
-    if (step === 2 && f.owner.trim().length < 3) return 'Ism va familiyangizni kiriting';
-    if (step === 2 && !normalizePhone(f.phone)) return 'Telefon +998 90 123 45 67 ko‘rinishida bo‘lsin';
-    if (step === 3 && districtIdOf(districts, f.loc.regionId, f.loc.district) === null) return 'Tuman yoki shaharni tanlang';
-    if (step === 3 && f.loc.mfy.trim().length < 2) return 'Mahallani (MFY) ro‘yxatdan tanlang';
-    if (step === 3 && f.loc.address.trim().length < 5) return 'Ko‘cha va uy raqamini aniq yozing';
-    if (step === 4) return scheduleError(f.schedule);
-    if (step === 5) {
-      const z = deliveryError(f.dl.fee, f.dl.freeFrom, f.dl.areas); if (z) return z;
-      const m = Number(f.minOrder); if (!(m >= 0 && m <= 1000000)) return 'Eng kam buyurtma 0 – 1 000 000 so‘m';
-      const pr = Number(f.prep); if (!(pr >= 5 && pr <= 180)) return 'Tayyorlash vaqti 5 – 180 daqiqa';
+    if (step === 1) {
+      if (f.name.trim().length < 2) return 'Kafe nomini kiriting';
+      if (f.owner.trim().length < 3) return 'Ism va familiyangizni kiriting';
+      if (!normalizePhone(f.phone)) return 'Telefon +998 90 123 45 67 ko‘rinishida bo‘lsin';
     }
-    if (step === 6) {
+    if (step === 2) {
+      if (homeDistrict === null) return 'Tuman yoki shaharni tanlang';
+      if (f.loc.mfy.trim().length < 2) return 'Mahallani (MFY) ro‘yxatdan tanlang';
+      if (f.loc.address.trim().length < 5) return 'Ko‘cha va uy raqamini aniq yozing';
+      const se = scheduleError(schedule); if (se) return se;
+      if (f.fee === null) return 'Yetkazish narxini yozing (bepul bo‘lsa 0)';
+      const de = deliveryError(f.fee, null, [{ district_id: homeDistrict, fee: null }]); if (de) return de;
+    }
+    if (step === 3) {
       if (!f.banner) return 'Muqova suratini yuklang — mijozlar birinchi shuni ko‘radi';
       if (!f.storefront) return 'Kafening tashqi suratini yuklang (peshtaxta / kirish eshigi)';
       if (!f.licPath) return 'Guvohnoma (yoki patent) suratini yuklang';
+      if (!agree) return 'Ma’lumotlar to‘g‘riligini tasdiqlang';
     }
-    if (step === 7 && !agree) return 'Ma’lumotlar to‘g‘riligini tasdiqlang';
     return '';
   };
 
-  // Yetkazish bosqichiga kelganda kafening o'z tumani oldindan belgilanadi (sotuvchi o'zgartira oladi)
-  useEffect(() => {
-    if (step !== 5 || f.dl.areas.length) return;
-    const id = districtIdOf(districts, f.loc.regionId, f.loc.district);
-    if (id !== null) setF((x) => ({ ...x, dl: { ...x.dl, areas: [{ district_id: id, fee: null }] } }));
-  }, [step]); // eslint-disable-line react-hooks/exhaustive-deps
   const next = () => { const e = validate(); setErr(e); if (!e) setStep((s) => Math.min(STEPS.length, s + 1)); };
   const prev = () => { setErr(''); setStep((s) => Math.max(1, s - 1)); };
   const cancel = () => { removeImages(uploads.current); removeDoc(f.licPath); onClose(); };
 
   const submit = async () => {
     const e = validate(); if (e) { setErr(e); return; }
+    if (homeDistrict === null) return;
     setBusy(true); setErr('');
     if (profile && f.owner.trim() !== profile.full_name) {
       await supabase.from('profiles').update({ full_name: f.owner.trim() }).eq('id', profile.id);
       refreshProfile();
     }
+    // Ish vaqti, yetkazish hududi, eng kam buyurtma va tayyorlash vaqti — oddiy boshlang'ich qiymat; keyin panelda "Kafe sozlamalari"da o'zgartiriladi
     const { data, error } = await supabase.rpc('register_store', {
-      p_name: f.name.trim(), p_category: f.category, p_description: f.description.trim(), p_plan: f.plan,
+      p_name: f.name.trim(), p_category: f.category, p_description: '', p_plan: f.plan,
       p_region: f.loc.regionId, p_district: f.loc.district, p_mfy: f.loc.mfy.trim(), p_address: f.loc.address.trim(), p_landmark: f.loc.landmark.trim(),
       p_phone: normalizePhone(f.phone) || f.phone, p_lat: f.loc.lat, p_lng: f.loc.lng,
-      p_schedule: f.schedule, p_delivery_fee: f.dl.fee, p_free_from: f.dl.freeFrom, p_areas: f.dl.areas,
-      p_min_order: Math.round(Number(f.minOrder) || 0), p_prep: Math.round(Number(f.prep)),
+      p_schedule: schedule, p_delivery_fee: f.fee, p_free_from: 0, p_areas: [{ district_id: homeDistrict, fee: null }],
+      p_min_order: 0, p_prep: 25,
       p_logo: f.logo, p_banner: f.banner, p_storefront: f.storefront, p_license: f.licPath,
     });
     if (error) { setBusy(false); setErr(errText(error)); return; }
@@ -205,7 +203,6 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
     onDone(s as Store);
   };
 
-  const plan = plans.find((p) => p.id === f.plan);
   let body: React.ReactNode = null;
   if (step === 1) body = (
     <div className="col g-3">
@@ -216,67 +213,51 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
           </button>
         ))}
       </div>
-      <div><label className="field-label">Kafe nomi</label><input className="input" value={f.name} maxLength={80} onChange={(e) => set({ name: e.target.value })} placeholder="Masalan: Navbahor oshxonasi" autoFocus /></div>
-      <div><label className="field-label">Turi</label>
-        <select className="select" value={f.category} onChange={(e) => set({ category: e.target.value })}>{STORE_TYPES.map((c) => <option key={c}>{c}</option>)}</select>
+      <div><label className="field-label" htmlFor="wz-name">Kafe nomi</label><input id="wz-name" className="input" value={f.name} maxLength={80} onChange={(e) => set({ name: e.target.value })} placeholder="Masalan: Navbahor oshxonasi" autoFocus /></div>
+      <div><label className="field-label" htmlFor="wz-cat">Turi</label>
+        <select id="wz-cat" className="select" value={f.category} onChange={(e) => set({ category: e.target.value })}>{STORE_TYPES.map((c) => <option key={c}>{c}</option>)}</select>
       </div>
-      <div><label className="field-label">Qisqa tavsif (ixtiyoriy)</label><textarea className="textarea" rows={2} maxLength={300} value={f.description} onChange={(e) => set({ description: e.target.value })} placeholder="Masalan: Farg‘ona oshi, sho‘rva va manti — har kuni yangi" /></div>
+      <div className="grid-2">
+        <div><label className="field-label" htmlFor="wz-owner">Egasining ismi va familiyasi</label><input id="wz-owner" className="input" value={f.owner} onChange={(e) => set({ owner: e.target.value })} placeholder="Ism Familiya" autoComplete="name" /></div>
+        <div><label className="field-label" htmlFor="wz-phone">Kafe telefoni</label><input id="wz-phone" className="input" value={f.phone} onChange={(e) => set({ phone: e.target.value })} inputMode="tel" autoComplete="tel" placeholder="+998 90 123 45 67" /></div>
+      </div>
     </div>
   );
   else if (step === 2) body = (
-    <div className="col g-3">
-      <div><label className="field-label">Egasining ismi va familiyasi</label><input className="input" value={f.owner} onChange={(e) => set({ owner: e.target.value })} placeholder="Ism Familiya" /></div>
-      <div><label className="field-label">Kafe telefoni (kuryer va mijozlar uchun)</label><input className="input" value={f.phone} onChange={(e) => set({ phone: e.target.value })} inputMode="tel" placeholder="+998 90 123 45 67" /></div>
-    </div>
-  );
-  else if (step === 3) body = <LocationPicker value={f.loc} onChange={(loc) => set({ loc })} />;
-  else if (step === 4) body = <ScheduleEditor value={f.schedule} onChange={(schedule) => set({ schedule })} />;
-  else if (step === 5) body = (
     <div className="col g-4">
-      <div className="col g-2"><strong style={{ fontSize: 14 }}>Yetkazib berish narxi va hududlar</strong>
-        <DeliveryEditor value={f.dl} onChange={(dl) => set({ dl })} homeRegion={f.loc.regionId} homeDistrict={f.loc.district} /></div>
-      <div className="grid-2">
-        <div><label className="field-label">Eng kam buyurtma, so‘m</label><MoneyInput value={f.minOrder === '' ? null : Number(f.minOrder)} onChange={(v) => set({ minOrder: v === null ? '' : String(v) })} placeholder="0 — cheklovsiz" label="Eng kam buyurtma" /></div>
-        <div><label className="field-label">O‘rtacha tayyorlash, daqiqa</label><input className="input tabular" type="number" inputMode="numeric" min={5} max={180} value={f.prep} onChange={(e) => set({ prep: e.target.value })} /></div>
+      <LocationPicker value={f.loc} onChange={(loc) => set({ loc })} />
+      <div className="grid-3">
+        <div><label className="field-label" htmlFor="wz-open">Ochiladi</label><input id="wz-open" className="input tabular" type="time" value={f.open} onChange={(e) => set({ open: e.target.value })} /></div>
+        <div><label className="field-label" htmlFor="wz-close">Yopiladi</label><input id="wz-close" className="input tabular" type="time" value={f.close} onChange={(e) => set({ close: e.target.value })} /></div>
+        <div><label className="field-label" htmlFor="wz-fee">Yetkazish narxi, so‘m</label><MoneyInput id="wz-fee" value={f.fee} onChange={(fee) => set({ fee })} placeholder="0 — bepul" label="Yetkazish narxi" /></div>
       </div>
-    </div>
-  );
-  else if (step === 6) body = (
-    <div className="col g-4">
-      <div className="grid-2">
-        <div className="logo-pick"><ImagePicker label="Logo (ixtiyoriy)" hint="Kvadrat, 1:1" ratio="1 / 1" value={f.logo} fallback={svgFallback(f.name || 'Logo')}
-          upload={(file) => track(uploadToImages(appFolder, file, 'logo'))} onChange={(logo) => set({ logo })} /></div>
-        <ImagePicker label="Kafe tashqi surati *" hint="Kirish eshigi yoki peshtaxta, nomi ko‘rinsin" ratio="4 / 3" value={f.storefront} fallback={svgFallback('Kafe surati')}
-          upload={(file) => track(uploadToImages(appFolder, file, 'storefront'))} onChange={(storefront) => set({ storefront })} />
-      </div>
-      <ImagePicker label="Muqova surati *" hint="Eng chiroyli taomingiz yoki zal — mijozlar birinchi shuni ko‘radi (16:7)" ratio="16 / 7" value={f.banner} fallback={svgFallback('Muqova')}
-        upload={(file) => track(uploadToImages(appFolder, file, 'banner'))} onChange={(banner) => set({ banner })} />
-      <ImagePicker label="Guvohnoma yoki patent *" hint="Faqat administrator ko‘radi, mijozlarga ko‘rsatilmaydi. Matn o‘qiladigan bo‘lsin." ratio="4 / 3" value={f.licPreview} fallback={svgFallback('Guvohnoma')}
-        upload={async (file) => { const path = await uploadDoc(uid, file); removeDoc(f.licPath); set({ licPath: path }); return (await docSignedUrl(path)) || ''; }}
-        onChange={(v) => { if (!v) { removeDoc(f.licPath); set({ licPath: null, licPreview: null }); } else set({ licPreview: v }); }} />
+      <p style={{ fontSize: 12.5, color: 'var(--muted)' }}>Har kuni shu vaqtda ishlaydi va {f.loc.district || 'o‘z tumaningiz'} bo‘ylab yetkazadi. Dam olish kunlari, boshqa tumanlar va eng kam buyurtmani keyin panelda “Kafe sozlamalari”da qo‘shasiz.</p>
     </div>
   );
   else body = (
-    <div className="col g-3">
-      <div className="review">
-        <div><span>Kafe</span><strong>{f.name} • {f.category}</strong></div>
-        <div><span>Tarif</span><strong>{plan ? plan.name + ' — ' + planPrice(plan).amount + ' ' + planPrice(plan).per : f.plan}</strong></div>
-        <div><span>Egasi</span><strong>{f.owner} • {f.phone}</strong></div>
-        <div><span>Manzil</span><strong>{regions.find((r) => r.id === f.loc.regionId)?.name}, {f.loc.district}, {f.loc.mfy}, {f.loc.address}{f.loc.landmark ? ' (' + f.loc.landmark + ')' : ''}</strong></div>
-        <div><span>Ish vaqti</span><strong>{hoursLabel({ schedule: f.schedule })}{f.schedule.some((d) => d.off) ? ' • dam olish: ' + f.schedule.map((d, i) => (d.off ? WEEKDAYS[i] : '')).filter(Boolean).join(', ') : ''}</strong></div>
-        <div><span>Yetkazish</span><strong>{f.dl.fee === null ? 'Yoqilmagan — buyurtma qabul qilinmaydi' : (f.dl.fee ? fmt(f.dl.fee) : 'Bepul') + (f.dl.freeFrom ? ' • ' + freeLabel({ free_from: f.dl.freeFrom }) : '') + ' • ' + f.dl.areas.length + ' ta tuman'}</strong></div>
-        <div><span>Eng kam buyurtma</span><strong>{Number(f.minOrder) ? fmt(Number(f.minOrder)) : 'Cheklovsiz'} • tayyorlash ~{f.prep} daq</strong></div>
+    <div className="col g-4">
+      <div className="grid-2">
+        <ImagePicker label="Muqova surati *" hint="Eng chiroyli taomingiz yoki zal — mijozlar birinchi shuni ko‘radi" ratio="4 / 3" value={f.banner} fallback={svgFallback('Muqova')}
+          upload={(file) => track(uploadToImages(appFolder, file, 'banner'))} onChange={(banner) => set({ banner })} />
+        <ImagePicker label="Kafe tashqi surati *" hint="Kirish eshigi yoki peshtaxta, nomi ko‘rinsin" ratio="4 / 3" value={f.storefront} fallback={svgFallback('Kafe surati')}
+          upload={(file) => track(uploadToImages(appFolder, file, 'storefront'))} onChange={(storefront) => set({ storefront })} />
+      </div>
+      <div className="grid-2">
+        <ImagePicker label="Guvohnoma yoki patent *" hint="Faqat administrator ko‘radi. Matn o‘qiladigan bo‘lsin." ratio="4 / 3" value={f.licPreview} fallback={svgFallback('Guvohnoma')}
+          upload={async (file) => { const path = await uploadDoc(uid, file); removeDoc(f.licPath); set({ licPath: path }); return (await docSignedUrl(path)) || ''; }}
+          onChange={(v) => { if (!v) { removeDoc(f.licPath); set({ licPath: null, licPreview: null }); } else set({ licPreview: v }); }} />
+        <div className="logo-pick"><ImagePicker label="Logo (ixtiyoriy)" hint="Kvadrat, 1:1" ratio="1 / 1" value={f.logo} fallback={svgFallback(f.name || 'Logo')}
+          upload={(file) => track(uploadToImages(appFolder, file, 'logo'))} onChange={(logo) => set({ logo })} /></div>
       </div>
       <label className="row g-2" style={{ fontSize: 13.5, alignItems: 'flex-start' }}>
         <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} style={{ marginTop: 3 }} />
-        <span>Ma’lumotlar to‘g‘ri, hujjat haqiqiy. To‘lov tekshirilib tasdiqlangach kafe mijozlarga ko‘rinadi.</span>
+        <span>Ma’lumotlar to‘g‘ri, hujjat haqiqiy. Yuborgach to‘lov kartasi chiqadi — chekni Telegramda yuborasiz, tasdiqlangach kafe darhol ishga tushadi.</span>
       </label>
-      <PlatformPay amount={plan && !plan.is_custom ? plan.price : null} planName={plan ? plan.name : undefined} storeName={f.name.trim() || undefined} compact />
     </div>
   );
 
   return (
-    <Modal open onClose={cancel} wide={step >= 3 && step <= 6}>
+    <Modal open onClose={cancel} wide={step >= 2}>
       <div className="col g-4">
         <ModalHead title={STEPS[step - 1]} sub={`${step}-bosqich, jami ${STEPS.length} ta`} onClose={cancel} />
         <div className="steps" aria-hidden="true">{STEPS.map((_, i) => <span key={i} className={i < step ? 'on' : ''} />)}</div>
