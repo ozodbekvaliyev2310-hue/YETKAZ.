@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useApp } from '@/lib/app';
 import { supabase, errText } from '@/lib/supabase';
-import { COURIER_HOURS, COURIER_TRANSPORT, PAY_LABEL, PAY_STATUS_LABEL, ROLE_LABEL, STATUS_LABEL, WEEKDAYS_SHORT, dateTimeLabel, dayLabel, fmt, isFinalStatus, prettyPhone, svgFallback, tashkentDate, areasLabel, freeLabel, fullDateTime, agoLabel, SUPPORT_TG, hoursLabel, appCode } from '@/lib/format';
+import { COURIER_HOURS, COURIER_TRANSPORT, PAY_LABEL, PAY_STATUS_LABEL, ROLE_LABEL, STATUS_LABEL, WEEKDAYS_SHORT, dateTimeLabel, dayLabel, fmt, isFinalStatus, prettyPhone, svgFallback, tashkentDate, areasLabel, freeLabel, fullDateTime, agoLabel, dateLabel, hoursLabel, appCode } from '@/lib/format';
 import type { CourierApplication, Order, OrderStatus, Plan, Profile, Role, Settings, Store } from '@/lib/types';
 import { Empty, Img, Loader, Modal, ModalHead, StatCard } from '../ui';
 import QRCode from 'qrcode';
@@ -79,26 +79,23 @@ export function AdminStats() {
           </div>
           {s.refunds > 0 && <div className="notice red">{s.refunds} ta buyurtmada pulni qaytarish kerak — “Buyurtmalar” bo‘limida “Qaytarish kerak” filtrini oching.</div>}
           <div className="card" style={{ padding: 18 }}>
-            <svg viewBox="0 0 560 120" width="100%" height="120" role="img" aria-label="Savdo, tannarx va foyda">
-              <text x="4" y="26" fontSize="12" fontWeight="700" fill="#17211C">Savdo</text>
-              <rect x="86" y="12" width={Math.round((t.goods / maxV) * 450)} height="22" rx="7" fill="#17211C" />
-              <text x="4" y="64" fontSize="12" fontWeight="700" fill="#64756C">Tannarx</text>
-              <rect x="86" y="50" width={Math.round((t.cost / maxV) * 450)} height="22" rx="7" fill="#94A3B8" />
-              <text x="4" y="102" fontSize="12" fontWeight="700" fill="#119B55">Foyda</text>
-              <rect x="86" y="88" width={Math.max(0, Math.round(((t.goods - t.cost) / maxV) * 450))} height="22" rx="7" fill="#119B55" />
-            </svg>
+            <div className="bars" role="img" aria-label="Savdo, tannarx va foyda">
+              {([['Savdo', t.goods, '#17211C'], ['Tannarx', t.cost, '#94A3B8'], ['Foyda', t.goods - t.cost, '#119B55']] as const).map(([l, v, c]) => (
+                <div key={l} className="bar-line"><span>{l}</span><i><b style={{ width: Math.max(0, Math.round((v / maxV) * 100)) + '%', background: c }} /></i><strong className="tabular">{fmt(v)}</strong></div>
+              ))}
+            </div>
           </div>
           {s.by_store.length > 0 && (
             <div className="card" style={{ overflowX: 'auto' }}>
-              <table><thead><tr><th>Do‘kon</th><th>Yetkazilgan</th><th>Tushum</th></tr></thead>
-                <tbody>{s.by_store.map((r) => <tr key={r.name}><td><strong>{r.name}</strong></td><td className="tabular">{r.orders} ta</td><td className="tabular">{fmt(r.revenue)}</td></tr>)}</tbody>
+              <table className="t-cards"><thead><tr><th>Do‘kon</th><th>Yetkazilgan</th><th>Tushum</th></tr></thead>
+                <tbody>{s.by_store.map((r) => <tr key={r.name}><td className="td-main"><strong>{r.name}</strong></td><td data-l="Yetkazilgan" className="tabular">{r.orders} ta</td><td data-l="Tushum" className="tabular">{fmt(r.revenue)}</td></tr>)}</tbody>
               </table>
             </div>
           )}
           {s.low_stock.length > 0 && (
             <div className="card" style={{ overflowX: 'auto' }}>
-              <table><thead><tr><th>Kam qolgan mahsulot (≤5 ta)</th><th>Do‘kon</th><th>Qoldiq</th></tr></thead>
-                <tbody>{s.low_stock.map((r, i) => <tr key={i}><td><strong>{r.name}</strong></td><td>{r.store}</td><td><span className="badge badge-amber tabular">{r.stock} ta</span></td></tr>)}</tbody>
+              <table className="t-cards"><thead><tr><th>Kam qolgan mahsulot (≤5 ta)</th><th>Do‘kon</th><th>Qoldiq</th></tr></thead>
+                <tbody>{s.low_stock.map((r, i) => <tr key={i}><td className="td-main"><strong>{r.name}</strong></td><td data-l="Do‘kon">{r.store}</td><td data-l="Qoldiq"><span className="badge badge-amber tabular">{r.stock} ta</span></td></tr>)}</tbody>
               </table>
             </div>
           )}
@@ -183,7 +180,7 @@ function ApproveModal({ s, onClose, onDone }: { s: StoreRow; onClose: () => void
         <div style={{ fontSize: 12.5, color: 'var(--muted)' }}>
           Tarif: {pl?.name} — {fmt(price * Math.max(months, 0))}{months > 0 && !pl?.is_trial ? ' (' + months + ' × ' + fmt(price) + ')' : ''}
         </div>
-        {s.status !== 'APPROVED' && !trialBlocked && <div className="notice green">Tasdiqlangan zahoti kafe ishga tushadi: mijozlarga ko‘rinadi, egasining paneli ochiladi.</div>}
+        {s.status !== 'APPROVED' && !trialBlocked && <div className="notice green">Tasdiqlangan zahoti kafe ishga tushadi: mijozlarga ko‘rinadi, egasi parol qo‘yib panelini ochadi.</div>}
         <button type="button" className="btn btn-primary" disabled={busy || months < 1 || trialBlocked} onClick={go}>To‘lov qabul qilindi — tasdiqlash</button>
       </div>
     </Modal>
@@ -306,7 +303,7 @@ function StoreApplications() {
         <h2 style={{ fontSize: 20, fontWeight: 800 }}>Arizalar <span className="tabular" style={{ color: 'var(--muted)' }}>({rows.length})</span></h2>
         <button type="button" className="btn btn-outline btn-sm" onClick={load}>Yangilash</button>
       </div>
-      <div className="notice">Kafe egasi 3 bosqichli arizani yuboradi va chekni Telegramda {SUPPORT_TG} ga ariza raqami bilan yuboradi (masalan <span className="app-code">#A1B2C3</span>). Raqamni pastga yozing, <strong>“To‘lov qabul qilindi”</strong>ni bosing — kafe darhol ishga tushadi. Telegram’dan bir bosishda tasdiqlash uchun: Profil → “Telegramni ulash” (README 15-bo‘lim).</div>
+      <div className="notice">Chek Telegramda ariza raqami bilan keladi (masalan <span className="app-code">#A1B2C3</span>). Raqamni qidiring va <strong>“To‘lov qabul qilindi — tasdiqlash”</strong>ni bosing. Shundan keyin kafe egasi parol qo‘yib, panelini ochadi.</div>
       {rows.length > 0 && (
         <input className="input" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Ariza raqami, kafe nomi yoki telefon — masalan A1B2C3" aria-label="Arizani qidirish" />
       )}
@@ -406,7 +403,7 @@ export function AdminStores({ canEdit }: { canEdit: boolean }) {
       <div className="notice">Har bir do‘konning o‘z QR kodi bor — kichik QR ni bosing: stol uchun chop etish kartasi, PNG yoki SVG yuklab olinadi. QR do‘kon nomi o‘zgarsa ham ishlayveradi.</div>
       {!list.length ? <Empty>Bu bo‘limda do‘kon yo‘q.</Empty> : (
         <div className="card" style={{ overflowX: 'auto' }}>
-          <table>
+          <table className="t-cards">
             <thead><tr><th>QR</th><th>Do‘kon</th><th>Egasi</th><th>Tarif</th><th>To‘langan</th>{canEdit && <th>Amal</th>}</tr></thead>
             <tbody>
               {list.map((s) => {
@@ -414,18 +411,18 @@ export function AdminStores({ canEdit }: { canEdit: boolean }) {
                 const active = paid && paid > new Date();
                 return (
                   <tr key={s.id}>
-                    <td><QrThumb slug={s.slug} name={s.name} onOpen={() => setQr(s)} /></td>
-                    <td className="cell-wrap"><button type="button" className="link-btn" onClick={() => setView(s)}><strong>{s.name}</strong></button><div style={{ fontSize: 11, color: 'var(--muted)' }}>{s.category} • {regions.find((r) => r.id === s.region_id)?.name}, {s.district} • {s.address}</div>
+                    <td className="td-qr"><QrThumb slug={s.slug} name={s.name} onOpen={() => setQr(s)} /></td>
+                    <td className="cell-wrap td-main"><button type="button" className="link-btn" onClick={() => setView(s)}><strong>{s.name}</strong></button><div style={{ fontSize: 11, color: 'var(--muted)' }}>{s.category} • {regions.find((r) => r.id === s.region_id)?.name}, {s.district} • {s.address}</div>
                       <div className="adm-dates">{s.created_at ? 'Ariza: ' + fullDateTime(s.created_at) : ''}{s.approved_at ? ' • Tasdiqlangan: ' + fullDateTime(s.approved_at) : ''}</div></td>
-                    <td>{s.owner?.full_name}<div style={{ fontSize: 11, color: 'var(--muted)' }}>{s.owner?.email} • {prettyPhone(s.phone)}</div></td>
-                    <td>{canEdit ? (
+                    <td data-l="Egasi"><div>{s.owner?.full_name}<div style={{ fontSize: 11, color: 'var(--muted)' }}>{s.owner?.email} • {prettyPhone(s.phone)}</div></div></td>
+                    <td data-l="Tarif"><div>{canEdit ? (
                       <select className="select" style={{ height: 32, width: 'auto' }} value={s.plan_id} onChange={(e) => changePlan(s, e.target.value)}>
                         {plans.map((p) => <option key={p.id} value={p.id} disabled={p.is_trial && !!s.trial_used && s.plan_id !== p.id}>{p.name}{p.is_trial && s.trial_used ? ' (ishlatilgan)' : ''}</option>)}
                       </select>) : plans.find((p) => p.id === s.plan_id)?.name || s.plan_id}
-                      {s.custom_price != null && <div style={{ fontSize: 11, color: 'var(--muted)' }} className="tabular">{fmt(s.custom_price)} / oy • {s.custom_max_products} taom</div>}</td>
-                    <td><span className={'badge ' + (active ? 'badge-green' : 'badge-amber')}>{paid ? paid.toLocaleDateString('uz-UZ') : 'yo‘q'}</span></td>
+                      {s.custom_price != null && <div style={{ fontSize: 11, color: 'var(--muted)' }} className="tabular">{fmt(s.custom_price)} / oy • {s.custom_max_products} taom</div>}</div></td>
+                    <td data-l="To‘langan"><span className={'badge ' + (active ? 'badge-green' : 'badge-amber')}>{paid ? dateLabel(paid) : 'yo‘q'}</span></td>
                     {canEdit && (
-                      <td>
+                      <td className="td-act">
                         <div className="row g-2 wrap">
                           <button type="button" className="btn btn-outline btn-xs" onClick={() => setView(s)}>Ko‘rish</button>
                           {s.status !== 'APPROVED' && <button type="button" className="btn btn-primary btn-xs" onClick={() => setAct(s)}>Tasdiqlash</button>}
@@ -510,7 +507,7 @@ export function AdminOrders({ canEdit }: { canEdit: boolean }) {
       <div className="kpi-row">
         {tabs.map(([k, l, n]) => (
           <button key={k} type="button" className={'kpi' + (f === k ? ' active' : '')} onClick={() => setF(k)} aria-pressed={f === k}>
-            <span>{l.toUpperCase()}</span><strong className="tabular" style={{ color: k === 'refund' && n ? 'var(--red)' : undefined }}>{n ?? '—'}</strong>
+            <span>{l}</span><strong className="tabular" style={{ color: k === 'refund' && n ? 'var(--red)' : undefined }}>{n ?? '—'}</strong>
           </button>
         ))}
       </div>
@@ -521,19 +518,19 @@ export function AdminOrders({ canEdit }: { canEdit: boolean }) {
       </div>
       {!rows ? <Loader kind="list" /> : !rows.length ? <Empty>Buyurtma topilmadi.</Empty> : (
         <div className="card" style={{ overflowX: 'auto' }}>
-          <table>
+          <table className="t-cards">
             <thead><tr><th>#</th><th>Do‘kon</th><th>Mijoz</th><th>Holat</th><th>To‘lov</th><th>Jami</th><th>Vaqt</th>{canEdit && <th>Amal</th>}</tr></thead>
             <tbody>
               {rows.map((o) => (
                 <tr key={o.id}>
-                  <td>#{o.id}</td><td>{o.store_name}</td>
-                  <td>{o.customer_name}<div style={{ fontSize: 11, color: 'var(--muted)' }}>{prettyPhone(o.customer_phone)}</div></td>
-                  <td><span className={'badge ' + (o.status === 'BEKOR' || o.status === 'RAD_ETILDI' ? 'badge-red' : o.status === 'AWAITING_PAYMENT' ? 'badge-amber' : 'badge-green')}>{STATUS_LABEL[o.status]}</span></td>
-                  <td>{PAY_LABEL[o.payment_method]}<div style={{ fontSize: 11, color: o.payment_status === 'REFUND_NEEDED' ? 'var(--red)' : 'var(--muted)' }}>{PAY_STATUS_LABEL[o.payment_status]}</div></td>
-                  <td className="tabular">{fmt(o.total)}</td>
-                  <td>{dateTimeLabel(o.created_at)}</td>
+                  <td className="td-main"><strong>#{o.id}</strong></td><td data-l="Do‘kon">{o.store_name}</td>
+                  <td data-l="Mijoz"><div>{o.customer_name}<div style={{ fontSize: 11, color: 'var(--muted)' }}>{prettyPhone(o.customer_phone)}</div></div></td>
+                  <td data-l="Holat"><span className={'badge ' + (o.status === 'BEKOR' || o.status === 'RAD_ETILDI' ? 'badge-red' : o.status === 'AWAITING_PAYMENT' ? 'badge-amber' : 'badge-green')}>{STATUS_LABEL[o.status]}</span></td>
+                  <td data-l="To‘lov"><div>{PAY_LABEL[o.payment_method]}<div style={{ fontSize: 11, color: o.payment_status === 'REFUND_NEEDED' ? 'var(--red)' : 'var(--muted)' }}>{PAY_STATUS_LABEL[o.payment_status]}</div></div></td>
+                  <td data-l="Jami" className="tabular">{fmt(o.total)}</td>
+                  <td data-l="Vaqt">{dateTimeLabel(o.created_at)}</td>
                   {canEdit && (
-                    <td><div className="row g-2">
+                    <td className="td-act"><div className="row g-2">
                       {!isFinalStatus(o.status) && <button type="button" className="btn btn-danger-soft btn-xs" onClick={() => cancel(o)}>Bekor</button>}
                       {o.payment_status === 'REFUND_NEEDED' && <button type="button" className="btn btn-soft btn-xs" onClick={() => refunded(o)}>Qaytarildi</button>}
                     </div></td>
@@ -592,11 +589,11 @@ export function AdminUsers() {
       </div>
       {!rows ? <Loader kind="list" /> : (
         <div className="card" style={{ overflowX: 'auto' }}>
-          <table>
+          <table className="t-cards">
             <thead><tr><th>Ism</th><th>Email</th><th>Telefon</th><th>Rol</th><th>Hudud</th></tr></thead>
             <tbody>{rows.map((p) => (
-              <tr key={p.id}><td><strong>{p.full_name || '—'}</strong></td><td>{p.email}</td><td>{prettyPhone(p.phone)}</td>
-                <td><span className="badge badge-green">{ROLE_LABEL[p.role]}</span></td><td>{regions.find((r) => r.id === p.region_id)?.name || '—'}</td></tr>
+              <tr key={p.id}><td className="td-main"><strong>{p.full_name || '—'}</strong></td><td data-l="Email">{p.email}</td><td data-l="Telefon">{prettyPhone(p.phone)}</td>
+                <td data-l="Rol"><span className="badge badge-green">{ROLE_LABEL[p.role]}</span></td><td data-l="Hudud">{regions.find((r) => r.id === p.region_id)?.name || '—'}</td></tr>
             ))}</tbody>
           </table>
         </div>

@@ -16,6 +16,8 @@ import { IconCart, TIcon } from '@/components/Icons';
 import { productArt } from '@/lib/art';
 
 
+const LAST_ORDER_KEY = 'yetkaz_last_order_v1';
+
 export default function CartPage() {
   const app = useApp();
   const { cart, cartStoreId, setQty, clearCart, replaceCart, settings, location, setLocation, setLocOpen, locSaved, adoptArea, districts, regions, profile, toast, guest, setGuest, saveOrder } = app;
@@ -33,6 +35,14 @@ export default function CartPage() {
   const [promoErr, setPromoErr] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
+  // Xavfsizlik: ketma-ket buyurtma yo'q. Haqiqiy tekshiruv serverda, bu — aniq hisoblagich
+  const [until, setUntil] = useState(0);
+  const [now, setNow] = useState(() => Date.now());
+  const gap = (settings.order_gap_seconds ?? 120) * 1000;
+  useEffect(() => { try { const at = Number(localStorage.getItem(LAST_ORDER_KEY)) || 0; setUntil(at && at <= Date.now() ? at + gap : 0); } catch { /* */ } }, [gap]);
+  const left = Math.max(0, Math.ceil((until - now) / 1000));
+  useEffect(() => { if (left <= 0) return; const t = setInterval(() => setNow(Date.now()), 500); return () => clearInterval(t); }, [left > 0]); // eslint-disable-line react-hooks/exhaustive-deps
+  const waitText = Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
 
   // Telefonda xulosa kartasi ko'rinmasligi mumkin — xatoni bildirishnoma qilib ham ko'rsatamiz
   useEffect(() => { if (err) toast(err, 'error'); }, [err, toast]);
@@ -147,7 +157,13 @@ export default function CartPage() {
       p_address: location.address, p_landmark: location.landmark, p_comment: '',
       p_name: name.trim(), p_phone: ph, p_payment: pay, p_promo: promo?.code || null,
     });
-    if (error) { setBusy(false); setErr(errText(error)); return; }
+    if (error) {
+      setBusy(false);
+      const m = /(\d+):(\d\d) dan keyin/.exec(error.message || '');
+      if (m) { setNow(Date.now()); setUntil(Date.now() + (Number(m[1]) * 60 + Number(m[2])) * 1000); } else setErr(errText(error));
+      return;
+    }
+    try { localStorage.setItem(LAST_ORDER_KEY, String(Date.now())); } catch { /* */ }
     const res = data as { id: number; token: string };
     saveOrder(res);
     setGuest({ name: name.trim(), phone: ph });
@@ -346,9 +362,10 @@ export default function CartPage() {
           </div>
           <p className="co-terms">Buyurtma berish bilan shartlarga rozilik bildirasiz</p>
           {err && <div className="notice red">{err}</div>}
+          {left > 0 && <div className="notice" role="status">Xavfsizlik uchun buyurtmalar orasi {Math.round(gap / 60000)} daqiqa. Keyingisini <strong className="tabular">{waitText}</strong> dan keyin berasiz — savatingiz saqlanadi.</div>}
           <div className="co-bar">
-            <button type="button" className="btn btn-primary co-bar-btn full" disabled={busy || !!blockReason} onClick={placeOrder}>
-              {busy ? spinner : null}{busy ? 'Yuborilmoqda...' : blockReason || 'Buyurtma berish — ' + fmt(total)}
+            <button type="button" className="btn btn-primary co-bar-btn full" disabled={busy || !!blockReason || left > 0} onClick={placeOrder}>
+              {busy ? spinner : null}{busy ? 'Yuborilmoqda...' : blockReason || (left > 0 ? 'Kuting — ' + waitText : '') || 'Buyurtma berish — ' + fmt(total)}
             </button>
           </div>
         </>

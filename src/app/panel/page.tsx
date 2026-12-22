@@ -8,12 +8,16 @@ import { supabase } from '@/lib/supabase';
 import type { Store } from '@/lib/types';
 import { Loader } from '@/components/ui';
 import { panelPath } from '@/components/panel/PanelShell';
+import { OwnerSteps } from '@/components/OwnerFlow';
+import { PlatformPay } from '@/components/PlatformPay';
+import { SUPPORT_TG, SUPPORT_TG_URL } from '@/lib/format';
 
-/** Panel markazi: foydalanuvchini o'z roli paneliga yo'naltiradi */
+/** Panel markazi: ishchini o'z paneliga olib boradi; kafe egasiga ariza qaysi bosqichdaligini ko'rsatadi */
 export default function PanelHub() {
-  const { ready, session, profile, refreshProfile } = useApp();
+  const { ready, session, profile, plans, refreshProfile } = useApp();
   const router = useRouter();
   const [store, setStore] = useState<Store | null | undefined>(undefined);
+  const uid = profile?.role === 'customer' ? profile.id : null;
 
   useEffect(() => {
     if (!ready) return;
@@ -21,29 +25,37 @@ export default function PanelHub() {
     if (profile && profile.role !== 'customer') router.replace(panelPath(profile.role));
   }, [ready, session, profile, router]);
 
-  const loadStore = useCallback(async () => {
-    if (!profile || profile.role !== 'customer') return;
-    const { data } = await supabase.from('stores').select('*').eq('owner_id', profile.id).maybeSingle();
-    setStore((data as Store) || null);
-  }, [profile]);
-  useEffect(() => { loadStore(); }, [loadStore]);
+  const load = useCallback(async () => {
+    if (!uid) return;
+    const { data, error } = await supabase.from('stores').select('*').eq('owner_id', uid).maybeSingle();
+    if (error) { setStore((x) => (x === undefined ? null : x)); return; }
+    const s = (data as Store) || null;
+    setStore(s);
+    if (s?.status === 'APPROVED') await refreshProfile(); // roli "sotuvchi"ga o'tdi — o'z paneliga o'tkaziladi
+  }, [uid, refreshProfile]);
+  // Tasdiqlanishini shu sahifada kutsa ham bo'ladi: har 10 soniyada o'zi tekshiradi
+  useEffect(() => { load(); const t = setInterval(() => { if (!document.hidden) load(); }, 10000); return () => clearInterval(t); }, [load]);
 
   if (!ready || !profile || profile.role !== 'customer' || store === undefined) return <Loader />;
-
+  if (!store) {
+    return (
+      <div className="card col g-3 ow-wrap" style={{ textAlign: 'center' }}>
+        <h1 className="auth-title">Hali kafengiz yo‘q</h1>
+        <p style={{ fontSize: 14, color: 'var(--muted)' }}>Panel kafe egasi, xodim, kuryer va admin uchun.</p>
+        <Link href="/pricing/" className="btn btn-primary">Kafe ochish</Link>
+      </div>
+    );
+  }
+  const pl = plans.find((p) => p.id === store.plan_id);
   return (
-    <div className="card col g-3" style={{ padding: 28, maxWidth: 560, margin: '0 auto', textAlign: 'center', alignItems: 'center' }}>
-      <h1 style={{ fontSize: 22, fontWeight: 800 }}>Panel</h1>
-      {store ? (
-        <>
-          <p style={{ fontSize: 14, color: 'var(--muted)' }}><strong>{store.name}</strong> arizasi {store.status === 'PENDING' ? 'ko‘rib chiqilmoqda' : store.status === 'BLOCKED' ? 'rad etilgan yoki bloklangan' : 'tasdiqlangan'}.</p>
-          <button type="button" className="btn btn-outline btn-sm" onClick={() => { refreshProfile(); loadStore(); }}>Holatni yangilash</button>
-        </>
-      ) : (
-        <>
-          <p style={{ fontSize: 14, color: 'var(--muted)' }}>Panel do‘kon egalari, xodimlar, kuryerlar va administratorlar uchun. Do‘koningizni platformaga qo‘shing.</p>
-          <Link href="/pricing/" className="btn btn-primary">Do‘kon ochish</Link>
-        </>
-      )}
+    <div className="col g-4 ow-wrap">
+      <div className="card col g-3" style={{ padding: 18 }}>
+        <h1 className="auth-title" style={{ textAlign: 'left' }}>{store.name}</h1>
+        {store.status === 'BLOCKED'
+          ? <div className="notice red">Ariza rad etilgan yoki kafe bloklangan. Sababini so‘rang: <a className="warn-link" href={SUPPORT_TG_URL} target="_blank" rel="noopener noreferrer">{SUPPORT_TG}</a></div>
+          : <><OwnerSteps store={store} /><p className="auth-note">Tasdiqlangan zahoti shu sahifada parol qo‘yish ochiladi.</p></>}
+      </div>
+      {store.status === 'PENDING' && <PlatformPay amount={store.custom_price ?? (pl && !pl.is_custom ? pl.price : null)} planName={pl?.name} storeName={store.name} storeId={store.id} phone={store.phone} />}
     </div>
   );
 }

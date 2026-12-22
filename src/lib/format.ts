@@ -375,3 +375,6 @@ export function agoLabel(iso: string, now = Date.now()): string {
 /** Kafe ochish/tarif to'lovi qabul qilinadigan karta. O'zgartirish — shu yerda. */
 export const PLATFORM_CARD = { number: '5616681817735032', holder: 'Ozodbek Valiyev' };
 export const cardGroups = (n: string) => n.replace(/\D/g, '').replace(/(\d{4})(?=\d)/g, '$1 ');
+
+/** 22.06.2027 */
+export const dateLabel = (d: string | Date) => tashkentDate(new Date(d)).split('-').reverse().join('.');

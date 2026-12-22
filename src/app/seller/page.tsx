@@ -11,7 +11,7 @@ import { QrModal, QrWelcome } from '@/components/Catalog';
 import { storeCover } from '@/lib/art';
 import { SUPPORT_TG, SUPPORT_TG_URL, expiryWhen, nextOpenLabel, storeOpenNow } from '@/lib/format';
 import { TelegramReminders } from '@/components/panel/TelegramReminders';
-import { OwnerPassword } from '@/components/panel/OwnerPassword';
+import { OwnerPassword, needsPassword } from '@/components/panel/OwnerPassword';
 import { CustomersList, InventoryLog, OrdersBoard, ProductsAdmin, PromosAdmin, StaffAdmin, StoreSettings, StoreStats, TodayCard } from '@/components/panel/StorePanel';
 
 /** Panel tepasidagi aniq "qaysi kafedasiz" kartasi: surat, nom, holat, tezkor yopish/ochish */
@@ -91,10 +91,11 @@ export default function SellerPage() {
         : left <= 3 * 864e5 ? <>Tarif {expiryWhen(store.plan_paid_until as string)} da tugaydi. Uzaytirish: {pay}</> : null;
   const soon = !!paid && left > 0 && left <= 3 * 864e5;
 
+  if (isOwner && store.status === 'APPROVED' && needsPassword(profile)) return <OwnerPassword storeName={store.name} />;
+
   return (
     <PanelShell role={profile.role} subtitle={store.name} nav={nav} section={section} onSection={setSection} warn={warn}
       hero={(section === 'orders' || section === 'store') && <StoreHero store={store} isOwner={isOwner} planName={plan?.name} onChanged={loadStore} />}>
-      {isOwner && store.status === 'APPROVED' && !!paid && left > 0 && <OwnerPassword storeName={store.name} />}
       {(soon || section === 'store') && section !== 'orders' && <TelegramReminders hideWhenLinked={section !== 'store'} />}
       {section === 'orders' && isOwner && <TodayCard store={store} />}
       {section === 'orders' && <OrdersBoard store={store} onNewCount={setNewCount} />}

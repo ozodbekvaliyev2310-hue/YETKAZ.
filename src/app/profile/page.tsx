@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { ownerKey } from '@/components/OwnerFlow';
 import { InviteBox } from '@/components/Invite';
 import { PasswordInput, passwordError } from '@/components/Password';
 import { useApp } from '@/lib/app';
@@ -54,7 +55,8 @@ function ProfileInner() {
     const pe = passwordError(pass, pass); if (pe) { toast(pe, 'error'); return; }
     const { error } = await supabase.auth.updateUser({ password: pass });
     if (error) { toast(errText(error), 'error'); return; }
-    setPass(''); toast('Parol yangilandi');
+    await supabase.rpc('mark_password_set'); ownerKey.clear();
+    setPass(''); await refreshProfile(); toast('Parol yangilandi');
   };
 
   return (

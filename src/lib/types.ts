@@ -41,6 +41,7 @@ export interface Settings {
   id: number;
   service_fee_enabled: boolean;
   service_fee_amount: number;
+  order_gap_seconds?: number;
 }
 
 /** Bir kunlik ish vaqti. off = dam olish kuni; break_* — tushlik tanaffusi (ixtiyoriy) */

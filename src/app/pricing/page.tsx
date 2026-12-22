@@ -5,8 +5,9 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { useApp } from '@/lib/app';
 import { supabase, errText } from '@/lib/supabase';
-import { STORE_TYPES, defaultSchedule, fmt, normalizePhone, scheduleError, svgFallback, deliveryError, districtIdOf, planPrice, SUPPORT_TG, SUPPORT_TG_URL } from '@/lib/format';
+import { STORE_TYPES, defaultSchedule, fmt, normalizePhone, scheduleError, svgFallback, deliveryError, districtIdOf, planPrice, dateLabel, SUPPORT_TG, SUPPORT_TG_URL } from '@/lib/format';
 import { TIcon } from '@/components/Icons';
+import { OwnerSteps } from '@/components/OwnerFlow';
 import { PlatformPay } from '@/components/PlatformPay';
 import { removeImages, uploadToImages } from '@/lib/upload';
 import type { Store } from '@/lib/types';
@@ -45,15 +46,21 @@ function PricingInner() {
       <div style={{ textAlign: 'center', maxWidth: 580, margin: '0 auto' }} className="col g-2">
         <span className="badge badge-green" style={{ width: 'fit-content', margin: '0 auto' }}>Biznes hamkorlik</span>
         <h1 style={{ fontSize: 30, fontWeight: 800 }}>Kafe va oshxonalar uchun tariflar</h1>
-        <p style={{ fontSize: 14.5, color: 'var(--muted)' }}>Menyu, buyurtmalar, kuryer va hisobot — bitta panelda. 3 bosqichda ariza yuboring — tasdiqlangach kafe darhol ishga tushadi, menyuni qo‘shasiz.</p>
+        <p style={{ fontSize: 14.5, color: 'var(--muted)' }}>Menyu, buyurtmalar, kuryer va hisobot — bitta panelda. Ariza yuboring, tarif tasdiqlangach parol qo‘yib, menyuni to‘ldirasiz.</p>
       </div>
 
-      {myStore && (
+      {myStore?.status === 'PENDING' && (
+        <div className="card col g-3" style={{ padding: 18 }}>
+          <strong style={{ fontSize: 17 }}>{myStore.name} — ariza ko‘rib chiqilmoqda</strong>
+          <OwnerSteps store={myStore} />
+          <Link href="/panel/" className="btn btn-soft">Ariza holati</Link>
+        </div>
+      )}
+      {myStore && myStore.status !== 'PENDING' && (
         <div className={'notice ' + (myStore.status === 'APPROVED' ? 'green' : myStore.status === 'BLOCKED' ? 'red' : '')}>
           Do‘koningiz: <strong>{myStore.name}</strong> —{' '}
-          {myStore.status === 'PENDING' && 'ariza yuborildi va ko‘rib chiqilmoqda. To‘lov chekini yuboring — tasdiqlangach panel ochiladi.'}
           {myStore.status === 'APPROVED' && (myStore.plan_paid_until && new Date(myStore.plan_paid_until) > new Date()
-            ? <>faol, tarif {new Date(myStore.plan_paid_until).toLocaleDateString('uz-UZ')} gacha to‘langan. <Link href="/panel/" style={{ textDecoration: 'underline' }}>Panelga o‘tish</Link></>
+            ? <>faol, tarif {dateLabel(myStore.plan_paid_until)} gacha to‘langan. <Link href="/panel/" style={{ textDecoration: 'underline' }}>Panelga o‘tish</Link></>
             : <>tasdiqlangan, lekin tarif to‘lanmagan — do‘kon mijozlarga ko‘rinmaydi. To‘lov: <a href={SUPPORT_TG_URL} target="_blank" rel="noopener noreferrer" className="warn-link">{SUPPORT_TG}</a></>)}
           {myStore.status === 'BLOCKED' && 'bloklangan. Administrator bilan bog‘laning.'}
         </div>

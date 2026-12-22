@@ -8,6 +8,7 @@ import { normalizePhone, siteUrl } from '@/lib/format';
 import { Loader } from '@/components/ui';
 import { TIcon } from '@/components/Icons';
 import { NewPassword, PasswordInput, passwordError } from '@/components/Password';
+import { ownerKey, type OwnerKey } from '@/components/OwnerFlow';
 import { InviteField, cleanCode, type InviteInfo } from '@/components/Invite';
 import { panelPath } from '@/components/panel/PanelShell';
 import { preloadTelegram, telegramConfigured, telegramLogin } from '@/lib/telegram';
@@ -45,6 +46,8 @@ function LoginInner() {
   const [tgBusy, setTgBusy] = useState(false);
   const [err, setErr] = useState('');
   const [note, setNote] = useState('');
+  const [mine, setMine] = useState<OwnerKey | null>(null); // shu telefondan yuborilgan, paroli hali qo'yilmagan ariza
+  useEffect(() => { setMine(ownerKey.get()); }, []);
   const own = useRef(false); // ro'yxatdan o'tish yo'nalishni o'zi hal qiladi
 
   useEffect(() => { preloadTelegram().catch(() => { /* tugma bosilganda xabar beriladi */ }); }, []);
@@ -75,6 +78,19 @@ function LoginInner() {
     toast('Xush kelibsiz!');
   };
 
+  const openMine = async () => {
+    if (!mine) return;
+    setErr(''); setBusy(true); own.current = true;
+    const { error } = await supabase.auth.signInWithPassword({ email: mine.email, password: mine.key });
+    setBusy(false);
+    if (error) {
+      own.current = false;
+      if (/invalid login/i.test(error.message || '')) { ownerKey.clear(); setMine(null); setEmail(mine.email); setErr('Bu hisobga parol qo‘yilgan. Email va parolingiz bilan kiring'); } else setErr(errText(error));
+      return;
+    }
+    router.replace('/panel/');
+  };
+
   const reset = async () => {
     setErr(''); setNote('');
     if (!EMAIL.test(email.trim())) { setErr('Avval emailingizni yozing — parolni tiklash havolasi shunga boradi'); return; }
@@ -91,21 +107,25 @@ function LoginInner() {
     const ph = normalizePhone(phone);
     if (!ph) { fail('Telefon +998 90 123 45 67 ko‘rinishida bo‘lsin'); return; }
     if (!EMAIL.test(email.trim())) { fail('Emailni to‘g‘ri yozing'); return; }
-    const pe = passwordError(p1, p2); if (pe) { fail(pe); return; }
+    if (kind !== 'owner') { const pe = passwordError(p1, p2); if (pe) { fail(pe); return; } }
+    // Kafe egasi parolni tarif tasdiqlangach qo'yadi — ungacha tasodifiy kalit
+    const secret = kind === 'owner' ? ownerKey.fresh() : p1;
     setBusy(true); own.current = true;
     const after = kind === 'owner' ? (forOwner ? safeNext : '/pricing/?ulanish=TRIAL') : safeNext;
     const { data, error } = await supabase.auth.signUp({
-      email: email.trim(), password: p1,
+      email: email.trim(), password: secret,
       options: {
         emailRedirectTo: siteUrl() + (kind === 'staff' ? '/profile/?taklif=' + code : after),
-        data: { full_name: name.trim(), phone: ph, home_region: location.regionId, home_district: location.city, home_mfy: location.mfy || '', own_password: '1' },
+        data: { full_name: name.trim(), phone: ph, home_region: location.regionId, home_district: location.city, home_mfy: location.mfy || '', ...(kind === 'owner' ? {} : { own_password: '1' }) },
       },
     });
     if (error) { own.current = false; fail(errText(error)); return; }
+    if (kind === 'owner') ownerKey.set({ email: email.trim(), key: secret });
     if (!data.session) {
       // Supabase'da email tasdiqlash yoqilgan bo'lsa
       own.current = false; setBusy(false); setMode('in'); setPassword('');
-      setNote('Hisob yaratildi. Emailingizga kelgan havolani bosing — keyin shu yerda parolingiz bilan kirasiz.');
+      setMine(ownerKey.get());
+      setNote(kind === 'owner' ? 'Emailingizga havola yuborildi. Uni bosing — kafe arizasi ochiladi.' : 'Hisob yaratildi. Emailingizga kelgan havolani bosing — keyin shu yerda parolingiz bilan kirasiz.');
       return;
     }
     if (kind === 'staff') {
@@ -146,6 +166,13 @@ function LoginInner() {
         <button type="button" role="tab" aria-selected={mode === 'up'} className={mode === 'up' ? 'active' : ''} onClick={() => swap('up')}>Ro‘yxatdan o‘tish</button>
       </div>
 
+      {mine && (
+        <div className="card ow-mine">
+          <div><strong>Kafe arizangiz shu telefonda</strong><span>{mine.email}</span></div>
+          <button type="button" className="btn btn-primary" disabled={busy} onClick={openMine}>Arizamni ochish</button>
+        </div>
+      )}
+
       {mode === 'in' ? (
         <form className="col g-3" onSubmit={signIn} noValidate>
           <div><label className="field-label" htmlFor="au-email">Email</label><input id="au-email" className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" autoCapitalize="none" placeholder="ism@gmail.com" /></div>
@@ -172,7 +199,9 @@ function LoginInner() {
           <div><label className="field-label" htmlFor="au-name">Ism va familiya</label><input id="au-name" className="input" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} autoComplete="name" placeholder="Masalan: Botir Aliyev" /></div>
           <div><label className="field-label" htmlFor="au-phone">Telefon</label><input id="au-phone" className="input" value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" autoComplete="tel" /></div>
           <div><label className="field-label" htmlFor="au-email">Email</label><input id="au-email" className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" autoCapitalize="none" placeholder="ism@gmail.com" /></div>
-          <NewPassword id="au-new" p1={p1} p2={p2} onP1={setP1} onP2={setP2} />
+          {kind === 'owner'
+            ? <p className="notice green">Parol hozir kerak emas. Ariza yuborasiz → tarif tasdiqlanadi → parolni o‘zingiz qo‘yasiz va panel ochiladi.</p>
+            : <NewPassword id="au-new" p1={p1} p2={p2} onP1={setP1} onP2={setP2} />}
           {err && <div className="notice red" role="alert">{err}</div>}
           <button type="submit" className="btn btn-primary btn-lg" disabled={busy}>{busy ? 'Yaratilmoqda...' : kind === 'owner' ? 'Davom etish — kafeni to‘ldirish' : kind === 'courier' ? 'Davom etish — so‘rovnoma' : kind === 'staff' ? 'Panelni ochish' : 'Ro‘yxatdan o‘tish'}</button>
         </form>

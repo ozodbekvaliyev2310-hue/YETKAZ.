@@ -6,6 +6,7 @@ import { useEffect, type ReactNode } from 'react';
 import { useApp } from '@/lib/app';
 import type { Profile, Role } from '@/lib/types';
 import { Loader } from '../ui';
+import { PanelGuide } from './PanelGuide';
 import { IconUser, TIcon } from '../Icons';
 
 export const ROLE_THEME: Record<Role, { color: string; icon: string; title: string; path: string }> = {
@@ -87,6 +88,7 @@ export function PanelShell({ role, subtitle, nav, section, onSection, warn, hero
         {hero}
         {warn && <div className="notice red panel-warn" role="alert" style={{ marginBottom: 16 }}>{warn}</div>}
         {children}
+        <PanelGuide role={role} keys={nav.map((n) => n.key)} onPick={onSection} />
       </div>
     </div>
   );

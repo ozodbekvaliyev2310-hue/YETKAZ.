@@ -93,10 +93,13 @@ function slimTar(tar, wal, used) {
     'supabase/migrations/006_guvohnomasiz.sql', 'supabase/migrations/007_mijoz_telegram.sql',
     'supabase/migrations/008_kunlik_hisobot.sql', 'supabase/migrations/009_qulayliklar.sql',
     'supabase/migrations/010_aksiya_banner.sql', 'supabase/migrations/011_kuryer_ariza_va_sahifalash.sql',
-    'supabase/migrations/012_jamoa_va_taklif.sql']) await snap.exec(rd(f));
+    'supabase/migrations/012_jamoa_va_taklif.sql',
+    'supabase/migrations/013_buyurtma_oraligi.sql']) await snap.exec(rd(f));
   const seed = rd(process.env.PREVIEW_SEED === 'full' ? 'preview/demo-seed.sql' : 'preview/demo-seed-empty.sql');
+  await snap.exec('update settings set order_gap_seconds = 0'); // namuna buyurtmalari ketma-ket yoziladi
   await snap.exec(seed.split('{{PW}}').join(crypto.createHash('sha256').update('123456').digest('hex')));
   // Tarqatiladigan nusxa: tayyor parolli hisob yo'q. Bo'sh rejimda namuna odamlar ham yo'q — faqat admin (parolini o'zi qo'yadi)
+  if (!TILES || process.env.PREVIEW_GAP === '1') await snap.exec('update settings set order_gap_seconds = default');
   if (!TILES) {
     await snap.exec('update auth.users set password_hash = null');
     if (process.env.PREVIEW_SEED !== 'full') await snap.exec("delete from auth.users where email <> 'admin@yetkaz.uz'");

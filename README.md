@@ -406,7 +406,7 @@ npx serve preview/dist          # brauzerda ochib ko‘ring
 ---
 
 ## Saytga chiqarishdan oldin (tekshiruv ro‘yxati)
-1. Supabase: `001_schema.sql` → `002_payments.sql` → `003_seed.sql` → `004_hududlar_mfy.sql` → `005_admin_bot.sql` → `006_guvohnomasiz.sql` → `007_mijoz_telegram.sql` → `008_kunlik_hisobot.sql` → `009_qulayliklar.sql` → `010_aksiya_banner.sql` → `011_kuryer_ariza_va_sahifalash.sql` → `012_jamoa_va_taklif.sql` ni **toza bazada** shu tartibda ishga tushiring.
+1. Supabase: `001_schema.sql` → `002_payments.sql` → `003_seed.sql` → `004_hududlar_mfy.sql` → `005_admin_bot.sql` → `006_guvohnomasiz.sql` → `007_mijoz_telegram.sql` → `008_kunlik_hisobot.sql` → `009_qulayliklar.sql` → `010_aksiya_banner.sql` → `011_kuryer_ariza_va_sahifalash.sql` → `012_jamoa_va_taklif.sql` → `013_buyurtma_oraligi.sql` ni **toza bazada** shu tartibda ishga tushiring.
 2. Supabase → Authentication → URL Configuration: **Site URL** = `https://yetkaz.uz` (o‘z domeningiz), Redirect URLs’ga `https://yetkaz.uz/**` qo‘shing.
 3. Hosting (Vercel) → Environment Variables: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_SITE_URL=https://yetkaz.uz`. **`service_role` kalitini hech qachon qo‘ymang.**
 4. Deploy’dan so‘ng: o‘zingiz ro‘yxatdan o‘ting → SQL Editor’da o‘zingizni `super_admin` qiling (2-bo‘lim).
@@ -440,8 +440,15 @@ Mualliflar va litsenziyalar ro‘yxati: `src/lib/photo-credits.ts`. Haqiqiy sayt
 
 - **Avval** `012_jamoa_va_taklif.sql` ni ishga tushiring, keyin yangi kodni joylang.
 - **Kirish:** hamma bitta joydan kiradi, o‘z paneli o‘zi ochiladi. Parol: kamida 8 belgi, harf va raqam.
-- **Ro‘yxatdan o‘tish:** Mijoz / Kafe egasi (kafe arizasi ochiladi) / Kuryer (so‘rovnoma ochiladi) / Kafe xodimi (taklif kodi bilan).
+- **Ro‘yxatdan o‘tish:** Mijoz / Kafe egasi (parolsiz: kafe arizasi ochiladi, parol keyin) / Kuryer (so‘rovnoma ochiladi) / Kafe xodimi (taklif kodi bilan).
 - **Jamoa:** kafe egasi menejer yoki kuryer uchun kod yaratadi. Kod 7 kun, bir marta ishlaydi. Xodim soniga cheklov yo‘q.
 - **Kim qaysi buyurtmani ko‘radi:** kafening o‘z kuryeri — faqat shu kafe. Platforma kuryeri — hududidagi o‘z kuryeri yo‘q yoki “Kuryer kerak” belgilagan kafelar.
 - **Email tasdiqlash** (Supabase → Authentication → Email → Confirm email): yoqilgan bo‘lsa, odam avval emailidagi havolani bosadi, keyin kiradi.
 - Ichki testlar uchun ko‘rinish: `PREVIEW_TILES=1 node preview/build.mjs` (namuna hisoblar bilan). Bu nusxa tarqatilmaydi.
+
+## 20. Kafe egasi paroli va buyurtma oralig‘i (013)
+
+- `013_buyurtma_oraligi.sql` ni `012` dan keyin ishga tushiring.
+- **Kafe egasi:** ariza → to‘lov cheki → Super Admin tasdiqlaydi → egasi parol qo‘yadi → panel ochiladi. Parol qo‘yilguncha panel yopiq.
+- Ungacha hisob arizani yuborgan telefonga bog‘langan (Kirish → “Arizamni ochish”). Boshqa telefonda: “Parolni unutdim” → emailga havola.
+- **2 daqiqa qoidasi:** bitta telefon raqami yoki bitta hisob 2 daqiqada 1 ta buyurtma beradi, bekor qilingani ham hisoblanadi. Bazada tekshiriladi. O‘zgartirish: `update settings set order_gap_seconds = 120;`

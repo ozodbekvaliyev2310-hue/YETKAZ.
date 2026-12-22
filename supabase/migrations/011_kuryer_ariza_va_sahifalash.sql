@@ -51,7 +51,7 @@ create or replace function home_stores(
     'items', (select coalesce(json_agg(to_jsonb(s) order by pg.n), '[]'::json) from pg join stores s on s.id = pg.id),
     'total', (select count(*) from l),
     'open',  (select count(*) from l where o),
-    'cats',  (select coalesce(json_agg(c), '[]'::json) from (select category as c, count(*)::int as total, count(*) filter (where o)::int as open from v group by category) c)
+    'cats',  (select coalesce(json_agg(g), '[]'::json) from (select category as c, count(*)::int as total, count(*) filter (where o)::int as open from v group by category) g)
   )
 $$;
 

@@ -5,7 +5,7 @@ import { useApp } from '@/lib/app';
 import { supabase, errText } from '@/lib/supabase';
 import {
   MENU_SECTIONS, STORE_TYPES, PAY_LABEL, PAY_STATUS_LABEL, STATUS_LABEL, dateTimeLabel, fmt, prettyPhone, scheduleError, tashkentDate, deliveryError,
-  planLimits, planPrice, siteUrl,
+  planLimits, planPrice, siteUrl, dateLabel,
 } from '@/lib/format';
 import type { Order, OrderStatus, Plan, Product, Profile, Store } from '@/lib/types';
 import { Empty, Img, Loader, Modal, ModalHead, StatCard } from '../ui';
@@ -777,17 +777,17 @@ export function PromosAdmin({ store }: { store: Store }) {
       </div>
       {items === null ? <Loader kind="list" /> : items.length === 0 ? <Empty>Hali promokod yo‘q. Masalan, yangi mijozlar uchun 10% chegirma yarating.</Empty> : (
         <div className="card" style={{ overflowX: 'auto' }}>
-          <table>
+          <table className="t-cards">
             <thead><tr><th>Kod</th><th>Chegirma</th><th>Min. summa</th><th>Ishlatildi</th><th>Muddat</th><th>Holat</th><th /></tr></thead>
             <tbody>{items.map((p) => {
               const st = state(p);
               return (
                 <tr key={p.id}>
-                  <td><strong>{p.code}</strong></td><td className="tabular">{p.pct}%</td><td className="tabular">{fmt(p.min_amount)}</td>
-                  <td className="tabular">{p.used_count}{p.max_uses ? ' / ' + p.max_uses : ''}</td>
-                  <td>{p.expires_at ? new Date(p.expires_at).toLocaleDateString('uz-UZ') : '—'}</td>
-                  <td><span className={'badge ' + st.c}>{st.t}</span></td>
-                  <td><div className="row g-2">
+                  <td className="td-main"><strong>{p.code}</strong></td><td data-l="Chegirma" className="tabular">{p.pct}%</td><td data-l="Min. summa" className="tabular">{fmt(p.min_amount)}</td>
+                  <td data-l="Ishlatildi" className="tabular">{p.used_count}{p.max_uses ? ' / ' + p.max_uses : ''}</td>
+                  <td data-l="Muddat">{p.expires_at ? dateLabel(p.expires_at) : '—'}</td>
+                  <td data-l="Holat"><span className={'badge ' + st.c}>{st.t}</span></td>
+                  <td className="td-act"><div className="row g-2">
                     <button type="button" className="btn btn-outline btn-xs" onClick={() => toggle(p)}>{p.active ? 'O‘chirish' : 'Yoqish'}</button>
                     {p.used_count === 0 && <button type="button" className="btn btn-danger-soft btn-xs" onClick={() => remove(p)}>Yo‘q qilish</button>}
                   </div></td>
@@ -864,7 +864,7 @@ export function StoreStats({ store, plan }: { store: Store; plan?: Plan }) {
       )}
       <div className="card col g-1" style={{ padding: 15, fontSize: 13 }}>
         <div>Tarif: <strong>{plan?.name || store.plan_id}</strong>{plan ? ' — ' + planPrice(plan, store.custom_price).amount + ' ' + planPrice(plan, store.custom_price).per : ''}</div>
-        <div>To‘langan muddat: <strong>{paid ? paid.toLocaleDateString('uz-UZ') : 'to‘lanmagan'}</strong></div>
+        <div>To‘langan muddat: <strong>{paid ? dateLabel(paid) : 'to‘lanmagan'}</strong></div>
         <span style={{ fontSize: 12, color: 'var(--muted)' }}>Hisobotga faqat “Yetkazildi” holatidagi buyurtmalar kiradi. Tannarx mahsulotga kiritilgan qiymatdan olinadi.</span>
       </div>
     </div>
