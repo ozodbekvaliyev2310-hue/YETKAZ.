@@ -44,7 +44,7 @@ function LoginInner() {
   const [code, setCode] = useState(invite);
   const [info, setInfo] = useState<InviteInfo | null>(null);
   const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState('');
+  const [err, setErr] = useState(params.get('havola') === 'eski' ? 'Havola eskirgan yoki ishlatib bo‘lingan. Emailingizni yozib, “Parolni unutdim”ni qayta bosing' : '');
   const [bad, setBad] = useState<{ f: Field; m: string } | null>(null); // xato aynan qaysi katakda
   const [note, setNote] = useState('');
   const [mine, setMine] = useState<OwnerKey | null>(null); // shu telefondan yuborilgan, paroli hali qo'yilmagan ariza
@@ -102,7 +102,7 @@ function LoginInner() {
   const reset = async () => {
     setErr(''); setNote(''); setBad(null);
     if (!EMAIL.test(email.trim())) { wrong('email', 'Emailingizni yozing — tiklash havolasi shunga boradi'); return; }
-    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: siteUrl() + '/profile/' });
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: siteUrl() + '/profile/?parol=1' });
     if (error) setErr(errText(error)); else setNote('Parolni tiklash havolasi emailingizga yuborildi.');
   };
 

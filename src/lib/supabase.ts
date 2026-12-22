@@ -32,8 +32,14 @@ export function errText(e: unknown): string {
   const m = (e as { message?: string }).message || '';
   if (m.includes('Invalid login credentials')) return 'Email yoki parol noto‘g‘ri';
   if (m.includes('User already registered')) return 'Bu email bilan allaqachon ro‘yxatdan o‘tilgan';
+  if (/different from the old|same_password/i.test(m)) return 'Bu eski parolingiz. Boshqa parol yozing';
+  if (/weak|pwned|leaked/i.test(m)) return 'Bu parol juda oddiy. Boshqasini o‘ylab toping';
+  if (/rate limit|security purposes|too many requests/i.test(m)) return 'Ko‘p urinish bo‘ldi. Birozdan keyin qayta urining';
+  if (/Error sending|sending confirmation|sending recovery/i.test(m)) return 'Emailga xat yuborib bo‘lmadi. Keyinroq qayta urining';
+  if (/invalid format|validate email|email_address_invalid|is invalid$/i.test(m)) return 'Bu email qabul qilinmadi. Haqiqiy email yozing';
+  if (/session.*missing|JWT expired|refresh token/i.test(m)) return 'Kirish muddati tugagan. Qayta kiring';
   if (m.includes('Email not confirmed')) return 'Emailingizga kelgan havola orqali tasdiqlang';
-  if (m.includes('Password should be')) return 'Parol kamida 6 ta belgidan iborat bo‘lsin';
+  if (m.includes('Password should be')) return 'Parol kamida 8 ta belgi: harf va raqam bo‘lsin';
   if (m.includes('Failed to fetch') || m.includes('NetworkError') || m.includes('Load failed')) return 'Internet aloqasi yo‘q yoki server javob bermadi';
   if (m.includes('timeout') || m.includes('aborted') || m.includes('AbortError') || m.includes('TimeoutError')) return 'Server javob bermadi. Internetni tekshirib, qayta urinib ko‘ring';
   if (m.includes('row-level security') || m.includes('permission denied')) return 'Bu amalga ruxsat yo‘q';

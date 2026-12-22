@@ -43,17 +43,34 @@ yetkaz/
 
 ---
 
-## 2. Supabase’ni sozlash (bir marta, ~10 daqiqa)
+## 2. Ishga tushirish (tartib bilan, bir marta)
 
-1. https://supabase.com → **New project** oching. Parolni saqlab qo‘ying.
-2. **SQL Editor → New query**: `supabase/migrations/001_schema.sql` ni to‘liq nusxalab **Run** bosing.
-3. Xuddi shunday `002_payments.sql`, `003_seed.sql`, keyin `004_hududlar_mfy.sql` ni ishga tushiring (tartib muhim).
-   `004` fayli katta (~550 KB, barcha tuman va mahallalar) — to‘liq nusxalab bitta so‘rovda **Run** bosing.
-4. **Authentication → Sign In / Providers → Email** yoqilgan bo‘lsin.
-   Tez boshlash uchun **Confirm email** ni o‘chirib qo‘yishingiz mumkin (keyin yoqasiz).
-5. **Authentication → URL Configuration → Site URL**: saytingiz manzili (masalan `https://yetkaz.uz`).
-   Lokal sinov uchun **Redirect URLs** ga `http://localhost:3000/**` qo‘shing.
-6. **Project Settings → API** dan `Project URL` va `anon public` kalitni oling.
+**A. Baza**
+1. https://supabase.com → **New project**. Database parolini o‘zingizda saqlang.
+2. **SQL Editor → New query** → `supabase/ORNATISH/1_asosiy.sql` ni to‘liq joylashtiring → **Run**.
+3. Yangi so‘rovda `supabase/ORNATISH/2_mahallalar.sql` → **Run**. Ikkala faylni qayta ishga tushirsa ham zarar qilmaydi.
+4. **Authentication → Sign In / Providers → Email**: yoqilgan bo‘lsin, **Confirm email** ni o‘chiring (Supabase’ning o‘z pochtasi soatiga juda kam xat yuboradi — o‘z SMTP’ingizni ulagach yoqasiz).
+5. **Authentication → URL Configuration**: Site URL — saytingiz manzili; Redirect URLs — `https://SAYTINGIZ/**`.
+
+**B. Sayt (Vercel)**
+1. GitHub repo’ni import qiling. Environment Variables:
+   - `NEXT_PUBLIC_SUPABASE_URL` — Project URL
+   - `NEXT_PUBLIC_SUPABASE_ANON_KEY` — `anon public` (yoki `publishable`) kalit. **`service_role` / `sb_secret_` emas!**
+   - `NEXT_PUBLIC_SITE_URL` — `https://SAYTINGIZ`
+   - `NEXT_PUBLIC_ADMIN_EMAIL` — admin emailingiz (ixtiyoriy)
+2. **Deploy**. Sozlama xato bo‘lsa, build to‘xtab sababini yozadi.
+
+**C. Super Admin (siz)**
+1. Supabase → **Authentication → Users → Add user → Create new user**: email va parolni o‘zingiz yozing, **Auto Confirm User** belgilansin.
+2. **SQL Editor** da (emailni almashtiring):
+
+```sql
+update profiles set role = 'super_admin', full_name = 'Ozodbek Valiyev' where email = 'sizning@email.uz';
+```
+
+3. Saytda eng pastdagi **7** → email va parol → Arizalar.
+
+**D. Sinov:** boshqa telefonda Kafe uchun → Kafe ochish → siz tasdiqlaysiz → egasi parol qo‘yadi → mahsulot qo‘shadi → uchinchi telefondan buyurtma.
 
 ---
 
@@ -65,15 +82,7 @@ cp .env.example .env.local     # ichiga Supabase URL va anon key ni yozing
 npm run dev                    # http://localhost:3000
 ```
 
-### Birinchi Super Admin
-1. Saytda **Kirish → Ro‘yxatdan o‘tish** qiling.
-2. Supabase **SQL Editor** da (emailni o‘zingiznikiga almashtiring):
-
-```sql
-update profiles set role = 'super_admin' where email = 'sizning@email.uz';
-```
-
-3. Saytdan chiqib qayta kiring → **Panel** da Super Admin bo‘limlari chiqadi.
+Super Admin yaratish — 2-bo‘lim, C.
 
 ---
 
@@ -406,10 +415,10 @@ npx serve preview/dist          # brauzerda ochib ko‘ring
 ---
 
 ## Saytga chiqarishdan oldin (tekshiruv ro‘yxati)
-1. Supabase: `001_schema.sql` → `002_payments.sql` → `003_seed.sql` → `004_hududlar_mfy.sql` → `005_admin_bot.sql` → `006_guvohnomasiz.sql` → `007_mijoz_telegram.sql` → `008_kunlik_hisobot.sql` → `009_qulayliklar.sql` → `010_aksiya_banner.sql` → `011_kuryer_ariza_va_sahifalash.sql` → `012_jamoa_va_taklif.sql` → `013_buyurtma_oraligi.sql` ni **toza bazada** shu tartibda ishga tushiring.
+1. Supabase: `supabase/ORNATISH/1_asosiy.sql`, keyin `2_mahallalar.sql` (2-bo‘lim).
 2. Supabase → Authentication → URL Configuration: **Site URL** = `https://yetkaz.uz` (o‘z domeningiz), Redirect URLs’ga `https://yetkaz.uz/**` qo‘shing.
 3. Hosting (Vercel) → Environment Variables: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_SITE_URL=https://yetkaz.uz`. **`service_role` kalitini hech qachon qo‘ymang.**
-4. Deploy’dan so‘ng: o‘zingiz ro‘yxatdan o‘ting → SQL Editor’da o‘zingizni `super_admin` qiling (2-bo‘lim).
+4. Deploy’dan so‘ng Super Admin yarating (2-bo‘lim, C).
 5. Telefonda tekshiring: bosh sahifa → kafe ulash arizasi → admin tasdiqlaydi → QR kodni telefon kamerasi bilan skanerlang → kafe ochilishi kerak → sinov buyurtmasi.
 6. Telegram’da `https://yetkaz.uz` havolasini yuboring — yashil YETKAZ rasmi (`og.png`) chiqishi kerak.
 

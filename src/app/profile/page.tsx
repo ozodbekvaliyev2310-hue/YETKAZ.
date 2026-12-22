@@ -5,7 +5,7 @@ import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ownerKey } from '@/components/OwnerFlow';
 import { InviteBox } from '@/components/Invite';
-import { PasswordInput, passwordError } from '@/components/Password';
+import { NewPassword, PasswordInput, passwordError } from '@/components/Password';
 import { useApp } from '@/lib/app';
 import { supabase, errText } from '@/lib/supabase';
 import { ROLE_LABEL, normalizePhone } from '@/lib/format';
@@ -14,18 +14,23 @@ import { AddressFields } from '@/components/AddressFields';
 import { IconUser } from '@/components/Icons';
 import { uploadAvatar } from '@/lib/upload';
 import { TelegramReminders } from '@/components/panel/TelegramReminders';
+import { panelPath } from '@/components/panel/PanelShell';
 
 export default function ProfilePage() {
   return <Suspense fallback={<Loader />}><ProfileInner /></Suspense>;
 }
 
 function ProfileInner() {
-  const taklif = useSearchParams().get('taklif') || '';
+  const params = useSearchParams();
+  const taklif = params.get('taklif') || '';
+  const tiklash = params.get('parol') === '1'; // emaildagi parolni tiklash havolasidan keldi
   const { ready, session, profile, refreshProfile, signOut, toast } = useApp();
   const router = useRouter();
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [pass, setPass] = useState('');
+  const [pass2, setPass2] = useState('');
+  const [passErr, setPassErr] = useState('');
   const [addr, setAddr] = useState({ regionId: 'fergana', district: '', mfy: '' });
   const [busy, setBusy] = useState(false);
 
@@ -52,12 +57,27 @@ function ProfileInner() {
   };
 
   const changePass = async () => {
-    const pe = passwordError(pass, pass); if (pe) { toast(pe, 'error'); return; }
+    const pe = passwordError(pass, tiklash ? pass2 : pass); if (pe) { setPassErr(pe); return; }
+    setBusy(true);
     const { error } = await supabase.auth.updateUser({ password: pass });
-    if (error) { toast(errText(error), 'error'); return; }
+    setBusy(false);
+    if (error) { setPassErr(errText(error)); return; }
     await supabase.rpc('mark_password_set'); ownerKey.clear();
-    setPass(''); await refreshProfile(); toast('Parol yangilandi');
+    setPass(''); setPass2(''); await refreshProfile(); toast('Parol yangilandi');
+    if (tiklash) router.replace(panelPath(profile.role));
   };
+
+  if (tiklash) {
+    return (
+      <form className="card auth-card col g-4" onSubmit={(e) => { e.preventDefault(); changePass(); }} noValidate>
+        <h1 className="auth-title">Yangi parol qo‘ying</h1>
+        <div className="op-login"><span>Email</span><strong>{profile.email}</strong></div>
+        <input type="email" value={profile.email || ''} autoComplete="username" readOnly hidden />
+        <NewPassword id="pr-new" p1={pass} p2={pass2} onP1={(v) => { setPass(v); setPassErr(''); }} onP2={(v) => { setPass2(v); setPassErr(''); }} e2={passErr} />
+        <button type="submit" className="btn btn-primary btn-lg" disabled={busy}>{busy ? 'Saqlanmoqda...' : 'Saqlash va panelga o‘tish'}</button>
+      </form>
+    );
+  }
 
   return (
     <div className="card auth-card col g-4">
@@ -92,8 +112,8 @@ function ProfileInner() {
       {profile.role === 'courier' && <TelegramReminders kind="courier" />}
       {profile.role === 'customer' && <TelegramReminders kind="customer" />}
       <div style={{ borderTop: '1px solid var(--line)', paddingTop: 14 }} className="col g-2">
-        <PasswordInput id="pf-pass" label="Yangi parol" value={pass} onChange={setPass} fresh hint="Kamida 8 belgi: harf va raqam" />
-        <button type="button" className="btn btn-outline" disabled={!pass} onClick={changePass}>Parolni almashtirish</button>
+        <PasswordInput id="pf-pass" label="Yangi parol" value={pass} onChange={(v) => { setPass(v); setPassErr(''); }} error={passErr} fresh hint="Kamida 8 belgi: harf va raqam" />
+        <button type="button" className="btn btn-outline" disabled={!pass || busy} onClick={changePass}>Parolni almashtirish</button>
       </div>
       {profile.role === 'customer' && !taklif && <InviteBox />}
       <div className="grid-2">

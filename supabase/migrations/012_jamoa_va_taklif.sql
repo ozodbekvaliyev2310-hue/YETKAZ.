@@ -11,11 +11,12 @@ language sql stable security definer set search_path = public as $$
   select store_id from profiles where id = auth.uid() and role in ('seller', 'manager')
 $$;
 
+-- telegram_id bu yerdan OLINMAYDI: uni odam o'zi yoza oladi. Faqat telegram-auth (imzo tekshirilgach) yozadi.
 -- Ro'yxatdan o'tishda parolni odamning o'zi qo'ygan bo'lsa — panelda qayta so'ralmaydi
 create or replace function handle_new_user() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
-  insert into profiles(id, email, full_name, phone, home_region, home_district, home_mfy, avatar_url, telegram_id, password_set_at)
+  insert into profiles(id, email, full_name, phone, home_region, home_district, home_mfy, avatar_url, password_set_at)
   values (new.id, new.email,
           coalesce(new.raw_user_meta_data->>'full_name', ''),
           coalesce(new.raw_user_meta_data->>'phone', ''),
@@ -23,7 +24,6 @@ begin
           nullif(new.raw_user_meta_data->>'home_district', ''),
           nullif(new.raw_user_meta_data->>'home_mfy', ''),
           nullif(new.raw_user_meta_data->>'avatar_url', ''),
-          case when new.raw_user_meta_data->>'telegram_id' ~ '^[0-9]{1,20}$' then (new.raw_user_meta_data->>'telegram_id')::bigint end,
           case when new.raw_user_meta_data->>'own_password' = '1' then now() end)
   on conflict (id) do nothing;
   return new;

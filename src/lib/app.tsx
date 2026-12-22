@@ -163,6 +163,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setSavedOrders(Array.isArray(so) ? so : []);
     setGuestState(readLS<GuestInfo>(GUEST_KEY, { name: '', phone: '+998 ' }));
 
+    // Emaildagi havola eskirgan yoki ishlatilgan bo'lsa — jim bosh sahifa emas, tushuntirish chiqadi
+    if (/[#&]error_code=/.test(window.location.hash)) { window.location.replace('/login/?havola=eski'); return; }
+
     let active = true;
     (async () => {
       const [{ data: s }, st, rg, ds, pl] = await Promise.all([

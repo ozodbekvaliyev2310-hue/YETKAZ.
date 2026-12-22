@@ -519,22 +519,24 @@ $$;
 create or replace function handle_new_user() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
-  insert into profiles(id, email, full_name, phone, home_region, home_district, home_mfy, avatar_url, telegram_id)
+  insert into profiles(id, email, full_name, phone, home_region, home_district, home_mfy, avatar_url)
   values (new.id, new.email,
           coalesce(new.raw_user_meta_data->>'full_name', ''),
           coalesce(new.raw_user_meta_data->>'phone', ''),
           (select id from regions where id = new.raw_user_meta_data->>'home_region'),
           nullif(new.raw_user_meta_data->>'home_district', ''),
           nullif(new.raw_user_meta_data->>'home_mfy', ''),
-          nullif(new.raw_user_meta_data->>'avatar_url', ''),
-          case when new.raw_user_meta_data->>'telegram_id' ~ '^[0-9]{1,20}$' then (new.raw_user_meta_data->>'telegram_id')::bigint end)
+          nullif(new.raw_user_meta_data->>'avatar_url', ''))
   on conflict (id) do nothing;
   return new;
 end $$;
 
-drop trigger if exists on_auth_user_created on auth.users;
-create trigger on_auth_user_created after insert on auth.users
-  for each row execute function handle_new_user();
+-- auth.users Supabase'niki: triggerni qayta o'chirib bo'lmaydi, shuning uchun faqat yo'q bo'lsa yaratiladi
+do $$ begin
+  if not exists (select 1 from pg_trigger where tgname = 'on_auth_user_created' and tgrelid = 'auth.users'::regclass) then
+    create trigger on_auth_user_created after insert on auth.users for each row execute function handle_new_user();
+  end if;
+end $$;
 
 -- Tarif bo'yicha mahsulot limiti
 create or replace function check_product_limit() returns trigger

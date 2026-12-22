@@ -1,14 +1,10 @@
 // =====================================================================
-// YETKAZ — "Telegram orqali kirish" uchun Supabase Edge Function
+// YETKAZ — "Telegramni ulash" uchun Supabase Edge Function
 // Deploy:  supabase functions deploy telegram-auth --no-verify-jwt
 // Secret:  supabase secrets set TELEGRAM_BOT_TOKEN=<@BotFather bergan token> SITE_URL=https://yetkaz.uz
-// Ishlash tartibi:
-//   1) Brauzer Telegram oynasidan foydalanuvchi ma'lumotini (id, ism, hash) oladi va shu yerga yuboradi.
-//   2) Bu funksiya hash'ni bot tokeni bilan tekshiradi (soxta ma'lumot o'tmaydi), 24 soatdan eski bo'lsa rad etadi.
-//   3) Telegram id bo'yicha foydalanuvchini topadi yoki yaratadi va bir martalik kirish kodini (token_hash) qaytaradi.
-//   4) Brauzer supabase.auth.verifyOtp({ type: 'magiclink', token_hash }) bilan sessiya ochadi.
-// "Telegramni ulash" (mode: 'link'): email bilan kirgan kafe egasi/xodim o'z hisobiga Telegramni bog'laydi —
-//   obuna eslatmalari shu Telegramga keladi. Kim ekanligi so'rovdagi sessiya tokenidan aniqlanadi.
+// Email bilan kirgan kafe egasi, xodim, kuryer yoki admin o'z hisobiga Telegramni bog'laydi: xabarlar shu yerga keladi.
+// Telegram ma'lumoti bot tokeni bilan tekshiriladi (soxtasi o'tmaydi), kim ekanligi sessiya tokenidan aniqlanadi.
+// Bu funksiya hisob ochmaydi va saytga kiritmaydi.
 // Bot tokeni faqat shu serverda turadi, brauzerga hech qachon berilmaydi.
 // =====================================================================
 import { createClient } from 'npm:@supabase/supabase-js@2';
@@ -59,10 +55,10 @@ Deno.serve(async (req) => {
   if (!BOT_TOKEN) return json({ error: 'Telegram kirish hali sozlanmagan' }, 503, origin);
 
   let u: TgUser;
-  let linkMode = false;
   try {
     const body = await req.json();
-    if (body && body.mode === 'link' && body.user) { linkMode = true; u = body.user as TgUser; } else u = body as TgUser;
+    if (body?.mode !== 'link' || !body.user) return json({ error: 'Faqat Telegramni ulash (saytga kirish — email va parol bilan)' }, 400, origin);
+    u = body.user as TgUser;
   } catch { return json({ error: 'Noto‘g‘ri so‘rov' }, 400, origin); }
 
   if (!validTelegram(u)) return json({ error: 'Telegram ma’lumoti tasdiqlanmadi' }, 401, origin);
@@ -72,7 +68,7 @@ Deno.serve(async (req) => {
   const tgId = String(u.id);
   if (!/^[0-9]{1,20}$/.test(tgId)) return json({ error: 'Noto‘g‘ri Telegram id' }, 400, origin);
 
-  if (linkMode) {
+  {
     const jwt = (req.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '');
     const { data: who } = jwt ? await admin.auth.getUser(jwt) : { data: { user: null } };
     const uid = who?.user?.id;
@@ -93,33 +89,4 @@ Deno.serve(async (req) => {
     return json({ ok: true, sent }, 200, origin);
   }
 
-  const fullName = [u.first_name, u.last_name].filter(Boolean).join(' ').trim().slice(0, 80) || (u.username ? '@' + u.username : 'Telegram foydalanuvchi');
-  const photo = typeof u.photo_url === 'string' && u.photo_url.startsWith('https://') ? u.photo_url : null;
-  // Telegram email bermaydi — ichki, foydalanuvchiga ko'rinmaydigan manzil
-  const email = `tg${tgId}@telegram.yetkaz.app`;
-
-  // 1) Mavjud foydalanuvchi (telegram_id bo'yicha)
-  const { data: prof, error: pErr } = await admin.from('profiles').select('id, email, full_name, avatar_url').eq('telegram_id', tgId).maybeSingle();
-  if (pErr) return json({ error: 'Server xatosi' }, 500, origin);
-
-  let loginEmail = prof?.email || email;
-  if (!prof) {
-    // 2) Yangi foydalanuvchi — profil handle_new_user trigger orqali avtomatik yaratiladi
-    const { error: cErr } = await admin.auth.admin.createUser({
-      email, email_confirm: true,
-      user_metadata: { full_name: fullName, avatar_url: photo, telegram_id: tgId },
-    });
-    // Parallel ikkinchi bosishda foydalanuvchi allaqachon yaratilgan bo'lishi mumkin — davom etamiz
-    if (cErr && !/already|registered|exists/i.test(cErr.message)) return json({ error: 'Hisob yaratilmadi' }, 500, origin);
-    loginEmail = email;
-  } else if ((!prof.full_name || !prof.avatar_url) && (fullName || photo)) {
-    await admin.from('profiles').update({ full_name: prof.full_name || fullName, avatar_url: prof.avatar_url || photo }).eq('id', prof.id);
-  }
-
-  // 3) Bir martalik kirish kodi (email yuborilmaydi — kod faqat shu javobda)
-  const { data: link, error: lErr } = await admin.auth.admin.generateLink({ type: 'magiclink', email: loginEmail });
-  const token_hash = link?.properties?.hashed_token;
-  if (lErr || !token_hash) return json({ error: 'Sessiya ochilmadi' }, 500, origin);
-
-  return json({ token_hash }, 200, origin);
 });

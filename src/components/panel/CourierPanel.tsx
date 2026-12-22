@@ -159,7 +159,7 @@ export function CourierPanel({ me }: { me: Profile }) {
         ))}
       </div>
 
-      {tab === 'free' && (free.length ? free.map((o) => card(o, <button type="button" className="btn btn-primary kr-main" onClick={() => claim(o)}>Qabul qilish</button>)) : <Empty>Hozir hududingizda tayyor buyurtma yo‘q. Yangisi chiqsa signal beriladi.</Empty>)}
+      {tab === 'free' && (free.length ? free.map((o) => card(o, <button type="button" className="btn btn-primary kr-main" onClick={() => claim(o)}>Qabul qilish</button>)) : <Empty>Hozir {me.store_id ? 'kafengizda' : 'hududingizda'} tayyor buyurtma yo‘q. Yangisi chiqsa signal beriladi.</Empty>)}
       {tab === 'mine' && (mine.length ? mine.map((o) => card(o, o.status === 'TAYYOR'
         ? <button type="button" className="btn btn-primary kr-main" onClick={() => setStatus(o, 'ON_THE_WAY')}>Oldim — yo‘ldaman</button>
         : <button type="button" className="btn btn-primary kr-main" onClick={async () => { if (await ask('#' + o.id + ' mijozga yetkazildimi?', 'Ha, yetkazildi')) setStatus(o, 'YETKAZILDI'); }}>Yetkazildi</button>)) : <Empty>Faol yetkazishingiz yo‘q.</Empty>)}
