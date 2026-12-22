@@ -15,6 +15,7 @@ import NO_LICENSE from '../supabase/migrations/006_guvohnomasiz.sql';
 import CUSTOMER_TG from '../supabase/migrations/007_mijoz_telegram.sql';
 import DAILY_REPORT from '../supabase/migrations/008_kunlik_hisobot.sql';
 import EXTRAS from '../supabase/migrations/009_qulayliklar.sql';
+import PROMO_BANNER from '../supabase/migrations/010_aksiya_banner.sql';
 import DEMO_FULL from './demo-seed.sql';
 import DEMO_EMPTY from './demo-seed-empty.sql';
 declare const __DEMO_FULL__: boolean;
@@ -122,6 +123,7 @@ export function initLocalDb(onProgress: (label: string, pct: number) => void): P
       await inst.exec(CUSTOMER_TG);
       await inst.exec(DAILY_REPORT);
       await inst.exec(EXTRAS);
+      await inst.exec(PROMO_BANNER);
       onProgress('Namuna do‘konlar qo‘shilmoqda', 98);
       await inst.exec(DEMO.split('{{PW}}').join(await sha256(DEMO_PASSWORD)));
     }

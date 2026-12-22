@@ -369,6 +369,13 @@ Kafe egasiga:
 - **Chek** — buyurtmadagi “Chek” tugmasi; 58 yoki 80 mm qog‘oz. Printer telefon yoki kompyuterga oldindan ulangan bo‘lishi kerak.
 - **Mijozlar** — kim necha marta olgani va jami summasi. Faqat egasiga ko‘rinadi.
 
+## 18. Aksiya banneri (kafe e’loni)
+
+Kafe egasi: Panel → Kafe sozlamalari → **Aksiya banneri** — qisqa e’lon (3–80 belgi, masalan *“Bugun osh -20%”*) va muddat
+(bugun oxirigacha / 3 kun / 7 kun / muddatsiz). Kafe sahifasida to‘q sariq banner, bosh sahifadagi kafe kartasida “🔥” belgisi chiqadi;
+muddat tugasa o‘zi yo‘qoladi. O‘rnatish: SQL Editor’da `supabase/migrations/010_aksiya_banner.sql` ni bir marta ishga tushiring
+(ishlamaguncha bu bo‘lim panelda ko‘rinmaydi va boshqa sozlamalarni saqlashga xalaqit bermaydi).
+
 ## 9. Ko‘rinish rejimi (Supabase’siz sinash)
 
 `preview/` papkasida xuddi shu sahifalar brauzer ichidagi PostgreSQL (PGlite) bilan ishlaydi — xuddi shu SQL fayllar, RLS va funksiyalar.
@@ -389,7 +396,7 @@ npx serve preview/dist          # brauzerda ochib ko‘ring
 ---
 
 ## Saytga chiqarishdan oldin (tekshiruv ro‘yxati)
-1. Supabase: `001_schema.sql` → `002_payments.sql` → `003_seed.sql` → `004_hududlar_mfy.sql` → `005_admin_bot.sql` → `006_guvohnomasiz.sql` → `007_mijoz_telegram.sql` → `008_kunlik_hisobot.sql` → `009_qulayliklar.sql` ni **toza bazada** shu tartibda ishga tushiring.
+1. Supabase: `001_schema.sql` → `002_payments.sql` → `003_seed.sql` → `004_hududlar_mfy.sql` → `005_admin_bot.sql` → `006_guvohnomasiz.sql` → `007_mijoz_telegram.sql` → `008_kunlik_hisobot.sql` → `009_qulayliklar.sql` → `010_aksiya_banner.sql` ni **toza bazada** shu tartibda ishga tushiring.
 2. Supabase → Authentication → URL Configuration: **Site URL** = `https://yetkaz.uz` (o‘z domeningiz), Redirect URLs’ga `https://yetkaz.uz/**` qo‘shing.
 3. Hosting (Vercel) → Environment Variables: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_SITE_URL=https://yetkaz.uz`. **`service_role` kalitini hech qachon qo‘ymang.**
 4. Deploy’dan so‘ng: o‘zingiz ro‘yxatdan o‘ting → SQL Editor’da o‘zingizni `super_admin` qiling (2-bo‘lim).

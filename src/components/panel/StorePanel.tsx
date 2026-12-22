@@ -11,6 +11,7 @@ import type { Order, OrderStatus, Plan, Product, Profile, Store } from '@/lib/ty
 import { Empty, Img, Loader, Modal, ModalHead, StatCard } from '../ui';
 import { QrModal } from '../Catalog';
 import { removeImages, uploadToImages } from '@/lib/upload';
+import { promoEnd, promoUntilLabel } from '@/lib/promo';
 import { DeliveryEditor, LocationPicker, MoneyInput, ScheduleEditor, type DeliveryValue, type LocValue } from '../StoreForm';
 import { ImagePicker } from '../ImagePicker';
 import { productArt, storeArt } from '@/lib/art';
@@ -423,6 +424,8 @@ export function StaffAdmin({ store, plan }: { store: Store; plan?: Plan }) {
 /* ------------------------------------------------------------------ */
 /* Do'kon sozlamalari                                                  */
 /* ------------------------------------------------------------------ */
+type PromoDays = 'keep' | 'none' | '0' | '2' | '6';
+
 export function StoreSettings({ store, onSaved }: { store: Store; onSaved: () => void }) {
   const { toast, districts } = useApp();
   const [f, setF] = useState({
@@ -432,6 +435,8 @@ export function StoreSettings({ store, onSaved }: { store: Store; onSaved: () =>
     is_open: store.is_open, banner_url: store.banner_url, logo_url: store.logo_url, storefront_url: store.storefront_url,
     prep: store.prep_minutes ? String(store.prep_minutes) : '',
     report: store.daily_report ?? true,
+    promo: store.promo_text || '',
+    promoDays: (store.promo_until ? 'keep' : 'none') as PromoDays,
   });
   const [busy, setBusy] = useState(false);
   const [qr, setQr] = useState(false);
@@ -449,6 +454,11 @@ export function StoreSettings({ store, onSaved }: { store: Store; onSaved: () =>
     if (!districts.some((d) => d.region_id === f.loc.regionId && d.name === f.loc.district)) { toast('Tuman yoki shaharni tanlang', 'error'); return; }
     if (f.loc.mfy.trim().length < 2) { toast('Mahallani (MFY) tanlang', 'error'); return; }
     if (f.loc.address.trim().length < 5) { toast('Ko‘cha va uy raqamini yozing', 'error'); return; }
+    const promoText = f.promo.trim().replace(/\s+/g, ' ');
+    if (promoText && promoText.length < 3) { toast('Aksiya matni kamida 3 ta belgi bo‘lsin', 'error'); return; }
+    const promoPatch = () => promoText
+      ? { promo_text: promoText, promo_until: f.promoDays === 'keep' ? store.promo_until : promoEnd(f.promoDays === 'none' ? null : Number(f.promoDays)) }
+      : { promo_text: null, promo_until: null };
     setBusy(true);
     const { error } = await supabase.from('stores').update({
       name: f.name.trim(), category: f.category, description: f.description.trim(), phone: f.phone.trim(),
@@ -457,6 +467,7 @@ export function StoreSettings({ store, onSaved }: { store: Store; onSaved: () =>
       banner_url: f.banner_url, logo_url: f.logo_url, storefront_url: f.storefront_url, prep_minutes: prep,
       // faqat 008 ishga tushgan bo'lsa va o'zgargan bo'lsa (aks holda saqlash buzilmasin)
       ...(store.daily_report !== undefined && f.report !== store.daily_report ? { daily_report: f.report } : {}),
+      ...(store.promo_text !== undefined ? promoPatch() : {}),
     }).eq('id', store.id);
     setBusy(false);
     if (error) { toast(errText(error), 'error'); return; }
@@ -526,6 +537,42 @@ export function StoreSettings({ store, onSaved }: { store: Store; onSaved: () =>
       </section>
 
       <PayoutSettings storeId={store.id} />
+
+      {store.promo_text !== undefined && (
+        <section className="card col g-3 set-sec">
+          <h3>Aksiya banneri</h3>
+          <div className="grid-2">
+            <div>
+              <label className="field-label" htmlFor="set-promo">E’lon matni</label>
+              <input id="set-promo" className="input" value={f.promo} maxLength={80} placeholder="Masalan: Bugun osh -20% yoki 2 ta lag‘mon olsangiz choy bepul"
+                onChange={(e) => setF({ ...f, promo: e.target.value })} />
+            </div>
+            <div>
+              <label className="field-label" htmlFor="set-promo-days">Muddati</label>
+              <select id="set-promo-days" className="select" value={f.promoDays} onChange={(e) => setF({ ...f, promoDays: e.target.value as PromoDays })}>
+                {f.promoDays === 'keep' && <option value="keep">Joriy: {promoUntilLabel(store.promo_until)}</option>}
+                <option value="0">Bugun oxirigacha</option>
+                <option value="2">3 kun</option>
+                <option value="6">7 kun</option>
+                <option value="none">Muddatsiz (o‘zim o‘chiraman)</option>
+              </select>
+            </div>
+          </div>
+          {f.promo.trim().length >= 3 && (
+            <div className="promo-banner" aria-label="Ko‘rinishi">
+              <span className="promo-banner-ic"><TIcon name="flame" size={22} sw={2} /></span>
+              <div className="col" style={{ minWidth: 0 }}>
+                <span className="promo-banner-kicker">Aksiya • mijozlar shunday ko‘radi</span>
+                <strong>{f.promo.trim()}</strong>
+              </div>
+            </div>
+          )}
+          <div className="between wrap g-2">
+            <p className="hint">Kafe sahifasida banner va kafe kartasida “Aksiya” belgisi bo‘lib chiqadi. Muddat tugasa o‘zi yo‘qoladi. Narxlarni o‘zgartirish uchun — Mahsulotlar yoki Promokodlar bo‘limi.</p>
+            {f.promo && <button type="button" className="btn btn-danger-soft btn-sm" onClick={() => setF({ ...f, promo: '', promoDays: 'none' })}>Aksiyani o‘chirish</button>}
+          </div>
+        </section>
+      )}
 
       {store.daily_report !== undefined && (
         <section className="card col g-2 set-sec">

@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import { useApp } from '@/lib/app';
 import { deliveryQuote, districtIdOf, fmt, freeLabel, monogram, nextOpenLabel, siteUrl, storeOpenNow } from '@/lib/format';
+import { activePromo } from '@/lib/promo';
 import { TIcon } from './Icons';
 import { productArt, storeArt } from '@/lib/art';
 import type { Product, Store } from '@/lib/types';
@@ -26,6 +27,7 @@ export function StoreCard({ s }: { s: Store }) {
   const open = storeOpenNow(s);
   // narx faqat shu kafening o'z sozlamasidan, mijoz tumani bo'yicha
   const q = deliveryQuote(s, districtIdOf(districts, location.regionId, location.city), 0, location.mfy);
+  const promo = activePromo(s);
   return (
     <article className={'card sc' + (open ? '' : ' sc-closed')}>
       <Link href={'/store/?slug=' + encodeURIComponent(s.slug)} className="sc-link">
@@ -34,6 +36,7 @@ export function StoreCard({ s }: { s: Store }) {
         </div>
         <div className="sc-body">
           <strong className="sc-name truncate">{s.name}</strong>
+          {promo && <span className="sc-promo" title={promo}><TIcon name="flame" size={14} sw={2.2} /><span className="truncate">{promo}</span></span>}
           <div className="sc-row">
             <span className="rating-pill tabular"><TIcon name="star" size={13} sw={2.2} />{s.rating_count ? (s.rating_sum / s.rating_count).toFixed(1) : 'Yangi'}</span>
             <span className="truncate">{s.category}</span>

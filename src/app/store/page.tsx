@@ -12,6 +12,7 @@ import { storeArt, storeCover } from '@/lib/art';
 import type { Product, Store } from '@/lib/types';
 import { FavButton, ProductCard, QrModal } from '@/components/Catalog';
 import { Empty, Img, Loader, Modal, ModalHead, SkProds } from '@/components/ui';
+import { activePromo, promoUntilLabel } from '@/lib/promo';
 
 function StoreInner() {
   const slug = useSearchParams().get('slug') || '';
@@ -128,6 +129,7 @@ function StoreInner() {
   // narx faqat shu kafening o'z sozlamasidan
   const quote = deliveryQuote(store, districtIdOf(districts, location.regionId, location.city), 0, location.mfy);
   const dname = new Map(districts.map((d) => [d.id, d.name]));
+  const promo = activePromo(store);
   const regionName = (regions || []).find((r) => r.id === store.region_id)?.name;
   const mapLink = 'https://yandex.uz/maps/?text=' + encodeURIComponent([regionName, store.district, store.mfy, store.address].filter(Boolean).join(', '));
   const approx = locSaved === false; // manzil hali belgilanmagan (masalan QR orqali birinchi kirish)
@@ -158,6 +160,16 @@ function StoreInner() {
           </div>
         </div>
       </section>
+
+      {promo && (
+        <div className="promo-banner" role="note">
+          <span className="promo-banner-ic"><TIcon name="flame" size={22} sw={2} /></span>
+          <div className="col" style={{ minWidth: 0 }}>
+            <span className="promo-banner-kicker">Aksiya{store.promo_until ? ' • ' + promoUntilLabel(store.promo_until) : ''}</span>
+            <strong>{promo}</strong>
+          </div>
+        </div>
+      )}
 
       <section className="card store-entry" aria-label="Kafe kirishi va manzili">
         {store.storefront_url && (

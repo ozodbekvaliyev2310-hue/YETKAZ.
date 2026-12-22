@@ -60,7 +60,8 @@ for (const [src, dst] of [['pglite.wasm', 'pglite-wasm.txt'], ['pglite.data', 'p
   for (const f of ['preview/stubs.sql', 'supabase/migrations/001_schema.sql', 'supabase/migrations/002_payments.sql',
     'supabase/migrations/003_seed.sql', 'supabase/migrations/004_hududlar_mfy.sql', 'supabase/migrations/005_admin_bot.sql',
     'supabase/migrations/006_guvohnomasiz.sql', 'supabase/migrations/007_mijoz_telegram.sql',
-    'supabase/migrations/008_kunlik_hisobot.sql', 'supabase/migrations/009_qulayliklar.sql']) await snap.exec(rd(f));
+    'supabase/migrations/008_kunlik_hisobot.sql', 'supabase/migrations/009_qulayliklar.sql',
+    'supabase/migrations/010_aksiya_banner.sql']) await snap.exec(rd(f));
   const seed = rd(process.env.PREVIEW_SEED === 'full' ? 'preview/demo-seed.sql' : 'preview/demo-seed-empty.sql');
   await snap.exec(seed.split('{{PW}}').join(crypto.createHash('sha256').update('123456').digest('hex')));
   await snap.exec('vacuum analyze'); await snap.exec('checkpoint');

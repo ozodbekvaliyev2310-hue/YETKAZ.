@@ -78,6 +78,9 @@ export interface Store {
   storefront_url: string | null;
   /** 008: har kech Telegramga kunlik hisobot (migratsiya ishlamagan bo'lsa undefined) */
   daily_report?: boolean;
+  /** 009: aksiya banneri (migratsiya ishlamagan bo'lsa undefined) */
+  promo_text?: string | null;
+  promo_until?: string | null;
   is_open: boolean;
   prep_minutes: number | null;
   status: StoreStatus;
