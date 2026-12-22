@@ -11,6 +11,7 @@ import { DEMO_PASSWORD, initLocalDb, resetLocalDb, supabase } from './local-supa
 import HomePage from '../src/app/page';
 import StorePage from '../src/app/store/page';
 import CartPage from '../src/app/cart/page';
+import { Loader } from '../src/components/ui';
 import OrdersPage from '../src/app/orders/page';
 import TrackPage from '../src/app/track/page';
 import PricingPage from '../src/app/pricing/page';
@@ -177,23 +178,33 @@ function Boot() {
   const [state, setState] = useState<{ label: string; pct: number; err?: string }>({ label: 'Yuklanmoqda', pct: 0 });
   const [ok, setOk] = useState(false);
   useEffect(() => {
-    initLocalDb((label, pct) => setState({ label, pct }))
+    initLocalDb((label, pct) => setState((x) => (x.err ? x : { label, pct })))
       .then(() => setOk(true))
       .catch((e) => setState({ label: 'Xato', pct: 0, err: String(e?.message || e) }));
   }, []);
   if (!ok) {
     return (
-      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
-        <div className="card col g-3" style={{ padding: 28, width: 'min(420px, 100%)', textAlign: 'center' }}>
-          <div className="row g-2" style={{ justifyContent: 'center' }}>
-            <span className="brand-mark"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 2 11 13" /><path d="M22 2 15 22l-4-9-9-4Z" /></svg></span>
-            <span className="brand-word">YETKAZ</span>
-          </div>
-          <strong style={{ fontSize: 15 }}>{state.err ? 'Yuklab bo‘lmadi' : state.label + '...'}</strong>
-          <div className="bar-track"><div className="bar-fill" style={{ width: state.pct + '%', transition: 'width .2s' }} /></div>
-          <span className="tabular" style={{ fontSize: 12.5, color: 'var(--muted)' }}>{state.err || state.pct + '% • birinchi ochilishda bir necha soniya'}</span>
-          {state.err && <button type="button" className="btn btn-primary" onClick={() => location.reload()}>Qayta urinish</button>}
-        </div>
+      <div className="boot">
+        <div className="boot-bar" role="progressbar" aria-valuenow={state.pct} aria-valuemin={0} aria-valuemax={100} aria-label="Yuklanmoqda"><i style={{ width: state.pct + '%' }} /></div>
+        <header className="header"><div className="container header-inner"><div className="row g-3" style={{ justifyContent: 'flex-start' }}>
+          <span className="brand-mark"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 2 11 13" /><path d="M22 2 15 22l-4-9-9-4Z" /></svg></span>
+          <strong style={{ fontSize: 18, letterSpacing: '-0.03em' }}>YETKAZ</strong>
+        </div></div></header>
+        <div className="boot-main"><div className="container">
+          {state.err ? (
+            <div className="card col g-3" role="alert" style={{ padding: 28, maxWidth: 420, margin: '40px auto', textAlign: 'center', alignItems: 'center' }}>
+              <strong style={{ fontSize: 17 }}>Yuklab bo‘lmadi</strong>
+              <span style={{ fontSize: 13.5, color: 'var(--muted)' }}>{state.err}</span>
+              <button type="button" className="btn btn-primary" onClick={() => location.reload()}>Qayta urinish</button>
+            </div>
+          ) : (
+            <div className="col g-4">
+              <span className="boot-note tabular">{state.label} — {state.pct}%</span>
+              <div className="sk" style={{ height: 48, borderRadius: 14 }} aria-hidden="true" />
+              <Loader kind="cards" />
+            </div>
+          )}
+        </div></div>
       </div>
     );
   }

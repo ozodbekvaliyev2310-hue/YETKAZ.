@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { useApp } from '@/lib/app';
 import { supabase, errText } from '@/lib/supabase';
-import { PAY_LABEL, STATUS_LABEL, dateTimeLabel, fmt, isFinalStatus, normalizePhone } from '@/lib/format';
+import { PAY_LABEL, trackState, dateTimeLabel, fmt, isFinalStatus, normalizePhone } from '@/lib/format';
 import type { Order } from '@/lib/types';
 import { Empty, ErrorBox, Loader } from '@/components/ui';
 import { fromTrack } from '@/components/Tracking';
@@ -94,7 +94,7 @@ export default function OrdersPage() {
                     <strong style={{ fontSize: 16 }}>#{o.id} — {o.store_name}</strong>
                     <div style={{ fontSize: 12.5, color: 'var(--muted)' }}>{dateTimeLabel(o.created_at)} • {PAY_LABEL[o.payment_method]}</div>
                   </div>
-                  <span className={'badge ' + (o.status === 'BEKOR' || o.status === 'RAD_ETILDI' ? 'badge-red' : o.status === 'AWAITING_PAYMENT' ? 'badge-amber' : 'badge-green')}>{STATUS_LABEL[o.status]}</span>
+                  <span className={'badge ' + (o.status === 'BEKOR' || o.status === 'RAD_ETILDI' ? 'badge-red' : o.status === 'AWAITING_PAYMENT' ? 'badge-amber' : 'badge-green')}>{trackState(o.status, o.courier_name).title}</span>
                 </div>
                 <div style={{ fontSize: 13, color: 'var(--muted)' }}>{(o.order_items || []).map((i) => i.name + ' × ' + i.qty).join(', ')}</div>
                 <div className="between">

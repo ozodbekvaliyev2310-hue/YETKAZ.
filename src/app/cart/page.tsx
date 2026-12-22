@@ -153,7 +153,7 @@ export default function CartPage() {
     setGuest({ name: name.trim(), phone: ph });
     clearCart();
     if (pay === 'CASH' || pay === 'TRANSFER') {
-      toast('Buyurtma #' + res.id + ' qabul qilindi!');
+      toast('Buyurtma #' + res.id + ' kafega yuborildi');
       router.push('/track/?t=' + res.token);
       return;
     }

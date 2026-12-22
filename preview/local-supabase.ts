@@ -5,26 +5,10 @@
 // Haqiqiy saytda bu fayl ishlatilmaydi — u yerda src/lib/supabase.ts (Supabase) ishlaydi.
 // =====================================================================
 import { PGlite, types } from '@electric-sql/pglite';
-import STUBS from './stubs.sql';
-import SCHEMA from '../supabase/migrations/001_schema.sql';
-import PAYMENTS from '../supabase/migrations/002_payments.sql';
-import SEED from '../supabase/migrations/003_seed.sql';
-import AREAS from '../supabase/migrations/004_hududlar_mfy.sql';
-import ADMIN_BOT from '../supabase/migrations/005_admin_bot.sql';
-import NO_LICENSE from '../supabase/migrations/006_guvohnomasiz.sql';
-import CUSTOMER_TG from '../supabase/migrations/007_mijoz_telegram.sql';
-import DAILY_REPORT from '../supabase/migrations/008_kunlik_hisobot.sql';
-import EXTRAS from '../supabase/migrations/009_qulayliklar.sql';
-import PROMO_BANNER from '../supabase/migrations/010_aksiya_banner.sql';
-import DEMO_FULL from './demo-seed.sql';
-import DEMO_EMPTY from './demo-seed-empty.sql';
 declare const __DEMO_FULL__: boolean;
-// Odatiy ko'rinish — bo'sh platforma (namuna kafelarsiz). Testlar uchun PREVIEW_SEED=full bilan to'liq namuna
-const DEMO = __DEMO_FULL__ ? DEMO_FULL : DEMO_EMPTY;
-
-const DB_NAME = __DEMO_FULL__ ? 'idb://yetkaz-preview-full-v18' : 'idb://yetkaz-preview-v18';
-const SESSION_KEY = 'yetkaz_preview_session_v18';
-const BOOT_KEY = (__DEMO_FULL__ ? 'yetkaz_preview_full_boot_v18' : 'yetkaz_preview_boot_v18');
+const DB_NAME = __DEMO_FULL__ ? 'idb://yetkaz-preview-full-v20' : 'idb://yetkaz-preview-v20';
+const SESSION_KEY = 'yetkaz_preview_session_v20';
+const BOOT_KEY = (__DEMO_FULL__ ? 'yetkaz_preview_full_boot_v20' : 'yetkaz_preview_boot_v20');
 export const DEMO_PASSWORD = '123456';
 
 type Row = Record<string, unknown>;
@@ -44,7 +28,8 @@ function tsParser(v: string) {
 
 async function fetchWithProgress(url: string, onBytes: (n: number) => void): Promise<ArrayBuffer> {
   const res = await fetch(url);
-  if (!res.ok || !res.body) return res.arrayBuffer();
+  if (!res.ok) throw new Error('Fayl yuklanmadi (' + res.status + '). Internetni tekshiring.');
+  if (!res.body) return res.arrayBuffer();
   const reader = res.body.getReader();
   const chunks: Uint8Array[] = [];
   let got = 0;
@@ -62,12 +47,34 @@ declare const __ASSET_BYTES__: number;
 declare const __SNAP_BYTES__: number;
 
 /** Hosting faqat ma'lum fayl turlarini beradi — shuning uchun baza fayllari gzip + base64 (.txt) ko'rinishida */
+/** base64 → baytlar. Tarmoq so'rovisiz: chat ichidagi sahifa "data:" manzillarni bloklaydi. Bo'laklab — ekran qotmaydi */
+async function fromB64(b64: string): Promise<Uint8Array<ArrayBuffer>> {
+  const native = (Uint8Array as unknown as { fromBase64?: (s: string) => Uint8Array<ArrayBuffer> }).fromBase64;
+  if (native) return native.call(Uint8Array, b64);
+  const pad = b64.endsWith('==') ? 2 : b64.endsWith('=') ? 1 : 0;
+  const out = new Uint8Array((b64.length / 4) * 3 - pad);
+  const STEP = 1 << 19; // 4 ga karrali
+  let o = 0;
+  for (let i = 0; i < b64.length; i += STEP) {
+    const bin = atob(b64.slice(i, i + STEP));
+    for (let k = 0; k < bin.length; k++) out[o++] = bin.charCodeAt(k);
+    await new Promise((r) => setTimeout(r, 0));
+  }
+  return out;
+}
+
 async function loadPacked(url: string, onBytes: (n: number) => void): Promise<ArrayBuffer> {
   const buf = await fetchWithProgress(url, onBytes);
-  const b64 = new TextDecoder().decode(buf).trim();
-  // base64 → baytlar brauzerning o'zida (tez, ekranni qotirmaydi), keyin gzip ochiladi
-  const gz = await fetch('data:application/octet-stream;base64,' + b64);
-  return new Response(gz.body!.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  const gz = await fromB64(new TextDecoder().decode(buf).trim());
+  return new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+}
+
+/** Brauzer xotirasi javob bermay qolsa, abadiy kutib turmaslik uchun */
+function within<T>(p: Promise<T>, ms: number): Promise<T> {
+  return new Promise((res, rej) => {
+    const t = setTimeout(() => rej(new Error('Brauzer xotirasi javob bermadi')), ms);
+    p.then((v) => { clearTimeout(t); res(v); }, (e) => { clearTimeout(t); rej(e); });
+  });
 }
 
 async function sha256(s: string) {
@@ -86,8 +93,8 @@ export function initLocalDb(onProgress: (label: string, pct: number) => void): P
     // Tayyor baza faqat birinchi ochilishda kerak — keyingi safar brauzer xotirasidan ochiladi
     let snapP: Promise<ArrayBuffer> | null = null;
     const snap = () => (snapP ||= loadPacked('./pglite-snap.txt', tick));
-    if (!stored) snap();
-    const [wasmBuf, dataBuf] = await Promise.all([loadPacked('./pglite-wasm.txt', tick), loadPacked('./pglite-data.txt', tick)]);
+    if (!stored) snap().catch(() => undefined); // xato pastda, kutilgan joyda ushlanadi
+    const [wasmBuf, dataBuf] = await Promise.all([loadPacked('./pglite-wasm.txt', tick), loadPacked('./pglite-data.txt', tick), stored ? null : snap()]);
     const wasmModule = await WebAssembly.compile(wasmBuf);
     const fsBundle = new Blob([dataBuf]);
     const parsers = {
@@ -100,34 +107,20 @@ export function initLocalDb(onProgress: (label: string, pct: number) => void): P
     const base = { wasmModule, fsBundle, parsers, relaxedDurability: true };
     // Tayyor baza (build paytida yaratilgan) — faqat brauzerda hali baza bo'lmasa ochiladi
     const fresh = async () => ({ ...base, loadDataDir: new Blob([await snap()], { type: 'application/x-tar' }) });
-    let inst: PGlite;
-    try { inst = await PGlite.create(DB_NAME, stored ? base : await fresh()); }
-    catch {
-      try { inst = await PGlite.create(DB_NAME, stored ? await fresh() : base); }
-      catch { inst = await PGlite.create(await fresh()); } // brauzer xotirasi yo'q (maxfiy rejim) — xotirada ishlaydi
+    onProgress('Ochilmoqda', 93);
+    const usable = async (i: PGlite) => { await i.exec(`set timezone = 'UTC'`); await i.query('select 1 from public.stores limit 1'); return i; };
+    const open = async (name: string | null, opts: Awaited<ReturnType<typeof fresh>> | typeof base) => usable(name ? await PGlite.create(name, opts) : await PGlite.create(opts));
+    let inst: PGlite | null = null;
+    // 1) avval ochilgan bo'lsa — brauzer xotirasidagi baza
+    if (stored) { try { inst = await within(open(DB_NAME, base), 12000); } catch { try { localStorage.removeItem(BOOT_KEY); } catch { /* */ } } }
+    // 2) birinchi marta — tayyor baza xotiraga saqlanadi   3) xotira ishlamasa — saqlamasdan, faqat shu ochilish uchun
+    let kept = !!inst;
+    if (!inst && !stored) { try { inst = await within(open(DB_NAME, await fresh()), 15000); kept = true; } catch { /* */ } }
+    if (!inst) {
+      if (stored) { try { indexedDB.deleteDatabase(DB_NAME.replace('idb://', '/pglite/')); } catch { /* */ } }
+      inst = await open(null, await fresh());
     }
-    onProgress('Tayyorlanmoqda', 95);
-    await inst.exec(`set timezone = 'UTC'`);
-    const has = await inst.query<{ r: string | null }>(`select to_regclass('public.stores')::text as r`);
-    if (!has.rows[0]?.r) {
-      // Zaxira yo'l: tayyor baza ochilmasa — SQL fayllardan yaratiladi
-      onProgress('Jadvallar va qoidalar yaratilmoqda', 96);
-      await inst.exec(STUBS);
-      await inst.exec(SCHEMA);
-      await inst.exec(PAYMENTS);
-      await inst.exec(SEED);
-      onProgress('Viloyat, tuman va mahallalar yuklanmoqda', 97);
-      await inst.exec(AREAS);
-      await inst.exec(ADMIN_BOT);
-      await inst.exec(NO_LICENSE);
-      await inst.exec(CUSTOMER_TG);
-      await inst.exec(DAILY_REPORT);
-      await inst.exec(EXTRAS);
-      await inst.exec(PROMO_BANNER);
-      onProgress('Namuna do‘konlar qo‘shilmoqda', 98);
-      await inst.exec(DEMO.split('{{PW}}').join(await sha256(DEMO_PASSWORD)));
-    }
-    try { localStorage.setItem(BOOT_KEY, '1'); } catch { /* */ }
+    if (kept) try { localStorage.setItem(BOOT_KEY, '1'); } catch { /* */ }
     // Ustun va funksiya turlari (parametrlarni to'g'ri turga o'tkazish uchun)
     const cols = await inst.query<{ t: string; c: string; ty: string }>(
       `select c.relname t, a.attname c, format_type(a.atttypid, a.atttypmod) ty

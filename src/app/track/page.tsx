@@ -5,7 +5,7 @@ import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useApp } from '@/lib/app';
 import { supabase, errText } from '@/lib/supabase';
-import { isFinalStatus, siteUrl } from '@/lib/format';
+import { isFinalStatus, siteUrl, trackState } from '@/lib/format';
 import type { Order } from '@/lib/types';
 import { Empty, ErrorBox, Loader } from '@/components/ui';
 import { TelegramReminders } from '@/components/panel/TelegramReminders';
@@ -39,12 +39,22 @@ function TrackInner() {
   useEffect(() => { load(); }, [load]);
   useEffect(() => { if (params.get('paid')) toast('To‘lov natijasi tekshirilmoqda...', 'info'); }, [params, toast]);
 
-  // Holat va kuryer joylashuvi har 10 soniyada yangilanadi
+  // Holat o'zgarsa — mijoz darhol biladi (sahifa ochiq turganda)
+  const lastStatus = useRef<string | null>(null);
+  useEffect(() => {
+    if (!order) return;
+    if (lastStatus.current && lastStatus.current !== order.status) { const s = trackState(order.status, order.courier_name); toast(s.title + (s.sub ? ' — ' + s.sub : ''), 'info'); }
+    lastStatus.current = order.status;
+  }, [order, toast]);
+
+  // Holat har 6 soniyada, sahifaga qaytilganda esa darhol yangilanadi
   const final = order ? isFinalStatus(order.status) : true;
   useEffect(() => {
     if (final) return;
-    const t = setInterval(load, 10000);
-    return () => clearInterval(t);
+    const t = setInterval(() => { if (!document.hidden) load(); }, 6000);
+    const back = () => { if (!document.hidden) load(); };
+    document.addEventListener('visibilitychange', back);
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', back); };
   }, [final, load]);
 
   if (order === undefined && loadErr) return <ErrorBox text={loadErr} onRetry={() => { setLoadErr(null); load(); }} />;
@@ -59,13 +69,7 @@ function TrackInner() {
     <div className="col g-4">
       <div className="between wrap">
         <h1 style={{ fontSize: 24, fontWeight: 800 }}>Buyurtma #{order.id}</h1>
-        <div className="row g-2">
-          <button type="button" className="btn btn-soft btn-sm" onClick={() => navigator.clipboard?.writeText(link).then(() => toast('Kuzatish havolasi nusxalandi')).catch(() => toast('Nusxalab bo‘lmadi', 'error'))}>Havolani nusxalash</button>
-          <Link href="/orders/" className="btn btn-outline btn-sm">Barcha buyurtmalar</Link>
-        </div>
       </div>
-      <div className="notice green">Bu sahifa havolasini saqlab qo‘ying — u orqali buyurtmani istalgan vaqtda kuzatasiz. Shuningdek, telefon raqamingiz va buyurtma raqami (#{order.id}) orqali ham topasiz.</div>
-      {profile?.role === 'customer' && !isFinalStatus(order.status) && <TelegramReminders hideWhenLinked kind="customer" />}
       <TrackingCard
         o={order}
         courierLoc={courier}
@@ -76,6 +80,12 @@ function TrackInner() {
         }}
         onRate={() => setRate(true)}
       />
+      {profile?.role === 'customer' && !isFinalStatus(order.status) && <TelegramReminders hideWhenLinked kind="customer" />}
+      <div className="row g-2 wrap" style={{ justifyContent: 'center' }}>
+        <button type="button" className="btn btn-soft btn-sm" onClick={() => navigator.clipboard?.writeText(link).then(() => toast('Kuzatish havolasi nusxalandi')).catch(() => toast('Nusxalab bo‘lmadi', 'error'))}>Havolani nusxalash</button>
+        <Link href="/orders/" className="btn btn-outline btn-sm">Barcha buyurtmalar</Link>
+      </div>
+      <p style={{ fontSize: 12.5, color: 'var(--muted)', textAlign: 'center' }}>Sahifa o‘zi yangilanadi. Keyin “Buyurtmalar”dan yoki telefon va #{order.id} raqami bilan topasiz.</p>
       <RateModal open={rate} title={'#' + order.id + ' — baholash'} onClose={() => setRate(false)} onSubmit={async (r, c) => {
         const { error } = await supabase.rpc('rate_order_by_token', { p_token: token, p_rating: r, p_comment: c });
         if (error) toast(errText(error), 'error'); else { toast('Rahmat! Bahoyingiz saqlandi'); setRate(false); load(); }

@@ -44,11 +44,41 @@ if (process.env.PREVIEW_PAY) {
 import zlib from 'zlib';
 const pg = path.join(root, 'node_modules/@electric-sql/pglite/dist');
 let assetBytes = 0;
-for (const [src, dst] of [['pglite.wasm', 'pglite-wasm.txt'], ['pglite.data', 'pglite-data.txt']]) {
-  const b64 = zlib.gzipSync(fs.readFileSync(path.join(pg, src)), { level: 9 }).toString('base64');
-  fs.writeFileSync(path.join(out, dst), b64);
-  assetBytes += b64.length;
+// Tayyor baza ochilgani uchun initdb fayllari, boshqa kodlashlar va SQL skriptlari kerak emas: o'rni nol bilan to'ldiriladi
+// (joylashuv o'zgarmaydi), siqilganda deyarli joy olmaydi
+const dataBuf = Buffer.from(fs.readFileSync(path.join(pg, 'pglite.data')));
+{
+  const js = fs.readdirSync(pg).filter((f) => f.endsWith('.js')).map((f) => fs.readFileSync(path.join(pg, f), 'utf8')).find((t) => /loadPackage\(\{files:\[/.test(t));
+  const list = js && /loadPackage\(\{files:\[(.*?)\]/.exec(js);
+  if (!list) throw new Error('pglite.data ro‘yxati topilmadi');
+  const drop = /\/(postgres\.bki|dict_snowball\.so|libpqwalreceiver\.so|utf8_and_[^/]+\.so|[^/]+\.sql|sql_features\.txt|errcodes\.txt|Makefile[^/]*|install-sh)$|\/pgxs\//;
+  for (const m of list[1].matchAll(/filename:"([^"]+)",start:(\d+),end:(\d+)/g)) if (drop.test(m[1])) dataBuf.fill(0, Number(m[2]), Number(m[3]));
 }
+const pack = (buf, dst) => { const b64 = zlib.gzipSync(buf, { level: 9 }).toString('base64'); fs.writeFileSync(path.join(out, dst), b64); assetBytes += b64.length; return b64.length; };
+pack(fs.readFileSync(path.join(pg, 'pglite.wasm')), 'pglite-wasm.txt');
+pack(dataBuf, 'pglite-data.txt');
+
+/** Baza arxividan ortiqchasini olib tashlash: ishlatilmaydigan template0/postgres bazalari va eski WAL */
+function slimTar(tar, wal, used) {
+  const parts = [];
+  for (let o = 0; o + 512 <= tar.length;) {
+    const h = tar.subarray(o, o + 512);
+    if (h[0] === 0) break;
+    const name = h.toString('utf8', 0, 100).replace(/\0.*$/s, '');
+    const size = parseInt(h.toString('utf8', 124, 136).replace(/\0.*$/s, '').trim() || '0', 8);
+    const len = 512 + Math.ceil(size / 512) * 512;
+    const isWal = /pg_wal\/[0-9A-F]{24}$/.test(name);
+    if (!/(^|\/)base\/(4|5)\/./.test(name) && !(isWal && !name.endsWith(wal))) {
+      const part = Buffer.from(tar.subarray(o, o + len));
+      if (isWal) part.fill(0, 512 + used, 512 + size);
+      parts.push(part);
+    }
+    o += len;
+  }
+  parts.push(Buffer.alloc(1024));
+  return Buffer.concat(parts);
+}
+
 // Tayyor baza (snapshot): migratsiyalar va namuna ma'lumotlar build paytida bir marta bajariladi —
 // telefon birinchi ochilishda SQL'ni qayta ishlatmaydi, tayyor bazani ochadi
 {
@@ -64,13 +94,19 @@ for (const [src, dst] of [['pglite.wasm', 'pglite-wasm.txt'], ['pglite.data', 'p
     'supabase/migrations/010_aksiya_banner.sql']) await snap.exec(rd(f));
   const seed = rd(process.env.PREVIEW_SEED === 'full' ? 'preview/demo-seed.sql' : 'preview/demo-seed-empty.sql');
   await snap.exec(seed.split('{{PW}}').join(crypto.createHash('sha256').update('123456').digest('hex')));
-  await snap.exec('vacuum analyze'); await snap.exec('checkpoint');
-  const tgz = Buffer.from(await (await snap.dumpDataDir('gzip')).arrayBuffer());
+  await snap.exec('vacuum full'); await snap.exec('vacuum analyze'); await snap.exec('select pg_switch_wal()'); await snap.exec('checkpoint');
+  const w = (await snap.query(`select pg_walfile_name(pg_current_wal_lsn()) f, (pg_walfile_name_offset(pg_current_wal_lsn())).file_offset o`)).rows[0];
+  const tar = Buffer.from(await (await snap.dumpDataDir('none')).arrayBuffer());
   await snap.close();
-  const b64 = tgz.toString('base64');
-  fs.writeFileSync(path.join(out, 'pglite-snap.txt'), b64);
-  assetBytes += b64.length;
-  define['__SNAP_BYTES__'] = String(b64.length);
+  const slim = slimTar(tar, w.f, Math.ceil((Number(w.o) + 1) / 8192) * 8192);
+  define['__SNAP_BYTES__'] = String(pack(slim, 'pglite-snap.txt'));
+  // Tekshiruv: kichraytirilgan baza haqiqatan ochiladi va ma'lumot joyida
+  const t = await PGlite.create({ loadDataDir: new Blob([slim]), fsBundle: new Blob([dataBuf]) });
+  const n = (await t.query('select (select count(*) from mahallas)::int m, (select count(*) from plans)::int p')).rows[0];
+  await t.exec("create table _t(a int); insert into _t values (1); drop table _t");
+  await t.close();
+  if (n.m < 9000 || n.p < 3) throw new Error('Tayyor baza buzilgan: ' + JSON.stringify(n));
+  console.log('baza', (slim.length / 1e6).toFixed(1) + ' MB, siqilgan yuklama jami', (assetBytes / 1e6).toFixed(1) + ' MB');
 }
 define['__ASSET_BYTES__'] = String(assetBytes);
 define['process.env.NEXT_PUBLIC_DEMO'] = '"1"';

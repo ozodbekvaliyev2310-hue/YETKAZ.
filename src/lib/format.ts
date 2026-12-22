@@ -6,14 +6,23 @@ export const CATEGORIES = ['Barchasi', ...STORE_TYPES];
 /** Menyu bo'limlari (taom kategoriyasi) */
 export const MENU_SECTIONS = ['Birinchi taomlar', 'Ikkinchi taomlar', 'Kaboblar', 'Fast food', 'Pitsa', 'Salatlar', 'Non va somsa', 'Ichimliklar', 'Shirinliklar'];
 
-export const ORDER_STEPS: { key: OrderStatus; label: string }[] = [
-  { key: 'YANGI', label: 'Buyurtma qabul qilindi' },
-  { key: 'TASDIQLANDI', label: 'Do‘kon tasdiqladi' },
-  { key: 'TAYYORLANMOQDA', label: 'Tayyorlanmoqda' },
-  { key: 'TAYYOR', label: 'Kuryerga tayyor' },
-  { key: 'ON_THE_WAY', label: 'Kuryer yo‘lda' },
-  { key: 'YETKAZILDI', label: 'Yetkazildi' },
-];
+/** Mijoz ko'radigan 4 bosqich. Panel ichidagi mayda holatlar (tasdiqlandi, tayyor...) shularga birlashadi */
+export const TRACK_STEPS = ['Qabul qilindi', 'Tayyorlanmoqda', 'Kuryerda', 'Yetkazildi'] as const;
+
+/** step: 0 — kafe hali qabul qilmagan, 1–4 — TRACK_STEPS bo'yicha; -1 — bekor / rad / to'lov kutilmoqda */
+export function trackState(status: OrderStatus, courier?: string | null): { step: number; title: string; sub: string } {
+  switch (status) {
+    case 'AWAITING_PAYMENT': return { step: -1, title: 'To‘lov kutilmoqda', sub: 'To‘lovdan keyin buyurtma kafega yuboriladi' };
+    case 'YANGI': return { step: 0, title: 'Kafega yuborildi', sub: 'Kafe qabul qilishini kutyapmiz' };
+    case 'TASDIQLANDI': return { step: 1, title: 'Qabul qilindi', sub: 'Kafe buyurtmangizni qabul qildi' };
+    case 'TAYYORLANMOQDA': return { step: 2, title: 'Tayyorlanmoqda', sub: 'Oshpaz taomingizni tayyorlayapti' };
+    case 'TAYYOR': return { step: 2, title: 'Taom tayyor', sub: courier ? 'Kuryer ' + courier + ' kafedan olib ketadi' : 'Kuryer olib ketishini kutyapti' };
+    case 'ON_THE_WAY': return { step: 3, title: 'Kuryerda', sub: courier ? courier + ' sizga olib boryapti' : 'Kuryer sizga olib boryapti' };
+    case 'YETKAZILDI': return { step: 4, title: 'Yetkazildi', sub: 'Yoqimli ishtaha!' };
+    case 'BEKOR': return { step: -1, title: 'Bekor qilindi', sub: '' };
+    default: return { step: -1, title: 'Kafe qabul qila olmadi', sub: '' };
+  }
+}
 
 export const STATUS_LABEL: Record<OrderStatus, string> = {
   AWAITING_PAYMENT: 'To‘lov kutilmoqda',

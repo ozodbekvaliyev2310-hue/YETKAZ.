@@ -1,9 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { ORDER_STEPS, PAY_LABEL, STATUS_LABEL, fmt, isFinalStatus, paymentUrl, prettyPhone, tashkentHHMM } from '@/lib/format';
-import type { Order } from '@/lib/types';
-import { IconCheck } from './Icons';
+import { PAY_LABEL, TRACK_STEPS, fmt, isFinalStatus, paymentUrl, prettyPhone, tashkentHHMM, trackState } from '@/lib/format';
+import type { Order, OrderStatus } from '@/lib/types';
+import { TIcon } from './Icons';
 import { Modal, ModalHead } from './ui';
 import { ReorderButton } from './Reorder';
 
@@ -36,23 +36,46 @@ function PayoutBox({ o }: { o: Order }) {
   );
 }
 
+const STEP_ICONS = ['circle-check', 'chef-hat', 'motorbike', 'home'];
+/** Har bosqich qaysi holat yozilganda boshlangan */
+const STEP_EVENTS: OrderStatus[][] = [['TASDIQLANDI'], ['TAYYORLANMOQDA'], ['ON_THE_WAY'], ['YETKAZILDI']];
+
 export function TrackingCard({ o, onCancel, onRate }: { o: Order; courierLoc?: CourierLoc | null; onCancel: () => void; onRate: () => void }) {
-  const sIdx = ORDER_STEPS.findIndex((x) => x.key === o.status);
   const final = o.status === 'BEKOR' || o.status === 'RAD_ETILDI';
+  const t = trackState(o.status, o.courier_name);
+  const at = (i: number) => {
+    const ev = (o.order_events || []).find((x) => STEP_EVENTS[i].includes(x.status));
+    return ev ? tashkentHHMM(new Date(ev.created_at)) : '';
+  };
 
   return (
     <section className="card" style={{ overflow: 'hidden' }}>
-      <div className="track-wrap">
-        <div className="col g-4" style={{ padding: 20 }}>
-          <div className="between wrap">
-            <div>
-              <div style={{ fontSize: 11, fontWeight: 800, color: 'var(--green)' }}>BUYURTMA HOLATI • #{o.id}</div>
-              <h2 style={{ fontSize: 20, fontWeight: 800 }}>{STATUS_LABEL[o.status]}</h2>
-              <div style={{ fontSize: 12.5, color: 'var(--muted)' }}>{o.store_name}</div>
-            </div>
-            {o.status === 'ON_THE_WAY' && <span className="badge badge-green">Kuryer yo‘lda</span>}
+      <div className={'tr-hero' + (final ? ' bad' : t.step === 4 ? ' done' : '')}>
+        <div className="tr-now" role="status" aria-live="polite">
+          <span className={'tr-ic' + (t.step >= 0 && t.step < 4 ? ' live' : '')}><TIcon name={final ? 'x' : t.step < 0 ? 'credit-card' : t.step === 0 ? 'building-store' : STEP_ICONS[t.step - 1]} size={30} sw={1.9} /></span>
+          <div>
+            <h2>{t.title}</h2>
+            <p>{final ? o.reject_reason || o.store_name : t.sub}</p>
           </div>
-
+        </div>
+        {!final && (
+          <ol className="tr-steps timeline" aria-label="Buyurtma bosqichlari">
+            {TRACK_STEPS.map((label, i) => {
+              const n = i + 1;
+              const cls = n < t.step || t.step === 4 ? 'done' : n === t.step ? 'now' : t.step === 0 && i === 0 ? 'wait' : '';
+              return (
+                <li key={label} className={cls} aria-current={cls === 'now' ? 'step' : undefined}>
+                  <span className="tr-dot">{cls === 'done' || (cls === 'now' && n === 1) ? <TIcon name="check" size={15} sw={3} /> : <TIcon name={STEP_ICONS[i]} size={15} sw={2.1} />}</span>
+                  <strong>{label}</strong>
+                  <small className="tabular">{at(i) || '\u00A0'}</small>
+                </li>
+              );
+            })}
+          </ol>
+        )}
+      </div>
+      <div className="track-wrap">
+        <div className="col g-4" style={{ padding: 16 }}>
           {o.status === 'AWAITING_PAYMENT' && (o.payment_method === 'CLICK' || o.payment_method === 'PAYME') && (
             <div className="col g-2">
               <div className="notice">Buyurtma to‘lovdan keyin do‘konga yuboriladi.</div>
@@ -68,32 +91,15 @@ export function TrackingCard({ o, onCancel, onRate }: { o: Order; courierLoc?: C
                 <span className="store-mono" style={{ width: 40, height: 40, border: 0, background: 'var(--green)' }}>{o.courier_name.slice(0, 1).toUpperCase()}</span>
                 <div>
                   <strong style={{ fontSize: 14 }}>{o.courier_name}</strong>
-                  <div style={{ fontSize: 12, color: 'var(--muted)' }}>Kuryer{o.courier_phone ? ' • ' + prettyPhone(o.courier_phone) : ''}</div>
+                  <div className="nowrap" style={{ fontSize: 12, color: 'var(--muted)' }}>{o.courier_phone ? prettyPhone(o.courier_phone) : 'Kuryer'}</div>
                 </div>
               </div>
               {o.courier_phone && <a className="btn btn-soft btn-sm" href={'tel:' + o.courier_phone}>Qo‘ng‘iroq</a>}
             </div>
           )}
 
-          {final ? (
-            <div className="notice red">{STATUS_LABEL[o.status]}{o.reject_reason ? ': ' + o.reject_reason : ''}</div>
-          ) : (
-            <div className="timeline">
-              {ORDER_STEPS.map((st, i) => {
-                const ev = [...(o.order_events || [])].reverse().find((x) => x.status === st.key);
-                const cls = i < sIdx ? 'done' : i === sIdx ? 'current' : '';
-                return (
-                  <div key={st.key} className={'tl-row ' + cls}>
-                    <span className="tl-dot">{i <= sIdx && sIdx >= 0 ? <IconCheck size={11} sw={3} /> : null}</span>
-                    <span style={{ flex: 1 }}>{st.label}</span>
-                    <span className="tabular" style={{ fontSize: 11 }}>{ev ? tashkentHHMM(new Date(ev.created_at)) : '—'}</span>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-
-          <div className="col g-1" style={{ fontSize: 13, color: 'var(--muted)', paddingTop: 8, borderTop: '1px solid var(--line)' }}>
+          <div className="col g-1" style={{ fontSize: 13, color: 'var(--muted)', }}>
+            <strong style={{ fontSize: 15, color: 'var(--ink)' }}>{o.store_name}</strong>
             {(o.order_items || []).map((it) => (
               <div key={it.id} className="between"><span>{it.name} × {it.qty}</span><span className="tabular">{fmt(it.price * it.qty)}</span></div>
             ))}
