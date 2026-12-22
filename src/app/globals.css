@@ -779,7 +779,23 @@ thead th { border-top: 0; background: var(--surface-alt); color: var(--muted); f
 .store-more[open] summary::after { content: '–'; }
 .store-more-body { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; padding: 0 14px 14px; }
 .store-more .today { color: var(--green); }
-.store-front { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 12px; }
+.store-entry { display: flex; gap: 16px; align-items: center; padding: 14px; }
+.store-entry-img { flex-shrink: 0; width: 200px; aspect-ratio: 4 / 3; padding: 0; border: 0; border-radius: 12px; overflow: hidden; cursor: zoom-in; background: #EEF2EF; }
+.store-entry-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.store-entry-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.store-entry-kicker { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: var(--green); }
+.store-entry-addr { font-size: 16px; font-weight: 750; }
+.store-entry-sub { font-size: 13px; color: var(--muted); }
+.store-entry-note { font-size: 12.5px; color: var(--muted); }
+.store-entry-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.store-entry-full { width: 100%; max-height: 72vh; object-fit: contain; border-radius: 12px; background: #0F1512; }
+.kr-front { position: relative; display: block; width: 100%; max-width: 260px; aspect-ratio: 4 / 3; margin-top: 6px; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); }
+.kr-front img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.kr-front span { position: absolute; left: 8px; bottom: 8px; background: #FFFFFF; color: var(--ink, #17211C); font-size: 11.5px; font-weight: 800; padding: 3px 9px; border-radius: 99px; }
+@media (max-width: 640px) {
+  .store-entry { flex-direction: column; align-items: stretch; }
+  .store-entry-img { width: 100%; }
+}
 
 /* v12 — ariza ko'rish va forma bloklari */
 .review { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }

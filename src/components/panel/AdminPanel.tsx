@@ -4,7 +4,6 @@ import { useCallback, useEffect, useState } from 'react';
 import { useApp } from '@/lib/app';
 import { supabase, errText } from '@/lib/supabase';
 import { PAY_LABEL, PAY_STATUS_LABEL, ROLE_LABEL, STATUS_LABEL, WEEKDAYS_SHORT, dateTimeLabel, dayLabel, fmt, isFinalStatus, prettyPhone, svgFallback, tashkentDate, areasLabel, freeLabel, fullDateTime, agoLabel, SUPPORT_TG, hoursLabel, appCode } from '@/lib/format';
-import { docSignedUrl } from '@/lib/upload';
 import type { Order, OrderStatus, Plan, Profile, Role, Settings, Store } from '@/lib/types';
 import { Empty, Img, Loader, Modal, ModalHead, StatCard } from '../ui';
 import QRCode from 'qrcode';
@@ -125,19 +124,9 @@ function QrThumb({ slug, name, onOpen }: { slug: string; name: string; onOpen: (
   return <button type="button" className="qr-thumb" title={name + ' — QR kod'} aria-label={name + ' QR kodi'} onClick={onOpen} dangerouslySetInnerHTML={{ __html: svg }} />;
 }
 
-/** Arizani to'liq ko'rish: suratlar, guvohnoma, aniq joy, jadval, zonalar */
+/** Arizani to'liq ko'rish: suratlar, aniq joy, jadval, zonalar */
 function StoreReview({ s, regionName, onClose, onApprove, canEdit }: { s: StoreRow; regionName: string; onClose: () => void; onApprove: () => void; canEdit: boolean }) {
   const { districts } = useApp();
-  const [lic, setLic] = useState<string | null | undefined>(undefined);
-  useEffect(() => {
-    let on = true;
-    supabase.from('store_docs').select('license_path').eq('store_id', s.id).maybeSingle().then(async ({ data }) => {
-      const path = (data as { license_path: string } | null)?.license_path;
-      const url = path ? await docSignedUrl(path) : null;
-      if (on) setLic(url);
-    });
-    return () => { on = false; };
-  }, [s.id]);
   const map = 'https://yandex.uz/maps/?text=' + encodeURIComponent([regionName, s.district, s.mfy, s.address].filter(Boolean).join(', '));
   return (
     <Modal open onClose={onClose} wide>
@@ -145,11 +134,7 @@ function StoreReview({ s, regionName, onClose, onApprove, canEdit }: { s: StoreR
         <ModalHead title={s.name} sub={s.category + ' • ' + (s.status === 'PENDING' ? 'ariza' : s.status === 'APPROVED' ? 'faol' : 'bloklangan')} onClose={onClose} />
         <div className="review-photos">
           <figure><Img src={s.banner_url} alt="Muqova" fallback={svgFallback('Muqova yo‘q')} /><figcaption>Muqova</figcaption></figure>
-          <figure><Img src={s.storefront_url} alt="Tashqi ko‘rinish" fallback={svgFallback('Surat yo‘q')} /><figcaption>Kafe tashqi surati</figcaption></figure>
-          <figure>
-            {lic === undefined ? <div className="review-ph"><Loader kind="inline" /></div> : lic ? <a href={lic} target="_blank" rel="noreferrer"><img src={lic} alt="Guvohnoma" /></a> : <div className="review-ph">Hujjat ochilmadi</div>}
-            <figcaption>Guvohnoma {lic ? '(bosib kattalashtiring)' : ''}</figcaption>
-          </figure>
+          <figure><Img src={s.storefront_url} alt="Tashqi ko‘rinish" fallback={svgFallback('Surat yo‘q')} /><figcaption>Kafe kirish surati</figcaption></figure>
         </div>
         <div className="review">
           <div><span>Egasi</span><strong>{s.owner?.full_name} • {s.owner?.email}</strong></div>
@@ -271,7 +256,7 @@ export function AdminApplications() {
               <li><span>Manzil</span><strong>{[reg, s.district, s.mfy, s.address].filter(Boolean).join(', ')}{s.landmark ? ' (' + s.landmark + ')' : ''}</strong></li>
               <li><span>Ish vaqti</span><strong>{hoursLabel(s)}</strong></li>
               <li><span>Yetkazish</span><strong>{areasLabel(s, districts)}{s.free_from ? ' • ' + freeLabel(s) : ''}{s.min_order ? ' • min. ' + fmt(s.min_order) : ''}</strong></li>
-              <li><span>Suratlar</span><strong>Muqova, tashqi surat, guvohnoma — <button type="button" className="link-btn" onClick={() => setView(s)}>ko‘rish</button></strong></li>
+              <li><span>Suratlar</span><strong>Kirish surati va muqova — <button type="button" className="link-btn" onClick={() => setView(s)}>ko‘rish</button></strong></li>
               <li><span>Tasdiq</span><strong>Ma’lumotlar to‘g‘riligini tasdiqlagan ✓</strong></li>
             </ol>
             <div className="app-acts">

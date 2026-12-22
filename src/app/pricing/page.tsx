@@ -8,7 +8,7 @@ import { supabase, errText } from '@/lib/supabase';
 import { STORE_TYPES, defaultSchedule, fmt, normalizePhone, scheduleError, svgFallback, deliveryError, districtIdOf, planPrice, SUPPORT_TG, SUPPORT_TG_URL } from '@/lib/format';
 import { TIcon } from '@/components/Icons';
 import { PlatformPay } from '@/components/PlatformPay';
-import { docSignedUrl, removeDoc, removeImages, uploadDoc, uploadToImages } from '@/lib/upload';
+import { removeImages, uploadToImages } from '@/lib/upload';
 import type { Store } from '@/lib/types';
 import { ErrorBox, Loader, Modal, ModalHead } from '@/components/ui';
 import { ImagePicker } from '@/components/ImagePicker';
@@ -142,7 +142,6 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
     loc: { regionId: location.regionId, district: location.city, mfy: '', address: '', landmark: '', lat: location.lat, lng: location.lng } as LocValue,
     open: '09:00', close: '22:00', fee: null as number | null,
     logo: null as string | null, banner: null as string | null, storefront: null as string | null,
-    licPath: null as string | null, licPreview: null as string | null,
   });
   const set = (patch: Partial<typeof f>) => setF((x) => ({ ...x, ...patch }));
   const uid = profile?.id || 'anon';
@@ -167,8 +166,7 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
     }
     if (step === 3) {
       if (!f.banner) return 'Muqova suratini yuklang — mijozlar birinchi shuni ko‘radi';
-      if (!f.storefront) return 'Kafening tashqi suratini yuklang (peshtaxta / kirish eshigi)';
-      if (!f.licPath) return 'Guvohnoma (yoki patent) suratini yuklang';
+      if (!f.storefront) return 'Kafe kirish suratini yuklang — mijozlar va kuryer kafeni shu bilan topadi';
       if (!agree) return 'Ma’lumotlar to‘g‘riligini tasdiqlang';
     }
     return '';
@@ -176,7 +174,7 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
 
   const next = () => { const e = validate(); setErr(e); if (!e) setStep((s) => Math.min(STEPS.length, s + 1)); };
   const prev = () => { setErr(''); setStep((s) => Math.max(1, s - 1)); };
-  const cancel = () => { removeImages(uploads.current); removeDoc(f.licPath); onClose(); };
+  const cancel = () => { removeImages(uploads.current); onClose(); };
 
   const submit = async () => {
     const e = validate(); if (e) { setErr(e); return; }
@@ -193,7 +191,7 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
       p_phone: normalizePhone(f.phone) || f.phone, p_lat: f.loc.lat, p_lng: f.loc.lng,
       p_schedule: schedule, p_delivery_fee: f.fee, p_free_from: 0, p_areas: [{ district_id: homeDistrict, fee: null }],
       p_min_order: 0, p_prep: 25,
-      p_logo: f.logo, p_banner: f.banner, p_storefront: f.storefront, p_license: f.licPath,
+      p_logo: f.logo, p_banner: f.banner, p_storefront: f.storefront, p_license: null,
     });
     if (error) { setBusy(false); setErr(errText(error)); return; }
     removeImages(uploads.current.filter((u) => u !== f.logo && u !== f.banner && u !== f.storefront));
@@ -237,21 +235,16 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
   else body = (
     <div className="col g-4">
       <div className="grid-2">
-        <ImagePicker label="Muqova surati *" hint="Eng chiroyli taomingiz yoki zal — mijozlar birinchi shuni ko‘radi" ratio="4 / 3" value={f.banner} fallback={svgFallback('Muqova')}
-          upload={(file) => track(uploadToImages(appFolder, file, 'banner'))} onChange={(banner) => set({ banner })} />
-        <ImagePicker label="Kafe tashqi surati *" hint="Kirish eshigi yoki peshtaxta, nomi ko‘rinsin" ratio="4 / 3" value={f.storefront} fallback={svgFallback('Kafe surati')}
+        <ImagePicker label="Kafe kirish surati *" hint="Kirish eshigi va peshtaxta, kafe nomi ko‘rinsin. Do‘kon sahifasida hamma ko‘radi — kuryer va mijoz shu bilan topadi." ratio="4 / 3" value={f.storefront} fallback={svgFallback('Kirish surati')}
           upload={(file) => track(uploadToImages(appFolder, file, 'storefront'))} onChange={(storefront) => set({ storefront })} />
+        <ImagePicker label="Muqova surati *" hint="Eng chiroyli taomingiz yoki zal — menyu tepasida turadi" ratio="4 / 3" value={f.banner} fallback={svgFallback('Muqova')}
+          upload={(file) => track(uploadToImages(appFolder, file, 'banner'))} onChange={(banner) => set({ banner })} />
       </div>
-      <div className="grid-2">
-        <ImagePicker label="Guvohnoma yoki patent *" hint="Faqat administrator ko‘radi. Matn o‘qiladigan bo‘lsin." ratio="4 / 3" value={f.licPreview} fallback={svgFallback('Guvohnoma')}
-          upload={async (file) => { const path = await uploadDoc(uid, file); removeDoc(f.licPath); set({ licPath: path }); return (await docSignedUrl(path)) || ''; }}
-          onChange={(v) => { if (!v) { removeDoc(f.licPath); set({ licPath: null, licPreview: null }); } else set({ licPreview: v }); }} />
-        <div className="logo-pick"><ImagePicker label="Logo (ixtiyoriy)" hint="Kvadrat, 1:1" ratio="1 / 1" value={f.logo} fallback={svgFallback(f.name || 'Logo')}
-          upload={(file) => track(uploadToImages(appFolder, file, 'logo'))} onChange={(logo) => set({ logo })} /></div>
-      </div>
+      <div className="logo-pick" style={{ maxWidth: 220 }}><ImagePicker label="Logo (ixtiyoriy)" hint="Kvadrat, 1:1" ratio="1 / 1" value={f.logo} fallback={svgFallback(f.name || 'Logo')}
+        upload={(file) => track(uploadToImages(appFolder, file, 'logo'))} onChange={(logo) => set({ logo })} /></div>
       <label className="row g-2" style={{ fontSize: 13.5, alignItems: 'flex-start' }}>
         <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} style={{ marginTop: 3 }} />
-        <span>Ma’lumotlar to‘g‘ri, hujjat haqiqiy. Yuborgach to‘lov kartasi chiqadi — chekni Telegramda yuborasiz, tasdiqlangach kafe darhol ishga tushadi.</span>
+        <span>Ma’lumotlar va suratlar haqiqiy. Yuborgach to‘lov kartasi chiqadi — chekni Telegramda yuborasiz, tasdiqlangach kafe darhol ishga tushadi.</span>
       </label>
     </div>
   );

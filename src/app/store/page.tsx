@@ -11,11 +11,11 @@ import { TIcon } from '@/components/Icons';
 import { storeArt, storeCover } from '@/lib/art';
 import type { Product, Store } from '@/lib/types';
 import { ProductCard, QrModal } from '@/components/Catalog';
-import { Empty, Img, Loader, SkProds } from '@/components/ui';
+import { Empty, Img, Loader, Modal, ModalHead, SkProds } from '@/components/ui';
 
 function StoreInner() {
   const slug = useSearchParams().get('slug') || '';
-  const { location, locSaved, adoptArea, districts, setLocOpen } = useApp();
+  const { location, locSaved, adoptArea, districts, regions, setLocOpen } = useApp();
   const [loadErr, setLoadErr] = useState<string | null>(null);
   const [tryNo, setTryNo] = useState(0);
   const [store, setStore] = useState<Store | null | undefined>(undefined);
@@ -26,6 +26,7 @@ function StoreInner() {
   const [q, setQ] = useState('');
   const [qd, setQd] = useState(''); // kechiktirilgan qidiruv (har harfda so'rov yubormaslik uchun)
   const [qr, setQr] = useState(false);
+  const [front, setFront] = useState(false);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -127,6 +128,8 @@ function StoreInner() {
   // narx faqat shu kafening o'z sozlamasidan
   const quote = deliveryQuote(store, districtIdOf(districts, location.regionId, location.city), 0, location.mfy);
   const dname = new Map(districts.map((d) => [d.id, d.name]));
+  const regionName = (regions || []).find((r) => r.id === store.region_id)?.name;
+  const mapLink = 'https://yandex.uz/maps/?text=' + encodeURIComponent([regionName, store.district, store.mfy, store.address].filter(Boolean).join(', '));
   const approx = locSaved === false; // manzil hali belgilanmagan (masalan QR orqali birinchi kirish)
 
   return (
@@ -154,6 +157,32 @@ function StoreInner() {
           </div>
         </div>
       </section>
+
+      <section className="card store-entry" aria-label="Kafe kirishi va manzili">
+        {store.storefront_url && (
+          <button type="button" className="store-entry-img" onClick={() => setFront(true)} aria-label="Kafe kirishi suratini kattalashtirish">
+            <Img src={store.storefront_url} alt={store.name + ' kirishi'} fallback={storeArt(store.name, store.category)} />
+          </button>
+        )}
+        <div className="store-entry-info">
+          <span className="store-entry-kicker"><TIcon name="map-pin" size={14} sw={2.2} />Kafe kirishi</span>
+          <strong className="store-entry-addr">{[store.mfy, store.address].filter(Boolean).join(', ') || store.district}</strong>
+          <span className="store-entry-sub">{store.district}{store.landmark ? ' • Mo‘ljal: ' + store.landmark : ''}</span>
+          {store.storefront_url && <span className="store-entry-note">Kuryer va mijozlar kafeni shu surat bo‘yicha topadi</span>}
+          <div className="store-entry-acts">
+            {store.storefront_url && <button type="button" className="btn btn-outline btn-sm" onClick={() => setFront(true)}>Suratni kattalashtirish</button>}
+            <a className="btn btn-soft btn-sm" href={mapLink} target="_blank" rel="noopener noreferrer">Xaritada</a>
+          </div>
+        </div>
+      </section>
+      {store.storefront_url && (
+        <Modal open={front} onClose={() => setFront(false)} wide>
+          <div className="col g-3">
+            <ModalHead title={store.name + ' — kirish'} sub={[store.district, store.mfy, store.address].filter(Boolean).join(', ') + (store.landmark ? ' • ' + store.landmark : '')} onClose={() => setFront(false)} />
+            <img src={store.storefront_url} alt={store.name + ' kirishi'} className="store-entry-full" />
+          </div>
+        </Modal>
+      )}
 
       {store.description && <p style={{ fontSize: 13.5, color: 'var(--muted)' }}>{store.description}</p>}
       {!open && <div className="notice red">Kafe hozir yopiq — {nextOpenLabel(store).replace('Yopiq • ', '')}. Savatga qo‘shib qo‘yishingiz mumkin.</div>}
@@ -208,7 +237,6 @@ function StoreInner() {
             {store.delivery_fee !== null && store.free_from ? <div style={{ fontSize: 12.5, color: 'var(--green)', fontWeight: 700 }}>{freeLabel(store)}</div> : null}
             <div style={{ fontSize: 12.5, color: 'var(--muted)', marginTop: 6 }}>{[store.mfy, store.address].filter(Boolean).join(', ')}{store.landmark ? ' • ' + store.landmark : ''}</div>
           </div>
-          {store.storefront_url && <Img src={store.storefront_url} alt={store.name + ' tashqi ko‘rinishi'} fallback={storeArt(store.name, store.category)} className="store-front" />}
         </div>
       </details>
       <div className="sticky-cats">

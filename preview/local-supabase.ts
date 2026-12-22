@@ -11,6 +11,7 @@ import PAYMENTS from '../supabase/migrations/002_payments.sql';
 import SEED from '../supabase/migrations/003_seed.sql';
 import AREAS from '../supabase/migrations/004_hududlar_mfy.sql';
 import ADMIN_BOT from '../supabase/migrations/005_admin_bot.sql';
+import NO_LICENSE from '../supabase/migrations/006_guvohnomasiz.sql';
 import DEMO_FULL from './demo-seed.sql';
 import DEMO_EMPTY from './demo-seed-empty.sql';
 declare const __DEMO_FULL__: boolean;
@@ -100,6 +101,7 @@ export function initLocalDb(onProgress: (label: string, pct: number) => void): P
       onProgress('Viloyat, tuman va mahallalar yuklanmoqda', 96);
       await inst.exec(AREAS);
       await inst.exec(ADMIN_BOT);
+      await inst.exec(NO_LICENSE);
       onProgress('Namuna do‘konlar qo‘shilmoqda', 98);
       await inst.exec(DEMO.split('{{PW}}').join(await sha256(DEMO_PASSWORD)));
     }

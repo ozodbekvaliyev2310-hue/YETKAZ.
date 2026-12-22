@@ -98,14 +98,15 @@ update profiles set role = 'super_admin' where email = 'sizning@email.uz';
    **yetkazish narxi** (0 — bepul). Kafe o‘z tumani bo‘ylab yetkazadi. Eng kam buyurtma 0, tayyorlash ~25 daqiqa.
    Dam olish kunlari, tushlik, tungi smena, boshqa tumanlar va ularning narxi, “necha so‘mdan bepul”, eng kam buyurtma —
    keyin panelda **“Kafe sozlamalari”**da o‘zgartiriladi (platforma narx qo‘ymaydi, har kafe o‘zi belgilaydi).
-3. Suratlar va yuborish — muqova (majburiy), kafe tashqi surati (majburiy), **guvohnoma/patent** (majburiy; yopiq `docs` omborida,
-   faqat egasi va admin ko‘radi), logo (ixtiyoriy) va rozilik.
+3. Suratlar va yuborish — **kafe kirish surati** (majburiy: eshik va peshtaxta, nomi ko‘rinsin), muqova (majburiy), logo (ixtiyoriy) va rozilik.
+   Guvohnoma talab qilinmaydi. Kirish surati do‘kon sahifasida **“Kafe kirishi”** kartasida hammaga ko‘rinadi (manzil, mo‘ljal,
+   kattalashtirish, “Xaritada”) va kuryerning buyurtma kartasida chiqadi — kafeni tez topadi.
 
 Yuborilgach kafe egasiga **ariza raqami** (masalan `#A1B2C3`) va to‘lov kartasi chiqadi. “Chekni Telegramda yuborish” tugmasi
 @ozodbekvaliyevv bilan chatni **tayyor xabar** bilan ochadi (ariza raqami, kafe, tarif, summa, telefon); xabar nusxalanadi ham —
 eski Telegram ilovasida matn chiqmasa, joylashtirish kifoya.
 
-Super Admin “Moderatsiya”da **Ko‘rish** tugmasi bilan arizani to‘liq tekshiradi (suratlar, guvohnoma, manzilni Yandex xaritada qidirish havolasi, jadval, yetkazish tumanlari va narxlari), so‘ng tasdiqlab, necha oy to‘langanini belgilaydi. Tarif muddati tugasa, kafe avtomatik yashiriladi.
+Super Admin “Moderatsiya”da **Ko‘rish** tugmasi bilan arizani to‘liq tekshiradi (kirish surati va muqova, manzilni Yandex xaritada qidirish havolasi, jadval, yetkazish tumanlari va narxlari), so‘ng tasdiqlab, necha oy to‘langanini belgilaydi. Tarif muddati tugasa, kafe avtomatik yashiriladi.
 Server (place_order) har buyurtmada jadval, shu kafening yetkazish narxi (mijoz tumani bo‘yicha, bepul chegarasi bilan) va eng kam summani **qayta tekshiradi** — brauzerda o‘zgartirib aldab bo‘lmaydi.
 
 **Buyurtma holatlari (qat’iy ketma-ketlik, serverda tekshiriladi):**
@@ -311,7 +312,7 @@ Parol — Super Admin hisobingizning o‘z paroli (Supabase tekshiradi, kodda sa
 
 Kerak: 10-bo‘limdagi bot (`TELEGRAM_BOT_TOKEN`), 13-bo‘limdagi `notify_config` (`CRON_SECRET`) — yangi maxfiy so‘z kerak emas.
 
-1. SQL Editor’da `supabase/migrations/005_admin_bot.sql` ni ishga tushiring.
+1. SQL Editor’da `supabase/migrations/005_admin_bot.sql` va `006_guvohnomasiz.sql` ni ishga tushiring.
 2. Funksiyani yoqing:
    ```bash
    supabase functions deploy admin-bot --no-verify-jwt
@@ -347,7 +348,7 @@ npx serve preview/dist          # brauzerda ochib ko‘ring
 ---
 
 ## Saytga chiqarishdan oldin (tekshiruv ro‘yxati)
-1. Supabase: `001_schema.sql` → `002_payments.sql` → `003_seed.sql` → `004_hududlar_mfy.sql` → `005_admin_bot.sql` ni **toza bazada** shu tartibda ishga tushiring.
+1. Supabase: `001_schema.sql` → `002_payments.sql` → `003_seed.sql` → `004_hududlar_mfy.sql` → `005_admin_bot.sql` → `006_guvohnomasiz.sql` ni **toza bazada** shu tartibda ishga tushiring.
 2. Supabase → Authentication → URL Configuration: **Site URL** = `https://yetkaz.uz` (o‘z domeningiz), Redirect URLs’ga `https://yetkaz.uz/**` qo‘shing.
 3. Hosting (Vercel) → Environment Variables: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_SITE_URL=https://yetkaz.uz`. **`service_role` kalitini hech qachon qo‘ymang.**
 4. Deploy’dan so‘ng: o‘zingiz ro‘yxatdan o‘ting → SQL Editor’da o‘zingizni `super_admin` qiling (2-bo‘lim).

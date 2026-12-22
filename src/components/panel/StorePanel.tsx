@@ -4,13 +4,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useApp } from '@/lib/app';
 import { supabase, errText } from '@/lib/supabase';
 import {
-  MENU_SECTIONS, STORE_TYPES, PAY_LABEL, PAY_STATUS_LABEL, STATUS_LABEL, dateTimeLabel, fmt, isFinalStatus, prettyPhone, scheduleError, svgFallback, tashkentDate, deliveryError,
+  MENU_SECTIONS, STORE_TYPES, PAY_LABEL, PAY_STATUS_LABEL, STATUS_LABEL, dateTimeLabel, fmt, isFinalStatus, prettyPhone, scheduleError, tashkentDate, deliveryError,
   planLimits, planPrice,
 } from '@/lib/format';
 import type { Order, OrderStatus, Plan, Product, Profile, Store } from '@/lib/types';
 import { Empty, Img, Loader, Modal, ModalHead, StatCard } from '../ui';
 import { QrModal } from '../Catalog';
-import { docSignedUrl, removeDoc, removeImages, uploadDoc, uploadToImages } from '@/lib/upload';
+import { removeImages, uploadToImages } from '@/lib/upload';
 import { DeliveryEditor, LocationPicker, MoneyInput, ScheduleEditor, type DeliveryValue, type LocValue } from '../StoreForm';
 import { ImagePicker } from '../ImagePicker';
 import { productArt, storeArt } from '@/lib/art';
@@ -406,7 +406,7 @@ export function StaffAdmin({ store, plan }: { store: Store; plan?: Plan }) {
 /* Do'kon sozlamalari                                                  */
 /* ------------------------------------------------------------------ */
 export function StoreSettings({ store, onSaved }: { store: Store; onSaved: () => void }) {
-  const { toast, profile, districts } = useApp();
+  const { toast, districts } = useApp();
   const [f, setF] = useState({
     name: store.name, category: store.category, description: store.description, phone: store.phone,
     loc: { regionId: store.region_id, district: store.district, mfy: store.mfy || '', address: store.address, landmark: store.landmark, lat: store.lat, lng: store.lng } as LocValue,
@@ -416,16 +416,8 @@ export function StoreSettings({ store, onSaved }: { store: Store; onSaved: () =>
   });
   const [busy, setBusy] = useState(false);
   const [qr, setQr] = useState(false);
-  const [lic, setLic] = useState<{ path: string; url: string | null } | null | undefined>(undefined);
   const uploads = useRef<string[]>([]);
   const track = async (p: Promise<string>) => { const u = await p; uploads.current.push(u); return u; };
-
-  useEffect(() => {
-    supabase.from('store_docs').select('license_path').eq('store_id', store.id).maybeSingle().then(async ({ data }) => {
-      const path = (data as { license_path: string } | null)?.license_path;
-      setLic(path ? { path, url: await docSignedUrl(path) } : null);
-    });
-  }, [store.id]);
 
   const save = async () => {
     if (f.name.trim().length < 2) { toast('Nomini kiriting', 'error'); return; }
@@ -453,17 +445,7 @@ export function StoreSettings({ store, onSaved }: { store: Store; onSaved: () =>
     toast('Kafe ma’lumotlari saqlandi'); onSaved();
   };
 
-  const replaceLicense = async (file: File) => {
-    if (!profile) throw new Error('Qayta kiring');
-    const path = await uploadDoc(profile.id, file);
-    const { error } = await supabase.from('store_docs').upsert({ store_id: store.id, license_path: path, updated_at: new Date().toISOString() });
-    if (error) { removeDoc(path); throw error; }
-    if (lic?.path) removeDoc(lic.path);
-    const url = await docSignedUrl(path);
-    setLic({ path, url });
-    toast('Guvohnoma yangilandi');
-    return url || '';
-  };
+
 
   return (
     <div className="col g-4">
@@ -497,7 +479,7 @@ export function StoreSettings({ store, onSaved }: { store: Store; onSaved: () =>
         <div className="grid-2">
           <div className="logo-pick"><ImagePicker label="Logo (1:1)" hint="Ixtiyoriy" ratio="1 / 1" value={f.logo_url} fallback={storeArt(f.name, f.category)}
             upload={(file) => track(uploadToImages(store.id, file, 'logo'))} onChange={(url) => setF((x) => ({ ...x, logo_url: url }))} /></div>
-          <ImagePicker label="Kafe tashqi surati (4:3)" hint="Kirish eshigi yoki peshtaxta" ratio="4 / 3" value={f.storefront_url} fallback={storeArt(f.name, f.category)}
+          <ImagePicker label="Kafe kirish surati (4:3)" hint="Kirish eshigi va peshtaxta — do‘kon sahifasida hamma ko‘radi" ratio="4 / 3" value={f.storefront_url} fallback={storeArt(f.name, f.category)}
             upload={(file) => track(uploadToImages(store.id, file, 'storefront'))} onChange={(url) => setF((x) => ({ ...x, storefront_url: url }))} />
         </div>
       </section>
@@ -524,13 +506,6 @@ export function StoreSettings({ store, onSaved }: { store: Store; onSaved: () =>
 
       <PayoutSettings storeId={store.id} />
 
-      <section className="card col g-3 set-sec">
-        <h3>Hujjat</h3>
-        {lic === undefined ? <Loader kind="inline" /> : (
-          <ImagePicker label="Guvohnoma yoki patent" hint="Faqat siz va administrator ko‘radi" ratio="4 / 3" value={lic?.url || null} fallback={svgFallback('Guvohnoma')}
-            upload={replaceLicense} onChange={() => undefined} />
-        )}
-      </section>
 
       <div className="save-bar">
         <button type="button" className="btn btn-primary" disabled={busy} onClick={save}>{busy ? 'Saqlanmoqda...' : 'O‘zgarishlarni saqlash'}</button>

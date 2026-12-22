@@ -12,10 +12,10 @@ import { NotifyToggle } from './NotifyToggle';
 import { showNotify } from '@/lib/notify';
 
 type Tab = 'free' | 'mine' | 'history';
-type StoreInfo = Pick<Store, 'id' | 'name' | 'region_id' | 'district' | 'mfy' | 'address' | 'phone' | 'landmark'>;
+type StoreInfo = Pick<Store, 'id' | 'name' | 'region_id' | 'district' | 'mfy' | 'address' | 'phone' | 'landmark' | 'storefront_url'>;
 
 /** Yo'l: manzil matni bo'yicha Yandex xaritada qidiruv (GPS nuqtasiz — aniq ko'cha va mahalla bo'yicha) */
-const navLink = (...parts: (string | null | undefined)[]) => 'https://yandex.uz/maps/?text=' + encodeURIComponent(parts.filter(Boolean).join(', '));
+export const navLink = (...parts: (string | null | undefined)[]) => 'https://yandex.uz/maps/?text=' + encodeURIComponent(parts.filter(Boolean).join(', '));
 
 export function CourierPanel({ me }: { me: Profile }) {
   const { toast, chime, sound, setSound, regions, ask } = useApp();
@@ -45,7 +45,7 @@ export function CourierPanel({ me }: { me: Profile }) {
     setFree(f); setMine(m); setHistory((c.data as Order[]) || []);
     const ids = Array.from(new Set([...f, ...m].map((o) => o.store_id)));
     if (ids.length) {
-      const { data } = await supabase.from('stores').select('id,name,region_id,district,mfy,address,phone,landmark').in('id', ids);
+      const { data } = await supabase.from('stores').select('id,name,region_id,district,mfy,address,phone,landmark,storefront_url').in('id', ids);
       const map: Record<string, StoreInfo> = {};
       (data as StoreInfo[] | null)?.forEach((s) => { map[s.id] = s; });
       setStores(map);
@@ -97,6 +97,12 @@ export function CourierPanel({ me }: { me: Profile }) {
               <strong>{st?.name || o.store_name}</strong>
               <span>{st ? where(st.district, st.mfy, st.address) : '—'}</span>
               {st?.landmark && <span className="kr-land">Mo‘ljal: {st.landmark}</span>}
+              {st?.storefront_url && (
+                <a className="kr-front" href={st.storefront_url} target="_blank" rel="noreferrer" title="Kafe kirishi — kattalashtirish">
+                  <img src={st.storefront_url} alt={(st.name || o.store_name) + ' kirishi'} loading="lazy" />
+                  <span>Kafe kirishi</span>
+                </a>
+              )}
               <div className="kr-acts">
                 {st?.phone && <a className="btn btn-soft btn-xs" href={'tel:' + st.phone}><TIcon name="phone" size={14} sw={2} />{prettyPhone(st.phone)}</a>}
                 <a className="btn btn-outline btn-xs" href={navLink(regionName(st?.region_id || o.region_id), st?.district, st?.mfy, st?.address)} target="_blank" rel="noreferrer"><TIcon name="map-pin" size={14} sw={2} />Yo‘l</a>
