@@ -286,6 +286,10 @@ export const PAYME_MERCHANT_ID = process.env.NEXT_PUBLIC_PAYME_MERCHANT_ID || ''
 export const CLICK_SERVICE_ID = process.env.NEXT_PUBLIC_CLICK_SERVICE_ID || '';
 export const CLICK_MERCHANT_ID = process.env.NEXT_PUBLIC_CLICK_MERCHANT_ID || '';
 
+/** Onlayn to'lov faqat merchant ID to'ldirilganda yoqiladi (aks holda savatda ko'rinmaydi) */
+export const PAYME_ON = !!PAYME_MERCHANT_ID;
+export const CLICK_ON = !!(CLICK_SERVICE_ID && CLICK_MERCHANT_ID);
+
 export function paymentUrl(method: 'CLICK' | 'PAYME', orderId: number, total: number, token: string): string {
   const ret = siteUrl() + '/track/?t=' + token + '&paid=1';
   if (method === 'PAYME') {

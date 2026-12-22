@@ -223,7 +223,7 @@ Qanday ishlaydi: mijoz “Telegram orqali kirish”ni bosadi → Telegram oynasi
 ## 11. To‘lov usullari
 - **Naqd pul** — kuryerga.
 - **Kafe kartasiga o‘tkazma** — kafe egasi “Kafe sozlamalari → Kartaga o‘tkazma”da karta raqami va egasini kiritadi. Karta kiritilmagan kafeda bu usul yopiq. Karta faqat o‘sha buyurtma egasiga, buyurtmadan keyin kuzatish sahifasida ko‘rsatiladi (umumiy ro‘yxatda ko‘rinmaydi).
-- **Karta orqali (Click/Payme)** — hozircha “Tez orada”. Server tomoni (6-bo‘lim) tayyor; merchant shartnomasi tuzilgach yoqiladi.
+- **Payme / Click** — merchant ID (`NEXT_PUBLIC_PAYME_MERCHANT_ID`, `NEXT_PUBLIC_CLICK_SERVICE_ID` + `NEXT_PUBLIC_CLICK_MERCHANT_ID`) to‘ldirilsa, savatda avtomatik chiqadi; bo‘sh bo‘lsa umuman ko‘rinmaydi. Mijoz to‘lagach buyurtma “To‘lov kutilmoqda”dan “Yangi”ga o‘tadi va kafega shundan keyingina ko‘rinadi.
 
 ## 12. Tariflar va obuna eslatmasi
 

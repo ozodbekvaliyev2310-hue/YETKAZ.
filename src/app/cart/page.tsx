@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
 import { useApp } from '@/lib/app';
 import { supabase, errText } from '@/lib/supabase';
 import {
-  deliveryQuote, districtIdOf, fmt, nextOpenLabel, normalizePhone, paymentUrl, storeOpenNow, todayHours,
+  deliveryQuote, districtIdOf, fmt, nextOpenLabel, normalizePhone, paymentUrl, storeOpenNow, todayHours, PAYME_ON, CLICK_ON,
 } from '@/lib/format';
 import type { CartItem, PaymentMethod, Product, Store } from '@/lib/types';
 import { Img, Loader, Stepper } from '@/components/ui';
@@ -313,7 +313,8 @@ export default function CartPage() {
               <PayOption icon="arrows-exchange" title="Kafe kartasiga o‘tkazma"
                 sub={acceptsTransfer ? 'Karta raqami buyurtmadan keyin beriladi' : 'Bu kafe hali yoqmagan'}
                 on={pay === 'TRANSFER'} disabled={!acceptsTransfer} onClick={() => setPay('TRANSFER')} />
-              <PayOption icon="credit-card" title="Karta orqali" sub="Tez orada" on={false} disabled onClick={() => undefined} />
+              {PAYME_ON && <PayOption icon="credit-card" title="Payme" sub="Uzcard / Humo — hozir onlayn to‘laysiz" on={pay === 'PAYME'} onClick={() => setPay('PAYME')} />}
+              {CLICK_ON && <PayOption icon="credit-card" title="Click" sub="Uzcard / Humo — hozir onlayn to‘laysiz" on={pay === 'CLICK'} onClick={() => setPay('CLICK')} />}
             </div>
           </div>
           <div className="card co-card col g-3">

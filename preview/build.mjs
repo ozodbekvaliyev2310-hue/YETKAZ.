@@ -33,6 +33,12 @@ const env = ['NEXT_PUBLIC_SUPABASE_URL', 'NEXT_PUBLIC_SUPABASE_ANON_KEY', 'NEXT_
   'NEXT_PUBLIC_CLICK_SERVICE_ID', 'NEXT_PUBLIC_CLICK_MERCHANT_ID', 'NEXT_PUBLIC_MAP_TILE_URL', 'NEXT_PUBLIC_MAP_ATTRIBUTION'];
 const define = { 'process.env.NODE_ENV': '"production"' };
 for (const k of env) define['process.env.' + k] = '""';
+// Onlayn to'lov tugmalarini sinash uchun: PREVIEW_PAY=1 node preview/build.mjs (soxta merchant ID)
+if (process.env.PREVIEW_PAY) {
+  define['process.env.NEXT_PUBLIC_PAYME_MERCHANT_ID'] = '"test-payme-merchant"';
+  define['process.env.NEXT_PUBLIC_CLICK_SERVICE_ID'] = '"11111"';
+  define['process.env.NEXT_PUBLIC_CLICK_MERCHANT_ID'] = '"22222"';
+}
 
 // PGlite fayllari: gzip + base64 → .txt (hosting faqat ma'lum turlarni beradi)
 import zlib from 'zlib';
