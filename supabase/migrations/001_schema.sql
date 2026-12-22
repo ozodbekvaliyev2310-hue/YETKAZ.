@@ -1290,6 +1290,7 @@ create trigger orders_notify_event after insert or update of status on orders
 -- Edge Function uchun: buyurtma ma'lumoti va kimga yuborish (Telegram ulaganlar).
 -- p_event = 'new' — kafe egasi va xodimlari; 'ready' — shu hududdagi kuryerlar
 drop function if exists courier_notify_payload(bigint);
+drop function if exists order_notify_payload(bigint, text); -- 007 boshqa turga almashtiradi; qayta ishga tushirilganda xato bermasin
 create or replace function order_notify_payload(p_order bigint, p_event text)
 returns table(id bigint, status order_status, courier_id uuid, store_name text, district text, mfy text, address text,
               total int, payment_method payment_method, payment_status payment_status, items text, chats bigint[])
