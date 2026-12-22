@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useApp } from '@/lib/app';
+import { useFavorites } from '@/lib/favorites';
 import { supabase, errText } from '@/lib/supabase';
 import { STORE_TYPES, deliveryQuote, districtIdOf, storeOpenNow } from '@/lib/format';
 import { catTheme } from '@/lib/art';
@@ -76,6 +77,14 @@ export default function HomePage() {
     return list;
   }, [stores, cat, sort, q, location, districts]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const { ids: favIds } = useFavorites();
+  // Sevimlilar: faqat qidiruv va bo'lim tanlanmaganda, qo'shilgan tartibida (oxirgisi birinchi)
+  const favList = useMemo(() => {
+    if (!stores || q || cat !== 'Barchasi') return [];
+    const byId = new Map(stores.map((s) => [s.id, s]));
+    return favIds.map((id) => byId.get(id)).filter((s): s is Store => !!s);
+  }, [stores, favIds, q, cat]);
+
   const storeMap = useMemo(() => new Map((stores || []).map((s) => [s.id, s])), [stores]);
 
   const prodList = useMemo(() => products.filter((p) => {
@@ -134,6 +143,21 @@ export default function HomePage() {
               </button>
             );
           })}
+        </section>
+      )}
+
+      {/* Sevimli kafelar — yurakcha bosilganlar, tez qayta buyurtma uchun */}
+      {favList.length > 0 && (
+        <section className="col g-3" aria-label="Sevimli kafelar">
+          <div className="sec-head">
+            <div className="col">
+              <h2>Sevimli kafelaringiz</h2>
+              <span className="sec-sub">{favList.length} ta • yurakchani bosib olib tashlaysiz</span>
+            </div>
+          </div>
+          <div className="h-scroll fav-row no-scrollbar">
+            {favList.map((s) => <StoreCard key={s.id} s={s} />)}
+          </div>
         </section>
       )}
 

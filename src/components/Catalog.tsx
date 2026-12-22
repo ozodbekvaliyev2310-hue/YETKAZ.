@@ -4,11 +4,27 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import { useApp } from '@/lib/app';
+import { useFavorites } from '@/lib/favorites';
 import { deliveryQuote, districtIdOf, fmt, freeLabel, hoursLabel, monogram, nextOpenLabel, siteUrl, storeOpenNow } from '@/lib/format';
 import { TIcon } from './Icons';
 import { catTheme, productArt, storeArt } from '@/lib/art';
 import type { Product, Store } from '@/lib/types';
 import { Img, Modal, ModalHead, Stepper } from './ui';
+
+/** Yurakcha: sevimlilarga qo'shish / olib tashlash */
+export function FavButton({ store, className = '' }: { store: Pick<Store, 'id' | 'name'>; className?: string }) {
+  const { toast } = useApp();
+  const { has, toggle } = useFavorites();
+  const on = has(store.id);
+  return (
+    <button type="button" className={'fav-btn' + (on ? ' on' : '') + (className ? ' ' + className : '')} aria-pressed={on}
+      aria-label={on ? store.name + ' — sevimlilardan olib tashlash' : store.name + ' — sevimlilarga qo‘shish'}
+      title={on ? 'Sevimlilardan olib tashlash' : 'Sevimlilarga qo‘shish'}
+      onClick={(e) => { e.preventDefault(); e.stopPropagation(); toast(toggle(store.id) ? '«' + store.name + '» sevimlilarga qo‘shildi' : 'Sevimlilardan olib tashlandi'); }}>
+      <TIcon name="heart" size={20} sw={2} style={on ? { fill: 'currentColor' } : undefined} />
+    </button>
+  );
+}
 
 export function StoreCard({ s }: { s: Store }) {
   const { location, districts } = useApp();
@@ -17,33 +33,36 @@ export function StoreCard({ s }: { s: Store }) {
   const q = deliveryQuote(s, districtIdOf(districts, location.regionId, location.city), 0, location.mfy);
   const t = catTheme(s.category);
   return (
-    <Link href={'/store/?slug=' + encodeURIComponent(s.slug)} className={'card sc' + (open ? '' : ' sc-closed')}>
-      <div className="media-store">
-        <Img src={s.banner_url} alt={s.name} fallback={storeArt(s.name, s.category)} />
-        {!open && <span className="sc-closed-tag">{nextOpenLabel(s)}</span>}
-        <span className="sc-logo" style={{ color: t.dark, background: '#fff' }}>
-          {s.logo_url ? <Img src={s.logo_url} alt="" fallback={storeArt(s.name, s.category)} className="sc-logo-img" /> : <TIcon name={t.icon} size={26} sw={1.7} />}
-        </span>
-      </div>
-      <div className="sc-body">
-        <div className="between" style={{ gap: 8 }}>
-          <strong className="truncate" style={{ fontSize: 16, letterSpacing: '-0.015em' }}>{s.name}</strong>
-          <span className="rating-pill tabular"><TIcon name="star" size={14} sw={2.2} />{s.rating_count ? (s.rating_sum / s.rating_count).toFixed(1) : 'Yangi'}</span>
+    <div className="sc-wrap">
+      <Link href={'/store/?slug=' + encodeURIComponent(s.slug)} className={'card sc' + (open ? '' : ' sc-closed')}>
+        <div className="media-store">
+          <Img src={s.banner_url} alt={s.name} fallback={storeArt(s.name, s.category)} />
+          {!open && <span className="sc-closed-tag">{nextOpenLabel(s)}</span>}
+          <span className="sc-logo" style={{ color: t.dark, background: '#fff' }}>
+            {s.logo_url ? <Img src={s.logo_url} alt="" fallback={storeArt(s.name, s.category)} className="sc-logo-img" /> : <TIcon name={t.icon} size={26} sw={1.7} />}
+          </span>
         </div>
-        <div className="sc-row">
-          <span>{s.category}</span>
-          {s.prep_minutes ? <><span className="dot" /><span className="tabular">~{s.prep_minutes} daq</span></> : <><span className="dot" /><span>{hoursLabel(s)}</span></>}
+        <div className="sc-body">
+          <div className="between" style={{ gap: 8 }}>
+            <strong className="truncate" style={{ fontSize: 16, letterSpacing: '-0.015em' }}>{s.name}</strong>
+            <span className="rating-pill tabular"><TIcon name="star" size={14} sw={2.2} />{s.rating_count ? (s.rating_sum / s.rating_count).toFixed(1) : 'Yangi'}</span>
+          </div>
+          <div className="sc-row">
+            <span>{s.category}</span>
+            {s.prep_minutes ? <><span className="dot" /><span className="tabular">~{s.prep_minutes} daq</span></> : <><span className="dot" /><span>{hoursLabel(s)}</span></>}
+          </div>
+          <div className="sc-foot">
+            {q.status === 'off'
+              ? <span style={{ color: 'var(--amber)' }}>Yetkazish yoqilmagan</span>
+              : q.status === 'outside'
+                ? <span style={{ color: 'var(--amber)' }}>{q.mfyMiss ? 'Mahallangizga yetkazmaydi' : 'Tumaningizga yetkazmaydi'}</span>
+                : <span className="tabular"><TIcon name="truck-delivery" size={15} sw={2} />{q.areaFee ? 'Yetkazish ' + fmt(q.areaFee) : 'Bepul yetkazish'}{q.areaFee && s.free_from ? <span className="sc-free"> • {freeLabel(s)}</span> : null}</span>}
+            {s.min_order > 0 && <span className="sc-min tabular">Min. {fmt(s.min_order)}</span>}
+          </div>
         </div>
-        <div className="sc-foot">
-          {q.status === 'off'
-            ? <span style={{ color: 'var(--amber)' }}>Yetkazish yoqilmagan</span>
-            : q.status === 'outside'
-              ? <span style={{ color: 'var(--amber)' }}>{q.mfyMiss ? 'Mahallangizga yetkazmaydi' : 'Tumaningizga yetkazmaydi'}</span>
-              : <span className="tabular"><TIcon name="truck-delivery" size={15} sw={2} />{q.areaFee ? 'Yetkazish ' + fmt(q.areaFee) : 'Bepul yetkazish'}{q.areaFee && s.free_from ? <span className="sc-free"> • {freeLabel(s)}</span> : null}</span>}
-          {s.min_order > 0 && <span className="sc-min tabular">Min. {fmt(s.min_order)}</span>}
-        </div>
-      </div>
-    </Link>
+      </Link>
+      <FavButton store={s} className="sc-fav" />
+    </div>
   );
 }
 

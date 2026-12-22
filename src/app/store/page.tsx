@@ -10,7 +10,7 @@ import { WEEKDAYS, dayLabel, deliveryQuote, fmt, monogram, nextOpenLabel, rating
 import { TIcon } from '@/components/Icons';
 import { storeArt, storeCover } from '@/lib/art';
 import type { Product, Store } from '@/lib/types';
-import { ProductCard, QrModal } from '@/components/Catalog';
+import { ProductCard, QrModal, FavButton } from '@/components/Catalog';
 import { Empty, Img, Loader, Modal, ModalHead, SkProds } from '@/components/ui';
 
 function StoreInner() {
@@ -153,6 +153,7 @@ function StoreInner() {
               <span className={'badge ' + (open ? 'badge-solid' : 'badge-red')}>{open ? 'Ochiq' : 'Yopiq'}</span>
               <span className="badge badge-white tabular">{ratingLabel(store)}</span>
               <button type="button" className="btn btn-outline btn-sm" style={{ background: '#FFFFFF' }} onClick={() => setQr(true)}>QR kod</button>
+              <FavButton store={store} className="fav-hero" />
             </div>
           </div>
         </div>
