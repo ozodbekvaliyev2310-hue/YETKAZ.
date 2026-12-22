@@ -18,8 +18,9 @@ declare const __DEMO_FULL__: boolean;
 // Odatiy ko'rinish — bo'sh platforma (namuna kafelarsiz). Testlar uchun PREVIEW_SEED=full bilan to'liq namuna
 const DEMO = __DEMO_FULL__ ? DEMO_FULL : DEMO_EMPTY;
 
-const DB_NAME = __DEMO_FULL__ ? 'idb://yetkaz-preview-full-v14' : 'idb://yetkaz-preview-v14';
-const SESSION_KEY = 'yetkaz_preview_session_v14';
+const DB_NAME = __DEMO_FULL__ ? 'idb://yetkaz-preview-full-v15' : 'idb://yetkaz-preview-v15';
+const SESSION_KEY = 'yetkaz_preview_session_v15';
+const BOOT_KEY = (__DEMO_FULL__ ? 'yetkaz_preview_full_boot_v15' : 'yetkaz_preview_boot_v15');
 export const DEMO_PASSWORD = '123456';
 
 type Row = Record<string, unknown>;
@@ -54,16 +55,15 @@ async function fetchWithProgress(url: string, onBytes: (n: number) => void): Pro
 }
 
 declare const __ASSET_BYTES__: number;
+declare const __SNAP_BYTES__: number;
 
 /** Hosting faqat ma'lum fayl turlarini beradi — shuning uchun baza fayllari gzip + base64 (.txt) ko'rinishida */
 async function loadPacked(url: string, onBytes: (n: number) => void): Promise<ArrayBuffer> {
   const buf = await fetchWithProgress(url, onBytes);
   const b64 = new TextDecoder().decode(buf).trim();
-  const bin = atob(b64);
-  const gz = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) gz[i] = bin.charCodeAt(i);
-  const stream = new Blob([gz]).stream().pipeThrough(new DecompressionStream('gzip'));
-  return new Response(stream).arrayBuffer();
+  // base64 → baytlar brauzerning o'zida (tez, ekranni qotirmaydi), keyin gzip ochiladi
+  const gz = await fetch('data:application/octet-stream;base64,' + b64);
+  return new Response(gz.body!.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
 }
 
 async function sha256(s: string) {
@@ -74,9 +74,15 @@ async function sha256(s: string) {
 export function initLocalDb(onProgress: (label: string, pct: number) => void): Promise<PGlite> {
   if (ready) return ready;
   ready = (async () => {
-    const TOTAL = __ASSET_BYTES__;
+    let stored = false;
+    try { stored = localStorage.getItem(BOOT_KEY) === '1'; } catch { /* */ }
+    const TOTAL = __ASSET_BYTES__ - (stored ? __SNAP_BYTES__ : 0);
     let loaded = 0;
     const tick = (n: number) => { loaded += n; onProgress('Baza yuklanmoqda', Math.min(90, Math.round((loaded / TOTAL) * 90))); };
+    // Tayyor baza faqat birinchi ochilishda kerak — keyingi safar brauzer xotirasidan ochiladi
+    let snapP: Promise<ArrayBuffer> | null = null;
+    const snap = () => (snapP ||= loadPacked('./pglite-snap.txt', tick));
+    if (!stored) snap();
     const [wasmBuf, dataBuf] = await Promise.all([loadPacked('./pglite-wasm.txt', tick), loadPacked('./pglite-data.txt', tick)]);
     const wasmModule = await WebAssembly.compile(wasmBuf);
     const fsBundle = new Blob([dataBuf]);
@@ -86,25 +92,34 @@ export function initLocalDb(onProgress: (label: string, pct: number) => void): P
       [types.TIMESTAMP]: tsParser,
       [types.INT8]: (v: string) => Number(v),
     };
+    // relaxedDurability: brauzer xotirasiga yozish fonda — har so'rovdan keyin ekran qotmaydi
+    const base = { wasmModule, fsBundle, parsers, relaxedDurability: true };
+    // Tayyor baza (build paytida yaratilgan) — faqat brauzerda hali baza bo'lmasa ochiladi
+    const fresh = async () => ({ ...base, loadDataDir: new Blob([await snap()], { type: 'application/x-tar' }) });
     let inst: PGlite;
-    try { inst = await PGlite.create(DB_NAME, { wasmModule, fsBundle, parsers }); }
-    catch { inst = await PGlite.create({ wasmModule, fsBundle, parsers }); }
-    onProgress('Tayyorlanmoqda', 93);
+    try { inst = await PGlite.create(DB_NAME, stored ? base : await fresh()); }
+    catch {
+      try { inst = await PGlite.create(DB_NAME, stored ? await fresh() : base); }
+      catch { inst = await PGlite.create(await fresh()); } // brauzer xotirasi yo'q (maxfiy rejim) — xotirada ishlaydi
+    }
+    onProgress('Tayyorlanmoqda', 95);
     await inst.exec(`set timezone = 'UTC'`);
     const has = await inst.query<{ r: string | null }>(`select to_regclass('public.stores')::text as r`);
     if (!has.rows[0]?.r) {
-      onProgress('Jadvallar va qoidalar yaratilmoqda', 95);
+      // Zaxira yo'l: tayyor baza ochilmasa — SQL fayllardan yaratiladi
+      onProgress('Jadvallar va qoidalar yaratilmoqda', 96);
       await inst.exec(STUBS);
       await inst.exec(SCHEMA);
       await inst.exec(PAYMENTS);
       await inst.exec(SEED);
-      onProgress('Viloyat, tuman va mahallalar yuklanmoqda', 96);
+      onProgress('Viloyat, tuman va mahallalar yuklanmoqda', 97);
       await inst.exec(AREAS);
       await inst.exec(ADMIN_BOT);
       await inst.exec(NO_LICENSE);
       onProgress('Namuna do‘konlar qo‘shilmoqda', 98);
       await inst.exec(DEMO.split('{{PW}}').join(await sha256(DEMO_PASSWORD)));
     }
+    try { localStorage.setItem(BOOT_KEY, '1'); } catch { /* */ }
     // Ustun va funksiya turlari (parametrlarni to'g'ri turga o'tkazish uchun)
     const cols = await inst.query<{ t: string; c: string; ty: string }>(
       `select c.relname t, a.attname c, format_type(a.atttypid, a.atttypmod) ty
@@ -128,7 +143,7 @@ export function initLocalDb(onProgress: (label: string, pct: number) => void): P
 export async function resetLocalDb() {
   try { await db?.close(); } catch { /* */ }
   try { indexedDB.deleteDatabase(DB_NAME.replace('idb://', '/pglite/')); } catch { /* */ }
-  try { localStorage.removeItem(SESSION_KEY); } catch { /* */ }
+  try { localStorage.removeItem(SESSION_KEY); localStorage.removeItem(BOOT_KEY); } catch { /* */ }
 }
 
 // ------------------------------------------------------------------ query runner
@@ -139,6 +154,7 @@ function locked<T>(fn: () => Promise<T>): Promise<T> {
   return r;
 }
 
+let curUid: string | null = null, curRole = '';
 let session: { access_token: string; user: { id: string; email: string } } | null = null;
 try { session = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); } catch { session = null; }
 
@@ -146,13 +162,14 @@ async function run<T extends Row = Row>(sql: string, params: unknown[] = [], asS
   const inst = await (ready || Promise.reject(new Error('Baza tayyor emas')));
   return locked(async () => {
     const uid = asSuper ? '' : session?.user.id || '';
-    await inst.query(`select set_config('test.uid', $1, false)`, [uid]);
-    if (!asSuper) await inst.exec(`set role ${uid ? 'authenticated' : 'anon'}`);
-    try {
-      return await inst.query<T>(sql, params);
-    } finally {
-      if (!asSuper) await inst.exec('reset role');
+    const role = asSuper ? 'super' : uid ? 'authenticated' : 'anon';
+    if (uid !== curUid || role !== curRole) {
+      if (uid && !/^[0-9a-f-]{36}$/i.test(uid)) throw new Error('Sessiya buzilgan');
+      // Bitta so'rov bilan: foydalanuvchi va rol (faqat o'zgarganda)
+      await inst.exec(`select set_config('test.uid', '${uid}', false); ${role === 'super' ? 'reset role' : 'set role ' + role}`);
+      curUid = uid; curRole = role;
     }
+    return inst.query<T>(sql, params);
   });
 }
 

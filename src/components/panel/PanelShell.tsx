@@ -26,7 +26,16 @@ export function panelPath(role: Role | undefined | null): string {
 export function usePanelAccess(allowed: Role[], path: string): { status: 'loading' | 'ok' | 'denied'; profile: Profile | null } {
   const { ready, session, profile } = useApp();
   const router = useRouter();
-  useEffect(() => { if (ready && !session) router.replace('/login/?next=' + path); }, [ready, session, router, path]);
+  useEffect(() => {
+    if (!ready || session) return;
+    // Kirishdan keyin sessiya bir lahzada yetib keladi — darhol login sahifasiga otib yubormaslik uchun kutib turamiz.
+    // Qaytish manzili so'rov qismi bilan (masalan /admin/?b=apps) saqlanadi.
+    const t = setTimeout(() => {
+      const qs = typeof window !== 'undefined' ? window.location.search : '';
+      router.replace('/login/?next=' + encodeURIComponent(path + qs));
+    }, 600);
+    return () => clearTimeout(t);
+  }, [ready, session, router, path]);
   if (!ready || !session || !profile) return { status: 'loading', profile: null };
   return { status: allowed.includes(profile.role) ? 'ok' : 'denied', profile };
 }

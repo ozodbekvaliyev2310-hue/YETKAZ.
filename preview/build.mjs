@@ -43,6 +43,26 @@ for (const [src, dst] of [['pglite.wasm', 'pglite-wasm.txt'], ['pglite.data', 'p
   fs.writeFileSync(path.join(out, dst), b64);
   assetBytes += b64.length;
 }
+// Tayyor baza (snapshot): migratsiyalar va namuna ma'lumotlar build paytida bir marta bajariladi —
+// telefon birinchi ochilishda SQL'ni qayta ishlatmaydi, tayyor bazani ochadi
+{
+  const { PGlite } = await import('@electric-sql/pglite');
+  const crypto = await import('crypto');
+  const rd = (f) => fs.readFileSync(path.join(root, f), 'utf8');
+  const snap = await PGlite.create();
+  await snap.exec(`set timezone = 'UTC'`);
+  for (const f of ['preview/stubs.sql', 'supabase/migrations/001_schema.sql', 'supabase/migrations/002_payments.sql',
+    'supabase/migrations/003_seed.sql', 'supabase/migrations/004_hududlar_mfy.sql']) await snap.exec(rd(f));
+  const seed = rd(process.env.PREVIEW_SEED === 'full' ? 'preview/demo-seed.sql' : 'preview/demo-seed-empty.sql');
+  await snap.exec(seed.split('{{PW}}').join(crypto.createHash('sha256').update('123456').digest('hex')));
+  await snap.exec('vacuum analyze'); await snap.exec('checkpoint');
+  const tgz = Buffer.from(await (await snap.dumpDataDir('gzip')).arrayBuffer());
+  await snap.close();
+  const b64 = tgz.toString('base64');
+  fs.writeFileSync(path.join(out, 'pglite-snap.txt'), b64);
+  assetBytes += b64.length;
+  define['__SNAP_BYTES__'] = String(b64.length);
+}
 define['__ASSET_BYTES__'] = String(assetBytes);
 define['process.env.NEXT_PUBLIC_DEMO'] = '"1"';
 define['__DEMO_FULL__'] = process.env.PREVIEW_SEED === 'full' ? 'true' : 'false'; // faqat ko'rinish rejimi: rasm mualliflari ro'yxati
