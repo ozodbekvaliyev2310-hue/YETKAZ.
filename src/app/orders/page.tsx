@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useApp } from '@/lib/app';
 import { PhoneInput } from '@/components/PhoneInput';
 import { supabase, errText } from '@/lib/supabase';
-import { PAY_LABEL, trackState, dateTimeLabel, fmt, isFinalStatus, normalizePhone } from '@/lib/format';
+import { orderNo, PAY_LABEL, trackState, dateTimeLabel, fmt, isFinalStatus, normalizePhone } from '@/lib/format';
 import type { Order } from '@/lib/types';
 import { Empty, ErrorBox, Loader } from '@/components/ui';
 import { fromTrack } from '@/components/Tracking';
@@ -92,7 +92,7 @@ export default function OrdersPage() {
               <Link href={'/track/?t=' + o.tracking_token} className="col g-2">
                 <div className="between wrap">
                   <div>
-                    <strong style={{ fontSize: 16 }}>#{o.id} — {o.store_name}</strong>
+                    <strong style={{ fontSize: 16 }}>{orderNo(o.id)} — {o.store_name}</strong>
                     <div style={{ fontSize: 12.5, color: 'var(--muted)' }}>{dateTimeLabel(o.created_at)} • {PAY_LABEL[o.payment_method]}</div>
                   </div>
                   <span className={'badge ' + (o.status === 'BEKOR' || o.status === 'RAD_ETILDI' ? 'badge-red' : o.status === 'AWAITING_PAYMENT' ? 'badge-amber' : 'badge-green')}>{trackState(o.status, o.courier_name).title}</span>

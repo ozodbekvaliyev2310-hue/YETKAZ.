@@ -1,5 +1,6 @@
 'use client';
 
+import { orderNo } from '@/lib/format';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useApp } from '@/lib/app';
@@ -23,7 +24,7 @@ export function ReorderButton({ o, className = 'btn btn-soft btn-sm' }: { o: Ord
     if (error) { toast(errText(error), 'error'); return; }
     const list = ((data as Product[]) || []).filter((p) => p.store_id === o.store_id && p.stock > 0 && !p.sold_out);
     if (!list.length) { toast('Bu taomlar hozir mavjud emas', 'error'); return; }
-    if (cart.length && !(await ask('Savatdagi taomlar o‘rniga #' + o.id + ' buyurtma tarkibi qo‘yilsinmi?', 'Almashtirish'))) return;
+    if (cart.length && !(await ask('Savatdagi taomlar o‘rniga ' + orderNo(o.id) + ' buyurtma tarkibi qo‘yilsinmi?', 'Almashtirish'))) return;
     const items: CartItem[] = list.map((p) => ({
       product_id: p.id, store_id: p.store_id, name: p.name, price: p.price, image_url: p.image_url,
       qty: Math.min(want.get(p.id) || 1, p.stock), stock: p.stock, category: p.category,

@@ -27,8 +27,7 @@ const db = createClient(SUPABASE_URL, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
   auth: { persistSession: false, autoRefreshToken: false },
 });
 
-type App = {
-  id: string; name: string; category: string; status: 'PENDING' | 'APPROVED' | 'BLOCKED'; plan_name: string; amount: number | null;
+type App = { app_no?: number | null; id: string; name: string; category: string; status: 'PENDING' | 'APPROVED' | 'BLOCKED'; plan_name: string; amount: number | null;
   is_trial: boolean; period_days: number | null; phone: string; owner_name: string; address: string;
   plan_paid_until: string | null; created_at: string; admin_chats: (number | string)[] | null; owner_chat: number | string | null;
 };
@@ -46,7 +45,7 @@ function same(given: string, want: string): boolean {
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const som = (n: number) => new Intl.NumberFormat('ru-RU').format(n).replace(/\u00a0/g, ' ') + ' so‘m';
-const code = (id: string) => '#' + id.replace(/-/g, '').slice(0, 6).toUpperCase();
+const code = (a: App) => '#' + (a.app_no ?? a.id.replace(/-/g, '').slice(0, 6).toUpperCase());
 const phone = (p: string) => { const d = p.replace(/\D/g, ''); return d.length === 12 ? `+${d.slice(0, 3)} ${d.slice(3, 5)} ${d.slice(5, 8)} ${d.slice(8, 10)} ${d.slice(10)}` : p; };
 // Server ICU'sida o'zbekcha oy nomlari bo'lmasligi mumkin — sana qo'lda yoziladi (Toshkent UTC+5, yozgi vaqt yo'q)
 const MONTHS = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'];
@@ -66,12 +65,14 @@ async function tg(method: string, body: Record<string, unknown>): Promise<Respon
 async function loadApp(storeId: string): Promise<App | null> {
   const { data, error } = await db.rpc('store_app_payload', { p_store: storeId });
   if (error) return null;
-  return ((data as App[]) || [])[0] || null;
+  const a = ((data as App[]) || [])[0] || null;
+  if (a) a.app_no = (await db.from('stores').select('app_no').eq('id', storeId).maybeSingle()).data?.app_no ?? null; // 015
+  return a;
 }
 
 function appText(a: App): string {
   const period = a.is_trial ? (a.period_days || 15) + ' kun' : '1 oy';
-  return `🆕 <b>Yangi kafe arizasi ${code(a.id)}</b>\n\n` +
+  return `🆕 <b>Yangi kafe arizasi ${code(a)}</b>\n\n` +
     `Kafe: <b>${esc(a.name)}</b> • ${esc(a.category)}\n` +
     `Tarif: ${esc(a.plan_name)}${a.amount !== null ? ' — <b>' + som(a.amount) + '</b>' : ' — kelishiladi'}\n` +
     `Egasi: ${esc(a.owner_name || '—')} • ${esc(phone(a.phone))}\n` +

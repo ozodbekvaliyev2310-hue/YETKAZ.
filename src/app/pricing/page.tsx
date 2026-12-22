@@ -68,7 +68,7 @@ function PricingInner() {
       )}
       {myStore && (myStore.status === 'PENDING' || (myStore.status === 'APPROVED' && !(myStore.plan_paid_until && new Date(myStore.plan_paid_until) > new Date()))) && (() => {
         const pl = plans.find((p) => p.id === myStore.plan_id);
-        return <PlatformPay amount={myStore.custom_price ?? (pl && !pl.is_custom ? pl.price : null)} planName={pl?.name} storeName={myStore.name} storeId={myStore.id} phone={myStore.phone} renew={myStore.status === 'APPROVED'} />;
+        return <PlatformPay amount={myStore.custom_price ?? (pl && !pl.is_custom ? pl.price : null)} planName={pl?.name} storeName={myStore.name} app={myStore} phone={myStore.phone} renew={myStore.status === 'APPROVED'} />;
       })()}
 
       {(() => {

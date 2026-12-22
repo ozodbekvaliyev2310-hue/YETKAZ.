@@ -1,4 +1,4 @@
-import { PAY_LABEL, PAY_STATUS_LABEL, dateTimeLabel, fmt, prettyPhone } from './format';
+import { orderNo, PAY_LABEL, PAY_STATUS_LABEL, dateTimeLabel, fmt, prettyPhone } from './format';
 import type { Order } from './types';
 
 const PAPER_KEY = 'yetkaz_ticket_mm_v1';
@@ -24,7 +24,7 @@ export function printTicket(o: Order, mm: Paper = getPaper()) {
   root.style.width = (mm === 58 ? 48 : 72) + 'mm';
   root.append(
     el('div', 'tk-store', o.store_name),
-    el('div', 'tk-id', '#' + o.id),
+    el('div', 'tk-id', orderNo(o.id)),
     el('div', 'tk-c', dateTimeLabel(o.created_at)),
     el('hr', ''),
   );

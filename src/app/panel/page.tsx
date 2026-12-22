@@ -55,7 +55,7 @@ export default function PanelHub() {
           ? <div className="notice red">Ariza rad etilgan yoki kafe bloklangan. Sababini so‘rang: <a className="warn-link" href={SUPPORT_TG_URL} target="_blank" rel="noopener noreferrer">{SUPPORT_TG}</a></div>
           : <><OwnerSteps store={store} /><p className="auth-note">Tasdiqlangan zahoti shu sahifada parol qo‘yish ochiladi.</p></>}
       </div>
-      {store.status === 'PENDING' && <PlatformPay amount={store.custom_price ?? (pl && !pl.is_custom ? pl.price : null)} planName={pl?.name} storeName={store.name} storeId={store.id} phone={store.phone} />}
+      {store.status === 'PENDING' && <PlatformPay amount={store.custom_price ?? (pl && !pl.is_custom ? pl.price : null)} planName={pl?.name} storeName={store.name} app={store} phone={store.phone} />}
     </div>
   );
 }

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useApp } from '@/lib/app';
 import { supabase, errText } from '@/lib/supabase';
-import { COURIER_HOURS, COURIER_TRANSPORT, PAY_LABEL, PAY_STATUS_LABEL, ROLE_LABEL, STATUS_LABEL, WEEKDAYS_SHORT, dateTimeLabel, dayLabel, fmt, isFinalStatus, prettyPhone, svgFallback, tashkentDate, areasLabel, freeLabel, fullDateTime, agoLabel, dateLabel, loginPhone, normalizePhone, phoneEmail, hoursLabel, appCode } from '@/lib/format';
+import { orderNo, orderNoText, COURIER_HOURS, COURIER_TRANSPORT, PAY_LABEL, PAY_STATUS_LABEL, ROLE_LABEL, STATUS_LABEL, WEEKDAYS_SHORT, dateTimeLabel, dayLabel, fmt, isFinalStatus, prettyPhone, svgFallback, tashkentDate, areasLabel, freeLabel, fullDateTime, agoLabel, dateLabel, loginPhone, normalizePhone, phoneEmail, hoursLabel, appCode } from '@/lib/format';
 import type { CourierApplication, Order, OrderStatus, Plan, Profile, Role, Settings, Store } from '@/lib/types';
 import { Empty, Img, Loader, Modal, ModalHead, StatCard } from '../ui';
 import QRCode from 'qrcode';
@@ -173,7 +173,7 @@ function ApproveModal({ s, onClose, onDone }: { s: StoreRow; onClose: () => void
   return (
     <Modal open onClose={onClose}>
       <div className="col g-3">
-        <ModalHead title={s.name} sub={appCode(s.id) + ' • ' + (s.status === 'APPROVED' ? 'Tarif muddatini uzaytirish' : 'To‘lovni qabul qilish va tasdiqlash')} onClose={onClose} />
+        <ModalHead title={s.name} sub={appCode(s) + ' • ' + (s.status === 'APPROVED' ? 'Tarif muddatini uzaytirish' : 'To‘lovni qabul qilish va tasdiqlash')} onClose={onClose} />
         <label className="field-label" htmlFor="ap-months">{pl?.is_trial ? 'Sinov to‘landimi?' : 'Necha oy to‘landi?'}</label>
         <select id="ap-months" className="select" value={months} onChange={(e) => setMonths(Number(e.target.value))}>
           {pl?.is_trial
@@ -191,7 +191,7 @@ function ApproveModal({ s, onClose, onDone }: { s: StoreRow; onClose: () => void
   );
 }
 
-/** Arizalar: kafe ochish uchun yuborilgan arizalar, yangisi tepada; ariza raqami (#A1B2C3) bo'yicha qidiruv */
+/** Arizalar: kafe ochish uchun yuborilgan arizalar, yangisi tepada; ariza raqami (#7676) bo'yicha qidiruv */
 /** Arizalar: kafelar va kuryerlar alohida */
 export function AdminApplications({ stores, couriers, onChange }: { stores: number; couriers: number; onChange: () => void }) {
   const [tab, setTab] = useState<'stores' | 'couriers'>(couriers && !stores ? 'couriers' : 'stores');
@@ -299,7 +299,7 @@ function StoreApplications() {
   if (!rows) return <Loader kind="list" />;
   const q = find.trim().replace(/^#/, '').toLowerCase();
   const qDigits = q.replace(/\D/g, '');
-  const shown = !q ? rows : rows.filter((s) => appCode(s.id).slice(1).toLowerCase().startsWith(q) || s.name.toLowerCase().includes(q)
+  const shown = !q ? rows : rows.filter((s) => appCode(s).slice(1).toLowerCase().startsWith(q) || s.name.toLowerCase().includes(q)
     || (qDigits.length >= 4 && s.phone.replace(/\D/g, '').includes(qDigits)));
   return (
     <div className="col g-4">
@@ -307,9 +307,9 @@ function StoreApplications() {
         <h2 style={{ fontSize: 20, fontWeight: 800 }}>Arizalar <span className="tabular" style={{ color: 'var(--muted)' }}>({rows.length})</span></h2>
         <button type="button" className="btn btn-outline btn-sm" onClick={load}>Yangilash</button>
       </div>
-      <div className="notice">Chek Telegramda ariza raqami bilan keladi (masalan <span className="app-code">#A1B2C3</span>). Raqamni qidiring va <strong>“To‘lov qabul qilindi — tasdiqlash”</strong>ni bosing. Shundan keyin kafe egasi parol qo‘yib, panelini ochadi.</div>
+      <div className="notice">Chek Telegramda ariza raqami bilan keladi (masalan <span className="app-code">#7676</span>). Raqamni qidiring va <strong>“To‘lov qabul qilindi — tasdiqlash”</strong>ni bosing. Shundan keyin kafe egasi parol qo‘yib, panelini ochadi.</div>
       {rows.length > 0 && (
-        <input className="input" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Ariza raqami, kafe nomi yoki telefon — masalan A1B2C3" aria-label="Arizani qidirish" />
+        <input className="input" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Ariza raqami, kafe nomi yoki telefon — masalan 7676" aria-label="Arizani qidirish" />
       )}
       {!rows.length ? <Empty>Yangi ariza yo‘q.</Empty> : !shown.length ? <Empty>“{find}” bo‘yicha ariza topilmadi.</Empty> : shown.map((s) => {
         const pl = plans.find((p) => p.id === s.plan_id);
@@ -321,7 +321,7 @@ function StoreApplications() {
               <Img src={s.logo_url || s.banner_url} alt="" fallback={svgFallback(s.name)} className="app-logo" />
               <div className="col" style={{ minWidth: 0, flex: 1 }}>
                 <strong className="app-name">{s.name}</strong>
-                <span className="app-sub"><span className="app-code">{appCode(s.id)}</span> {s.category}</span>
+                <span className="app-sub"><span className="app-code">{appCode(s)}</span> {s.category}</span>
               </div>
               <span className="badge badge-amber">To‘lov kutilmoqda</span>
             </div>
@@ -479,7 +479,7 @@ export function AdminOrders({ canEdit }: { canEdit: boolean }) {
     if (f === 'active') query = query.in('status', ['YANGI', 'TASDIQLANDI', 'TAYYORLANMOQDA', 'TAYYOR', 'ON_THE_WAY']);
     if (f === 'unpaid') query = query.eq('status', 'AWAITING_PAYMENT');
     const t = q.trim().replace(/^#/, '');
-    if (/^\d{6,9}$/.test(t)) query = query.eq('id', Number(t));
+    if (/^\d{3}\s?\d{3}$|^\d{6,9}$/.test(t)) query = query.eq('id', Number(t.replace(/\s/g, '')));
     else if (/^[+\d\s]{5,}$/.test(t)) query = query.ilike('customer_phone', '%' + t.replace(/\s/g, '') + '%');
     else if (t) query = query.ilike('store_name', '%' + t + '%');
     const { data, error } = await query.order('created_at', { ascending: false }).limit(limit);
@@ -491,12 +491,12 @@ export function AdminOrders({ canEdit }: { canEdit: boolean }) {
   useEffect(() => { setLimit(50); }, [f, q]);
 
   const cancel = async (o: Order) => {
-    if (!(await ask('#' + o.id + ' bekor qilinsinmi? Zaxira do‘konga qaytadi.', 'Bekor qilish'))) return;
+    if (!(await ask(orderNo(o.id) + ' bekor qilinsinmi? Zaxira do‘konga qaytadi.', 'Bekor qilish'))) return;
     const { error } = await supabase.rpc('set_order_status', { p_order_id: o.id, p_status: 'BEKOR' as OrderStatus, p_reason: 'Administrator bekor qildi' });
     if (error) toast(errText(error), 'error'); else { toast('Bekor qilindi', 'info'); load(); }
   };
   const refunded = async (o: Order) => {
-    if (!(await ask('#' + o.id + ' — ' + fmt(o.total) + ' mijozga qaytarildimi?', 'Ha, qaytarildi'))) return;
+    if (!(await ask(orderNo(o.id) + ' — ' + fmt(o.total) + ' mijozga qaytarildimi?', 'Ha, qaytarildi'))) return;
     const { error } = await supabase.rpc('admin_mark_refunded', { p_order: o.id });
     if (error) toast(errText(error), 'error'); else { toast('Belgilandi'); load(); }
   };
@@ -516,7 +516,7 @@ export function AdminOrders({ canEdit }: { canEdit: boolean }) {
         ))}
       </div>
       <div className="toolbar">
-        <input className="input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Qidirish: #100001, telefon yoki do‘kon" />
+        <input className="input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Qidirish: #100 001, telefon yoki do‘kon" />
         <button type="button" className="btn btn-outline btn-sm" onClick={load}>Yangilash</button>
         {counts && <span style={{ fontSize: 12.5, color: 'var(--muted)', fontWeight: 650 }}>Bugun: {counts.today} ta buyurtma</span>}
       </div>
@@ -527,7 +527,7 @@ export function AdminOrders({ canEdit }: { canEdit: boolean }) {
             <tbody>
               {rows.map((o) => (
                 <tr key={o.id}>
-                  <td className="td-main"><strong>#{o.id}</strong></td><td data-l="Do‘kon">{o.store_name}</td>
+                  <td className="td-main"><strong>{orderNo(o.id)}</strong></td><td data-l="Do‘kon">{o.store_name}</td>
                   <td data-l="Mijoz"><div>{o.customer_name}<div style={{ fontSize: 11, color: 'var(--muted)' }}>{prettyPhone(o.customer_phone)}</div></div></td>
                   <td data-l="Holat"><span className={'badge ' + (o.status === 'BEKOR' || o.status === 'RAD_ETILDI' ? 'badge-red' : o.status === 'AWAITING_PAYMENT' ? 'badge-amber' : 'badge-green')}>{STATUS_LABEL[o.status]}</span></td>
                   <td data-l="To‘lov"><div>{PAY_LABEL[o.payment_method]}<div style={{ fontSize: 11, color: o.payment_status === 'REFUND_NEEDED' ? 'var(--red)' : 'var(--muted)' }}>{PAY_STATUS_LABEL[o.payment_status]}</div></div></td>
@@ -687,7 +687,7 @@ const ENUM_LABEL: Record<string, string> = {
   ...ROLE_LABEL, CASH: 'Naqd', TRANSFER: 'Kartaga o‘tkazma', CLICK: 'Click', PAYME: 'Payme',
 };
 /** Jurnal matnidagi texnik kodlarni o'zbekcha nomlarga almashtirish */
-function prettyAudit(t: string) { return t.replace(ENUM_RE, (m) => ENUM_LABEL[m] || m); }
+function prettyAudit(t: string) { return orderNoText(t).replace(ENUM_RE, (m) => ENUM_LABEL[m] || m); }
 
 export function AuditLog() {
   const [rows, setRows] = useState<{ id: number; role: string; text: string; created_at: string }[] | null>(null);

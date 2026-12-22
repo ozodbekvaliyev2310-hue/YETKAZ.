@@ -54,6 +54,8 @@ export interface DeliveryArea { district_id: number; fee: number | null; mfys?: 
 
 export interface Store {
   id: string;
+  /** 015: ariza raqami, chiroyli 4 xonali son */
+  app_no?: number | null;
   owner_id: string;
   slug: string;
   name: string;

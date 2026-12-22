@@ -469,3 +469,9 @@ Mualliflar va litsenziyalar ro‘yxati: `src/lib/photo-credits.ts`. Haqiqiy sayt
 - Supabase’da hisob `998708888888@tel.yetkaz.invalid` ko‘rinishida saqlanadi. `.invalid` — hech kim ololmaydigan domen, shu sabab parolni pochta orqali birov tiklay olmaydi.
 - **Parolni unutsa:** menejer va kuryerga — kafe egasi (Jamoa → “Parolni tiklash”), kafe egasiga — admin (Foydalanuvchilar → “Parolni tiklash”). Vaqtinchalik parol bilan kirgach, o‘ziga yangi parol qo‘yadi. Eski parol va ochiq kirishlar bekor bo‘ladi.
 - **Raqam SMS bilan tekshirilmaydi.** Admin arizani tasdiqlashdan va parol berishdan oldin shu raqamga qo‘ng‘iroq qiladi. SMS kod kerak bo‘lsa, SMS xizmati bilan shartnoma va alohida ish kerak.
+
+## 22. Ariza raqami (015)
+
+- `015_ariza_raqami.sql` ni `014` dan keyin ishga tushiring. Har ariza chiroyli 4 xonali raqam oladi: 7676, 8888, 9898, 8889.
+- Raqamni baza beradi, takrorlanmaydi. Chiroyli sonlar 576 ta; tugasa, qolgan 4 xonali sonlar beriladi.
+- Buyurtma raqami bo‘lib yoziladi: `#100 023`. Qidiruvda bo‘sh joy bilan ham, bo‘sh joysiz ham topiladi.

@@ -1,5 +1,6 @@
 'use client';
 
+import { orderNo, orderNoText } from '@/lib/format';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useApp } from '@/lib/app';
 import { supabase, errText } from '@/lib/supabase';
@@ -67,7 +68,7 @@ export function OrdersBoard({ store, onNewCount }: { store: Store; onNewCount?: 
   const load = useCallback(async () => {
     let query = supabase.from('orders').select('*, order_items(*)').eq('store_id', store.id).in('status', GROUPS[filter]);
     const t = q.trim().replace(/^#/, '');
-    if (/^\d{6,9}$/.test(t)) query = query.eq('id', Number(t));
+    if (/^\d{3}\s?\d{3}$|^\d{6,9}$/.test(t)) query = query.eq('id', Number(t.replace(/\s/g, '')));
     else if (/^[+\d\s]{5,}$/.test(t)) query = query.ilike('customer_phone', '%' + t.replace(/\s/g, '') + '%');
     else if (t) query = query.ilike('customer_name', '%' + t + '%');
     const { data, error } = await query.order('created_at', { ascending: filter !== 'done' ? true : false }).limit(limit);
@@ -93,7 +94,7 @@ export function OrdersBoard({ store, onNewCount }: { store: Store; onNewCount?: 
     const { error } = await supabase.rpc('set_order_status', { p_order_id: o.id, p_status: s, p_reason: r ?? null });
     setBusyId(null);
     if (error) { toast(errText(error), 'error'); refresh(); return false; }
-    toast('#' + o.id + ' → ' + STATUS_LABEL[s]);
+    toast(orderNo(o.id) + ' → ' + STATUS_LABEL[s]);
     refresh();
     return true;
   };
@@ -111,7 +112,7 @@ export function OrdersBoard({ store, onNewCount }: { store: Store; onNewCount?: 
         <div className="kpi"><span>Bugun</span><strong className="tabular">{counts.today}</strong></div>
       </div>
       <div className="toolbar">
-        <input className="input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Qidirish: #100001, telefon yoki ism" />
+        <input className="input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Qidirish: #100 001, telefon yoki ism" />
         <label className="check-row"><input type="checkbox" checked={sound} onChange={(e) => setSound(e.target.checked)} /> Ovozli signal</label>
         <button type="button" className="btn btn-soft btn-sm" onClick={() => { chime(); toast('Ovozli signal sinovi', 'info'); }}>Signalni sinash</button>
         <NotifyToggle testTitle={'🔔 ' + store.name} testUrl="/seller/" />
@@ -126,7 +127,7 @@ export function OrdersBoard({ store, onNewCount }: { store: Store; onNewCount?: 
         <div key={o.id} className="card col g-3" style={{ padding: 16, borderColor: o.status === 'YANGI' ? 'var(--green)' : 'var(--line)', opacity: busyId === o.id ? 0.6 : 1 }}>
           <div className="between wrap">
             <div>
-              <strong style={{ fontSize: 15 }}>#{o.id} — {o.customer_name}</strong>
+              <strong style={{ fontSize: 15 }}>{orderNo(o.id)} — {o.customer_name}</strong>
               <div style={{ fontSize: 12.5, color: 'var(--muted)' }}>{dateTimeLabel(o.created_at)} • {prettyPhone(o.customer_phone)}{o.mfy ? ' • ' + o.mfy : ''}</div>
             </div>
             <div className="row g-2 wrap">
@@ -165,7 +166,7 @@ export function OrdersBoard({ store, onNewCount }: { store: Store; onNewCount?: 
 
       <Modal open={!!rejectFor} onClose={() => setRejectFor(null)}>
         <div className="col g-3">
-          <ModalHead title={'#' + (rejectFor?.id || '') + ' ni rad etish'} onClose={() => setRejectFor(null)} />
+          <ModalHead title={orderNo(rejectFor?.id || '') + ' ni rad etish'} onClose={() => setRejectFor(null)} />
           <input className="input" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Sabab (masalan: mahsulot tugagan)" autoFocus />
           <div className="grid-2">
             <button type="button" className="btn btn-outline" onClick={() => setRejectFor(null)}>Bekor</button>
@@ -822,7 +823,7 @@ export function InventoryLog({ store }: { store: Store }) {
             <div key={l.id} className="row g-2 wrap" style={{ fontSize: 12, padding: '7px 0', borderTop: '1px solid var(--line)' }}>
               <strong style={{ fontFamily: 'monospace' }}>{dateTimeLabel(l.created_at)}</strong>
               <span className={'badge ' + (l.type === 'BAND' ? 'badge-amber' : l.type === 'QAYTIM' ? 'badge-ink' : 'badge-green')}>{l.type}</span>
-              <span>{l.text}</span>
+              <span>{orderNoText(l.text)}</span>
             </div>
           ))}
         </div>

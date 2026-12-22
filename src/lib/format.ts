@@ -320,8 +320,12 @@ export function paymentUrl(method: 'CLICK' | 'PAYME', orderId: number, total: nu
 export const SUPPORT_TG = '@ozodbekvaliyevv';
 export const SUPPORT_TG_URL = 'https://t.me/ozodbekvaliyevv';
 
-/** Ariza raqami — do'kon id'sidan 6 belgi (masalan #A1B2C3). Admin panelda va Telegram xabarida bir xil */
-export const appCode = (storeId: string) => '#' + storeId.replace(/-/g, '').slice(0, 6).toUpperCase();
+/** Ariza raqami: chiroyli 4 xonali son (masalan 7676), bazada beriladi — 015. Admin panelda va Telegramda bir xil */
+export const appCode = (s: { id: string; app_no?: number | null }) => '#' + (s.app_no ?? s.id.replace(/-/g, '').slice(0, 6).toUpperCase());
+/** Buyurtma raqami o'qishga oson ko'rinishda: 100023 → #100 023 */
+export const orderNo = (id: number | string) => '#' + String(id).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0');
+/** Jurnal matnidagi buyurtma raqamlari ham shu ko'rinishda */
+export const orderNoText = (t: string) => t.replace(/#(\d{6,})/g, (_, n) => orderNo(n));
 
 /** Telegramda @ozodbekvaliyevv bilan chatni tayyor xabar bilan ochadigan havola */
 export const supportTgLink = (text: string) => SUPPORT_TG_URL + '?text=' + encodeURIComponent(text);

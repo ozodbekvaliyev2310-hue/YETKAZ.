@@ -5,7 +5,7 @@ import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useApp } from '@/lib/app';
 import { supabase, errText } from '@/lib/supabase';
-import { isFinalStatus, siteUrl, trackState } from '@/lib/format';
+import { orderNo, isFinalStatus, siteUrl, trackState } from '@/lib/format';
 import type { Order } from '@/lib/types';
 import { Empty, ErrorBox, Loader } from '@/components/ui';
 import { TelegramReminders } from '@/components/panel/TelegramReminders';
@@ -68,13 +68,13 @@ function TrackInner() {
   return (
     <div className="col g-4">
       <div className="between wrap">
-        <h1 style={{ fontSize: 24, fontWeight: 800 }}>Buyurtma #{order.id}</h1>
+        <h1 style={{ fontSize: 24, fontWeight: 800 }}>Buyurtma {orderNo(order.id)}</h1>
       </div>
       <TrackingCard
         o={order}
         courierLoc={courier}
         onCancel={async () => {
-          if (!(await ask('#' + order.id + ' buyurtmani bekor qilasizmi?', 'Bekor qilish'))) return;
+          if (!(await ask(orderNo(order.id) + ' buyurtmani bekor qilasizmi?', 'Bekor qilish'))) return;
           const { error } = await supabase.rpc('cancel_order_by_token', { p_token: token });
           if (error) toast(errText(error), 'error'); else { toast('Buyurtma bekor qilindi', 'info'); load(); }
         }}
@@ -85,8 +85,8 @@ function TrackInner() {
         <button type="button" className="btn btn-soft btn-sm" onClick={() => navigator.clipboard?.writeText(link).then(() => toast('Kuzatish havolasi nusxalandi')).catch(() => toast('Nusxalab bo‘lmadi', 'error'))}>Havolani nusxalash</button>
         <Link href="/orders/" className="btn btn-outline btn-sm">Barcha buyurtmalar</Link>
       </div>
-      <p style={{ fontSize: 12.5, color: 'var(--muted)', textAlign: 'center' }}>Sahifa o‘zi yangilanadi. Keyin “Buyurtmalar”dan yoki telefon va #{order.id} raqami bilan topasiz.</p>
-      <RateModal open={rate} title={'#' + order.id + ' — baholash'} onClose={() => setRate(false)} onSubmit={async (r, c) => {
+      <p style={{ fontSize: 12.5, color: 'var(--muted)', textAlign: 'center' }}>Sahifa o‘zi yangilanadi. Keyin “Buyurtmalar”dan yoki telefon va {orderNo(order.id)} raqami bilan topasiz.</p>
+      <RateModal open={rate} title={orderNo(order.id) + ' — baholash'} onClose={() => setRate(false)} onSubmit={async (r, c) => {
         const { error } = await supabase.rpc('rate_order_by_token', { p_token: token, p_rating: r, p_comment: c });
         if (error) toast(errText(error), 'error'); else { toast('Rahmat! Bahoyingiz saqlandi'); setRate(false); load(); }
       }} />

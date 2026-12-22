@@ -34,12 +34,13 @@ function sameSecret(given: string): boolean {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
+const no = (id: number) => '#' + String(id).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const som = (n: number) => new Intl.NumberFormat('ru-RU').format(n).replace(/\u00a0/g, ' ') + ' so‘m';
 const PAY: Record<string, string> = { CASH: 'Naqd', TRANSFER: 'Kafe kartasiga o‘tkazma', CLICK: 'Click', PAYME: 'Payme' };
 
 function newOrderText(o: Payload): string {
-  return `🔔 <b>Yangi buyurtma #${o.id}</b>\n\n` +
+  return `🔔 <b>Yangi buyurtma ${no(o.id)}</b>\n\n` +
     (o.items ? `${esc(o.items).slice(0, 600)}\n` : '') +
     `Jami: <b>${som(o.total)}</b> • ${PAY[o.payment_method] || o.payment_method}\n` +
     `Manzil: ${esc([o.district, o.mfy, o.address].filter(Boolean).join(', ') || '—')}\n` +
@@ -48,7 +49,7 @@ function newOrderText(o: Payload): string {
 
 function readyText(o: Payload): string {
   const cash = o.payment_method === 'CASH' && o.payment_status !== 'PAID';
-  return `🛵 <b>Yangi buyurtma #${o.id}</b>\n\n` +
+  return `🛵 <b>Yangi buyurtma ${no(o.id)}</b>\n\n` +
     `Olish: ${esc(o.store_name)}\n` +
     `Yetkazish: ${esc([o.district, o.mfy].filter(Boolean).join(', ') || '—')}\n` +
     (cash ? `Naqd olinadi: <b>${som(o.total)}</b>\n` : `To‘langan — pul olinmaydi\n`) +
@@ -57,7 +58,7 @@ function readyText(o: Payload): string {
 
 /** Mijozga: holatga qarab qisqa va aniq xabar. Status — trigger yuborgan (o'sha paytdagi) holat. */
 function customerText(o: Payload, status: string): string | null {
-  const head = `<b>#${o.id}</b> • ${esc(o.store_name)}`;
+  const head = `<b>${no(o.id)}</b> • ${esc(o.store_name)}`;
   const link = SITE_URL && o.token ? `\n\nKuzatish: ${SITE_URL}/track/?t=${o.token}` : '';
   const cash = o.payment_method === 'CASH' && o.payment_status !== 'PAID';
   const paidOnline = o.payment_status === 'PAID' || o.payment_status === 'REFUND_NEEDED';

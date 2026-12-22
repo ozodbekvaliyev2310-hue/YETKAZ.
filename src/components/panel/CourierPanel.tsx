@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useApp } from '@/lib/app';
 import { supabase, errText } from '@/lib/supabase';
-import { PAY_LABEL, STATUS_LABEL, dateTimeLabel, fmt, prettyPhone } from '@/lib/format';
+import { orderNo, PAY_LABEL, STATUS_LABEL, dateTimeLabel, fmt, prettyPhone } from '@/lib/format';
 import type { Order, OrderStatus, Profile, Store } from '@/lib/types';
 import { Empty, Loader } from '../ui';
 import { TIcon } from '../Icons';
@@ -37,8 +37,8 @@ export function CourierPanel({ me }: { me: Profile }) {
     if (known.current) {
       const fresh = f.filter((o) => !known.current!.has(o.id));
       if (fresh.length) {
-        chime(); toast('Yangi tayyor buyurtma: #' + fresh.map((o) => o.id).join(', #'));
-        showNotify('🛵 Yangi buyurtma #' + fresh[0].id, fresh[0].store_name + ' → ' + [fresh[0].district, fresh[0].mfy].filter(Boolean).join(', '), '/courier/');
+        chime(); toast('Yangi tayyor buyurtma: ' + fresh.map((o) => orderNo(o.id)).join(', '));
+        showNotify('🛵 Yangi buyurtma ' + orderNo(fresh[0].id), fresh[0].store_name + ' → ' + [fresh[0].district, fresh[0].mfy].filter(Boolean).join(', '), '/courier/');
       }
     }
     known.current = new Set([...(known.current || []), ...f.map((o) => o.id)]);
@@ -63,11 +63,11 @@ export function CourierPanel({ me }: { me: Profile }) {
 
   const claim = async (o: Order) => {
     const { error } = await supabase.rpc('claim_order', { p_order_id: o.id });
-    if (error) toast(errText(error), 'error'); else { toast('#' + o.id + ' sizga biriktirildi'); setTab('mine'); load(); }
+    if (error) toast(errText(error), 'error'); else { toast(orderNo(o.id) + ' sizga biriktirildi'); setTab('mine'); load(); }
   };
   const setStatus = async (o: Order, s: OrderStatus) => {
     const { error } = await supabase.rpc('set_order_status', { p_order_id: o.id, p_status: s });
-    if (error) toast(errText(error), 'error'); else { toast('#' + o.id + ' → ' + STATUS_LABEL[s]); load(); }
+    if (error) toast(errText(error), 'error'); else { toast(orderNo(o.id) + ' → ' + STATUS_LABEL[s]); load(); }
   };
 
   if (!me.region_id) {
@@ -84,7 +84,7 @@ export function CourierPanel({ me }: { me: Profile }) {
     return (
       <div key={o.id} className="card kr-card">
         <div className="between g-2">
-          <strong className="kr-id">#{o.id}</strong>
+          <strong className="kr-id">{orderNo(o.id)}</strong>
           <span className="badge badge-green">{STATUS_LABEL[o.status]}</span>
         </div>
         <span className="kr-meta">{dateTimeLabel(o.created_at)}{items ? ' • ' + items + ' dona' : ''}</span>
@@ -162,13 +162,13 @@ export function CourierPanel({ me }: { me: Profile }) {
       {tab === 'free' && (free.length ? free.map((o) => card(o, <button type="button" className="btn btn-primary kr-main" onClick={() => claim(o)}>Qabul qilish</button>)) : <Empty>Hozir {me.store_id ? 'kafengizda' : 'hududingizda'} tayyor buyurtma yo‘q. Yangisi chiqsa signal beriladi.</Empty>)}
       {tab === 'mine' && (mine.length ? mine.map((o) => card(o, o.status === 'TAYYOR'
         ? <button type="button" className="btn btn-primary kr-main" onClick={() => setStatus(o, 'ON_THE_WAY')}>Oldim — yo‘ldaman</button>
-        : <button type="button" className="btn btn-primary kr-main" onClick={async () => { if (await ask('#' + o.id + ' mijozga yetkazildimi?', 'Ha, yetkazildi')) setStatus(o, 'YETKAZILDI'); }}>Yetkazildi</button>)) : <Empty>Faol yetkazishingiz yo‘q.</Empty>)}
+        : <button type="button" className="btn btn-primary kr-main" onClick={async () => { if (await ask(orderNo(o.id) + ' mijozga yetkazildimi?', 'Ha, yetkazildi')) setStatus(o, 'YETKAZILDI'); }}>Yetkazildi</button>)) : <Empty>Faol yetkazishingiz yo‘q.</Empty>)}
       {tab === 'history' && (history.length ? (
         <div className="card kr-hist">
           {history.map((o) => (
             <div key={o.id} className="kr-hrow">
               <div className="col" style={{ minWidth: 0 }}>
-                <strong className="truncate">#{o.id} — {o.store_name}</strong>
+                <strong className="truncate">{orderNo(o.id)} — {o.store_name}</strong>
                 <span>{dateTimeLabel(o.updated_at)} • {[o.district, o.mfy].filter(Boolean).join(', ')}</span>
               </div>
               <div className="col" style={{ alignItems: 'flex-end', flex: 'none' }}>

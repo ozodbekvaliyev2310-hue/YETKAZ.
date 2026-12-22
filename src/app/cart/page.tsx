@@ -1,5 +1,6 @@
 'use client';
 
+import { orderNo } from '@/lib/format';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -170,7 +171,7 @@ export default function CartPage() {
     setGuest({ name: name.trim(), phone: ph });
     clearCart();
     if (pay === 'CASH' || pay === 'TRANSFER') {
-      toast('Buyurtma #' + res.id + ' kafega yuborildi');
+      toast('Buyurtma ' + orderNo(res.id) + ' kafega yuborildi');
       router.push('/track/?t=' + res.token);
       return;
     }
