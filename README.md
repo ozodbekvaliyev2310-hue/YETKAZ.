@@ -209,7 +209,7 @@ npx cap add ios && npx cap open ios   # faqat Mac + Xcode → App Store
 
 ---
 
-## 10. Telegram orqali kirish (bir marta sozlanadi)
+## 10. Telegramni ulash (bir marta sozlanadi)
 1. Telegram’da **@BotFather** → `/newbot` → bot nomi va username (masalan `yetkaz_login_bot`). BotFather **token** beradi: `7123456789:AAH...`.
 2. Shu botga domen biriktiring: @BotFather → `/setdomain` → botni tanlang → `yetkaz.uz` (saytingiz domeni). Busiz Telegram oynasi ochilmaydi.
 3. Tokenni **faqat serverga** qo‘ying va funksiyani yoqing:
@@ -219,7 +219,7 @@ npx cap add ios && npx cap open ios   # faqat Mac + Xcode → App Store
    ```
 4. Vercel → Environment Variables: `NEXT_PUBLIC_TELEGRAM_BOT_ID=7123456789` (tokenning `:` gacha qismi, bu maxfiy emas) → Redeploy.
 
-Qanday ishlaydi: mijoz “Telegram orqali kirish”ni bosadi → Telegram oynasida tasdiqlaydi → server (`supabase/functions/telegram-auth`) Telegram imzosini bot tokeni bilan tekshiradi (soxta ma’lumot o‘tmaydi, 24 soatdan eskisi rad etiladi) → foydalanuvchi topiladi yoki yaratiladi (ismi va rasmi Telegram’dan) → sessiya ochiladi. Bot tokeni brauzerga hech qachon chiqmaydi.
+Qanday ishlaydi: kafe egasi, xodim, kuryer yoki admin Profil/panelda “Telegramni ulash”ni bosadi → Telegram oynasida tasdiqlaydi → server (`supabase/functions/telegram-auth`) imzoni bot tokeni bilan tekshiradi. Saytga kirish — faqat email va parol bilan.
 
 ## 11. To‘lov usullari
 - **Naqd pul** — kuryerga.
@@ -271,7 +271,7 @@ Qanday ishlaydi: mijoz “Telegram orqali kirish”ni bosadi → Telegram oynasi
 **Kimga va qachon:**
 - **Yangi buyurtma** (mijoz zakaz berdi) → kafe egasi va xodimlariga: *“🔔 Yangi buyurtma #100042 — Osh × 2, Jami 87 000 so‘m, Manzil: …”*.
 - **Buyurtma tayyor** (kafe “Tayyor” qildi, kuryer olmagan) → shu hududdagi kuryerlarga: *“🛵 Yangi buyurtma #100042 — Olish: …, Naqd olinadi: …”*.
-- **Mijozga holat** (`007_mijoz_telegram.sql`) → Telegramni ulagan mijozga: kafe qabul qildi ✅, kuryer yo‘lda 🛵 (kuryer ismi, telefoni, naqd summa), yetkazildi 🎉, kafe rad etdi ❌, kafe/admin bekor qildi ⚠️ — har birida kuzatish havolasi. Mijoz o‘zi bekor qilsa xabar ketmaydi. Mijoz Profil’da yoki buyurtmani kuzatish sahifasida **“Telegramni ulash”**ni bosadi; Telegram orqali kirganlarga avtomatik keladi.
+- **Mijozga holat** (`007_mijoz_telegram.sql`): mijoz hisob ochmaydi, shuning uchun holatni saytdagi kuzatish sahifasida ko‘radi. Funksiya faqat hisobi va Telegrami ulangan foydalanuvchi buyurtma bersa ishlaydi.
 
 **Uch yo‘l bilan:**
 1. **Telegram** — panel yopiq bo‘lsa ham keladi. Har kim o‘zi panelda yoki Profil’da **“Telegramni ulash”**ni bir marta bosadi.
@@ -308,7 +308,7 @@ Parol — Super Admin hisobingizning o‘z paroli (Supabase tekshiradi, kodda sa
    Tasdiqlangan zahoti kafe **ishga tushadi**: sinov tarifida +15 kun, oylikda +1 oy (paneldan 2–12 oy ham tanlash mumkin),
    mijozlarga ko‘rinadi, egasining paneli ochiladi, egasiga Telegram’da *“🎉 Kafe ishga tushdi”* xabari ketadi (Telegram ulagan bo‘lsa).
 4. Kafe egasi panelga kirganda **“Panelingiz ochildi”** kartasi: panelga kirish parolini o‘zi qo‘yadi (kamida 8 belgi, harf va raqam)
-   yoki “Hozirgi parolim qolsin”. Telegram orqali kirganlarga parol so‘ralmaydi.
+   Parol qo‘yilguncha panel ochilmaydi.
 
 ## 15. Arizani Telegram’dan tasdiqlash (bir marta sozlanadi)
 
@@ -440,7 +440,7 @@ Mualliflar va litsenziyalar ro‘yxati: `src/lib/photo-credits.ts`. Haqiqiy sayt
 
 - **Avval** `012_jamoa_va_taklif.sql` ni ishga tushiring, keyin yangi kodni joylang.
 - **Kirish:** hamma bitta joydan kiradi, o‘z paneli o‘zi ochiladi. Parol: kamida 8 belgi, harf va raqam.
-- **Ro‘yxatdan o‘tish:** Mijoz / Kafe egasi (parolsiz: kafe arizasi ochiladi, parol keyin). Kuryer va menejerni faqat kafe egasi qo‘shadi: “Jamoa”da kod beradi, odam havola yoki kod bilan kirib parol qo‘yadi.
+- **Mijoz ro‘yxatdan o‘tmaydi va email yozmaydi** — ism, telefon, manzil bilan buyurtma beradi. **Kafe ochish:** faqat kafe egasi (ism, telefon, email; parol tarif tasdiqlangach). Menejer va kuryerni kafe egasi “Jamoa”da kod bilan qo‘shadi. Admin qabul qilgan kuryer hisobini arizani yuborgan telefonida ochadi.
 - **Jamoa:** kafe egasi menejer yoki kuryer uchun kod yaratadi. Kod 7 kun, bir marta ishlaydi. Xodim soniga cheklov yo‘q.
 - **Kim qaysi buyurtmani ko‘radi:** kafening o‘z kuryeri — faqat shu kafe. Platforma kuryeri — hududidagi o‘z kuryeri yo‘q yoki “Kuryer kerak” belgilagan kafelar.
 - **Email tasdiqlash** (Supabase → Authentication → Email → Confirm email): yoqilgan bo‘lsa, odam avval emailidagi havolani bosadi, keyin kiradi.

@@ -98,7 +98,7 @@ export function Header() {
               <span className="truncate uc-name">{profile?.full_name || 'Profil'}</span>
             </Link>
           ) : (
-            <Link href="/login/" className="user-chip hide-mobile" aria-label="Kirish"><IconUser /><span className="uc-name">Kirish</span></Link>
+            <Link href="/login/" className="user-chip hide-mobile" aria-label="Kafe uchun kirish"><TIcon name="building-store" size={17} sw={1.9} /><span className="uc-name">Kafe uchun</span></Link>
           )}
 
           <Link href="/cart/" className="cart-top-btn">
@@ -240,7 +240,7 @@ export function MobileNav() {
     ['cart', '/cart/', 'Savat', <IconCart key="c" size={20} sw={1.9} />],
     isStaff(profile?.role)
       ? ['panel', panelPath(profile?.role), 'Panel', <IconGrid key="p" />]
-      : ['profile', session ? '/profile/' : '/login/', session ? 'Profil' : 'Kirish', <IconUser key="u" size={20} sw={1.9} />],
+      : ['profile', session ? '/profile/' : '/login/', session ? 'Profil' : 'Kafe uchun', session ? <IconUser key="u" size={20} sw={1.9} /> : <TIcon key="u" name="building-store" size={21} sw={1.8} />],
   ];
   return (
     <nav className="mobile-nav" aria-label="Mobil menyu" style={{ gridTemplateColumns: 'repeat(' + items.length + ', 1fr)' }}>

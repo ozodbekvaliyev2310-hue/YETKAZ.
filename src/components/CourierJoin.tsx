@@ -13,6 +13,9 @@ const RESUME_KEY = 'yetkaz_courier_resume';
 const read = (k: string) => { try { return window.localStorage.getItem(k); } catch { return null; } };
 const write = (k: string, v: string | null) => { try { if (v === null) window.localStorage.removeItem(k); else window.localStorage.setItem(k, v); } catch { /* */ } };
 
+/** Shu telefondan yuborilgan kuryerlik arizasi kaliti */
+export const courierToken = { get: () => read(TOKEN_KEY), clear: () => { write(TOKEN_KEY, null); write(RESUME_KEY, null); } };
+
 type Status = { status: 'NEW' | 'APPROVED' | 'REJECTED'; claimed: boolean };
 
 /** Kichkina "Kuryer bo'lib ishlash" tugmasi. Oyna ichida: so'rovnoma yoki yuborilgan ariza holati */
@@ -73,7 +76,7 @@ function Inner({ onClose }: { onClose: () => void }) {
   };
 
   const start = async () => {
-    if (!session) { write(RESUME_KEY, '1'); onClose(); router.push('/login/'); return; }
+    if (!session) { write(RESUME_KEY, '1'); onClose(); router.push('/login/?kuryer=1'); return; }
     if (st?.claimed) { await refreshProfile(); write(TOKEN_KEY, null); onClose(); router.push('/courier/'); return; }
     setBusy(true);
     const { error } = await supabase.rpc('claim_courier', { p_token: read(TOKEN_KEY) });
@@ -93,11 +96,11 @@ function Inner({ onClose }: { onClose: () => void }) {
         <div className="cj-state">
           <span className={'cj-ic' + (no ? ' no' : '')}><TIcon name={ok ? 'circle-check' : no ? 'x' : 'clock'} size={28} sw={2} /></span>
           <strong>{ok ? 'Qabul qilindingiz!' : no ? 'Bu safar qabul qilinmadi' : 'Arizangiz ko‘rib chiqilmoqda'}</strong>
-          <p>{ok ? (session ? 'Panelni oching — hududingizdagi buyurtmalar shu yerda chiqadi.' : 'Panelni ochish uchun tizimga kiring yoki ro‘yxatdan o‘ting.')
+          <p>{ok ? (session ? 'Panelni oching — hududingizdagi buyurtmalar shu yerda chiqadi.' : 'Hisob ochib, parol qo‘ying — panelingiz ochiladi.')
             : no ? 'Ma’lumotlaringiz o‘zgarsa, qayta ariza yuborishingiz mumkin.' : 'Admin tanlasa, telefoningizga bog‘lanadi. Javobni shu yerda ham ko‘rasiz.'}</p>
         </div>
         {err && <div className="notice red" role="alert">{err}</div>}
-        {ok ? <button type="button" className="btn btn-primary" disabled={busy} onClick={start}>{session ? 'Kuryer panelini ochish' : 'Kirish va boshlash'}</button>
+        {ok ? <button type="button" className="btn btn-primary" disabled={busy} onClick={start}>{session ? 'Kuryer panelini ochish' : 'Hisob ochish va boshlash'}</button>
           : no ? <button type="button" className="btn btn-primary" onClick={() => setAgain(true)}>Qayta ariza yuborish</button>
             : <button type="button" className="btn btn-outline" onClick={load}>Holatni yangilash</button>}
       </div>

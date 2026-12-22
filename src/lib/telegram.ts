@@ -3,7 +3,7 @@
 import { supabase } from './supabase';
 
 /**
- * "Telegram orqali kirish".
+ * "Telegramni ulash" — kafe egasi, xodim, kuryer va admin xabarlarni Telegramda oladi. Mijozdan hisob so'ralmaydi.
  * NEXT_PUBLIC_TELEGRAM_BOT_ID — bot tokenining ':' gacha bo'lgan raqami (masalan 7123456789:AA... → 7123456789).
  * Bot tokenining o'zi faqat serverda (Supabase Edge Function "telegram-auth"), brauzerda emas.
  */
@@ -33,42 +33,6 @@ export function preloadTelegram(): Promise<void> {
     });
   }
   return loading;
-}
-
-async function finishWithServer(user: TgUser) {
-  const { data, error } = await supabase.functions.invoke('telegram-auth', { body: user });
-  if (error) {
-    let msg = 'Telegram orqali kirib bo‘lmadi';
-    try { const j = await (error as { context?: Response }).context?.json(); if (j?.error) msg = j.error; } catch { /* */ }
-    throw new Error(msg);
-  }
-  const token_hash = (data as { token_hash?: string } | null)?.token_hash;
-  if (!token_hash) throw new Error('Telegram orqali kirib bo‘lmadi');
-  const { error: e2 } = await supabase.auth.verifyOtp({ type: 'magiclink', token_hash });
-  if (e2) throw e2;
-}
-
-/**
- * Tugma bosilganda chaqiriladi. 'ok' — kirildi, 'cancel' — foydalanuvchi oynani yopdi.
- * Ko'rinish (demo) rejimida Telegram o'rniga namuna mijoz hisobiga kiradi.
- */
-export function telegramLogin(): Promise<'ok' | 'cancel'> {
-  if (DEMO) {
-    return supabase.auth.signInWithPassword({ email: 'mijoz@yetkaz.uz', password: '123456' })
-      .then(({ error }) => { if (error) throw error; return 'ok' as const; });
-  }
-  if (!TELEGRAM_BOT_ID) return Promise.reject(new Error('Telegram orqali kirish hali sozlanmagan'));
-  const login = window.Telegram?.Login;
-  if (!login) {
-    // Skript hali yuklanmagan — yuklaymiz va qayta bosishni so'raymiz (oyna bloklanmasligi uchun)
-    return preloadTelegram().then(() => { throw new Error('Telegram tayyor — tugmani yana bir bor bosing'); });
-  }
-  return new Promise((resolve, reject) => {
-    login.auth({ bot_id: TELEGRAM_BOT_ID, request_access: 'write' }, (user) => {
-      if (!user) { resolve('cancel'); return; }
-      finishWithServer(user).then(() => resolve('ok'), reject);
-    });
-  });
 }
 
 const DEMO_LINK_KEY = 'yetkaz_demo_tg_linked';
