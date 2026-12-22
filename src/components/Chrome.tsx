@@ -8,7 +8,7 @@ import { supabase } from '@/lib/supabase';
 import { fmt } from '@/lib/format';
 import type { UserLocation } from '@/lib/types';
 import { MfyPicker } from './MfyPicker';
-import { IconArrow, IconCalendar, IconCart, IconGrid, IconHome, IconPin, IconSearch, IconSend, IconStore, IconUser, TIcon } from './Icons';
+import { IconArrow, IconCalendar, IconCart, IconGrid, IconHome, IconPin, IconSearch, IconSend, IconUser, TIcon } from './Icons';
 import { Modal, ModalHead } from './ui';
 import { panelPath } from './panel/PanelShell';
 import { NetBanner } from './Net';

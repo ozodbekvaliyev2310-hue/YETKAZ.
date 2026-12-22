@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useApp } from '@/lib/app';
 import { supabase, errText } from '@/lib/supabase';
 import {
-  MENU_SECTIONS, STORE_TYPES, PAY_LABEL, PAY_STATUS_LABEL, STATUS_LABEL, dateTimeLabel, fmt, isFinalStatus, prettyPhone, scheduleError, tashkentDate, deliveryError,
+  MENU_SECTIONS, STORE_TYPES, PAY_LABEL, PAY_STATUS_LABEL, STATUS_LABEL, dateTimeLabel, fmt, prettyPhone, scheduleError, tashkentDate, deliveryError,
   planLimits, planPrice,
 } from '@/lib/format';
 import type { Order, OrderStatus, Plan, Product, Profile, Store } from '@/lib/types';
