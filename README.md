@@ -92,19 +92,18 @@ update profiles set role = 'super_admin' where email = 'sizning@email.uz';
 
 **Buyurtmani kuzatish:** buyurtmadan keyin mijoz `/track/?t=...` sahifasiga o‘tadi (havola qurilmada saqlanadi). Boshqa qurilmadan: “Buyurtmalar” → telefon raqami + buyurtma raqami. Spamdan himoya: bitta raqamda 3 tadan ortiq faol buyurtma va soatiga 10 tadan ortiq urinish bo‘lmaydi.
 
-**Kafe ulash jarayoni (7 bosqich, /pricing → “Ulanish”):**
-1. Kafe haqida — tarif, nomi, turi, qisqa tavsif.
-2. Egasi va aloqa — ism-familiya, telefon.
-3. Manzil — viloyat, tuman/shahar, mahalla (MFY), ko‘cha/uy va mo‘ljal. Xarita va GPS yo‘q: koordinata tanlangan tuman markazidan olinadi.
-4. Ish vaqti — **har kun alohida**: ochilish/yopilish, dam olish kuni, tushlik tanaffusi, 24 soat yoki tungi smena (18:00–03:00).
-5. Yetkazish — har kafe **o‘zi** belgilaydi (platforma narx qo‘ymaydi):
-   - **Yetkazib berish narxi** (masalan 5 000 so‘m). Bo‘sh qoldirilsa — yetkazish **yoqilmagan**: mijozga “Bu do‘kon yetkazib berishni yoqmagan” chiqadi va buyurtma qabul qilinmaydi.
-   - **Necha so‘mdan bepul** (masalan 50 000 so‘m; ixtiyoriy) — taomlar summasi shundan oshsa yetkazish 0.
-   - **Qaysi tumanlarga** yetkazadi va **har tumanning narxi** (tuman narxi bo‘sh bo‘lsa — asosiy narx olinadi). Ro‘yxatda yo‘q tumanga buyurtma qabul qilinmaydi.
-   - **Eng kam buyurtma**, o‘rtacha tayyorlash vaqti.
-   Sotuvchi bularni keyin ham “Kafe sozlamalari → Yetkazish”da o‘zgartiradi.
-6. Suratlar va hujjat — muqova (majburiy), kafe tashqi surati (majburiy), logo (ixtiyoriy), **guvohnoma/patent** (majburiy; yopiq `docs` omborida, faqat egasi va admin ko‘radi).
-7. Tasdiqlash — umumiy ko‘rinish va rozilik.
+**Kafe ulash jarayoni (3 bosqich, /pricing → “Ulanish”):**
+1. Kafe va aloqa — tarif, nomi, turi, egasining ism-familiyasi, telefon.
+2. Manzil va yetkazish — viloyat, tuman/shahar, mahalla (MFY), ko‘cha/uy va mo‘ljal; ish vaqti (ochiladi/yopiladi, har kuni bir xil) va
+   **yetkazish narxi** (0 — bepul). Kafe o‘z tumani bo‘ylab yetkazadi. Eng kam buyurtma 0, tayyorlash ~25 daqiqa.
+   Dam olish kunlari, tushlik, tungi smena, boshqa tumanlar va ularning narxi, “necha so‘mdan bepul”, eng kam buyurtma —
+   keyin panelda **“Kafe sozlamalari”**da o‘zgartiriladi (platforma narx qo‘ymaydi, har kafe o‘zi belgilaydi).
+3. Suratlar va yuborish — muqova (majburiy), kafe tashqi surati (majburiy), **guvohnoma/patent** (majburiy; yopiq `docs` omborida,
+   faqat egasi va admin ko‘radi), logo (ixtiyoriy) va rozilik.
+
+Yuborilgach kafe egasiga **ariza raqami** (masalan `#A1B2C3`) va to‘lov kartasi chiqadi. “Chekni Telegramda yuborish” tugmasi
+@ozodbekvaliyevv bilan chatni **tayyor xabar** bilan ochadi (ariza raqami, kafe, tarif, summa, telefon); xabar nusxalanadi ham —
+eski Telegram ilovasida matn chiqmasa, joylashtirish kifoya.
 
 Super Admin “Moderatsiya”da **Ko‘rish** tugmasi bilan arizani to‘liq tekshiradi (suratlar, guvohnoma, manzilni Yandex xaritada qidirish havolasi, jadval, yetkazish tumanlari va narxlari), so‘ng tasdiqlab, necha oy to‘langanini belgilaydi. Tarif muddati tugasa, kafe avtomatik yashiriladi.
 Server (place_order) har buyurtmada jadval, shu kafening yetkazish narxi (mijoz tumani bo‘yicha, bepul chegarasi bilan) va eng kam summani **qayta tekshiradi** — brauzerda o‘zgartirib aldab bo‘lmaydi.
@@ -296,13 +295,37 @@ Parol — Super Admin hisobingizning o‘z paroli (Supabase tekshiradi, kodda sa
 5 marta xato kiritilsa 1 daqiqa kutiladi. Parolni o‘zgartirish: Profil → “Yangi parol”.
 
 
-1. Kafe egasi **Tariflar → Ulanish** (yoki “Sinovdan boshlash”) orqali 7 bosqichli arizani yuboradi.
-2. Ariza oxirida va yuborilgandan keyin unga **to‘lov kartasi** ko‘rsatiladi: summa, karta raqami, egasi va
-   *“Chekni Telegramda @ozodbekvaliyevv ga yuboring va kafe nomini yozing”*. Karta raqami `src/lib/format.ts` → `PLATFORM_CARD` da.
-3. Super Admin → **Arizalar**: har ariza 7 bosqichi bilan, **yuborilgan sana-vaqti** (masalan “22-dekabr 2026, 00:53 • 5 daqiqa oldin”) va to‘lov holati.
-   Chekni tekshirib **“To‘lov qabul qilindi — tasdiqlash”** → panel ochiladi. Tasdiqlangan vaqt ham saqlanadi (Moderatsiya → Faol).
+1. Kafe egasi **Tariflar → Ulanish** (yoki “Sinovdan boshlash”) orqali 3 bosqichli arizani yuboradi.
+2. Yuborilgandan keyin unga **ariza raqami** (`#A1B2C3`) va **to‘lov kartasi** ko‘rsatiladi. “Chekni Telegramda yuborish” —
+   @ozodbekvaliyevv bilan chat tayyor xabar bilan ochiladi. Karta raqami `src/lib/format.ts` → `PLATFORM_CARD` da.
+3. Tasdiqlashning ikki yo‘li (ikkalasi bir xil ishlaydi):
+   - **Telegram’da bir bosish** — bot sizga *“🆕 Yangi kafe arizasi #A1B2C3”* xabarini **✅ Tasdiqlash / ❌ Rad etish** tugmalari bilan yuboradi.
+     Chek kelgach ✅ ni bosing. Rad etish ikki bosqichli (tasodifan bosilmaydi). Sozlash — 15-bo‘lim.
+   - **Admin panel → Arizalar** — ariza raqami, nom yoki telefon bo‘yicha qidiring → **“To‘lov qabul qilindi — tasdiqlash”**.
+   Tasdiqlangan zahoti kafe **ishga tushadi**: sinov tarifida +15 kun, oylikda +1 oy (paneldan 2–12 oy ham tanlash mumkin),
+   mijozlarga ko‘rinadi, egasining paneli ochiladi, egasiga Telegram’da *“🎉 Kafe ishga tushdi”* xabari ketadi (Telegram ulagan bo‘lsa).
 4. Kafe egasi panelga kirganda **“Panelingiz ochildi”** kartasi: panelga kirish parolini o‘zi qo‘yadi (kamida 8 belgi, harf va raqam)
    yoki “Hozirgi parolim qolsin”. Telegram orqali kirganlarga parol so‘ralmaydi.
+
+## 15. Arizani Telegram’dan tasdiqlash (bir marta sozlanadi)
+
+Kerak: 10-bo‘limdagi bot (`TELEGRAM_BOT_TOKEN`), 13-bo‘limdagi `notify_config` (`CRON_SECRET`) — yangi maxfiy so‘z kerak emas.
+
+1. SQL Editor’da `supabase/migrations/005_admin_bot.sql` ni ishga tushiring.
+2. Funksiyani yoqing:
+   ```bash
+   supabase functions deploy admin-bot --no-verify-jwt
+   ```
+3. Botni shu funksiyaga ulang (bir marta; `<LOYIHA-ID>` va `<maxfiy-so‘z>` — 13-bo‘limdagi bilan bir xil):
+   ```bash
+   curl -X POST https://<LOYIHA-ID>.supabase.co/functions/v1/admin-bot \
+     -H "Content-Type: application/json" -H "x-cron-secret: <maxfiy-so‘z>" -d '{"event":"setup"}'
+   ```
+   Javobda `"ok":true` chiqishi kerak.
+4. Super Admin hisobingiz bilan saytga kiring → Profil → **“Telegramni ulash”**, so‘ng botga `/start` yozing.
+
+Tekshirish: boshqa hisobdan sinov ariza yuboring → botdan tugmali xabar keladi → ✅ ni bosing → kafe “Faol” bo‘ladi.
+Tugmani faqat Telegram’i ulangan Super Admin bosa oladi; boshqa odam bossa “Ruxsat yo‘q” chiqadi. Bir ariza ikki marta tasdiqlanmaydi.
 
 ## 9. Ko‘rinish rejimi (Supabase’siz sinash)
 
@@ -324,7 +347,7 @@ npx serve preview/dist          # brauzerda ochib ko‘ring
 ---
 
 ## Saytga chiqarishdan oldin (tekshiruv ro‘yxati)
-1. Supabase: `001_schema.sql` → `002_payments.sql` → `003_seed.sql` → `004_hududlar_mfy.sql` ni **toza bazada** shu tartibda ishga tushiring.
+1. Supabase: `001_schema.sql` → `002_payments.sql` → `003_seed.sql` → `004_hududlar_mfy.sql` → `005_admin_bot.sql` ni **toza bazada** shu tartibda ishga tushiring.
 2. Supabase → Authentication → URL Configuration: **Site URL** = `https://yetkaz.uz` (o‘z domeningiz), Redirect URLs’ga `https://yetkaz.uz/**` qo‘shing.
 3. Hosting (Vercel) → Environment Variables: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_SITE_URL=https://yetkaz.uz`. **`service_role` kalitini hech qachon qo‘ymang.**
 4. Deploy’dan so‘ng: o‘zingiz ro‘yxatdan o‘ting → SQL Editor’da o‘zingizni `super_admin` qiling (2-bo‘lim).
