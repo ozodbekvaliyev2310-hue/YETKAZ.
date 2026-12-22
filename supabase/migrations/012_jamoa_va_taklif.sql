@@ -104,7 +104,7 @@ begin
   select * into s from stores where id = i.store_id;
   if s.status <> 'APPROVED' then raise exception 'Kafe hozir faol emas' using errcode = 'P0001'; end if;
   if me.role <> 'customer' or exists (select 1 from stores where owner_id = me.id) then
-    raise exception 'Bu hisobda boshqa ish bor. Boshqa email bilan ro''yxatdan o''ting' using errcode = 'P0001';
+    raise exception 'Bu hisobda boshqa ish bor. Boshqa raqam bilan ro''yxatdan o''ting' using errcode = 'P0001';
   end if;
   update profiles set role = i.role, store_id = s.id, region_id = s.region_id where id = me.id;
   update store_invites set used_at = now(), used_by = me.id where id = i.id;

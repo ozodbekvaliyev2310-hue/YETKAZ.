@@ -6,9 +6,9 @@
 // =====================================================================
 import { PGlite, types } from '@electric-sql/pglite';
 declare const __DEMO_FULL__: boolean;
-const DB_NAME = __DEMO_FULL__ ? 'idb://yetkaz-preview-full-v24' : 'idb://yetkaz-preview-v24';
-const SESSION_KEY = 'yetkaz_preview_session_v24';
-const BOOT_KEY = (__DEMO_FULL__ ? 'yetkaz_preview_full_boot_v24' : 'yetkaz_preview_boot_v24');
+const DB_NAME = __DEMO_FULL__ ? 'idb://yetkaz-preview-full-v25' : 'idb://yetkaz-preview-v25';
+const SESSION_KEY = 'yetkaz_preview_session_v25';
+const BOOT_KEY = (__DEMO_FULL__ ? 'yetkaz_preview_full_boot_v25' : 'yetkaz_preview_boot_v25');
 export const DEMO_PASSWORD = '123456';
 
 type Row = Record<string, unknown>;
@@ -430,9 +430,6 @@ const auth = {
     if (password) await run(`update auth.users set password_hash = $1 where id = $2::text::uuid`, [await sha256(password), session.user.id], true);
     return { data: { user: session.user }, error: null };
   },
-  async resetPasswordForEmail() {
-    return { data: null, error: { message: 'Bu sinov sahifasi: email yuborilmaydi. Haqiqiy saytda parolni tiklash havolasi emailga boradi' } };
-  },
 };
 
 // ------------------------------------------------------------------ storage (rasmlar brauzerda data: URL sifatida saqlanadi)
@@ -491,8 +488,8 @@ export function errText(e: unknown): string {
   if (!e) return 'Noma’lum xato';
   if (typeof e === 'string') return e;
   const m = (e as { message?: string }).message || '';
-  if (m.includes('Invalid login credentials')) return 'Email yoki parol noto‘g‘ri';
-  if (m.includes('User already registered')) return 'Bu email bilan allaqachon ro‘yxatdan o‘tilgan';
+  if (m.includes('Invalid login credentials')) return 'Raqam yoki parol noto‘g‘ri';
+  if (m.includes('User already registered')) return 'Bu raqam ro‘yxatdan o‘tgan';
   if (m.includes('Password should be')) return 'Parol kamida 6 ta belgidan iborat bo‘lsin';
   if (m.includes('row-level security') || m.includes('permission denied')) return 'Bu amalga ruxsat yo‘q';
   return m || 'Xato yuz berdi';

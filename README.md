@@ -49,7 +49,7 @@ yetkaz/
 1. https://supabase.com → **New project**. Database parolini o‘zingizda saqlang.
 2. **SQL Editor → New query** → `supabase/ORNATISH/1_asosiy.sql` ni to‘liq joylashtiring → **Run**.
 3. Yangi so‘rovda `supabase/ORNATISH/2_mahallalar.sql` → **Run**. Ikkala faylni qayta ishga tushirsa ham zarar qilmaydi.
-4. **Authentication → Sign In / Providers → Email**: yoqilgan bo‘lsin, **Confirm email** ni o‘chiring (Supabase’ning o‘z pochtasi soatiga juda kam xat yuboradi — o‘z SMTP’ingizni ulagach yoqasiz).
+4. **Authentication → Sign In / Providers → Email**: yoqilgan bo‘lsin, **Confirm email** ni **o‘chiring** — majburiy. Odamlar telefon raqami bilan kiradi, email yozmaydi (18–20 va 21-bo‘lim).
 5. **Authentication → URL Configuration**: Site URL — saytingiz manzili; Redirect URLs — `https://SAYTINGIZ/**`.
 
 **B. Sayt (Vercel)**
@@ -68,7 +68,7 @@ yetkaz/
 update profiles set role = 'super_admin', full_name = 'Ozodbek Valiyev' where email = 'sizning@email.uz';
 ```
 
-3. Saytda eng pastdagi **7** → email va parol → Arizalar.
+3. Saytda eng pastdagi **7** → parol (`NEXT_PUBLIC_ADMIN_EMAIL` qo‘yilmagan bo‘lsa, login ham) → Arizalar. Email faqat sizning admin hisobingizda bor, boshqa hech kim yozmaydi.
 
 **D. Sinov:** boshqa telefonda Kafe uchun → Kafe ochish → siz tasdiqlaysiz → egasi parol qo‘yadi → mahsulot qo‘shadi → uchinchi telefondan buyurtma.
 
@@ -449,15 +449,23 @@ Mualliflar va litsenziyalar ro‘yxati: `src/lib/photo-credits.ts`. Haqiqiy sayt
 
 - **Avval** `012_jamoa_va_taklif.sql` ni ishga tushiring, keyin yangi kodni joylang.
 - **Kirish:** hamma bitta joydan kiradi, o‘z paneli o‘zi ochiladi. Parol: kamida 8 belgi, harf va raqam.
-- **Mijoz ro‘yxatdan o‘tmaydi va email yozmaydi** — ism, telefon, manzil bilan buyurtma beradi. **Kafe ochish:** faqat kafe egasi (ism, telefon, email; parol tarif tasdiqlangach). Menejer va kuryerni kafe egasi “Jamoa”da kod bilan qo‘shadi. Admin qabul qilgan kuryer hisobini arizani yuborgan telefonida ochadi.
+- **Mijoz ro‘yxatdan o‘tmaydi va email yozmaydi** — ism, telefon, manzil bilan buyurtma beradi. **Kafe ochish:** faqat kafe egasi (ism, telefon; parol tarif tasdiqlangach). Menejer va kuryerni kafe egasi “Jamoa”da kod bilan qo‘shadi. Admin qabul qilgan kuryer hisobini arizani yuborgan telefonida ochadi.
 - **Jamoa:** kafe egasi menejer yoki kuryer uchun kod yaratadi. Kod 7 kun, bir marta ishlaydi. Xodim soniga cheklov yo‘q.
 - **Kim qaysi buyurtmani ko‘radi:** kafening o‘z kuryeri — faqat shu kafe. Platforma kuryeri — hududidagi o‘z kuryeri yo‘q yoki “Kuryer kerak” belgilagan kafelar.
-- **Email tasdiqlash** (Supabase → Authentication → Email → Confirm email): yoqilgan bo‘lsa, odam avval emailidagi havolani bosadi, keyin kiradi.
 - Ichki testlar uchun ko‘rinish: `PREVIEW_TILES=1 node preview/build.mjs` (namuna hisoblar bilan). Bu nusxa tarqatilmaydi.
 
 ## 20. Kafe egasi paroli va buyurtma oralig‘i (013)
 
 - `013_buyurtma_oraligi.sql` ni `012` dan keyin ishga tushiring.
 - **Kafe egasi:** ariza → to‘lov cheki → Super Admin tasdiqlaydi → egasi parol qo‘yadi → panel ochiladi. Parol qo‘yilguncha panel yopiq.
-- Ungacha hisob arizani yuborgan telefonga bog‘langan (Kirish → “Arizamni ochish”). Boshqa telefonda: “Parolni unutdim” → emailga havola.
+- Ungacha hisob arizani yuborgan telefonga bog‘langan (Kirish → “Arizamni ochish”). Telefonni almashtirgan bo‘lsa: admin “Parolni tiklash” orqali vaqtinchalik parol beradi.
 - **2 daqiqa qoidasi:** bitta telefon raqami yoki bitta hisob 2 daqiqada 1 ta buyurtma beradi, bekor qilingani ham hisoblanadi. Bazada tekshiriladi. O‘zgartirish: `update settings set order_gap_seconds = 120;`
+
+## 21. Telefon raqami bilan kirish (014)
+
+- `014_telefon_bilan_kirish.sql` ni `013` dan keyin ishga tushiring.
+- Kafe egasi, menejer va kuryer **telefon raqami + parol** bilan kiradi. Email hech qayerda so‘ralmaydi.
+- Raqam katagi: `+998` doim turadi, joylar o‘zi qo‘yiladi (`+998 70 888 88 88`), 9 ta raqam to‘lgach keyingi katakka o‘tadi.
+- Supabase’da hisob `998708888888@tel.yetkaz.invalid` ko‘rinishida saqlanadi. `.invalid` — hech kim ololmaydigan domen, shu sabab parolni pochta orqali birov tiklay olmaydi.
+- **Parolni unutsa:** menejer va kuryerga — kafe egasi (Jamoa → “Parolni tiklash”), kafe egasiga — admin (Foydalanuvchilar → “Parolni tiklash”). Vaqtinchalik parol bilan kirgach, o‘ziga yangi parol qo‘yadi. Eski parol va ochiq kirishlar bekor bo‘ladi.
+- **Raqam SMS bilan tekshirilmaydi.** Admin arizani tasdiqlashdan va parol berishdan oldin shu raqamga qo‘ng‘iroq qiladi. SMS kod kerak bo‘lsa, SMS xizmati bilan shartnoma va alohida ish kerak.

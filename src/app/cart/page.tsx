@@ -12,6 +12,7 @@ import type { CartItem, PaymentMethod, Product, Store } from '@/lib/types';
 import { Img, Loader, Stepper } from '@/components/ui';
 import { AddressFields } from '@/components/AddressFields';
 import { SaveAs, SavedPick } from '@/components/AddressBook';
+import { PhoneInput } from '@/components/PhoneInput';
 import { IconCart, TIcon } from '@/components/Icons';
 import { productArt } from '@/lib/art';
 
@@ -126,7 +127,7 @@ export default function CartPage() {
   const cartBlock = !store ? '' : quote.status === 'off' ? 'Bu do‘kon yetkazib berishni yoqmagan' : !open ? 'Kafe hozir yopiq' : short > 0 ? 'Yana ' + fmt(short) + ' qo‘shing' : '';
   const addressError = (): string => {
     if (name.trim().length < 2) return 'Ismingizni kiriting';
-    if (!normalizePhone(phone)) return 'Telefon raqamini to‘liq kiriting: +998 90 123 45 67';
+    if (!normalizePhone(phone)) return 'Telefon raqamini to‘liq kiriting: +998 70 888 88 88';
     if (!location.city) return 'Tuman / shaharni tanlang';
     if ((location.mfy || '').trim().length < 2) return 'Mahalla (MFY) nomini tanlang yoki yozing';
     if (location.address.trim().length < 3) return 'Ko‘cha, uy va xonadon raqamini yozing';
@@ -381,18 +382,5 @@ function PayOption({ icon, title, sub, on, disabled, onClick }: { icon: string; 
       <span className="pay-txt"><strong>{title}</strong><span>{sub}</span></span>
       {!disabled && <span className="pay-radio">{on ? <TIcon name="check" size={15} sw={3} /> : null}</span>}
     </button>
-  );
-}
-
-/** +998 doim turadi; raqamlar "90 123 45 67" ko'rinishida yoziladi */
-function PhoneInput({ id, value, onChange }: { id?: string; value: string; onChange: (v: string) => void }) {
-  const digits = value.replace(/\D/g, '').replace(/^998/, '').slice(0, 9);
-  const show = [digits.slice(0, 2), digits.slice(2, 5), digits.slice(5, 7), digits.slice(7, 9)].filter(Boolean).join(' ');
-  return (
-    <div className="phone-in">
-      <span className="phone-pre">+998</span>
-      <input id={id} className="input" type="tel" inputMode="numeric" autoComplete="tel-national" value={show} placeholder="__ ___ __ __"
-        onChange={(e) => { const d = e.target.value.replace(/\D/g, '').replace(/^998(?=\d{9})/, '').slice(0, 9); onChange('+998 ' + d); }} />
-    </div>
   );
 }

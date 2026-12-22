@@ -5,16 +5,16 @@ import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ownerKey } from '@/components/OwnerFlow';
 import { InviteBox } from '@/components/Invite';
-import { NewPassword, PasswordInput, passwordError } from '@/components/Password';
+import { PasswordInput, passwordError } from '@/components/Password';
 import { useApp } from '@/lib/app';
 import { supabase, errText } from '@/lib/supabase';
-import { ROLE_LABEL, normalizePhone } from '@/lib/format';
+import { ROLE_LABEL, loginPhone, normalizePhone, prettyPhone } from '@/lib/format';
 import { Loader } from '@/components/ui';
+import { PhoneInput } from '@/components/PhoneInput';
 import { AddressFields } from '@/components/AddressFields';
 import { IconUser } from '@/components/Icons';
 import { uploadAvatar } from '@/lib/upload';
 import { TelegramReminders } from '@/components/panel/TelegramReminders';
-import { panelPath } from '@/components/panel/PanelShell';
 
 export default function ProfilePage() {
   return <Suspense fallback={<Loader />}><ProfileInner /></Suspense>;
@@ -23,13 +23,11 @@ export default function ProfilePage() {
 function ProfileInner() {
   const params = useSearchParams();
   const taklif = params.get('taklif') || '';
-  const tiklash = params.get('parol') === '1'; // emaildagi parolni tiklash havolasidan keldi
   const { ready, session, profile, refreshProfile, signOut, toast } = useApp();
   const router = useRouter();
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [pass, setPass] = useState('');
-  const [pass2, setPass2] = useState('');
   const [passErr, setPassErr] = useState('');
   const [addr, setAddr] = useState({ regionId: 'fergana', district: '', mfy: '' });
   const [busy, setBusy] = useState(false);
@@ -44,10 +42,12 @@ function ProfileInner() {
 
   if (!ready || !profile) return <Loader />;
 
+  const login = loginPhone(profile); // kirish raqami o'zgarmaydi
+
   const save = async () => {
-    const ph = normalizePhone(phone);
+    const ph = login || normalizePhone(phone);
     if (name.trim().length < 2) { toast('Ismni kiriting', 'error'); return; }
-    if (!ph) { toast('Telefon +998 90 123 45 67 ko‘rinishida bo‘lsin', 'error'); return; }
+    if (!ph) { toast('Raqamni to‘liq yozing: +998 70 888 88 88', 'error'); return; }
     setBusy(true);
     const { error } = await supabase.from('profiles').update({ full_name: name.trim(), phone: ph, home_region: addr.regionId, home_district: addr.district || null, home_mfy: addr.mfy.trim() || null }).eq('id', profile.id);
     setBusy(false);
@@ -57,27 +57,14 @@ function ProfileInner() {
   };
 
   const changePass = async () => {
-    const pe = passwordError(pass, tiklash ? pass2 : pass); if (pe) { setPassErr(pe); return; }
+    const pe = passwordError(pass, pass); if (pe) { setPassErr(pe); return; }
     setBusy(true);
     const { error } = await supabase.auth.updateUser({ password: pass });
     setBusy(false);
     if (error) { setPassErr(errText(error)); return; }
     await supabase.rpc('mark_password_set'); ownerKey.clear();
-    setPass(''); setPass2(''); await refreshProfile(); toast('Parol yangilandi');
-    if (tiklash) router.replace(panelPath(profile.role));
+    setPass(''); await refreshProfile(); toast('Parol yangilandi');
   };
-
-  if (tiklash) {
-    return (
-      <form className="card auth-card col g-4" onSubmit={(e) => { e.preventDefault(); changePass(); }} noValidate>
-        <h1 className="auth-title">Yangi parol qo‘ying</h1>
-        <div className="op-login"><span>Email</span><strong>{profile.email}</strong></div>
-        <input type="email" value={profile.email || ''} autoComplete="username" readOnly hidden />
-        <NewPassword id="pr-new" p1={pass} p2={pass2} onP1={(v) => { setPass(v); setPassErr(''); }} onP2={(v) => { setPass2(v); setPassErr(''); }} e2={passErr} />
-        <button type="submit" className="btn btn-primary btn-lg" disabled={busy}>{busy ? 'Saqlanmoqda...' : 'Saqlash va panelga o‘tish'}</button>
-      </form>
-    );
-  }
 
   return (
     <div className="card auth-card col g-4">
@@ -92,7 +79,7 @@ function ProfileInner() {
           {profile.avatar_url ? <img src={profile.avatar_url} alt="Profil rasmi" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <IconUser size={32} sw={1.6} />}
         </div>
         <div className="col g-1" style={{ minWidth: 0 }}>
-          <span className="truncate" style={{ fontSize: 13, color: 'var(--muted)' }}>{profile.email}</span>
+          <span className="truncate" style={{ fontSize: 13, color: 'var(--muted)' }}>{ROLE_LABEL[profile.role]}</span>
           <label className="btn btn-outline btn-sm" style={{ cursor: 'pointer', width: 'fit-content' }}>
             {profile.avatar_url ? 'Rasmni almashtirish' : 'Rasm qo‘yish'}
             <input type="file" accept="image/*" hidden onChange={async (e) => {
@@ -105,7 +92,9 @@ function ProfileInner() {
         </div>
       </div>
       <div><label className="field-label">Ism Familiya</label><input className="input" value={name} onChange={(e) => setName(e.target.value)} /></div>
-      <div><label className="field-label">Telefon</label><input className="input" value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" /></div>
+      {login
+        ? <div className="op-login"><span>Kirish raqami</span><strong className="tabular">{prettyPhone(login)}</strong></div>
+        : <div><label className="field-label" htmlFor="pf-phone">Telefon</label><PhoneInput id="pf-phone" value={phone} onChange={setPhone} /></div>}
       <AddressFields stacked regionId={addr.regionId} district={addr.district} mfy={addr.mfy} onChange={(v) => setAddr({ regionId: v.regionId, district: v.district, mfy: v.mfy })} />
       <button type="button" className="btn btn-primary" disabled={busy} onClick={save}>Saqlash</button>
       {(profile.role === 'seller' || profile.role === 'manager' || profile.role === 'super_admin') && <TelegramReminders />}

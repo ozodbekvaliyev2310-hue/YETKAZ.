@@ -91,7 +91,7 @@ export default function SellerPage() {
         : left <= 3 * 864e5 ? <>Tarif {expiryWhen(store.plan_paid_until as string)} da tugaydi. Uzaytirish: {pay}</> : null;
   const soon = !!paid && left > 0 && left <= 3 * 864e5;
 
-  if (isOwner && store.status === 'APPROVED' && needsPassword(profile)) return <OwnerPassword storeName={store.name} />;
+  if (needsPassword(profile) && (!isOwner || store.status === 'APPROVED')) return <OwnerPassword storeName={store.name} />;
 
   return (
     <PanelShell role={profile.role} subtitle={store.name} nav={nav} section={section} onSection={setSection} warn={warn}

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { useApp } from '@/lib/app';
+import { PhoneInput } from '@/components/PhoneInput';
 import { supabase, errText } from '@/lib/supabase';
 import { PAY_LABEL, trackState, dateTimeLabel, fmt, isFinalStatus, normalizePhone } from '@/lib/format';
 import type { Order } from '@/lib/types';
@@ -51,7 +52,7 @@ export default function OrdersPage() {
     e.preventDefault();
     const ph = normalizePhone(phone);
     const id = Number(num.replace(/[^\d]/g, ''));
-    if (!ph) { toast('Telefon +998 90 123 45 67 ko‘rinishida bo‘lsin', 'error'); return; }
+    if (!ph) { toast('Raqamni to‘liq yozing: +998 70 888 88 88', 'error'); return; }
     if (!id) { toast('Buyurtma raqamini kiriting', 'error'); return; }
     setFinding(true);
     const { data, error } = await supabase.rpc('find_order', { p_phone: ph, p_order_id: id });
@@ -113,7 +114,7 @@ export default function OrdersPage() {
       <summary>Boshqa buyurtmani raqami bilan topish</summary>
       <form className="col g-3" onSubmit={find}>
         <div className="grid-3" style={{ gap: 10 }}>
-          <input className="input" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+998 90 123 45 67" inputMode="tel" />
+          <PhoneInput id="fo-phone" label="Telefon raqami" value={phone} onChange={setPhone} />
           <input className="input" value={num} onChange={(e) => setNum(e.target.value)} placeholder="Buyurtma raqami, masalan 100001" inputMode="numeric" />
           <button type="submit" className="btn btn-primary" disabled={finding}>{finding ? 'Qidirilmoqda...' : 'Topish'}</button>
         </div>

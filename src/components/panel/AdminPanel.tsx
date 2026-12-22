@@ -3,12 +3,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useApp } from '@/lib/app';
 import { supabase, errText } from '@/lib/supabase';
-import { COURIER_HOURS, COURIER_TRANSPORT, PAY_LABEL, PAY_STATUS_LABEL, ROLE_LABEL, STATUS_LABEL, WEEKDAYS_SHORT, dateTimeLabel, dayLabel, fmt, isFinalStatus, prettyPhone, svgFallback, tashkentDate, areasLabel, freeLabel, fullDateTime, agoLabel, dateLabel, hoursLabel, appCode } from '@/lib/format';
+import { COURIER_HOURS, COURIER_TRANSPORT, PAY_LABEL, PAY_STATUS_LABEL, ROLE_LABEL, STATUS_LABEL, WEEKDAYS_SHORT, dateTimeLabel, dayLabel, fmt, isFinalStatus, prettyPhone, svgFallback, tashkentDate, areasLabel, freeLabel, fullDateTime, agoLabel, dateLabel, loginPhone, normalizePhone, phoneEmail, hoursLabel, appCode } from '@/lib/format';
 import type { CourierApplication, Order, OrderStatus, Plan, Profile, Role, Settings, Store } from '@/lib/types';
 import { Empty, Img, Loader, Modal, ModalHead, StatCard } from '../ui';
 import QRCode from 'qrcode';
 import { QrModal, storeLink } from '../Catalog';
 import { TIcon } from '../Icons';
+import { PhoneInput } from '../PhoneInput';
+import { ResetPassword } from './ResetPassword';
 
 /* ------------------------------------------------------------------ */
 /* Moliyaviy tahlil                                                    */
@@ -109,6 +111,8 @@ export function AdminStats() {
 /* Do'konlar va moderatsiya                                            */
 /* ------------------------------------------------------------------ */
 type StoreRow = Store & { owner: Pick<Profile, 'email' | 'full_name' | 'phone'> | null };
+/** Kafe egasi kiradigan raqam */
+const ownerPhone = (s: StoreRow) => prettyPhone((s.owner && loginPhone(s.owner)) || s.owner?.phone || s.phone);
 
 /** Jadvaldagi kichik QR — bosilsa to'liq QR oynasi ochiladi */
 function QrThumb({ slug, name, onOpen }: { slug: string; name: string; onOpen: () => void }) {
@@ -134,7 +138,7 @@ function StoreReview({ s, regionName, onClose, onApprove, canEdit }: { s: StoreR
           <figure><Img src={s.storefront_url} alt="Tashqi ko‘rinish" fallback={svgFallback('Surat yo‘q')} /><figcaption>Kafe kirish surati</figcaption></figure>
         </div>
         <div className="review">
-          <div><span>Egasi</span><strong>{s.owner?.full_name} • {s.owner?.email}</strong></div>
+          <div><span>Egasi</span><strong>{s.owner?.full_name} • {ownerPhone(s)}</strong></div>
           <div><span>Telefon</span><strong className="tabular">{prettyPhone(s.phone)}</strong></div>
           <div><span>Manzil</span><strong>{regionName}, {s.district}{s.mfy ? ', ' + s.mfy : ''}, {s.address}{s.landmark ? ' (' + s.landmark + ')' : ''}</strong></div>
           <div><span>Xaritada</span><strong><a href={map} target="_blank" rel="noreferrer" style={{ color: 'var(--green)', textDecoration: 'underline' }}>Manzilni Yandex xaritada qidirish</a></strong></div>
@@ -327,7 +331,7 @@ function StoreApplications() {
             </div>
             <ol className="app-steps">
               <li><span>Tarif</span><strong>{pl?.name || s.plan_id}{amount !== null ? ' — ' + fmt(amount) : ' — kelishiladi'}</strong></li>
-              <li><span>Egasi</span><strong>{s.owner?.full_name} • <a href={'tel:' + s.phone}>{prettyPhone(s.phone)}</a>{s.owner?.email && !/@telegram\.yetkaz\.app$/.test(s.owner.email) ? ' • ' + s.owner.email : ''}</strong></li>
+              <li><span>Egasi</span><strong>{s.owner?.full_name} • <a href={'tel:' + s.phone}>{prettyPhone(s.phone)}</a>{s.owner && ownerPhone(s) !== prettyPhone(s.phone) ? ' • kirish: ' + ownerPhone(s) : ''}</strong></li>
               <li><span>Manzil</span><strong>{[reg, s.district, s.mfy, s.address].filter(Boolean).join(', ')}{s.landmark ? ' (' + s.landmark + ')' : ''}</strong></li>
               <li><span>Ish vaqti</span><strong>{hoursLabel(s)}</strong></li>
               <li><span>Yetkazish</span><strong>{areasLabel(s, districts)}{s.free_from ? ' • ' + freeLabel(s) : ''}{s.min_order ? ' • min. ' + fmt(s.min_order) : ''}</strong></li>
@@ -388,7 +392,7 @@ export function AdminStores({ canEdit }: { canEdit: boolean }) {
 
   if (!rows) return <Loader kind="list" />;
   const needle = q.trim().toLowerCase();
-  const list = rows.filter((r) => r.status === tab && (!needle || r.name.toLowerCase().includes(needle) || (r.owner?.email || '').toLowerCase().includes(needle) || r.phone.includes(needle)));
+  const list = rows.filter((r) => r.status === tab && (!needle || r.name.toLowerCase().includes(needle) || (needle.replace(/\D/g, '').length > 2 && (r.phone + (r.owner?.email || '')).includes(needle.replace(/\D/g, '')))));
   return (
     <div className="col g-4">
       <h2 style={{ fontSize: 20, fontWeight: 800 }}>Do‘konlar {canEdit ? 'va moderatsiya' : ''}</h2>
@@ -398,7 +402,7 @@ export function AdminStores({ canEdit }: { canEdit: boolean }) {
             {k === 'PENDING' ? 'Arizalar' : k === 'APPROVED' ? 'Faol' : 'Bloklangan'} ({rows.filter((r) => r.status === k).length})
           </button>
         ))}
-        <input className="input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Nomi, email yoki telefon" style={{ maxWidth: 240, height: 36 }} />
+        <input className="input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Nomi yoki telefon" style={{ maxWidth: 240, height: 36 }} />
       </div>
       <div className="notice">Har bir do‘konning o‘z QR kodi bor — kichik QR ni bosing: stol uchun chop etish kartasi, PNG yoki SVG yuklab olinadi. QR do‘kon nomi o‘zgarsa ham ishlayveradi.</div>
       {!list.length ? <Empty>Bu bo‘limda do‘kon yo‘q.</Empty> : (
@@ -414,7 +418,7 @@ export function AdminStores({ canEdit }: { canEdit: boolean }) {
                     <td className="td-qr"><QrThumb slug={s.slug} name={s.name} onOpen={() => setQr(s)} /></td>
                     <td className="cell-wrap td-main"><button type="button" className="link-btn" onClick={() => setView(s)}><strong>{s.name}</strong></button><div style={{ fontSize: 11, color: 'var(--muted)' }}>{s.category} • {regions.find((r) => r.id === s.region_id)?.name}, {s.district} • {s.address}</div>
                       <div className="adm-dates">{s.created_at ? 'Ariza: ' + fullDateTime(s.created_at) : ''}{s.approved_at ? ' • Tasdiqlangan: ' + fullDateTime(s.approved_at) : ''}</div></td>
-                    <td data-l="Egasi"><div>{s.owner?.full_name}<div style={{ fontSize: 11, color: 'var(--muted)' }}>{s.owner?.email} • {prettyPhone(s.phone)}</div></div></td>
+                    <td data-l="Egasi"><div>{s.owner?.full_name}<div style={{ fontSize: 11, color: 'var(--muted)' }}>{ownerPhone(s)}{ownerPhone(s) !== prettyPhone(s.phone) ? ' • kafe: ' + prettyPhone(s.phone) : ''}</div></div></td>
                     <td data-l="Tarif"><div>{canEdit ? (
                       <select className="select" style={{ height: 32, width: 'auto' }} value={s.plan_id} onChange={(e) => changePlan(s, e.target.value)}>
                         {plans.map((p) => <option key={p.id} value={p.id} disabled={p.is_trial && !!s.trial_used && s.plan_id !== p.id}>{p.name}{p.is_trial && s.trial_used ? ' (ishlatilgan)' : ''}</option>)}
@@ -554,7 +558,7 @@ export function AdminOrders({ canEdit }: { canEdit: boolean }) {
 export function AdminUsers() {
   const { toast, regions } = useApp();
   const [rows, setRows] = useState<Profile[] | null>(null);
-  const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('+998 ');
   const [role, setRole] = useState<Role>('courier');
   const [region, setRegion] = useState('fergana');
 
@@ -566,9 +570,9 @@ export function AdminUsers() {
   useEffect(() => { load(); }, [load]);
 
   const save = async () => {
-    if (!/^\S+@\S+\.\S+$/.test(email.trim())) { toast('Email noto‘g‘ri', 'error'); return; }
-    const { error } = await supabase.rpc('admin_set_user_role', { p_email: email.trim(), p_role: role, p_region: role === 'courier' ? region : null });
-    if (error) toast(errText(error), 'error'); else { toast(email + ' → ' + ROLE_LABEL[role]); setEmail(''); load(); }
+    if (!normalizePhone(phone)) { toast('Raqamni to‘liq yozing: +998 70 888 88 88', 'error'); return; }
+    const { error } = await supabase.rpc('admin_set_user_role', { p_email: phoneEmail(phone), p_role: role, p_region: role === 'courier' ? region : null });
+    if (error) toast(errText(error), 'error'); else { toast(prettyPhone(phone) + ' → ' + ROLE_LABEL[role]); setPhone('+998 '); load(); }
   };
 
   return (
@@ -577,7 +581,7 @@ export function AdminUsers() {
       <div className="card col g-2" style={{ padding: 14 }}>
         <span style={{ fontSize: 12, color: 'var(--muted)' }}>Foydalanuvchi avval saytda ro‘yxatdan o‘tgan bo‘lishi kerak. Sotuvchi roli do‘kon tasdiqlanganda avtomatik beriladi.</span>
         <div className="form-row">
-          <input className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="email@gmail.com" />
+          <PhoneInput id="us-phone" label="Telefon raqami" value={phone} onChange={setPhone} />
           <select className="select" value={role} onChange={(e) => setRole(e.target.value as Role)}>
             {(['courier', 'pro_admin', 'super_admin', 'customer'] as Role[]).map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}
           </select>
@@ -590,10 +594,11 @@ export function AdminUsers() {
       {!rows ? <Loader kind="list" /> : (
         <div className="card" style={{ overflowX: 'auto' }}>
           <table className="t-cards">
-            <thead><tr><th>Ism</th><th>Email</th><th>Telefon</th><th>Rol</th><th>Hudud</th></tr></thead>
+            <thead><tr><th>Ism</th><th>Telefon</th><th>Rol</th><th>Hudud</th><th /></tr></thead>
             <tbody>{rows.map((p) => (
-              <tr key={p.id}><td className="td-main"><strong>{p.full_name || '—'}</strong></td><td data-l="Email">{p.email}</td><td data-l="Telefon">{prettyPhone(p.phone)}</td>
-                <td data-l="Rol"><span className="badge badge-green">{ROLE_LABEL[p.role]}</span></td><td data-l="Hudud">{regions.find((r) => r.id === p.region_id)?.name || '—'}</td></tr>
+              <tr key={p.id}><td className="td-main"><strong>{p.full_name || '—'}</strong></td><td data-l="Telefon">{prettyPhone(loginPhone(p) || p.phone)}</td>
+                <td data-l="Rol"><span className="badge badge-green">{ROLE_LABEL[p.role]}</span></td><td data-l="Hudud">{regions.find((r) => r.id === p.region_id)?.name || '—'}</td>
+                <td className="td-act">{p.role !== 'super_admin' && <ResetPassword p={p} />}</td></tr>
             ))}</tbody>
           </table>
         </div>

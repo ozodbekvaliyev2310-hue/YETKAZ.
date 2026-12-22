@@ -12,6 +12,7 @@ import { PlatformPay } from '@/components/PlatformPay';
 import { removeImages, uploadToImages } from '@/lib/upload';
 import type { Store } from '@/lib/types';
 import { ErrorBox, Loader, Modal, ModalHead } from '@/components/ui';
+import { PhoneInput } from '@/components/PhoneInput';
 import { ImagePicker } from '@/components/ImagePicker';
 import { LocationPicker, MoneyInput, type LocValue } from '@/components/StoreForm';
 
@@ -163,7 +164,7 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
     if (step === 1) {
       if (f.name.trim().length < 2) return 'Kafe nomini kiriting';
       if (f.owner.trim().length < 3) return 'Ism va familiyangizni kiriting';
-      if (!normalizePhone(f.phone)) return 'Telefon +998 90 123 45 67 ko‘rinishida bo‘lsin';
+      if (!normalizePhone(f.phone)) return 'Raqamni to‘liq yozing: +998 70 888 88 88';
     }
     if (step === 2) {
       if (homeDistrict === null) return 'Tuman yoki shaharni tanlang';
@@ -227,7 +228,7 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
       </div>
       <div className="grid-2">
         <div><label className="field-label" htmlFor="wz-owner">Egasining ismi va familiyasi</label><input id="wz-owner" className="input" value={f.owner} onChange={(e) => set({ owner: e.target.value })} placeholder="Ism Familiya" autoComplete="name" /></div>
-        <div><label className="field-label" htmlFor="wz-phone">Kafe telefoni</label><input id="wz-phone" className="input" value={f.phone} onChange={(e) => set({ phone: e.target.value })} inputMode="tel" autoComplete="tel" placeholder="+998 90 123 45 67" /></div>
+        <div><label className="field-label" htmlFor="wz-phone">Kafe telefoni</label><PhoneInput id="wz-phone" value={f.phone} onChange={(phone) => set({ phone })} /></div>
       </div>
     </div>
   );

@@ -378,3 +378,8 @@ export const cardGroups = (n: string) => n.replace(/\D/g, '').replace(/(\d{4})(?
 
 /** 22.06.2027 */
 export const dateLabel = (d: string | Date) => tashkentDate(new Date(d)).split('-').reverse().join('.');
+
+/** Kirish raqami → Supabase ichki manzili. ".invalid" — hech qachon haqiqiy pochta bo'lmaydi (014 migratsiya bilan bir xil) */
+export const phoneEmail = (phone: string) => (normalizePhone(phone) || '').replace('+', '') + '@tel.yetkaz.invalid';
+/** Hisobning kirish raqami: +998708888888 */
+export const loginPhone = (p: { email?: string | null }): string | null => { const m = /^(998\d{9})@tel\.yetkaz\.invalid$/.exec(p.email || ''); return m ? '+' + m[1] : null; };

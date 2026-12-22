@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useApp } from '@/lib/app';
 import { supabase, errText } from '@/lib/supabase';
+import { loginPhone, prettyPhone } from '@/lib/format';
 import type { Profile } from '@/lib/types';
 import { TIcon } from '../Icons';
 import { NewPassword, passwordError } from '../Password';
@@ -12,13 +13,16 @@ import { PanelGuide } from './PanelGuide';
 /** Tarif tasdiqlangan, lekin parol hali qo'yilmagan. Telegram orqali ochilgan hisobga parol kerak emas */
 export const needsPassword = (p: Profile) => !p.password_set_at && !/^tg\d+@telegram\.yetkaz\.app$/.test(p.email || '');
 
-export function OwnerPassword({ storeName }: { storeName: string }) {
+/** Ikki holat: yangi tasdiqlangan kafe egasi yoki vaqtinchalik parol bilan kirgan odam */
+export function OwnerPassword({ storeName }: { storeName?: string }) {
   const { profile, refreshProfile, toast } = useApp();
   const [p1, setP1] = useState('');
   const [p2, setP2] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
+  const [fresh] = useState(() => !!ownerKey.get()); // hozirgina tasdiqlangan kafe
   if (!profile) return null;
+  const phone = loginPhone(profile) || profile.phone;
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -39,19 +43,19 @@ export function OwnerPassword({ storeName }: { storeName: string }) {
         <div className="op-head">
           <span className="op-ic"><TIcon name="lock" size={20} sw={2} /></span>
           <div className="col g-1" style={{ minWidth: 0 }}>
-            <strong>«{storeName}» tasdiqlandi</strong>
-            <span>Endi o‘zingiz parol qo‘ying — panel ochiladi. Keyingi safar shu email va parol bilan kirasiz.</span>
+            <strong>{storeName && fresh ? <>«{storeName}» tasdiqlandi</> : 'Yangi parol qo‘ying'}</strong>
+            <span>Endi o‘zingiz parol qo‘ying — panel ochiladi. Keyingi safar shu raqam va parol bilan kirasiz.</span>
           </div>
         </div>
-        <div className="op-login"><span>Email</span><strong>{profile.email}</strong></div>
+        <div className="op-login"><span>Kirish raqami</span><strong className="tabular">{prettyPhone(phone)}</strong></div>
         <form className="col g-3" onSubmit={save} noValidate>
-          <input type="email" value={profile.email || ''} autoComplete="username" readOnly hidden />
+          <input type="text" value={phone} autoComplete="username" readOnly hidden />
           <NewPassword id="op-p" p1={p1} p2={p2} onP1={(v) => { setP1(v); setErr(''); }} onP2={(v) => { setP2(v); setErr(''); }} />
           <div aria-live="polite" className="op-err">{err}</div>
           <button type="submit" className="btn btn-primary btn-lg" disabled={busy}>{busy ? 'Saqlanmoqda...' : 'Parolni saqlash va panelni ochish'}</button>
         </form>
       </div>
-      <PanelGuide role="seller" />
+      <PanelGuide role={profile.role} />
     </div>
   );
 }

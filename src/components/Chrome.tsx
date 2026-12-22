@@ -5,7 +5,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useApp } from '@/lib/app';
 import { supabase } from '@/lib/supabase';
-import { fmt } from '@/lib/format';
+import { fmt, normalizePhone, phoneEmail } from '@/lib/format';
 import type { UserLocation } from '@/lib/types';
 import { MfyPicker } from './MfyPicker';
 import { SaveAs, SavedPick } from './AddressBook';
@@ -90,7 +90,7 @@ export function Header() {
           )}
 
           {session ? (
-            <Link href="/profile/" className="user-chip hide-mobile" aria-label="Profil" title={profile?.full_name || profile?.email || ''}>
+            <Link href="/profile/" className="user-chip hide-mobile" aria-label="Profil" title={profile?.full_name || ''}>
               {profile?.avatar_url
                 // eslint-disable-next-line @next/next/no-img-element
                 ? <img src={profile.avatar_url} alt="" style={{ width: 22, height: 22, borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }} />
@@ -148,8 +148,8 @@ function AdminGate({ open, onClose }: { open: boolean; onClose: () => void }) {
   const submit = async () => {
     setErr('');
     if (Date.now() < lockedUntil) { setErr('Ko‘p urinish. ' + Math.ceil((lockedUntil - Date.now()) / 1000) + ' soniyadan keyin qayta urining'); return; }
-    const em = email.trim().toLowerCase();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) { setErr('Admin emailini kiriting'); return; }
+    const em = /@/.test(email) ? email.trim().toLowerCase() : normalizePhone(email) ? phoneEmail(email) : '';
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) { setErr('Admin loginini yozing'); return; }
     if (!pass) { setErr('Parolni kiriting'); return; }
     if (first && demo) { const pe = passwordError(pass, pass2); if (pe) { setErr(pe); return; } }
     setBusy(true);
@@ -168,7 +168,7 @@ function AdminGate({ open, onClose }: { open: boolean; onClose: () => void }) {
       setBusy(false); setErr('Bu hisob administrator emas');
       return;
     }
-    try { if (!ADMIN_EMAIL) localStorage.setItem(ADMIN_EMAIL_KEY, em); } catch { /* */ }
+    try { if (!ADMIN_EMAIL) localStorage.setItem(ADMIN_EMAIL_KEY, email.trim()); } catch { /* */ }
     setBusy(false); setFails(0); setPass('');
     onClose();
     toast('Admin panel — Arizalar');
@@ -180,8 +180,8 @@ function AdminGate({ open, onClose }: { open: boolean; onClose: () => void }) {
       <form className="col g-3" onSubmit={(e) => { e.preventDefault(); submit(); }}>
         <ModalHead title="Admin panel" sub={first ? 'Birinchi kirish — admin parolini o‘zingiz qo‘ying' : 'Kafe va kuryer arizalarini ko‘rish, tasdiqlash'} onClose={onClose} />
         {!ADMIN_EMAIL && (
-          <div><label className="field-label" htmlFor="ag-email">Admin email</label>
-            <input id="ag-email" className="input" type="email" value={email} onChange={(e) => { setEmail(e.target.value); setErr(''); }} autoComplete="username" /></div>
+          <div><label className="field-label" htmlFor="ag-email">Admin logini</label>
+            <input id="ag-email" className="input" type="text" autoCapitalize="none" value={email} onChange={(e) => { setEmail(e.target.value); setErr(''); }} autoComplete="username" /></div>
         )}
         {ADMIN_EMAIL && <input type="email" value={email} autoComplete="username" readOnly hidden />}
         {first

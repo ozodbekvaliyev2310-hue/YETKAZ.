@@ -1370,14 +1370,14 @@ declare v_id uuid;
 begin
   if not is_super_admin() then raise exception 'Ruxsat yo''q' using errcode = 'P0001'; end if;
   select id into v_id from profiles where lower(email) = lower(trim(p_email));
-  if v_id is null then raise exception 'Bu email bilan foydalanuvchi topilmadi' using errcode = 'P0001'; end if;
+  if v_id is null then raise exception 'Bu raqam bilan foydalanuvchi topilmadi. Avval u ro''yxatdan o''tsin' using errcode = 'P0001'; end if;
   if v_id = auth.uid() and p_role <> 'super_admin' then raise exception 'O''zingizni super admindan tushira olmaysiz' using errcode = 'P0001'; end if;
   if p_role = 'courier' and p_region is null then raise exception 'Kuryer uchun hudud tanlang' using errcode = 'P0001'; end if;
   update profiles set role = p_role,
          region_id = coalesce(p_region, region_id),
          store_id = case when p_role in ('seller','manager') then store_id else null end
    where id = v_id;
-  perform log_audit('Super Admin', p_email || ' → ' || p_role);
+  perform log_audit('Super Admin', (select coalesce(nullif(full_name, ''), phone) from profiles where id = v_id) || ' → ' || p_role);
 end $$;
 
 -- 7.10 Do'kon egasi: xodim qo'shish / olib tashlash

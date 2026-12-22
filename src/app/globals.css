@@ -1750,3 +1750,10 @@ body { overflow: visible; }
 .input.bad { border-color: #C42B2B; box-shadow: 0 0 0 3px var(--red-soft); }
 .field-err { display: block; margin-top: 6px; font-size: 12.5px; line-height: 1.4; font-weight: 650; color: #B01C1C; }
 .auth-link.soft { color: var(--ink-2); font-weight: 650; }
+
+/* v29: telefon katagi */
+.phone-ok { position: absolute; right: 14px; top: 50%; transform: translateY(-50%) scale(.6); opacity: 0; color: var(--green); font-weight: 800; transition: opacity var(--ease), transform var(--ease); pointer-events: none; }
+.phone-in.full .phone-ok { opacity: 1; transform: translateY(-50%); }
+.phone-in .input { padding-right: 36px; }
+.rp-code { font-size: 26px; text-align: center; padding: 14px; border-radius: 12px; background: var(--green-soft); overflow-wrap: anywhere; }
+@media (max-width: 430px) { .cj-2 { grid-template-columns: 1fr; } }

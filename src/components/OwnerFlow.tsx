@@ -8,9 +8,9 @@ import type { Store } from '@/lib/types';
  * vaqtinchalik tasodifiy kalit faqat shu brauzerda turadi va parol qo'yilgan zahoti o'chiriladi.
  */
 const KEY = 'yetkaz_owner_v1';
-export interface OwnerKey { email: string; key: string }
+export interface OwnerKey { phone: string; key: string }
 export const ownerKey = {
-  get(): OwnerKey | null { try { const v = JSON.parse(localStorage.getItem(KEY) || 'null'); return v?.email && v?.key ? v : null; } catch { return null; } },
+  get(): OwnerKey | null { try { const v = JSON.parse(localStorage.getItem(KEY) || 'null'); return v?.phone && v?.key ? v : null; } catch { return null; } },
   set(v: OwnerKey) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch { /* */ } },
   clear() { try { localStorage.removeItem(KEY); } catch { /* */ } },
   fresh(): string { const b = crypto.getRandomValues(new Uint8Array(24)); return 'Yk7-' + Array.from(b, (x) => x.toString(16).padStart(2, '0')).join(''); },

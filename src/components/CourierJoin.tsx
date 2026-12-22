@@ -6,6 +6,7 @@ import { useApp } from '@/lib/app';
 import { errText, supabase } from '@/lib/supabase';
 import { COURIER_HOURS, COURIER_TRANSPORT, normalizePhone } from '@/lib/format';
 import { TIcon } from './Icons';
+import { PhoneInput, focusNext } from './PhoneInput';
 import { Loader, Modal, ModalHead } from './ui';
 
 const TOKEN_KEY = 'yetkaz_courier_app_v1';
@@ -60,7 +61,7 @@ function Inner({ onClose }: { onClose: () => void }) {
     e.preventDefault();
     const age = Number(f.age), ph = normalizePhone(f.phone);
     if (f.name.trim().length < 5 || !/\s/.test(f.name.trim())) { setErr('Ism va familiyangizni to‘liq yozing'); return; }
-    if (!ph) { setErr('Telefon +998 90 123 45 67 ko‘rinishida bo‘lsin'); return; }
+    if (!ph) { setErr('Raqamni to‘liq yozing: +998 70 888 88 88'); return; }
     if (!Number.isInteger(age) || age < 18 || age > 70) { setErr('Kuryer yoshi 18 dan 70 gacha bo‘lsin'); return; }
     if (!f.transport) { setErr('Nimada yetkazishingizni tanlang'); return; }
     if (!f.hours) { setErr('Bo‘sh vaqtingizni tanlang'); return; }
@@ -113,8 +114,8 @@ function Inner({ onClose }: { onClose: () => void }) {
       <ModalHead title="Kuryer bo‘lib ishlash" sub={wanted ? 'Tanlangan hududda ' + wanted + ' ta kafe kuryer qidiryapti' : 'So‘rovnomani to‘ldiring — admin ko‘rib chiqadi'} onClose={onClose} />
       <div><label className="field-label" htmlFor="cj-name">Ism va familiya</label><input id="cj-name" className="input" value={f.name} maxLength={80} autoComplete="name" onChange={(e) => set({ name: e.target.value })} placeholder="Masalan: Botir Aliyev" /></div>
       <div className="cj-2">
-        <div><label className="field-label" htmlFor="cj-phone">Telefon</label><input id="cj-phone" className="input" value={f.phone} inputMode="tel" autoComplete="tel" onChange={(e) => set({ phone: e.target.value })} /></div>
-        <div><label className="field-label" htmlFor="cj-age">Yosh</label><input id="cj-age" className="input tabular" value={f.age} inputMode="numeric" maxLength={2} onChange={(e) => set({ age: e.target.value.replace(/\D/g, '') })} placeholder="18+" /></div>
+        <div><label className="field-label" htmlFor="cj-phone">Telefon</label><PhoneInput id="cj-phone" value={f.phone} onChange={(phone) => set({ phone })} /></div>
+        <div><label className="field-label" htmlFor="cj-age">Yosh</label><input id="cj-age" className="input tabular" value={f.age} inputMode="numeric" maxLength={2} onChange={(e) => { const age = e.target.value.replace(/\D/g, ''); set({ age }); if (age.length === 2 && f.age.length < 2) focusNext(e.target); }} placeholder="18+" /></div>
       </div>
       <div className="grid-2" style={{ gap: 12 }}>
         <div><label className="field-label" htmlFor="cj-region">Viloyat</label>

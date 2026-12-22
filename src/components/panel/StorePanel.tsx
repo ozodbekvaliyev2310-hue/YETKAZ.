@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useApp } from '@/lib/app';
 import { supabase, errText } from '@/lib/supabase';
 import {
-  MENU_SECTIONS, STORE_TYPES, PAY_LABEL, PAY_STATUS_LABEL, STATUS_LABEL, dateTimeLabel, fmt, prettyPhone, scheduleError, tashkentDate, deliveryError,
+  MENU_SECTIONS, STORE_TYPES, PAY_LABEL, PAY_STATUS_LABEL, STATUS_LABEL, dateTimeLabel, fmt, normalizePhone, prettyPhone, scheduleError, tashkentDate, deliveryError,
   planLimits, planPrice, siteUrl, dateLabel,
 } from '@/lib/format';
 import type { Order, OrderStatus, Plan, Product, Profile, Store } from '@/lib/types';
@@ -19,6 +19,8 @@ import { NotifyToggle } from './NotifyToggle';
 import { showNotify } from '@/lib/notify';
 import { getPaper, printTicket, setPaper, type Paper } from '@/lib/ticket';
 import { TIcon } from '../Icons';
+import { PhoneInput } from '../PhoneInput';
+import { ResetPassword } from './ResetPassword';
 import { INVITE_ROLE, prettyCode } from '../Invite';
 
 
@@ -459,8 +461,8 @@ export function StaffAdmin({ store }: { store: Store }) {
         <h3 className="tm-h">Ishlayotganlar</h3>
         {!staff ? <Loader kind="list" /> : !staff.length ? <Empty>Hali hech kim yo‘q. Kuryer qo‘shmasangiz, buyurtmani hududdagi platforma kuryerlari oladi.</Empty> : staff.map((p) => (
           <div key={p.id} className="card tm-row">
-            <div className="tm-main"><strong>{p.full_name || p.email}</strong><span>{TEAM[p.role as 'manager' | 'courier'].title}{p.phone ? ' • ' + prettyPhone(p.phone) : ''}</span></div>
-            <div className="tm-acts">{p.phone && <a href={'tel:' + p.phone} className="btn btn-soft btn-sm">Qo‘ng‘iroq</a>}<button type="button" className="btn btn-danger-soft btn-sm" onClick={() => remove(p)}>Jamoadan olish</button></div>
+            <div className="tm-main"><strong>{p.full_name || prettyPhone(p.phone)}</strong><span>{TEAM[p.role as 'manager' | 'courier'].title}{p.phone ? ' • ' + prettyPhone(p.phone) : ''}</span></div>
+            <div className="tm-acts">{p.phone && <a href={'tel:' + p.phone} className="btn btn-soft btn-sm">Qo‘ng‘iroq</a>}<ResetPassword p={p} /><button type="button" className="btn btn-danger-soft btn-sm" onClick={() => remove(p)}>Jamoadan olish</button></div>
           </div>
         ))}
         {!!staff?.some((p) => p.role === 'courier') && <p style={{ fontSize: 12.5, color: 'var(--muted)' }}>{store.needs_courier ? '“Kuryer kerak” yoqilgan: buyurtmalarni platforma kuryerlari ham ko‘radi.' : 'Buyurtmalarni faqat o‘z kuryerlaringiz ko‘radi. Yetishmasa, Kafe sozlamalarida “Kuryer kerak”ni yoqing.'}</p>}
@@ -509,7 +511,7 @@ export function StoreSettings({ store, onSaved }: { store: Store; onSaved: () =>
       : { promo_text: null, promo_until: null };
     setBusy(true);
     const { error } = await supabase.from('stores').update({
-      name: f.name.trim(), category: f.category, description: f.description.trim(), phone: f.phone.trim(),
+      name: f.name.trim(), category: f.category, description: f.description.trim(), phone: normalizePhone(f.phone) || f.phone.trim(),
       region_id: f.loc.regionId, district: f.loc.district, mfy: f.loc.mfy.trim(), address: f.loc.address.trim(), landmark: f.loc.landmark.trim(), lat: f.loc.lat, lng: f.loc.lng,
       schedule: f.schedule, delivery_fee: f.dl.fee, free_from: f.dl.freeFrom, delivery_areas: f.dl.areas, min_order: minOrder, is_open: f.is_open,
       banner_url: f.banner_url, logo_url: f.logo_url, storefront_url: f.storefront_url, prep_minutes: prep,
@@ -548,7 +550,7 @@ export function StoreSettings({ store, onSaved }: { store: Store; onSaved: () =>
         </div>
         <div><label className="field-label">Tavsif</label><textarea className="textarea" rows={2} maxLength={300} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></div>
         <div className="grid-2">
-          <div><label className="field-label">Telefon</label><input className="input" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} /></div>
+          <div><label className="field-label" htmlFor="st-phone">Telefon</label><PhoneInput id="st-phone" value={f.phone} onChange={(phone) => setF((x) => ({ ...x, phone }))} /></div>
           <div><label className="field-label">O‘rtacha tayyorlash, daqiqa</label><input className="input tabular" type="number" min={5} max={180} value={f.prep} onChange={(e) => setF({ ...f, prep: e.target.value })} placeholder="Masalan: 20" /></div>
         </div>
       </section>
