@@ -78,6 +78,8 @@ export interface Store {
   storefront_url: string | null;
   /** 008: har kech Telegramga kunlik hisobot (migratsiya ishlamagan bo'lsa undefined) */
   daily_report?: boolean;
+  /** 011: kafe kuryer qidiryapti */
+  needs_courier?: boolean;
   /** 009: aksiya banneri (migratsiya ishlamagan bo'lsa undefined) */
   promo_text?: string | null;
   promo_until?: string | null;
@@ -180,6 +182,12 @@ export interface UserLocation {
   address: string;
   landmark: string;
   accuracy: number | null;
+}
+
+/** Kuryerlikka ariza (faqat super admin ko'radi) */
+export interface CourierApplication {
+  id: number; user_id: string | null; full_name: string; phone: string; age: number; region_id: string; district: string;
+  transport: string; hours: string; comment: string; status: 'NEW' | 'APPROVED' | 'REJECTED'; claimed_at: string | null; created_at: string;
 }
 
 /** Mijozning saqlangan manzili (Uy, Ish...) */

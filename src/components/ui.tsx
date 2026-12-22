@@ -101,9 +101,9 @@ export function Modal({ open, onClose, wide, children }: { open: boolean; onClos
     const h = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
     window.addEventListener('keydown', h);
     // orqa fon aylanmasin
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => { window.removeEventListener('keydown', h); document.body.style.overflow = prev; };
+    const prev = document.documentElement.style.overflow;
+    document.documentElement.style.overflow = 'hidden';
+    return () => { window.removeEventListener('keydown', h); document.documentElement.style.overflow = prev; };
   }, [open, onClose]);
   if (!open && !shown) return null;
   return (

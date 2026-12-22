@@ -43,6 +43,8 @@ interface AppCtx {
   locSaved: boolean | null;
   /** Manzil belgilanmagan bo'lsa (masalan QR orqali birinchi kirish), kafe tumanini vaqtincha olish */
   adoptArea: (a: { regionId: string; city: string; lat: number; lng: number }) => void;
+  courierOpen: boolean;
+  setCourierOpen: (v: boolean) => void;
   locOpen: boolean;
   setLocOpen: (v: boolean) => void;
   cart: CartItem[];
@@ -109,6 +111,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [plans, setPlans] = useState<Plan[]>([]);
   const [location, setLocationState] = useState<UserLocation>(DEFAULT_LOCATION);
   const [locOpen, setLocOpen] = useState(false);
+  const [courierOpen, setCourierOpen] = useState(false);
   const [locSaved, setLocSaved] = useState<boolean | null>(null);
   const [cart, setCart] = useState<CartItem[]>([]);
   const [cartStoreName, setCartStoreName] = useState('');
@@ -334,10 +337,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<AppCtx>(() => ({
     ready, session, profile, refreshProfile, signOut, settings, regions, districts, plans,
-    location, setLocation, locSaved, adoptArea, locOpen, setLocOpen, cart, cartStoreId, addToCart, setQty, removeItem,
+    location, setLocation, locSaved, adoptArea, locOpen, setLocOpen, courierOpen, setCourierOpen, cart, cartStoreId, addToCart, setQty, removeItem,
     clearCart, replaceCart, loadCart, favorites, toggleFavorite, favOnly, setFavOnly, addresses, saveAddress, removeAddress, cartStoreName, search, setSearch, toasts, toast, dismissToast, sound, setSound, chime,
     savedOrders, saveOrder, guest, setGuest, ask, confirmState, answerConfirm,
-  }), [loadCart, favorites, toggleFavorite, favOnly, addresses, saveAddress, removeAddress, savedOrders, saveOrder, guest, setGuest, ask, confirmState, answerConfirm, ready, session, profile, refreshProfile, signOut, settings, regions, districts, plans, location, setLocation, locSaved, adoptArea,
+  }), [courierOpen, loadCart, favorites, toggleFavorite, favOnly, addresses, saveAddress, removeAddress, savedOrders, saveOrder, guest, setGuest, ask, confirmState, answerConfirm, ready, session, profile, refreshProfile, signOut, settings, regions, districts, plans, location, setLocation, locSaved, adoptArea,
     locOpen, cart, cartStoreId, addToCart, setQty, removeItem, clearCart, replaceCart, cartStoreName, search,
     toasts, toast, dismissToast, sound, setSound, chime]);
 

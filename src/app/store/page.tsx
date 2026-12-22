@@ -6,6 +6,7 @@ import { useSearchParams } from 'next/navigation';
 import { useApp } from '@/lib/app';
 import { errText, supabase } from '@/lib/supabase';
 import { LoadMore } from '@/components/Net';
+import { WindowList } from '@/components/WindowList';
 import { WEEKDAYS, dayLabel, deliveryQuote, fmt, monogram, nextOpenLabel, ratingLabel, storeOpenNow, deliveryFrom, districtIdOf, freeLabel, tashkentWeekday, todayHours } from '@/lib/format';
 import { TIcon } from '@/components/Icons';
 import { storeArt, storeCover } from '@/lib/art';
@@ -263,9 +264,7 @@ function StoreInner() {
         </div>
       </div>
       {products.length === 0 && busy ? <SkProds /> : (
-        <div className="grid-prod">
-          {products.map((p) => <ProductCard key={p.id} p={p} storeName={store.name} />)}
-        </div>
+        <WindowList items={products} chunk={12} className="grid-prod" render={(p) => <ProductCard key={p.id} p={p} storeName={store.name} />} />
       )}
       {!busy && !err && done && products.length === 0 && <Empty>{qd ? '“' + qd + '” bo‘yicha taom topilmadi.' : 'Ushbu bo‘limda taom yo‘q.'}</Empty>}
       <LoadMore onMore={() => loadPage(products.length === 0)} busy={busy} done={done} error={err} label="Yana taomlar" />

@@ -1,115 +1,132 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useApp } from '@/lib/app';
 import { supabase, errText } from '@/lib/supabase';
-import { STORE_TYPES, deliveryQuote, districtIdOf, fmt, storeOpenNow } from '@/lib/format';
+import { fmt } from '@/lib/format';
 import { catTheme, productArt } from '@/lib/art';
 import type { Product, Store } from '@/lib/types';
 import { ProductCard, StoreCard } from '@/components/Catalog';
 import { Empty, Img, Loader } from '@/components/ui';
 import { LoadMore } from '@/components/Net';
+import { WindowList } from '@/components/WindowList';
+import { CourierJoin } from '@/components/CourierJoin';
 import { IconSearch, TIcon } from '@/components/Icons';
 
 type Sort = 'near' | 'rating' | 'popular' | 'open';
 const salePct = (p: Product) => Math.round((((p.old_price || p.price) - p.price) / (p.old_price || p.price || 1)) * 100);
 
+const PAGE = 10; // kafelar 10 tadan yuklanadi, saralash serverda
+interface HomeData { items: Store[]; total: number; open: number; cats: { c: string; total: number; open: number }[] }
+type SaleProduct = Product & { store_name: string; store_slug: string };
+
+/** Kafeni ko'rib ortga qaytganda ro'yxat boshidan emas, qolgan joyidan davom etadi */
+const HEAD = 12; // kuryerlik qatoridan oldingi kafelar: 1, 2 va 3 ustunda ham to'liq qator bo'ladi
+let memo: { key: string; at: number; y: number; data: HomeData; sales: SaleProduct[]; cat: string; sort: Sort } | null = null;
+const MEMO_MS = 5 * 60000;
+
 export default function HomePage() {
-  const { location, search, setSearch, setLocOpen, districts, favorites, favOnly, setFavOnly } = useApp();
-  const [sales, setSales] = useState<Product[]>([]);
-  const [stores, setStores] = useState<Store[] | null>(null);
-  const [products, setProducts] = useState<Product[]>([]);
-  const [cat, setCat] = useState('Barchasi');
-  const [sort, setSort] = useState<Sort>('near');
+  const { location, locSaved, search, setSearch, setLocOpen, favorites, favOnly, setFavOnly } = useApp();
+  const [first] = useState(() => (memo && Date.now() - memo.at < MEMO_MS ? memo : null));
+  const [cat, setCat] = useState(first?.cat || 'Barchasi');
+  const [sort, setSort] = useState<Sort>(first?.sort || 'near');
+  const [data, setData] = useState<HomeData | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const [sales, setSales] = useState<SaleProduct[]>([]);
+  const [products, setProducts] = useState<SaleProduct[]>([]);
+  const gen = useRef(0); // eski so'rov javobi yangisini buzmasligi uchun
 
-  const [storeErr, setStoreErr] = useState<string | null>(null);
-  const [shown, setShown] = useState(12); // boshida faqat 12 ta joy kartasi; pastga tushgan sari yana 12 tadan
+  const [q, setQ] = useState(search.trim()); // har harfda so'rov yubormaslik uchun kechiktiriladi
+  useEffect(() => { const t = setTimeout(() => setQ(search.trim()), 300); return () => clearTimeout(t); }, [search]);
+  const favKey = favOnly ? favorites.join() : '';
+  const key = JSON.stringify([location.regionId, location.city, location.mfy || '', cat, sort, q, favOnly, favKey]);
 
-  // Kirishda faqat joylar ro'yxati (rasmlar brauzerda ekranga yaqinlashganda yuklanadi)
-  const loadStores = useCallback(async () => {
-    setStoreErr(null);
-    const { data, error } = await supabase.from('stores').select('*').eq('status', 'APPROVED').gte('plan_paid_until', new Date().toISOString()).limit(300);
-    if (error) { setStoreErr(errText(error)); return; }
-    setStores((data as Store[]) || []);
-  }, []);
-  useEffect(() => { loadStores(); }, [loadStores]);
-  useEffect(() => {
-    const retry = () => { if (!stores) loadStores(); };
-    window.addEventListener('yetkaz:online', retry);
-    return () => window.removeEventListener('yetkaz:online', retry);
-  }, [stores, loadStores]);
+  const fetchPage = useCallback((from: number, limit: number) => supabase.rpc('home_stores', {
+    p_region: location.regionId, p_district: location.city, p_mfy: location.mfy || '', p_category: cat === 'Barchasi' ? null : cat,
+    p_q: q || null, p_sort: sort, p_ids: favOnly ? favorites : null, p_offset: from, p_limit: limit,
+  }), [key]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Taomlar bosh sahifada faqat qidirilganda chiqadi (kirishda yuklanmaydi)
-  const qs = search.trim();
-  useEffect(() => {
-    if (qs.length < 2) { setProducts([]); return; }
-    let on = true;
-    const t = setTimeout(async () => {
-      const { data } = await supabase.from('products').select('*').eq('is_active', true).eq('sold_out', false).gt('stock', 0)
-        .ilike('name', '%' + qs.replace(/[%_\\]/g, '') + '%').order('created_at', { ascending: false }).limit(20);
-      if (on) setProducts((data as Product[]) || []);
-    }, 350);
-    return () => { on = false; clearTimeout(t); };
-  }, [qs]);
-  useEffect(() => { setShown(12); }, [cat, sort, search, favOnly]);
-
-  // Aksiyalar: eski narxi ko'rsatilgan taomlar (yengil so'rov, kafelar ro'yxatidan keyin yuklanadi)
-  const hasStores = !!stores?.length;
-  useEffect(() => {
-    if (!hasStores) return;
-    let on = true;
-    supabase.from('products').select('*').eq('is_active', true).eq('sold_out', false).gt('stock', 0).not('old_price', 'is', null)
-      .order('created_at', { ascending: false }).limit(60)
-      .then(({ data }) => { if (on) setSales(((data as Product[]) || []).filter((p) => (p.old_price || 0) > p.price)); });
-    return () => { on = false; };
-  }, [hasStores]);
-
-  const q = search.trim().toLowerCase();
-
-  const storeList = useMemo(() => {
-    if (!stores) return [];
-    let list = stores.filter((s) => {
-      if (favOnly && !favorites.includes(s.id)) return false;
-      if (cat !== 'Barchasi' && s.category !== cat) return false;
-      if (sort === 'open' && !storeOpenNow(s)) return false;
-      if (q && !s.name.toLowerCase().includes(q) && !s.category.toLowerCase().includes(q)) return false;
-      return true;
+  /** Ortga qaytganda eski ro'yxat darhol ko'rinadi, orqa fonda jimgina yangilanadi (yangi kafe, ochiq/yopiq, narx) */
+  const refresh = useCallback(async (count: number) => {
+    const my = ++gen.current;
+    let items: HomeData['items'] = []; let last: HomeData | null = null;
+    for (let from = 0; from < Math.max(count, PAGE); from += 30) {
+      const { data: r, error } = await fetchPage(from, Math.min(30, Math.max(count, PAGE) - from));
+      if (error || my !== gen.current) return; // internet yo'q — eskisi turaveradi
+      last = r as HomeData;
+      const have = new Set(items.map((s) => s.id));
+      items = [...items, ...last.items.filter((s) => !have.has(s.id))];
+    }
+    const d = last;
+    if (d) setData((old) => {
+      const have = new Set(items.map((s) => s.id));
+      const more = (old?.items.slice(count) || []).filter((s) => !have.has(s.id)); // shu orada yuklangan keyingilari
+      return { ...d, items: [...items, ...more] };
     });
-    const avg = (s: Store) => (s.rating_count ? s.rating_sum / s.rating_count : 0);
-    // Ochiq do'konlar doim yuqorida
-    // Avval sizga yetkazadigan va ochiq kafelar; yetkazishi yoqilmagan yoki tumaningizga yetkazmaydiganlar pastda
-    const did = districtIdOf(districts, location.regionId, location.city);
-    const rank = (s: Store) => (deliveryQuote(s, did, 0, location.mfy).status === 'ok' ? 2 : 0) + (storeOpenNow(s) ? 1 : 0);
-    const openFirst = (a: Store, b: Store) => rank(b) - rank(a);
-    // Tavsiya: sizga yetkazadigan va ochiqlar → yetkazish arzoni → reyting
-    const fee = (s: Store) => { const x = deliveryQuote(s, did, 0, location.mfy); return x.status === 'ok' ? x.areaFee : 1e9; };
-    if (sort === 'rating') list = [...list].sort((a, b) => openFirst(a, b) || avg(b) - avg(a));
-    else if (sort === 'popular') list = [...list].sort((a, b) => openFirst(a, b) || b.rating_count - a.rating_count);
-    else list = [...list].sort((a, b) => openFirst(a, b) || fee(a) - fee(b) || avg(b) - avg(a));
-    return list;
-  }, [stores, cat, sort, q, location, districts, favOnly, favorites]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [fetchPage]);
 
-  const storeMap = useMemo(() => new Map((stores || []).map((s) => [s.id, s])), [stores]);
+  const load = useCallback(async (from: number) => {
+    const my = from ? gen.current : ++gen.current;
+    setBusy(true); setErr(null);
+    const { data: r, error } = await fetchPage(from, PAGE);
+    if (my !== gen.current) return;
+    setBusy(false);
+    if (error) { setErr(errText(error)); return; }
+    const d = r as HomeData;
+    setData((old) => {
+      if (!from || !old) return d;
+      const have = new Set(old.items.map((s) => s.id));
+      const fresh = d.items.filter((s) => !have.has(s.id));
+      // hech narsa qo'shilmasa — ro'yxat tugagan (yuklash paytida tartib o'zgargan bo'lishi mumkin)
+      return { ...d, items: [...old.items, ...fresh], total: fresh.length ? d.total : old.items.length };
+    });
+  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const prodList = useMemo(() => products.filter((p) => {
-    const st = storeMap.get(p.store_id);
-    if (!st) return false;
-    if (cat !== 'Barchasi' && st.category !== cat) return false;
-    return true;
-  }).slice(0, 12), [products, storeMap, q, cat]);
+  const used = useRef(false);
+  useEffect(() => {
+    if (locSaved === null) return; // saqlangan manzil hali o'qilmadi
+    if (!used.current && first && first.key === key) {
+      used.current = true;
+      setData(first.data); setSales(first.sales);
+      requestAnimationFrame(() => requestAnimationFrame(() => window.scrollTo(0, first.y)));
+      refresh(first.data.items.length);
+      return;
+    }
+    used.current = true;
+    setData(null);
+    load(0);
+  }, [key, load, refresh, locSaved, first]);
 
-  const myDistrict = districtIdOf(districts, location.regionId, location.city);
-  const saleList = useMemo(() => sales.filter((p) => {
-    const s = storeMap.get(p.store_id);
-    return !!s && (cat === 'Barchasi' || s.category === cat) && storeOpenNow(s) && deliveryQuote(s, myDistrict, 0, location.mfy).status === 'ok';
-  }).sort((a, b) => salePct(b) - salePct(a)).slice(0, 10), [sales, storeMap, cat, myDistrict, location.mfy]);
-  // Bo'limlar: faqat joyi bor turlar
-  const catStats = useMemo(() => STORE_TYPES.map((c) => {
-    const list = (stores || []).filter((s) => s.category === c);
-    return { c, total: list.length, open: list.filter((s) => storeOpenNow(s)).length };
-  }).filter((x) => x.total > 0).sort((a, b) => b.open - a.open || b.total - a.total), [stores]);
-  const openCount = storeList.filter((s) => storeOpenNow(s)).length;
+  // Sahifadan chiqayotganda joyini eslab qolamiz
+  const live = useRef({ key, data, sales, cat, sort, y: 0 });
+  live.current = { ...live.current, key, data, sales, cat, sort };
+  useEffect(() => {
+    const on = () => { live.current.y = window.scrollY; };
+    window.addEventListener('scroll', on, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', on);
+      const l = live.current;
+      memo = l.data ? { key: l.key, at: Date.now(), y: l.y, data: l.data, sales: l.sales, cat: l.cat, sort: l.sort } : null;
+    };
+  }, []);
+
+  // Aksiyalar va qidirilgan taomlar — yengil alohida so'rov
+  const has = !!data;
+  useEffect(() => {
+    if (!has || favOnly) return;
+    let on = true;
+    const base = { p_region: location.regionId, p_district: location.city, p_mfy: location.mfy || '', p_category: cat === 'Barchasi' ? null : cat };
+    if (q.length >= 2) supabase.rpc('home_products', { ...base, p_q: q, p_limit: 12 }).then(({ data: r }) => { if (on) setProducts((r as SaleProduct[]) || []); });
+    else { setProducts([]); if (!q) supabase.rpc('home_products', base).then(({ data: r }) => { if (on) setSales((r as SaleProduct[]) || []); }); }
+    return () => { on = false; };
+  }, [has, q, cat, favOnly, location.regionId, location.city, location.mfy]);
+
+  const stores = data?.items || [];
+  const total = data?.total || 0;
+  const catStats = (data?.cats || []).slice().sort((a, b) => b.open - a.open || b.total - a.total);
+  const anyStore = catStats.length > 0;
 
   return (
     <div className="col g-4 home">
@@ -120,10 +137,10 @@ export default function HomePage() {
       </div>
 
       {/* Bo'limlar — bitta qatorda, o'ngga suriladi */}
-      {stores === null && !storeErr && (
+      {!data && !err && (
         <div className="cat-bar" aria-hidden="true">{[0, 1, 2, 3].map((i) => <span key={i} className="sk sk-chip" />)}</div>
       )}
-      {stores !== null && (stores.length > 0 || favOnly) && (
+      {data && (anyStore || favOnly) && (
         <section className="cat-bar no-scrollbar" aria-label="Bo‘limlar">
           <button type="button" className={'chip' + (cat === 'Barchasi' && !favOnly ? ' active' : '')} onClick={() => { setCat('Barchasi'); setFavOnly(false); }} aria-pressed={cat === 'Barchasi' && !favOnly}>Hammasi</button>
           {favOnly && (
@@ -143,24 +160,21 @@ export default function HomePage() {
       )}
 
       {/* Aksiyalar: kafe o'zi chegirma qo'ygan taomlar (faqat ochiq va sizga yetkazadigan kafelardan) */}
-      {!favOnly && !q && saleList.length > 0 && (
+      {!favOnly && !q && sales.length > 0 && (
         <section className="col g-2" aria-label="Aksiyalar">
-          <div className="sec-head"><h2>Aksiyalar</h2><span className="sec-sub">{saleList.length} ta taom</span></div>
+          <div className="sec-head"><h2>Aksiyalar</h2><span className="sec-sub">{sales.length} ta taom</span></div>
           <div className="sale-row no-scrollbar">
-            {saleList.map((p) => {
-              const st = storeMap.get(p.store_id) as Store;
-              return (
-                <Link key={p.id} href={'/store/?slug=' + encodeURIComponent(st.slug)} className="card sale-card">
+            {sales.map((p) => (
+                <Link key={p.id} href={'/store/?slug=' + encodeURIComponent(p.store_slug)} className="card sale-card">
                   <Img src={p.image_url} alt="" fallback={productArt(p.name, p.category)} className="sale-img" />
                   <span className="sale-txt">
                     <strong className="truncate">{p.name}</strong>
-                    <small className="truncate">{st.name}</small>
+                    <small className="truncate">{p.store_name}</small>
                     <span className="tabular"><b>{fmt(p.price)}</b> <s>{fmt(p.old_price as number)}</s></span>
                   </span>
                   <span className="sale-pct tabular">-{salePct(p)}%</span>
                 </Link>
-              );
-            })}
+            ))}
           </div>
         </section>
       )}
@@ -170,48 +184,48 @@ export default function HomePage() {
         <div className="sec-head">
           <div className="row g-2" style={{ alignItems: 'baseline', minWidth: 0 }}>
             <h2>{favOnly ? 'Sevimli kafelar' : cat === 'Barchasi' ? 'Kafelar' : cat}</h2>
-            {stores && stores.length > 0 ? <span className="sec-sub">{openCount} ta ochiq{storeList.length > openCount ? ' • jami ' + storeList.length : ''}</span> : null}
+            {total > 0 ? <span className="sec-sub">{data?.open} ta ochiq{total > (data?.open || 0) ? ' • jami ' + total : ''}</span> : null}
           </div>
-          {stores && stores.length > 1 && <select className="sort-mini" value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="Saralash">
+          {(total > 1 || sort === 'open') && <select className="sort-mini" value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="Saralash">
             <option value="near">Tavsiya</option>
             <option value="rating">Reyting</option>
             <option value="popular">Ommabop</option>
             <option value="open">Faqat ochiq</option>
           </select>}
         </div>
-        {stores === null ? (storeErr ? <LoadMore onMore={loadStores} busy={false} done={false} error={storeErr} /> : <Loader kind="cards" />) : (
-          <div className="grid-3">
-            {storeList.length ? storeList.slice(0, shown).map((s) => <StoreCard key={s.id} s={s} />) : favOnly ? (
-              <Empty>{favorites.length ? 'Sevimli kafelar bu bo‘limda topilmadi.' : 'Hali sevimli kafe yo‘q. Kafe yonidagi yurakchani bossangiz, shu yerda turadi.'}</Empty>
-            ) : stores.length ? (
-              <Empty>Bu bo‘limda joy topilmadi. Boshqa bo‘limni tanlang yoki qidiruvni o‘zgartiring.</Empty>
-            ) : (
-              <div className="empty-hero">
-                <span className="empty-hero-ic"><TIcon name="building-store" size={34} /></span>
-                <strong>Bu hududda kafelar endi ulanmoqda</strong>
-                <p>YETKAZ yangi ishga tushdi. Birinchi kafelar tez orada shu yerda paydo bo‘ladi.</p>
-                <div className="row g-2 wrap" style={{ justifyContent: 'center' }}>
-                  <Link href="/pricing/" className="btn btn-primary">Kafemni qo‘shish</Link>
-                  <button type="button" className="btn btn-outline" onClick={() => setLocOpen(true)}>Boshqa hudud</button>
-                </div>
-              </div>
-            )}
+        {!data ? (err ? <LoadMore onMore={() => load(0)} busy={false} done={false} error={err} /> : <Loader kind="cards" />) : stores.length ? (
+          <>
+            <WindowList items={stores.slice(0, HEAD)} chunk={6} className="grid-3" render={(s) => <StoreCard key={s.id} s={s} />} />
+            {total > PAGE && <div className="cj-row"><CourierJoin /></div>}
+            {stores.length > HEAD && <WindowList items={stores.slice(HEAD)} chunk={6} className="grid-3" render={(s) => <StoreCard key={s.id} s={s} />} />}
+            <LoadMore onMore={() => load(stores.length)} busy={busy} done={stores.length >= total} error={err} label={'Yana kafelar (' + (total - stores.length) + ' ta)'} />
+          </>
+        ) : favOnly ? (
+          <Empty>{favorites.length ? 'Sevimli kafelar bu bo‘limda topilmadi.' : 'Hali sevimli kafe yo‘q. Kafe yonidagi yurakchani bossangiz, shu yerda turadi.'}</Empty>
+        ) : anyStore ? (
+          <Empty>{q ? '“' + q + '” nomli kafe topilmadi.' : 'Bu bo‘limda kafe topilmadi.'}</Empty>
+        ) : (
+          <div className="empty-hero">
+            <span className="empty-hero-ic"><TIcon name="building-store" size={34} /></span>
+            <strong>Bu hududda kafelar endi ulanmoqda</strong>
+            <p>YETKAZ yangi ishga tushdi. Birinchi kafelar tez orada shu yerda paydo bo‘ladi.</p>
+            <div className="row g-2 wrap" style={{ justifyContent: 'center' }}>
+              <Link href="/pricing/" className="btn btn-primary">Kafemni qo‘shish</Link>
+              <button type="button" className="btn btn-outline" onClick={() => setLocOpen(true)}>Boshqa hudud</button>
+            </div>
           </div>
-        )}
-        {stores !== null && storeList.length > shown && (
-          <LoadMore onMore={() => setShown((n) => n + 12)} busy={false} done={false} label={'Yana joylar (' + (storeList.length - shown) + ' ta)'} />
         )}
       </section>
 
       {/* Qidiruv bo'yicha topilgan taomlar (faqat qidirilganda) */}
-      {qs.length >= 2 && prodList.length > 0 && (
+      {q.length >= 2 && products.length > 0 && (
         <section className="col g-3">
           <div className="sec-head">
             <h2>Topilgan taomlar</h2>
-            <span className="sec-sub">{prodList.length} ta</span>
+            <span className="sec-sub">{products.length} ta</span>
           </div>
           <div className="h-scroll no-scrollbar">
-            {prodList.map((p) => <ProductCard key={p.id} p={p} storeName={storeMap.get(p.store_id)?.name || ''} />)}
+            {products.map((p) => <ProductCard key={p.id} p={p} storeName={p.store_name} />)}
           </div>
         </section>
       )}

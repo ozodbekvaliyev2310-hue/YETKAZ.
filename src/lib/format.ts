@@ -39,6 +39,9 @@ export const STATUS_LABEL: Record<OrderStatus, string> = {
 export const PAY_LABEL = { CASH: 'Naqd pul', TRANSFER: 'Kafe kartasiga o‘tkazma', CLICK: 'Click', PAYME: 'Payme' } as const;
 export const PAY_STATUS_LABEL = { PENDING: 'To‘lanmagan', PAID: 'To‘langan', REFUND_NEEDED: 'Qaytarish kerak', REFUNDED: 'Qaytarildi' } as const;
 
+export const COURIER_TRANSPORT: Record<string, string> = { PIYODA: 'Piyoda', VELOSIPED: 'Velosiped', SKUTER: 'Skuter / moto', MASHINA: 'Mashina' };
+export const COURIER_HOURS: Record<string, string> = { '2-4': 'Kuniga 2–4 soat', '4-8': 'Kuniga 4–8 soat', TOLIQ: 'To‘liq kun', DAM: 'Faqat dam olish kunlari' };
+
 export const ROLE_LABEL = {
   customer: 'Mijoz', seller: 'Sotuvchi', manager: 'Menejer', courier: 'Kuryer',
   pro_admin: 'Pro Admin', super_admin: 'Super Admin',

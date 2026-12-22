@@ -140,7 +140,7 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
     plan: initialPlan, name: '', category: STORE_TYPES[0],
     owner: profile?.full_name || '', phone: profile?.phone || '+998 ',
     loc: { regionId: location.regionId, district: location.city, mfy: '', address: '', landmark: '', lat: location.lat, lng: location.lng } as LocValue,
-    open: '09:00', close: '22:00', fee: null as number | null,
+    open: '09:00', close: '22:00', fee: null as number | null, needCourier: false,
     logo: null as string | null, banner: null as string | null, storefront: null as string | null,
   });
   const set = (patch: Partial<typeof f>) => setF((x) => ({ ...x, ...patch }));
@@ -194,6 +194,7 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
       p_logo: f.logo, p_banner: f.banner, p_storefront: f.storefront, p_license: null,
     });
     if (error) { setBusy(false); setErr(errText(error)); return; }
+    if (f.needCourier) await supabase.from('stores').update({ needs_courier: true }).eq('id', data as string);
     removeImages(uploads.current.filter((u) => u !== f.logo && u !== f.banner && u !== f.storefront));
     const { data: s } = await supabase.from('stores').select('*').eq('id', data as string).single();
     setBusy(false);
@@ -228,6 +229,13 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
         <div><label className="field-label" htmlFor="wz-open">Ochiladi</label><input id="wz-open" className="input tabular" type="time" value={f.open} onChange={(e) => set({ open: e.target.value })} /></div>
         <div><label className="field-label" htmlFor="wz-close">Yopiladi</label><input id="wz-close" className="input tabular" type="time" value={f.close} onChange={(e) => set({ close: e.target.value })} /></div>
         <div><label className="field-label" htmlFor="wz-fee">Yetkazish narxi, so‘m</label><MoneyInput id="wz-fee" value={f.fee} onChange={(fee) => set({ fee })} placeholder="0 — bepul" label="Yetkazish narxi" /></div>
+      </div>
+      <div role="group" aria-label="Kuryer">
+        <span className="field-label">Kuryeringiz bormi?</span>
+        <div className="cj-pick">
+          <button type="button" className={'chip' + (!f.needCourier ? ' active' : '')} aria-pressed={!f.needCourier} onClick={() => set({ needCourier: false })}>Bor</button>
+          <button type="button" className={'chip' + (f.needCourier ? ' active' : '')} aria-pressed={f.needCourier} onClick={() => set({ needCourier: true })}>Yo‘q, kuryer kerak</button>
+        </div>
       </div>
       <p style={{ fontSize: 12.5, color: 'var(--muted)' }}>Har kuni shu vaqtda ishlaydi va {f.loc.district || 'o‘z tumaningiz'} bo‘ylab yetkazadi. Dam olish kunlari, boshqa tumanlar va eng kam buyurtmani keyin panelda “Kafe sozlamalari”da qo‘shasiz.</p>
     </div>

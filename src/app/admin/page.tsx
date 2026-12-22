@@ -12,19 +12,22 @@ function AdminInner() {
   const [section, setSection] = useState(want === 'apps' ? 'apps' : 'stats');
   useEffect(() => { if (want === 'apps') setSection('apps'); }, [want]);
   const [pending, setPending] = useState(0);
+  const [couriers, setCouriers] = useState(0);
   const [refunds, setRefunds] = useState(0);
+  const [bump, setBump] = useState(0);
 
   useEffect(() => {
     if (status !== 'ok') return;
     supabase.from('stores').select('id').eq('status', 'PENDING').limit(500).then(({ data }) => setPending((data || []).length));
+    supabase.from('courier_applications').select('id').eq('status', 'NEW').limit(500).then(({ data }) => setCouriers((data || []).length));
     supabase.rpc('order_counts', {}).then(({ data }) => setRefunds(Number((data as { refund?: number } | null)?.refund || 0)));
-  }, [status, section]);
+  }, [status, section, bump]);
 
   if (status === 'loading') return <PanelLoading />;
   if (status === 'denied' || !profile) return <AccessDenied profile={profile!} need="administratorlar" />;
   const sup = profile.role === 'super_admin';
   const nav: NavItem[] = [
-    ...(sup ? [{ key: 'apps', label: 'Arizalar', icon: 'file-text', badge: pending }] : []),
+    ...(sup ? [{ key: 'apps', label: 'Arizalar', icon: 'file-text', badge: pending + couriers }] : []),
     { key: 'stats', label: 'Moliyaviy tahlil', icon: 'chart-bar' },
     { key: 'stores', label: sup ? 'Moderatsiya' : 'Do‘konlar', icon: 'building-store', badge: sup ? 0 : pending },
     { key: 'orders', label: 'Buyurtmalar', icon: 'receipt', badge: refunds },
@@ -37,7 +40,7 @@ function AdminInner() {
   ];
   return (
     <PanelShell role={profile.role} nav={nav} section={section} onSection={setSection}>
-      {section === 'apps' && sup && <AdminApplications />}
+      {section === 'apps' && sup && <AdminApplications key={couriers && !pending ? 'k' : 's'} stores={pending} couriers={couriers} onChange={() => setBump((n) => n + 1)} />}
       {section === 'stats' && <AdminStats />}
       {section === 'stores' && <AdminStores canEdit={sup} />}
       {section === 'orders' && <AdminOrders canEdit={sup} />}

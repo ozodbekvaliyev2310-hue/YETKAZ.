@@ -881,7 +881,9 @@ thead th { border-top: 0; background: var(--surface-alt); color: var(--muted); f
 /* v14 — silliq o'tishlar: skelet, paydo bo'lish, oynalar, rasmlar */
 .main { min-height: calc(100dvh - 68px); }
 html { -webkit-tap-highlight-color: transparent; }
-body { overscroll-behavior-y: none; }
+/* Aylanish faqat html'da: body alohida aylanuvchi blok bo'lib qolsa, yangi Chrome'da sahifa qotib qoladi */
+html { overscroll-behavior-y: none; }
+body { overflow: visible; }
 
 /* Sahifa va yangi kartalar yengil paydo bo'ladi (faqat shaffoflik — siljish yo'q) */
 @keyframes yk-in { from { opacity: 0; } to { opacity: 1; } }
@@ -1625,3 +1627,27 @@ body { overscroll-behavior-y: none; }
 @media (max-width: 380px) { .tr-steps strong { font-size: 11.5px; } .tr-steps { padding-left: 0; padding-right: 0; } }
 @media (min-width: 640px) { .tr-steps strong { font-size: 14px; min-height: 0; } }
 .tr-steps strong { min-height: 0; }
+
+/* v25: bo'lib yuklash, kuryerlikka ariza */
+.win-list { display: flex; flex-direction: column; gap: 14px; }
+.home .win-list { gap: 10px; }
+@media (max-width: 640px) { .win-list { gap: 10px; } }
+.cj-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; color: #0B6B3A; font-size: 13px; font-weight: 700; }
+.cj-btn:hover { text-decoration: underline; }
+.cj-row { display: flex; justify-content: center; }
+.cj-pick { display: flex; flex-wrap: wrap; gap: 8px; }
+.cj-pick .chip { height: 42px; }
+.cj-pick .chip.active { background: var(--green-hover); border-color: var(--green-hover); }
+.cj-2 { display: grid; grid-template-columns: minmax(0, 1fr) 92px; gap: 12px; }
+.cj-state { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; padding: 8px 0; }
+.cj-state strong { font-size: 19px; }
+.cj-state p { font-size: 14px; color: var(--muted); max-width: 340px; }
+.cj-ic { width: 60px; height: 60px; border-radius: 20px; background: var(--green-soft); color: var(--green-hover); display: inline-flex; align-items: center; justify-content: center; }
+.cj-ic.no { background: var(--red-soft); color: #B01C1C; }
+.cj-filter { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; max-width: 460px; }
+.ca { padding: 14px; display: flex; flex-direction: column; gap: 8px; box-shadow: none; }
+.ca-name { font-size: 16px; }
+.ca-age { font-size: 14px; font-weight: 700; white-space: nowrap; }
+.ca-line { font-size: 13px; color: var(--muted); }
+.ca-note { font-size: 14px; overflow-wrap: anywhere; }
+.ca-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }

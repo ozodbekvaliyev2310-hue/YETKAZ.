@@ -13,6 +13,7 @@ import { IconArrow, IconCalendar, IconCart, IconGrid, IconHome, IconPin, IconSea
 import { Modal, ModalHead } from './ui';
 import { panelPath } from './panel/PanelShell';
 import { NetBanner } from './Net';
+import { CourierJoin, CourierModal } from './CourierJoin';
 
 
 const isStaff = (r?: string | null) => !!r && r !== 'customer';
@@ -209,6 +210,7 @@ export function Footer() {
           <Link href="/">Bosh sahifa</Link>
           <Link href="/orders/">Buyurtmalar</Link>
           <Link href="/pricing/">Tariflar</Link>
+          <CourierJoin />
         </div>
       </div>
     </footer>
@@ -286,6 +288,8 @@ export function LocationModal() {
   };
 
   return (
+    <>
+    <CourierModal />
     <Modal open={locOpen} onClose={() => setLocOpen(false)} wide>
       <div className="col g-4">
         <ModalHead title="Yetkazish manzili" sub="Viloyat, tuman va mahallangizni tanlang — kafelar va yetkazish narxi shunga qarab chiqadi" onClose={() => setLocOpen(false)} />
@@ -329,5 +333,6 @@ export function LocationModal() {
         </div>
       </div>
     </Modal>
+    </>
   );
 }

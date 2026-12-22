@@ -434,7 +434,7 @@ export function StoreSettings({ store, onSaved }: { store: Store; onSaved: () =>
     schedule: store.schedule, dl: { fee: store.delivery_fee, freeFrom: store.free_from, areas: store.delivery_areas || [] } as DeliveryValue, minOrder: String(store.min_order || 0),
     is_open: store.is_open, banner_url: store.banner_url, logo_url: store.logo_url, storefront_url: store.storefront_url,
     prep: store.prep_minutes ? String(store.prep_minutes) : '',
-    report: store.daily_report ?? true,
+    report: store.daily_report ?? true, needCourier: store.needs_courier ?? false,
     promo: store.promo_text || '',
     promoDays: (store.promo_until ? 'keep' : 'none') as PromoDays,
   });
@@ -465,6 +465,7 @@ export function StoreSettings({ store, onSaved }: { store: Store; onSaved: () =>
       region_id: f.loc.regionId, district: f.loc.district, mfy: f.loc.mfy.trim(), address: f.loc.address.trim(), landmark: f.loc.landmark.trim(), lat: f.loc.lat, lng: f.loc.lng,
       schedule: f.schedule, delivery_fee: f.dl.fee, free_from: f.dl.freeFrom, delivery_areas: f.dl.areas, min_order: minOrder, is_open: f.is_open,
       banner_url: f.banner_url, logo_url: f.logo_url, storefront_url: f.storefront_url, prep_minutes: prep,
+      ...(store.needs_courier !== undefined && f.needCourier !== store.needs_courier ? { needs_courier: f.needCourier } : {}),
       // faqat 008 ishga tushgan bo'lsa va o'zgargan bo'lsa (aks holda saqlash buzilmasin)
       ...(store.daily_report !== undefined && f.report !== store.daily_report ? { daily_report: f.report } : {}),
       ...(store.promo_text !== undefined ? promoPatch() : {}),
@@ -571,6 +572,14 @@ export function StoreSettings({ store, onSaved }: { store: Store; onSaved: () =>
             <p className="hint">Kafe sahifasida banner va kafe kartasida “Aksiya” belgisi bo‘lib chiqadi. Muddat tugasa o‘zi yo‘qoladi. Narxlarni o‘zgartirish uchun — Mahsulotlar yoki Promokodlar bo‘limi.</p>
             {f.promo && <button type="button" className="btn btn-danger-soft btn-sm" onClick={() => setF({ ...f, promo: '', promoDays: 'none' })}>Aksiyani o‘chirish</button>}
           </div>
+        </section>
+      )}
+
+      {store.needs_courier !== undefined && (
+        <section className="card col g-2 set-sec">
+          <h3>Kuryer</h3>
+          <label className="check-row"><input type="checkbox" checked={f.needCourier} onChange={(e) => setF({ ...f, needCourier: e.target.checked })} /> Kuryer kerak — kuryer qidirilsin</label>
+          <p className="hint">Kuryerlikka ariza berayotganlar hududda kuryer kerakligini ko‘radi, admin esa sizga kuryer tanlaydi. Topilgach belgini olib tashlang.</p>
         </section>
       )}
 

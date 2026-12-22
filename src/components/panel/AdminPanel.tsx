@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useApp } from '@/lib/app';
 import { supabase, errText } from '@/lib/supabase';
-import { PAY_LABEL, PAY_STATUS_LABEL, ROLE_LABEL, STATUS_LABEL, WEEKDAYS_SHORT, dateTimeLabel, dayLabel, fmt, isFinalStatus, prettyPhone, svgFallback, tashkentDate, areasLabel, freeLabel, fullDateTime, agoLabel, SUPPORT_TG, hoursLabel, appCode } from '@/lib/format';
-import type { Order, OrderStatus, Plan, Profile, Role, Settings, Store } from '@/lib/types';
+import { COURIER_HOURS, COURIER_TRANSPORT, PAY_LABEL, PAY_STATUS_LABEL, ROLE_LABEL, STATUS_LABEL, WEEKDAYS_SHORT, dateTimeLabel, dayLabel, fmt, isFinalStatus, prettyPhone, svgFallback, tashkentDate, areasLabel, freeLabel, fullDateTime, agoLabel, SUPPORT_TG, hoursLabel, appCode } from '@/lib/format';
+import type { CourierApplication, Order, OrderStatus, Plan, Profile, Role, Settings, Store } from '@/lib/types';
 import { Empty, Img, Loader, Modal, ModalHead, StatCard } from '../ui';
 import QRCode from 'qrcode';
 import { QrModal, storeLink } from '../Catalog';
@@ -191,7 +191,85 @@ function ApproveModal({ s, onClose, onDone }: { s: StoreRow; onClose: () => void
 }
 
 /** Arizalar: kafe ochish uchun yuborilgan arizalar, yangisi tepada; ariza raqami (#A1B2C3) bo'yicha qidiruv */
-export function AdminApplications() {
+/** Arizalar: kafelar va kuryerlar alohida */
+export function AdminApplications({ stores, couriers, onChange }: { stores: number; couriers: number; onChange: () => void }) {
+  const [tab, setTab] = useState<'stores' | 'couriers'>(couriers && !stores ? 'couriers' : 'stores');
+  return (
+    <div className="col g-4">
+      <div className="row g-2" role="tablist" aria-label="Ariza turi">
+        <button type="button" role="tab" aria-selected={tab === 'stores'} className={'chip' + (tab === 'stores' ? ' active' : '')} onClick={() => setTab('stores')}>Kafelar <span className="chip-count tabular">{stores}</span></button>
+        <button type="button" role="tab" aria-selected={tab === 'couriers'} className={'chip' + (tab === 'couriers' ? ' active' : '')} onClick={() => setTab('couriers')}>Kuryerlar <span className="chip-count tabular">{couriers}</span></button>
+      </div>
+      {tab === 'stores' ? <StoreApplications /> : <CourierApplications onChange={onChange} />}
+    </div>
+  );
+}
+
+const CA_PAGE = 20;
+function CourierApplications({ onChange }: { onChange: () => void }) {
+  const { toast, regions, ask } = useApp();
+  const [st, setSt] = useState<CourierApplication['status']>('NEW');
+  const [region, setRegion] = useState('');
+  const [transport, setTransport] = useState('');
+  const [rows, setRows] = useState<CourierApplication[] | null>(null);
+  const [limit, setLimit] = useState(CA_PAGE);
+  const [need, setNeed] = useState<{ id: string; name: string; region_id: string; district: string; phone: string }[]>([]);
+  const [busy, setBusy] = useState(0);
+  const load = useCallback(async () => {
+    let q = supabase.from('courier_applications').select('*').eq('status', st);
+    if (region) q = q.eq('region_id', region);
+    if (transport) q = q.eq('transport', transport);
+    const { data, error } = await q.order('created_at', { ascending: false }).limit(limit);
+    if (error) { toast(errText(error), 'error'); setRows([]); } else setRows((data as CourierApplication[]) || []);
+  }, [st, region, transport, limit, toast]);
+  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    supabase.from('stores').select('id,name,region_id,district,phone').eq('needs_courier', true).eq('status', 'APPROVED').limit(30).then(({ data }) => setNeed((data as typeof need) || []));
+  }, []);
+  const decide = async (a: CourierApplication, ok: boolean) => {
+    if (!(await ask(ok ? a.full_name + ' kuryerlikka qabul qilinsinmi?' : a.full_name + ' arizasi rad etilsinmi?', ok ? 'Qabul qilish' : 'Rad etish'))) return;
+    setBusy(a.id);
+    const { error } = await supabase.rpc('admin_decide_courier', { p_id: a.id, p_ok: ok });
+    setBusy(0);
+    if (error) { toast(errText(error), 'error'); load(); return; }
+    toast(ok ? a.full_name + ' qabul qilindi — qo‘ng‘iroq qilib xabar bering' : 'Ariza rad etildi', ok ? 'success' : 'info');
+    load(); onChange();
+  };
+  const rn = (id: string) => regions.find((r) => r.id === id)?.name || '';
+  const shownNeed = need.filter((s) => !region || s.region_id === region);
+  return (
+    <div className="col g-3">
+      <div className="row g-2 wrap">
+        {([['NEW', 'Yangi'], ['APPROVED', 'Qabul qilingan'], ['REJECTED', 'Rad etilgan']] as const).map(([k, l]) => <button key={k} type="button" className={'chip' + (st === k ? ' active' : '')} aria-pressed={st === k} onClick={() => { setSt(k); setLimit(CA_PAGE); }}>{l}</button>)}
+      </div>
+      <div className="cj-filter">
+        <select className="select" value={region} onChange={(e) => setRegion(e.target.value)} aria-label="Hudud"><option value="">Hamma hudud</option>{regions.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select>
+        <select className="select" value={transport} onChange={(e) => setTransport(e.target.value)} aria-label="Transport"><option value="">Hamma transport</option>{Object.entries(COURIER_TRANSPORT).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+      </div>
+      {shownNeed.length > 0 && <div className="notice">Kuryer kerak: {shownNeed.map((s) => s.name + ' (' + s.district + ')').join(', ')}</div>}
+      {!rows ? <Loader kind="list" /> : !rows.length ? <Empty>{st === 'NEW' ? 'Yangi kuryer arizasi yo‘q.' : 'Bu bo‘limda ariza yo‘q.'}</Empty> : rows.map((a) => (
+        <article key={a.id} className="card ca">
+          <div className="between g-2">
+            <strong className="ca-name">{a.full_name}</strong>
+            <span className="ca-age tabular">{a.age} yosh</span>
+          </div>
+          <div className="row g-2 wrap"><span className="badge badge-green">{COURIER_TRANSPORT[a.transport] || a.transport}</span><span className="badge badge-amber">{COURIER_HOURS[a.hours] || a.hours}</span></div>
+          <span className="ca-line">{a.district}, {rn(a.region_id)}</span>
+          {a.comment && <p className="ca-note">{a.comment}</p>}
+          <span className="ca-line">{fullDateTime(a.created_at)}{a.status === 'APPROVED' ? (a.claimed_at ? ' • paneli ochilgan' : ' • hali kirmagan') : ''}</span>
+          <div className="ca-acts">
+            {a.status === 'NEW' && <button type="button" className="btn btn-primary" disabled={busy === a.id} onClick={() => decide(a, true)}>Qabul qilish</button>}
+            {a.status === 'NEW' && <button type="button" className="btn btn-danger-soft" disabled={busy === a.id} onClick={() => decide(a, false)}>Rad etish</button>}
+            <a className="btn btn-outline" href={'tel:' + a.phone}><TIcon name="phone" size={16} sw={2} />{prettyPhone(a.phone)}</a>
+          </div>
+        </article>
+      ))}
+      {rows && rows.length >= limit && <div className="load-more"><button type="button" className="btn btn-outline" onClick={() => setLimit((n) => n + CA_PAGE)}>Yana {CA_PAGE} ta</button></div>}
+    </div>
+  );
+}
+
+function StoreApplications() {
   const { toast, plans, regions, districts, ask } = useApp();
   const [rows, setRows] = useState<StoreRow[] | null>(null);
   const [act, setAct] = useState<StoreRow | null>(null);

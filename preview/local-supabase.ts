@@ -6,9 +6,9 @@
 // =====================================================================
 import { PGlite, types } from '@electric-sql/pglite';
 declare const __DEMO_FULL__: boolean;
-const DB_NAME = __DEMO_FULL__ ? 'idb://yetkaz-preview-full-v20' : 'idb://yetkaz-preview-v20';
-const SESSION_KEY = 'yetkaz_preview_session_v20';
-const BOOT_KEY = (__DEMO_FULL__ ? 'yetkaz_preview_full_boot_v20' : 'yetkaz_preview_boot_v20');
+const DB_NAME = __DEMO_FULL__ ? 'idb://yetkaz-preview-full-v21' : 'idb://yetkaz-preview-v21';
+const SESSION_KEY = 'yetkaz_preview_session_v21';
+const BOOT_KEY = (__DEMO_FULL__ ? 'yetkaz_preview_full_boot_v21' : 'yetkaz_preview_boot_v21');
 export const DEMO_PASSWORD = '123456';
 
 type Row = Record<string, unknown>;
@@ -461,7 +461,7 @@ async function rpc(name: string, args: Row = {}): Promise<Result> {
       return `${ident(k)} => $${params.length}::text::${i >= 0 ? meta.types[i] : 'text'}`;
     });
     const res = await run<{ r: unknown }>(`select ${name}(${parts.join(', ')}) as r`, params);
-    if (!['track_order', 'find_order', 'check_promo', 'store_stats', 'admin_stats', 'order_counts', 'store_today', 'store_customers'].includes(name)) emitChange();
+    if (!['track_order', 'find_order', 'check_promo', 'store_stats', 'admin_stats', 'order_counts', 'store_today', 'store_customers', 'home_stores', 'home_products', 'couriers_wanted', 'my_courier_application'].includes(name)) emitChange();
     const r = res.rows[0]?.r;
     return { data: r === '' ? null : (r as unknown), error: null };
   } catch (e) {

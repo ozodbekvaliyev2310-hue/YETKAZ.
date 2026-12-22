@@ -91,9 +91,16 @@ function slimTar(tar, wal, used) {
     'supabase/migrations/003_seed.sql', 'supabase/migrations/004_hududlar_mfy.sql', 'supabase/migrations/005_admin_bot.sql',
     'supabase/migrations/006_guvohnomasiz.sql', 'supabase/migrations/007_mijoz_telegram.sql',
     'supabase/migrations/008_kunlik_hisobot.sql', 'supabase/migrations/009_qulayliklar.sql',
-    'supabase/migrations/010_aksiya_banner.sql']) await snap.exec(rd(f));
+    'supabase/migrations/010_aksiya_banner.sql', 'supabase/migrations/011_kuryer_ariza_va_sahifalash.sql']) await snap.exec(rd(f));
   const seed = rd(process.env.PREVIEW_SEED === 'full' ? 'preview/demo-seed.sql' : 'preview/demo-seed-empty.sql');
   await snap.exec(seed.split('{{PW}}').join(crypto.createHash('sha256').update('123456').digest('hex')));
+  // Ko'p kafe bilan sinash: PREVIEW_MANY=60 (faqat test)
+  const many = Number(process.env.PREVIEW_MANY || 0);
+  if (many) {
+    await snap.exec(`insert into auth.users(id,email,raw_user_meta_data) select ('d0000000-0000-4000-8000-' || lpad(i::text,12,'0'))::uuid, 'many'||i||'@t.uz', '{}' from generate_series(1,${many}) i;
+      insert into stores select (jsonb_populate_record(s, jsonb_build_object('id', ('e0000000-0000-4000-8000-' || lpad(i::text,12,'0')), 'owner_id', 'd0000000-0000-4000-8000-' || lpad(i::text,12,'0'), 'slug', 'many-'||i, 'name', 'Sinov kafe '||i, 'delivery_fee', 20000 + i*100, 'free_from', null))).* from stores s, generate_series(1,${many}) i where s.id='b0000000-0000-4000-8000-000000000003';
+      insert into products(store_id,category,name,unit,price,stock) select 'e0000000-0000-4000-8000-000000000001','Ichimliklar','Taom '||lpad(i::text,3,'0'),'1 dona',10000,50 from generate_series(1,70) i`);
+  }
   await snap.exec('vacuum full'); await snap.exec('vacuum analyze'); await snap.exec('select pg_switch_wal()'); await snap.exec('checkpoint');
   const w = (await snap.query(`select pg_walfile_name(pg_current_wal_lsn()) f, (pg_walfile_name_offset(pg_current_wal_lsn())).file_offset o`)).rows[0];
   const tar = Buffer.from(await (await snap.dumpDataDir('none')).arrayBuffer());

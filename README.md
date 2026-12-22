@@ -376,6 +376,16 @@ Kafe egasi: Panel → Kafe sozlamalari → **Aksiya banneri** — qisqa e’lon 
 muddat tugasa o‘zi yo‘qoladi. O‘rnatish: SQL Editor’da `supabase/migrations/010_aksiya_banner.sql` ni bir marta ishga tushiring
 (ishlamaguncha bu bo‘lim panelda ko‘rinmaydi va boshqa sozlamalarni saqlashga xalaqit bermaydi).
 
+## 18. Bo‘lib yuklash va kuryerlikka ariza (011)
+
+**Muhim:** yangi kodni qo‘yishdan **oldin** SQL Editor’da `supabase/migrations/011_kuryer_ariza_va_sahifalash.sql` ni ishga tushiring — bosh sahifa kafelarni shu fayldagi `home_stores` orqali oladi.
+
+- **Bosh sahifa:** kafelar 10 tadan, saralash serverda (ochiq va mijozga yetkazadiganlar birinchi). Pastga tushganda keyingi 10 tasi keladi.
+- **Kafe menyusi:** taomlar 20 tadan.
+- **Ekran:** tepada uzoqda qolgan kartalar sahifadan olib tashlanadi, qaytilsa qayta chiqadi (`src/components/WindowList.tsx`). Kafedan ortga qaytilganda ro‘yxat o‘z joyidan davom etadi.
+- **Kuryer bo‘lib ishlash:** sahifa pastidagi kichik tugma → so‘rovnoma (18+). Super Admin → Arizalar → Kuryerlar → “Qabul qilish”. Hisobiga kirib yuborgan odam darhol kuryer bo‘ladi; mehmon esa shu telefonida “Kuryer bo‘lib ishlash”ni ochib, hisobiga kiradi va panelini ochadi.
+- **Kuryer kerak:** kafe ochishda yoki “Kafe sozlamalari”da belgilanadi; admin kuryerlar bo‘limida ko‘radi.
+
 ## 9. Ko‘rinish rejimi (Supabase’siz sinash)
 
 `preview/` papkasida xuddi shu sahifalar brauzer ichidagi PostgreSQL (PGlite) bilan ishlaydi — xuddi shu SQL fayllar, RLS va funksiyalar.
@@ -396,7 +406,7 @@ npx serve preview/dist          # brauzerda ochib ko‘ring
 ---
 
 ## Saytga chiqarishdan oldin (tekshiruv ro‘yxati)
-1. Supabase: `001_schema.sql` → `002_payments.sql` → `003_seed.sql` → `004_hududlar_mfy.sql` → `005_admin_bot.sql` → `006_guvohnomasiz.sql` → `007_mijoz_telegram.sql` → `008_kunlik_hisobot.sql` → `009_qulayliklar.sql` → `010_aksiya_banner.sql` ni **toza bazada** shu tartibda ishga tushiring.
+1. Supabase: `001_schema.sql` → `002_payments.sql` → `003_seed.sql` → `004_hududlar_mfy.sql` → `005_admin_bot.sql` → `006_guvohnomasiz.sql` → `007_mijoz_telegram.sql` → `008_kunlik_hisobot.sql` → `009_qulayliklar.sql` → `010_aksiya_banner.sql` → `011_kuryer_ariza_va_sahifalash.sql` ni **toza bazada** shu tartibda ishga tushiring.
 2. Supabase → Authentication → URL Configuration: **Site URL** = `https://yetkaz.uz` (o‘z domeningiz), Redirect URLs’ga `https://yetkaz.uz/**` qo‘shing.
 3. Hosting (Vercel) → Environment Variables: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_SITE_URL=https://yetkaz.uz`. **`service_role` kalitini hech qachon qo‘ymang.**
 4. Deploy’dan so‘ng: o‘zingiz ro‘yxatdan o‘ting → SQL Editor’da o‘zingizni `super_admin` qiling (2-bo‘lim).

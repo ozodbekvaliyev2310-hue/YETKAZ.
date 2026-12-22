@@ -54,14 +54,14 @@ export function LoadMore({ onMore, busy, done, error, label = 'Yana yuklash' }: 
   state.current = { busy, done, error };
   useEffect(() => {
     const el = ref.current;
-    if (!el || done) return;
+    if (!el || done || busy) return;
     const io = new IntersectionObserver((es) => {
       const s = state.current;
       if (es.some((e) => e.isIntersecting) && !s.busy && !s.done && !s.error) cb.current();
     }, { rootMargin: '300px 0px' });
     io.observe(el);
     return () => io.disconnect();
-  }, [done]);
+  }, [done, busy, onMore]); // har yuklashdan keyin qayta tekshiriladi (javob juda tez kelib, busy o'zgarishi sezilmasa ham)
   useEffect(() => {
     const retry = () => { if (state.current.error && !state.current.busy) cb.current(); };
     window.addEventListener('yetkaz:online', retry);
