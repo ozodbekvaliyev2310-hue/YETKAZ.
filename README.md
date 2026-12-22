@@ -440,7 +440,7 @@ Mualliflar va litsenziyalar ro‘yxati: `src/lib/photo-credits.ts`. Haqiqiy sayt
 
 - **Avval** `012_jamoa_va_taklif.sql` ni ishga tushiring, keyin yangi kodni joylang.
 - **Kirish:** hamma bitta joydan kiradi, o‘z paneli o‘zi ochiladi. Parol: kamida 8 belgi, harf va raqam.
-- **Ro‘yxatdan o‘tish:** Mijoz / Kafe egasi (parolsiz: kafe arizasi ochiladi, parol keyin) / Kuryer (so‘rovnoma ochiladi) / Kafe xodimi (taklif kodi bilan).
+- **Ro‘yxatdan o‘tish:** Mijoz / Kafe egasi (parolsiz: kafe arizasi ochiladi, parol keyin). Kuryer va menejerni faqat kafe egasi qo‘shadi: “Jamoa”da kod beradi, odam havola yoki kod bilan kirib parol qo‘yadi.
 - **Jamoa:** kafe egasi menejer yoki kuryer uchun kod yaratadi. Kod 7 kun, bir marta ishlaydi. Xodim soniga cheklov yo‘q.
 - **Kim qaysi buyurtmani ko‘radi:** kafening o‘z kuryeri — faqat shu kafe. Platforma kuryeri — hududidagi o‘z kuryeri yo‘q yoki “Kuryer kerak” belgilagan kafelar.
 - **Email tasdiqlash** (Supabase → Authentication → Email → Confirm email): yoqilgan bo‘lsa, odam avval emailidagi havolani bosadi, keyin kiradi.

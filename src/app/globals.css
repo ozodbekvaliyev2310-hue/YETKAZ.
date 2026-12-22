@@ -1745,3 +1745,8 @@ body { overflow: visible; }
 .pr-main .tabular { display: flex; flex-wrap: wrap; column-gap: 6px; align-items: baseline; }
 .pr-main .tabular s { margin-left: 0; }
 .op-head .op-ic { color: #fff; }
+
+/* v28: xato aynan o'z katagi tagida */
+.input.bad { border-color: #C42B2B; box-shadow: 0 0 0 3px var(--red-soft); }
+.field-err { display: block; margin-top: 6px; font-size: 12.5px; line-height: 1.4; font-weight: 650; color: #B01C1C; }
+.auth-link.soft { color: var(--ink-2); font-weight: 650; }

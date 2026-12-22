@@ -13,13 +13,16 @@ import { InviteField, cleanCode, type InviteInfo } from '@/components/Invite';
 import { panelPath } from '@/components/panel/PanelShell';
 import { preloadTelegram, telegramConfigured, telegramLogin } from '@/lib/telegram';
 
-/** Kim bo'lib ro'yxatdan o'tadi — keyingi qadam shunga qarab ochiladi */
-type Kind = 'customer' | 'owner' | 'courier' | 'staff';
-const KINDS: { key: Kind; label: string; hint: string; icon: string }[] = [
+/**
+ * Ochiq ro'yxatdan o'tish: faqat mijoz va kafe egasi.
+ * 'staff' (menejer, kuryer) — faqat kafe egasi panelidan bergan kod bilan; kodni server tekshiradi.
+ */
+type Kind = 'customer' | 'owner' | 'staff';
+type Field = 'code' | 'name' | 'phone' | 'email' | 'p1' | 'p2' | 'pass';
+const FIELD_ID: Record<Field, string> = { code: 'inv-code', name: 'au-name', phone: 'au-phone', email: 'au-email', p1: 'au-new-1', p2: 'au-new-2', pass: 'au-pass' };
+const KINDS: { key: 'customer' | 'owner'; label: string; hint: string; icon: string }[] = [
   { key: 'customer', label: 'Mijoz', hint: 'Ovqat buyurtma qilaman', icon: 'shopping-cart' },
   { key: 'owner', label: 'Kafe egasi', hint: 'Kafemni ulayman', icon: 'building-store' },
-  { key: 'courier', label: 'Kuryer', hint: 'Yetkazib beraman', icon: 'motorbike' },
-  { key: 'staff', label: 'Kafe xodimi', hint: 'Taklif kodim bor', icon: 'users' },
 ];
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -29,7 +32,7 @@ function LoginInner() {
   const next = params.get('next') || '/';
   const safeNext = /^\/(?!\/|\\)/.test(next) && !next.startsWith('/login') ? next : '/';
   const invite = cleanCode(params.get('taklif') || '');
-  const { session, profile, toast, ready, location, refreshProfile, setCourierOpen } = useApp();
+  const { session, profile, toast, ready, location, refreshProfile } = useApp();
 
   const forOwner = safeNext.startsWith('/pricing');
   const [mode, setMode] = useState<'in' | 'up'>(invite || forOwner ? 'up' : 'in');
@@ -45,6 +48,7 @@ function LoginInner() {
   const [busy, setBusy] = useState(false);
   const [tgBusy, setTgBusy] = useState(false);
   const [err, setErr] = useState('');
+  const [bad, setBad] = useState<{ f: Field; m: string } | null>(null); // xato aynan qaysi katakda
   const [note, setNote] = useState('');
   const [mine, setMine] = useState<OwnerKey | null>(null); // shu telefondan yuborilgan, paroli hali qo'yilmagan ariza
   useEffect(() => { setMine(ownerKey.get()); }, []);
@@ -63,14 +67,23 @@ function LoginInner() {
     return () => clearTimeout(t);
   }, [ready, session, profile, invite, safeNext, router]);
 
+  /** Xato katak tagida chiqadi va o'sha katakka o'tkazadi */
+  const wrong = (f: Field, m: string) => {
+    setBad({ f, m }); setErr(''); setBusy(false);
+    const el = document.getElementById(FIELD_ID[f]);
+    el?.scrollIntoView({ block: 'center', behavior: 'smooth' }); el?.focus({ preventScroll: true });
+  };
+  const ok = (f: Field) => { if (bad?.f === f) setBad(null); };
+  const note1 = (f: Field) => (bad?.f === f ? <span className="field-err" role="alert">{bad.m}</span> : null);
+  const cls = (f: Field) => 'input' + (bad?.f === f ? ' bad' : '');
   const fail = (m: string) => { setErr(m); setBusy(false); return false; };
 
   const signIn = async (e: React.FormEvent) => {
     e.preventDefault();
-    setErr(''); setNote('');
+    setErr(''); setNote(''); setBad(null);
     if (!supabaseConfigured) { fail('Supabase sozlanmagan (.env.local faylini to‘ldiring)'); return; }
-    if (!EMAIL.test(email.trim())) { fail('Emailni to‘g‘ri yozing'); return; }
-    if (!password) { fail('Parolni yozing'); return; }
+    if (!EMAIL.test(email.trim())) { wrong('email', 'Emailni to‘g‘ri yozing: ism@gmail.com'); return; }
+    if (!password) { wrong('pass', 'Parolni yozing'); return; }
     setBusy(true);
     const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
     if (error) { fail(errText(error)); return; }
@@ -92,22 +105,22 @@ function LoginInner() {
   };
 
   const reset = async () => {
-    setErr(''); setNote('');
-    if (!EMAIL.test(email.trim())) { setErr('Avval emailingizni yozing — parolni tiklash havolasi shunga boradi'); return; }
+    setErr(''); setNote(''); setBad(null);
+    if (!EMAIL.test(email.trim())) { wrong('email', 'Emailingizni yozing — tiklash havolasi shunga boradi'); return; }
     const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: siteUrl() + '/profile/' });
     if (error) setErr(errText(error)); else setNote('Parolni tiklash havolasi emailingizga yuborildi.');
   };
 
   const signUp = async (e: React.FormEvent) => {
     e.preventDefault();
-    setErr(''); setNote('');
+    setErr(''); setNote(''); setBad(null);
     if (!supabaseConfigured) { fail('Supabase sozlanmagan (.env.local faylini to‘ldiring)'); return; }
-    if (kind === 'staff' && !info) { fail('Kafe egasi bergan 8 belgili taklif kodini yozing'); return; }
-    if (name.trim().length < 5 || !/\s/.test(name.trim())) { fail('Ism va familiyangizni to‘liq yozing'); return; }
+    if (kind === 'staff' && !info) { wrong('code', 'Kafe egasi bergan 8 belgili kodni yozing'); return; }
+    if (name.trim().length < 5 || !/\s/.test(name.trim())) { wrong('name', name.trim() ? 'Familiyangizni ham yozing' : 'Ism va familiyangizni yozing'); return; }
     const ph = normalizePhone(phone);
-    if (!ph) { fail('Telefon +998 90 123 45 67 ko‘rinishida bo‘lsin'); return; }
-    if (!EMAIL.test(email.trim())) { fail('Emailni to‘g‘ri yozing'); return; }
-    if (kind !== 'owner') { const pe = passwordError(p1, p2); if (pe) { fail(pe); return; } }
+    if (!ph) { wrong('phone', 'Raqamni to‘liq yozing: +998 90 123 45 67'); return; }
+    if (!EMAIL.test(email.trim())) { wrong('email', 'Emailni to‘g‘ri yozing: ism@gmail.com'); return; }
+    if (kind !== 'owner') { const pe = passwordError(p1, p2); if (pe) { wrong(pe === 'Parollar bir xil emas' ? 'p2' : 'p1', pe); return; } }
     // Kafe egasi parolni tarif tasdiqlangach qo'yadi — ungacha tasodifiy kalit
     const secret = kind === 'owner' ? ownerKey.fresh() : p1;
     setBusy(true); own.current = true;
@@ -119,7 +132,11 @@ function LoginInner() {
         data: { full_name: name.trim(), phone: ph, home_region: location.regionId, home_district: location.city, home_mfy: location.mfy || '', ...(kind === 'owner' ? {} : { own_password: '1' }) },
       },
     });
-    if (error) { own.current = false; fail(errText(error)); return; }
+    if (error) {
+      own.current = false;
+      if (/already registered/i.test(error.message || '')) wrong('email', 'Bu email bilan ro‘yxatdan o‘tilgan. “Kirish”ni bosing yoki boshqa email yozing'); else fail(errText(error));
+      return;
+    }
     if (kind === 'owner') ownerKey.set({ email: email.trim(), key: secret });
     if (!data.session) {
       // Supabase'da email tasdiqlash yoqilgan bo'lsa
@@ -139,9 +156,8 @@ function LoginInner() {
     }
     await refreshProfile();
     setBusy(false);
-    toast(kind === 'owner' ? 'Ro‘yxatdan o‘tdingiz — endi kafeni to‘ldiring' : kind === 'courier' ? 'Ro‘yxatdan o‘tdingiz — endi so‘rovnomani to‘ldiring' : 'Ro‘yxatdan o‘tdingiz!');
+    toast(kind === 'owner' ? 'Ro‘yxatdan o‘tdingiz — endi kafeni to‘ldiring' : 'Ro‘yxatdan o‘tdingiz!');
     router.replace(after);
-    if (kind === 'courier') setCourierOpen(true);
   };
 
   const viaTelegram = async () => {
@@ -156,7 +172,7 @@ function LoginInner() {
     try { localStorage.setItem('yetkaz_guest', '1'); } catch { /* */ }
     router.replace(/^\/(seller|courier|admin|panel|profile|pricing)/.test(safeNext) ? '/' : safeNext);
   };
-  const swap = (m: 'in' | 'up') => { setMode(m); setErr(''); setNote(''); };
+  const swap = (m: 'in' | 'up') => { setMode(m); setErr(''); setNote(''); setBad(null); if (m === 'up' && kind === 'staff' && !invite) setKind('customer'); };
 
   return (
     <div className="card auth-card col g-4">
@@ -175,8 +191,8 @@ function LoginInner() {
 
       {mode === 'in' ? (
         <form className="col g-3" onSubmit={signIn} noValidate>
-          <div><label className="field-label" htmlFor="au-email">Email</label><input id="au-email" className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" autoCapitalize="none" placeholder="ism@gmail.com" /></div>
-          <PasswordInput id="au-pass" label="Parol" value={password} onChange={setPassword} />
+          <div><label className="field-label" htmlFor="au-email">Email</label><input id="au-email" className={cls('email')} type="email" value={email} onChange={(e) => { setEmail(e.target.value); ok('email'); }} autoComplete="username" autoCapitalize="none" placeholder="ism@gmail.com" />{note1('email')}</div>
+          <PasswordInput id="au-pass" label="Parol" value={password} onChange={(v) => { setPassword(v); ok('pass'); }} error={bad?.f === 'pass' ? bad.m : ''} />
           {err && <div className="notice red" role="alert">{err}</div>}
           {note && <div className="notice green" role="status">{note}</div>}
           <button type="submit" className="btn btn-primary btn-lg" disabled={busy}>{busy ? 'Kirilmoqda...' : 'Kirish'}</button>
@@ -185,25 +201,36 @@ function LoginInner() {
         </form>
       ) : (
         <form className="col g-3" onSubmit={signUp} noValidate>
-          <div role="radiogroup" aria-label="Siz kimsiz?">
-            <span className="field-label">Siz kimsiz?</span>
-            <div className="kind-grid">
-              {KINDS.map((k) => (
-                <button key={k.key} type="button" role="radio" aria-checked={kind === k.key} className={'kind' + (kind === k.key ? ' on' : '')} onClick={() => { setKind(k.key); setErr(''); }}>
-                  <TIcon name={k.icon} size={19} sw={1.9} /><span><strong>{k.label}</strong><small>{k.hint}</small></span>
-                </button>
-              ))}
+          {kind === 'staff' ? (
+            <>
+              <InviteField code={code} onCode={(c) => { setCode(c); ok('code'); }} onInfo={setInfo} />
+              {note1('code')}
+            </>
+          ) : (
+            <div role="radiogroup" aria-label="Siz kimsiz?">
+              <span className="field-label">Siz kimsiz?</span>
+              <div className="kind-grid">
+                {KINDS.map((k) => (
+                  <button key={k.key} type="button" role="radio" aria-checked={kind === k.key} className={'kind' + (kind === k.key ? ' on' : '')} onClick={() => { setKind(k.key); setErr(''); setBad(null); }}>
+                    <TIcon name={k.icon} size={19} sw={1.9} /><span><strong>{k.label}</strong><small>{k.hint}</small></span>
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
-          {kind === 'staff' && <InviteField code={code} onCode={setCode} onInfo={setInfo} />}
-          <div><label className="field-label" htmlFor="au-name">Ism va familiya</label><input id="au-name" className="input" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} autoComplete="name" placeholder="Masalan: Botir Aliyev" /></div>
-          <div><label className="field-label" htmlFor="au-phone">Telefon</label><input id="au-phone" className="input" value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" autoComplete="tel" /></div>
-          <div><label className="field-label" htmlFor="au-email">Email</label><input id="au-email" className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" autoCapitalize="none" placeholder="ism@gmail.com" /></div>
+          )}
+          {(kind !== 'staff' || info) && (
+          <>
+          <div><label className="field-label" htmlFor="au-name">Ism va familiya</label><input id="au-name" className={cls('name')} value={name} maxLength={80} onChange={(e) => { setName(e.target.value); ok('name'); }} autoComplete="name" placeholder="Masalan: Botir Aliyev" />{note1('name')}</div>
+          <div><label className="field-label" htmlFor="au-phone">Telefon</label><input id="au-phone" className={cls('phone')} value={phone} onChange={(e) => { setPhone(e.target.value); ok('phone'); }} inputMode="tel" autoComplete="tel" />{note1('phone')}</div>
+          <div><label className="field-label" htmlFor="au-email">Email</label><input id="au-email" className={cls('email')} type="email" value={email} onChange={(e) => { setEmail(e.target.value); ok('email'); }} autoComplete="username" autoCapitalize="none" placeholder="ism@gmail.com" />{note1('email')}</div>
           {kind === 'owner'
             ? <p className="notice green">Parol hozir kerak emas. Ariza yuborasiz → tarif tasdiqlanadi → parolni o‘zingiz qo‘yasiz va panel ochiladi.</p>
-            : <NewPassword id="au-new" p1={p1} p2={p2} onP1={setP1} onP2={setP2} />}
+            : <NewPassword id="au-new" p1={p1} p2={p2} onP1={(v) => { setP1(v); ok('p1'); }} onP2={(v) => { setP2(v); ok('p2'); }} e1={bad?.f === 'p1' ? bad.m : ''} e2={bad?.f === 'p2' ? bad.m : ''} />}
           {err && <div className="notice red" role="alert">{err}</div>}
-          <button type="submit" className="btn btn-primary btn-lg" disabled={busy}>{busy ? 'Yaratilmoqda...' : kind === 'owner' ? 'Davom etish — kafeni to‘ldirish' : kind === 'courier' ? 'Davom etish — so‘rovnoma' : kind === 'staff' ? 'Panelni ochish' : 'Ro‘yxatdan o‘tish'}</button>
+          <button type="submit" className="btn btn-primary btn-lg" disabled={busy}>{busy ? 'Yaratilmoqda...' : kind === 'owner' ? 'Davom etish — kafeni to‘ldirish' : kind === 'staff' ? 'Panelni ochish' : 'Ro‘yxatdan o‘tish'}</button>
+          </>
+          )}
+          <button type="button" className="auth-link soft" onClick={() => { setKind(kind === 'staff' ? 'customer' : 'staff'); setErr(''); setBad(null); }}>{kind === 'staff' ? 'Kodim yo‘q — oddiy ro‘yxatdan o‘tish' : 'Kafe egasi sizga kod berdimi? Kodni kiriting'}</button>
         </form>
       )}
 
