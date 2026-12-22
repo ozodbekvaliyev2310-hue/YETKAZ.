@@ -76,6 +76,8 @@ export interface Store {
   min_order: number;
   logo_url: string | null;
   storefront_url: string | null;
+  /** 008: har kech Telegramga kunlik hisobot (migratsiya ishlamagan bo'lsa undefined) */
+  daily_report?: boolean;
   is_open: boolean;
   prep_minutes: number | null;
   status: StoreStatus;

@@ -27,6 +27,7 @@ yetkaz/
 │   │   └── 004_hududlar_mfy.sql ← 210 tuman/shahar va ~9 800 mahalla (MFY)
 │   └── functions/
 │       ├── plan-reminders/     ← obuna tugashidan 1 kun oldin Telegram eslatma
+│       ├── daily-report/       ← kafe egasiga har kechki hisobot (Telegram)
 │       ├── notify/             ← yangi buyurtma (kafega), tayyor (kuryerga), holat (mijozga) Telegram xabari
 │       ├── telegram-auth/      ← Telegram orqali kirish va Telegramni ulash
 │       ├── payme/index.ts      ← Payme Merchant API
@@ -329,6 +330,28 @@ Kerak: 10-bo‘limdagi bot (`TELEGRAM_BOT_TOKEN`), 13-bo‘limdagi `notify_confi
 Tekshirish: boshqa hisobdan sinov ariza yuboring → botdan tugmali xabar keladi → ✅ ni bosing → kafe “Faol” bo‘ladi.
 Tugmani faqat Telegram’i ulangan Super Admin bosa oladi; boshqa odam bossa “Ruxsat yo‘q” chiqadi. Bir ariza ikki marta tasdiqlanmaydi.
 
+## 16. Kafe egasiga kunlik hisobot (Telegram)
+
+Har kech **23:50** da (Toshkent) Telegramni ulagan kafe egasi va sotuvchilariga keladi (menejerlarga emas):
+*“📊 Navbahor — 22-dekabr hisoboti: ✅ Yetkazildi 14 ta • 💰 Savdo 1 245 000 so‘m • 🧾 O‘rtacha chek • 📈 Kechagidan +12% • 🏆 Eng ko‘p sotilgan”*.
+Savdo — yetkazilgan buyurtmalardagi taomlar (chegirmadan keyin), yetkazish va xizmat haqisiz. Buyurtma bo‘lmagan kuni xabar kelmaydi.
+Egasi o‘chirib qo‘yishi mumkin: Panel → Kafe sozlamalari → “Kunlik hisobot”.
+
+1. SQL Editor’da `supabase/migrations/008_kunlik_hisobot.sql` ni ishga tushiring.
+2. `supabase functions deploy daily-report --no-verify-jwt` (maxfiy so‘zlar 12-bo‘limdagilar — yangisi kerak emas).
+3. SQL Editor’da bir marta (cron UTC vaqtda: 18:50 UTC = 23:50 Toshkent):
+   ```sql
+   select cron.schedule('yetkaz-kunlik-hisobot', '50 18 * * *', $$
+     select net.http_post(
+       url     := 'https://<LOYIHA-ID>.supabase.co/functions/v1/daily-report',
+       headers := jsonb_build_object('Content-Type', 'application/json', 'x-cron-secret', '<maxfiy-so‘z>'),
+       body    := '{}'::jsonb
+     );
+   $$);
+   ```
+4. Darhol sinash: `curl -X POST https://<LOYIHA-ID>.supabase.co/functions/v1/daily-report -H "x-cron-secret: <maxfiy-so‘z>" -H "Content-Type: application/json" -d '{}'`
+   Javob `{"day":"…","stores":N,"sent":M}`. Bir kafega kuniga faqat bitta xabar ketadi.
+
 ## 9. Ko‘rinish rejimi (Supabase’siz sinash)
 
 `preview/` papkasida xuddi shu sahifalar brauzer ichidagi PostgreSQL (PGlite) bilan ishlaydi — xuddi shu SQL fayllar, RLS va funksiyalar.
@@ -349,7 +372,7 @@ npx serve preview/dist          # brauzerda ochib ko‘ring
 ---
 
 ## Saytga chiqarishdan oldin (tekshiruv ro‘yxati)
-1. Supabase: `001_schema.sql` → `002_payments.sql` → `003_seed.sql` → `004_hududlar_mfy.sql` → `005_admin_bot.sql` → `006_guvohnomasiz.sql` → `007_mijoz_telegram.sql` ni **toza bazada** shu tartibda ishga tushiring.
+1. Supabase: `001_schema.sql` → `002_payments.sql` → `003_seed.sql` → `004_hududlar_mfy.sql` → `005_admin_bot.sql` → `006_guvohnomasiz.sql` → `007_mijoz_telegram.sql` → `008_kunlik_hisobot.sql` ni **toza bazada** shu tartibda ishga tushiring.
 2. Supabase → Authentication → URL Configuration: **Site URL** = `https://yetkaz.uz` (o‘z domeningiz), Redirect URLs’ga `https://yetkaz.uz/**` qo‘shing.
 3. Hosting (Vercel) → Environment Variables: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_SITE_URL=https://yetkaz.uz`. **`service_role` kalitini hech qachon qo‘ymang.**
 4. Deploy’dan so‘ng: o‘zingiz ro‘yxatdan o‘ting → SQL Editor’da o‘zingizni `super_admin` qiling (2-bo‘lim).

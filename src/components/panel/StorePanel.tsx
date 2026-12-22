@@ -413,6 +413,7 @@ export function StoreSettings({ store, onSaved }: { store: Store; onSaved: () =>
     schedule: store.schedule, dl: { fee: store.delivery_fee, freeFrom: store.free_from, areas: store.delivery_areas || [] } as DeliveryValue, minOrder: String(store.min_order || 0),
     is_open: store.is_open, banner_url: store.banner_url, logo_url: store.logo_url, storefront_url: store.storefront_url,
     prep: store.prep_minutes ? String(store.prep_minutes) : '',
+    report: store.daily_report ?? true,
   });
   const [busy, setBusy] = useState(false);
   const [qr, setQr] = useState(false);
@@ -436,6 +437,8 @@ export function StoreSettings({ store, onSaved }: { store: Store; onSaved: () =>
       region_id: f.loc.regionId, district: f.loc.district, mfy: f.loc.mfy.trim(), address: f.loc.address.trim(), landmark: f.loc.landmark.trim(), lat: f.loc.lat, lng: f.loc.lng,
       schedule: f.schedule, delivery_fee: f.dl.fee, free_from: f.dl.freeFrom, delivery_areas: f.dl.areas, min_order: minOrder, is_open: f.is_open,
       banner_url: f.banner_url, logo_url: f.logo_url, storefront_url: f.storefront_url, prep_minutes: prep,
+      // faqat 008 ishga tushgan bo'lsa va o'zgargan bo'lsa (aks holda saqlash buzilmasin)
+      ...(store.daily_report !== undefined && f.report !== store.daily_report ? { daily_report: f.report } : {}),
     }).eq('id', store.id);
     setBusy(false);
     if (error) { toast(errText(error), 'error'); return; }
@@ -505,6 +508,14 @@ export function StoreSettings({ store, onSaved }: { store: Store; onSaved: () =>
       </section>
 
       <PayoutSettings storeId={store.id} />
+
+      {store.daily_report !== undefined && (
+        <section className="card col g-2 set-sec">
+          <h3>Kunlik hisobot</h3>
+          <label className="check-row"><input type="checkbox" checked={f.report} onChange={(e) => setF({ ...f, report: e.target.checked })} /> Har kech 23:50 da Telegramga hisobot yuborilsin</label>
+          <p className="hint">Bugun nechta buyurtma yetkazildi, savdo, o‘rtacha chek, kechagiga nisbatan va eng ko‘p sotilgan taom. Faqat kafe egasi va sotuvchilarga (Telegramni ulaganlarga) boradi; buyurtma bo‘lmagan kuni xabar kelmaydi.</p>
+        </section>
+      )}
 
 
       <div className="save-bar">

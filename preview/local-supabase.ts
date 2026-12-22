@@ -13,6 +13,7 @@ import AREAS from '../supabase/migrations/004_hududlar_mfy.sql';
 import ADMIN_BOT from '../supabase/migrations/005_admin_bot.sql';
 import NO_LICENSE from '../supabase/migrations/006_guvohnomasiz.sql';
 import CUSTOMER_TG from '../supabase/migrations/007_mijoz_telegram.sql';
+import DAILY_REPORT from '../supabase/migrations/008_kunlik_hisobot.sql';
 import DEMO_FULL from './demo-seed.sql';
 import DEMO_EMPTY from './demo-seed-empty.sql';
 declare const __DEMO_FULL__: boolean;
@@ -118,6 +119,7 @@ export function initLocalDb(onProgress: (label: string, pct: number) => void): P
       await inst.exec(ADMIN_BOT);
       await inst.exec(NO_LICENSE);
       await inst.exec(CUSTOMER_TG);
+      await inst.exec(DAILY_REPORT);
       onProgress('Namuna do‘konlar qo‘shilmoqda', 98);
       await inst.exec(DEMO.split('{{PW}}').join(await sha256(DEMO_PASSWORD)));
     }
