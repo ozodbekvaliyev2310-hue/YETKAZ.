@@ -496,3 +496,11 @@ Yoqish: SQL Editor’da `supabase/ORNATISH/1_asosiy.sql` ni qayta ishga tushirin
 - **Soxta buyurtma** tugmasi (egasi, menejer): buyurtma yopiladi, raqamga 1 belgi. Tayyor bo‘lmagan taom zaxirasi qaytadi, tayyori qaytmaydi. To‘langan yoki yopilgan buyurtma belgilanmaydi.
 - **Blok:** bitta kafe 2 belgi → shu kafeda; 2 xil kafe → hamma kafeda.
 - **Chiqarish:** kafe egasi — Mijozlar → Qora ro‘yxat (faqat o‘z belgisi); Super Admin — Qora ro‘yxat (hammasi).
+
+## 30. Ishonchlilik (020)
+
+- `1_asosiy.sql` ni qayta ishga tushiring — usiz yangi savat buyurtma yubora olmaydi (`place_order_once`). Avval SQL, keyin yangi sayt.
+- Bir vaqtda ko‘p buyurtma bir xil taomlarni olsa ham bir-birini to‘smaydi: taomlar doim bir xil tartibda qulflanadi.
+- Javob yo‘qolsa sayt o‘sha kalit bilan qayta so‘raydi (`src/lib/place.ts`): buyurtma ikki marta ochilmaydi, savatga qaytilganda ketgan buyurtma o‘zi topiladi.
+- Sayt yangilangan yoki fayl kelmay qolgan bo‘lsa sahifa bir marta o‘zi qayta ochiladi, bo‘lmasa “Qayta ochish” chiqadi (`Crash.tsx`, `rescue-script.ts`).
+- Yangi raqam bo‘lsa, kafega ketadigan xabarda “avval qo‘ng‘iroq qiling” yoziladi (`supabase functions deploy notify`).

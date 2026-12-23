@@ -5,6 +5,7 @@ import { FloatCart, Footer, Header, LocationModal, MobileNav } from '@/component
 import { Resume } from '@/components/Resume';
 import { earlyScript } from '@/lib/early';
 import { RESUME_SCRIPT } from '@/lib/resume-script';
+import { RESCUE_SCRIPT } from '@/lib/rescue-script';
 import { ConfirmHost, RouteFade, Toasts } from '@/components/ui';
 
 const SITE = (process.env.NEXT_PUBLIC_SITE_URL || 'https://yetkaz.uz').replace(/\/$/, '');
@@ -40,6 +41,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         {/* Chizilishdan oldin: oxirgi sahifaga qaytarish */}
         <script dangerouslySetInnerHTML={{ __html: RESUME_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: RESCUE_SCRIPT }} />
         {EARLY && <script dangerouslySetInnerHTML={{ __html: EARLY }} />}
         <AppProvider>
           <Resume />

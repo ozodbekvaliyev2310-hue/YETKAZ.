@@ -57,7 +57,7 @@ export function CourierPanel({ me }: { me: Profile }) {
     const ch = supabase.channel('courier-orders-' + me.id)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => load())
       .subscribe();
-    const t = setInterval(load, 45000);
+    const t = setInterval(load, 20000);
     return () => { supabase.removeChannel(ch); clearInterval(t); };
   }, [me.id, load]);
 

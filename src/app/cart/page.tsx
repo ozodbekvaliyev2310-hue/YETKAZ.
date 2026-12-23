@@ -14,6 +14,7 @@ import { Img, Loader, Stepper } from '@/components/ui';
 import { AddressFields } from '@/components/AddressFields';
 import { SaveAs, SavedPick } from '@/components/AddressBook';
 import { DeliveryPick } from '@/components/DeliveryPick';
+import { findPending, placeOrderOnce, type Placed } from '@/lib/place';
 import { clearDraft, takeDraft, writeDraft } from '@/lib/resume';
 import { PhoneInput } from '@/components/PhoneInput';
 import { IconCart, TIcon } from '@/components/Icons';
@@ -154,6 +155,20 @@ export default function CartPage() {
   };
   const toConfirm = () => { const e = addressError(); if (e) { setErr(e); return; } go(3); };
 
+  // Oldingi urinish javobsiz qolgan, lekin buyurtma aslida ketgan ekan
+  const arrived = (o: Placed) => {
+    saveOrder(o); clearCart(); clearDraft('savat');
+    toast('Buyurtma ' + orderNo(o.id) + ' kafega yetib borgan ekan');
+    router.push('/track/?t=' + o.token);
+  };
+  useEffect(() => {
+    let on = true;
+    const check = () => findPending().then((o) => { if (on && o) arrived(o); }).catch(() => undefined);
+    check(); window.addEventListener('online', check);
+    return () => { on = false; window.removeEventListener('online', check); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const placeOrder = async () => {
     setErr(''); setBlockedPhone('');
     if (!store) return;
@@ -164,7 +179,7 @@ export default function CartPage() {
     if (blockReason) { setErr(blockReason === 'Kafe hozir yopiq' ? 'Kafe hozir yopiq' : short > 0 ? 'Bu kafeda eng kam buyurtma ' + fmt(minOrder) + '. Yana ' + fmt(short) + 'lik taom qo‘shing.' : blockReason); return; }
 
     setBusy(true);
-    const { data, error } = await supabase.rpc('place_order', {
+    const { data, error, lost, earlier } = await placeOrderOnce({
       p_store_id: store.id,
       p_items: cart.map((i) => ({ product_id: i.product_id, qty: i.qty })),
       p_lat: location.lat, p_lng: location.lng,
@@ -175,11 +190,12 @@ export default function CartPage() {
     if (error) {
       setBusy(false);
       const m = /(\d+):(\d\d) dan keyin/.exec(error.message || '');
-      if (m) { setNow(Date.now()); setUntil(Date.now() + (Number(m[1]) * 60 + Number(m[2])) * 1000); } else { setErr(errText(error)); setBlockedPhone(/raqamdan buyurtma berib/.test(error.message || '') ? ph : ''); }
+      if (m) { setNow(Date.now()); setUntil(Date.now() + (Number(m[1]) * 60 + Number(m[2])) * 1000); } else { setErr(lost ? 'Internet uzildi, javob kelmadi. Tugmani yana bosing — buyurtma ikki marta ketmaydi.' : errText(error)); setBlockedPhone(/raqamdan buyurtma berib/.test(error.message || '') ? ph : ''); }
       return;
     }
     try { localStorage.setItem(LAST_ORDER_KEY, String(Date.now())); } catch { /* */ }
-    const res = data as { id: number; token: string };
+    const res = data as Placed;
+    if (earlier) { arrived(res); return; }
     saveOrder(res);
     setGuest({ name: name.trim(), phone: ph });
     clearCart(); clearDraft('savat');

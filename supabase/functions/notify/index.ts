@@ -214,7 +214,10 @@ Deno.serve(async (req) => {
 
   const m = pushMsg(event, o, status || o.status);
   if (!m) return json({ sent: 0, skipped: true });
-  const text = event === 'new' ? newOrderText(o) : event === 'ready' ? readyText(o) : event === 'customer' ? customerText(o, status || o.status) : plain(m);
+  // Yangi raqam: kafe avval mijoz bilan gaplashishi kerak (019)
+  const call = (event === 'new' || event === 'waiting') && (await db.rpc('order_new_phone', { p_order: orderId })).data === true;
+  if (call) m.body = m.body.replace(/Tasdiqlang.*$/, 'Yangi raqam: avval qo‘ng‘iroq qiling.');
+  const text = event === 'new' ? (call ? newOrderText(o).replace('Tasdiqlang — mijoz kutyapti.', '📞 Yangi raqam: avval qo‘ng‘iroq qiling.') : newOrderText(o)) : event === 'ready' ? readyText(o) : event === 'customer' ? customerText(o, status || o.status) : plain(m);
   const [push, telegram] = await Promise.all([sendPush(event, m, orderId), sendTelegram(o.chats, text)]);
   return json({ sent: push + telegram, push, telegram });
 });

@@ -15,6 +15,7 @@ function Track() {
   const first = useRef(true);
   const restoring = useRef(false);
 
+  useEffect(() => { (window as unknown as { __ykUp?: number }).__ykUp = 1; }, []); // sayt jonlandi (rescue-script shuni ko'radi)
   useEffect(() => {
     // Telefon ilovasi har safar bosh sahifadan ochiladi — oxirgi sahifaga o'tamiz (joyi keyingi chaqiruvda tiklanadi)
     if (first.current && 'Capacitor' in window && here === '/') {

@@ -94,7 +94,7 @@ export function OrdersBoard({ store, onNewCount }: { store: Store; onNewCount?: 
     const ch = supabase.channel('store-orders-' + store.id)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'orders', filter: 'store_id=eq.' + store.id }, () => refresh())
       .subscribe();
-    const t = setInterval(refresh, 60000); // zaxira: realtime uzilsa ham har daqiqada yangilanadi
+    const t = setInterval(refresh, 20000); // zaxira: realtime uzilsa ham 20 soniyada yangilanadi
     return () => { supabase.removeChannel(ch); clearInterval(t); };
   }, [store.id, refresh]);
 
