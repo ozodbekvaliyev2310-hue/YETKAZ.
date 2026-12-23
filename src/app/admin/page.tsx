@@ -2,6 +2,7 @@
 
 import { Suspense, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
+import { useSection } from '@/lib/resume';
 import { supabase } from '@/lib/supabase';
 import { AccessDenied, PanelLoading, PanelShell, usePanelAccess, type NavItem } from '@/components/panel/PanelShell';
 import { AdminApplications, AdminMahallas, AdminOrders, AdminSettings, AdminStats, AdminStores, AdminUsers, AuditLog } from '@/components/panel/AdminPanel';
@@ -9,8 +10,8 @@ import { AdminApplications, AdminMahallas, AdminOrders, AdminSettings, AdminStat
 function AdminInner() {
   const { status, profile } = usePanelAccess(['pro_admin', 'super_admin'], '/admin/');
   const want = useSearchParams().get('b');
-  const [section, setSection] = useState(want === 'apps' ? 'apps' : 'stats');
-  useEffect(() => { if (want === 'apps') setSection('apps'); }, [want]);
+  const [picked, setSection] = useSection('admin', want === 'apps' ? 'apps' : 'stats');
+  useEffect(() => { if (want === 'apps') setSection('apps'); }, [want]); // eslint-disable-line react-hooks/exhaustive-deps
   const [pending, setPending] = useState(0);
   const [couriers, setCouriers] = useState(0);
   const [refunds, setRefunds] = useState(0);
@@ -21,7 +22,7 @@ function AdminInner() {
     supabase.from('stores').select('id').eq('status', 'PENDING').limit(500).then(({ data }) => setPending((data || []).length));
     supabase.from('courier_applications').select('id').eq('status', 'NEW').limit(500).then(({ data }) => setCouriers((data || []).length));
     supabase.rpc('order_counts', {}).then(({ data }) => setRefunds(Number((data as { refund?: number } | null)?.refund || 0)));
-  }, [status, section, bump]);
+  }, [status, picked, bump]);
 
   if (status === 'loading') return <PanelLoading />;
   if (status === 'denied' || !profile) return <AccessDenied profile={profile!} need="administratorlar" />;
@@ -38,6 +39,7 @@ function AdminInner() {
     ] : []),
     { key: 'audit', label: 'Audit jurnal', icon: 'list-check' },
   ];
+  const section = nav.some((n) => n.key === picked) ? picked : 'stats';
   return (
     <PanelShell role={profile.role} nav={nav} section={section} onSection={setSection}>
       {section === 'apps' && sup && <AdminApplications key={couriers && !pending ? 'k' : 's'} stores={pending} couriers={couriers} onChange={() => setBump((n) => n + 1)} />}

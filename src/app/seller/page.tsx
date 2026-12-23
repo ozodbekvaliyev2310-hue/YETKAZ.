@@ -1,5 +1,6 @@
 'use client';
 
+import { useSection } from '@/lib/resume';
 import { useCallback, useEffect, useState } from 'react';
 import { useApp } from '@/lib/app';
 import { supabase } from '@/lib/supabase';
@@ -56,7 +57,7 @@ export default function SellerPage() {
   const { status, profile } = usePanelAccess(['seller', 'manager'], '/seller/');
   const { plans } = useApp();
   const [store, setStore] = useState<Store | null | undefined>(undefined);
-  const [section, setSection] = useState('orders');
+  const [picked, setSection] = useSection('seller', 'orders');
   const [newCount, setNewCount] = useState(0);
 
   const loadStore = useCallback(async () => {
@@ -81,6 +82,7 @@ export default function SellerPage() {
     ...(isOwner ? [{ key: 'staff', label: 'Jamoa', icon: 'users' }, { key: 'promos', label: 'Promokodlar', icon: 'discount' }, { key: 'store', label: 'Kafe sozlamalari', icon: 'settings' }, { key: 'customers', label: 'Mijozlar', icon: 'address-book' }, { key: 'stats', label: 'Hisobot', icon: 'chart-bar' }] : []),
     { key: 'inventory', label: 'Ombor jurnali', icon: 'list-check' },
   ];
+  const section = nav.some((n) => n.key === picked) ? picked : 'orders';
   const plan = plans.find((p) => p.id === store.plan_id);
   const paid = store.plan_paid_until ? new Date(store.plan_paid_until) : null;
   const left = paid ? paid.getTime() - Date.now() : -1;

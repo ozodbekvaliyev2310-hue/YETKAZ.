@@ -1,11 +1,12 @@
 'use client';
 
+import { clearDraft, takeDraft, writeDraft } from '@/lib/resume';
 import { orderNo, orderNoText } from '@/lib/format';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useApp } from '@/lib/app';
 import { supabase, errText } from '@/lib/supabase';
 import {
-  MENU_SECTIONS, STORE_TYPES, PAY_LABEL, PAY_STATUS_LABEL, STATUS_LABEL, dateTimeLabel, fmt, normalizePhone, prettyPhone, scheduleError, tashkentDate, deliveryError,
+  MENU_SECTIONS, STORE_TYPES, PAY_LABEL, PAY_STATUS_LABEL, STATUS_LABEL, dateTimeLabel, fmt, normalizePhone, prettyPhone, scheduleError, tashkentDate, cleanDelivery, deliveryMode, deliveryProblem,
   planLimits, planPrice, siteUrl, dateLabel,
 } from '@/lib/format';
 import type { Order, OrderStatus, Plan, Product, Profile, Store } from '@/lib/types';
@@ -192,13 +193,17 @@ export function ProductsAdmin({ store, plan }: { store: Store; plan?: Plan }) {
   const { toast, ask } = useApp();
   const [items, setItems] = useState<Product[] | null>(null);
   const [costs, setCosts] = useState<Record<string, number>>({});
-  const [form, setForm] = useState<PForm | null>(null);
+  const dk = 'taom_' + store.id;
+  const [back] = useState(() => takeDraft<{ form: PForm; uploads: string[]; orig: string | null }>(dk)); // yozib turib chiqib ketgan taom
+  const [form, setForm] = useState<PForm | null>(back?.form || null);
   const [busy, setBusy] = useState(false);
   const [q, setQ] = useState('');
   const [pending, setPending] = useState<string | null>(null);
   // Oynada yuklangan, lekin saqlanmagan rasmlar — bekor qilinsa ombordan o'chiriladi (ortiqcha fayl qolmaydi)
-  const uploads = useRef<string[]>([]);
-  const origImage = useRef<string | null>(null);
+  const uploads = useRef<string[]>(back?.uploads || []);
+  const origImage = useRef<string | null>(back?.orig || null);
+  useEffect(() => { if (form) writeDraft(dk, { form, uploads: uploads.current, orig: origImage.current }); else clearDraft(dk); }, [form, dk]);
+  useEffect(() => () => clearDraft(dk), [dk]);
   const openForm = (f: PForm) => { uploads.current = []; origImage.current = f.image_url; setForm(f); };
   const closeForm = () => { removeImages(uploads.current); uploads.current = []; setForm(null); };
 
@@ -479,19 +484,26 @@ type PromoDays = 'keep' | 'none' | '0' | '2' | '6';
 
 export function StoreSettings({ store, onSaved }: { store: Store; onSaved: () => void }) {
   const { toast, districts } = useApp();
-  const [f, setF] = useState({
+  const dk = 'sozlama_' + store.id;
+  const initial = {
     name: store.name, category: store.category, description: store.description, phone: store.phone,
     loc: { regionId: store.region_id, district: store.district, mfy: store.mfy || '', address: store.address, landmark: store.landmark, lat: store.lat, lng: store.lng } as LocValue,
-    schedule: store.schedule, dl: { fee: store.delivery_fee, freeFrom: store.free_from, areas: store.delivery_areas || [] } as DeliveryValue, minOrder: String(store.min_order || 0),
+    schedule: store.schedule, dl: { fee: store.delivery_fee, freeFrom: store.free_from, areas: store.delivery_areas || [], mode: deliveryMode(store.delivery_fee, store.delivery_areas || []) } as DeliveryValue, minOrder: String(store.min_order || 0),
     is_open: store.is_open, banner_url: store.banner_url, logo_url: store.logo_url, storefront_url: store.storefront_url,
     prep: store.prep_minutes ? String(store.prep_minutes) : '',
     report: store.daily_report ?? true, needCourier: store.needs_courier ?? false,
     promo: store.promo_text || '',
     promoDays: (store.promo_until ? 'keep' : 'none') as PromoDays,
-  });
+  };
+  // Saqlamay chiqib ketgan bo'lsa — yozganlari joyida
+  const [back] = useState(() => takeDraft<{ f: typeof initial; uploads: string[] }>(dk));
+  const [f, setF] = useState(back?.f || initial);
+  const uploads = useRef<string[]>(back?.uploads || []);
+  useEffect(() => { if (back) toast('Saqlanmagan o‘zgarishlaringiz tiklandi', 'info'); return () => clearDraft(dk); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const started = useRef(false);
+  useEffect(() => { if (!started.current) { started.current = true; return; } writeDraft(dk, { f, uploads: uploads.current }); }, [f, dk]);
   const [busy, setBusy] = useState(false);
   const [qr, setQr] = useState(false);
-  const uploads = useRef<string[]>([]);
   const track = async (p: Promise<string>) => { const u = await p; uploads.current.push(u); return u; };
 
   const save = async () => {
@@ -499,7 +511,8 @@ export function StoreSettings({ store, onSaved }: { store: Store; onSaved: () =>
     const prep = f.prep.trim() ? Math.round(Number(f.prep)) : null;
     if (prep !== null && !(prep >= 5 && prep <= 180)) { toast('Tayyorlash vaqti 5–180 daqiqa bo‘lsin', 'error'); return; }
     const se = scheduleError(f.schedule); if (se) { toast(se, 'error'); return; }
-    const de = deliveryError(f.dl.fee, f.dl.freeFrom, f.dl.areas); if (de) { toast(de, 'error'); return; }
+    const de = deliveryProblem(f.dl, districts); if (de) { toast(de, 'error'); return; }
+    const dl = cleanDelivery(f.dl);
     const minOrder = Math.round(Number(f.minOrder) || 0);
     if (!(minOrder >= 0 && minOrder <= 1000000)) { toast('Eng kam buyurtma 0 – 1 000 000 so‘m', 'error'); return; }
     if (!districts.some((d) => d.region_id === f.loc.regionId && d.name === f.loc.district)) { toast('Tuman yoki shaharni tanlang', 'error'); return; }
@@ -514,7 +527,7 @@ export function StoreSettings({ store, onSaved }: { store: Store; onSaved: () =>
     const { error } = await supabase.from('stores').update({
       name: f.name.trim(), category: f.category, description: f.description.trim(), phone: normalizePhone(f.phone) || f.phone.trim(),
       region_id: f.loc.regionId, district: f.loc.district, mfy: f.loc.mfy.trim(), address: f.loc.address.trim(), landmark: f.loc.landmark.trim(), lat: f.loc.lat, lng: f.loc.lng,
-      schedule: f.schedule, delivery_fee: f.dl.fee, free_from: f.dl.freeFrom, delivery_areas: f.dl.areas, min_order: minOrder, is_open: f.is_open,
+      schedule: f.schedule, delivery_fee: dl.fee, free_from: f.dl.freeFrom, delivery_areas: dl.areas, min_order: minOrder, is_open: f.is_open,
       banner_url: f.banner_url, logo_url: f.logo_url, storefront_url: f.storefront_url, prep_minutes: prep,
       ...(store.needs_courier !== undefined && f.needCourier !== store.needs_courier ? { needs_courier: f.needCourier } : {}),
       // faqat 008 ishga tushgan bo'lsa va o'zgargan bo'lsa (aks holda saqlash buzilmasin)
@@ -525,7 +538,7 @@ export function StoreSettings({ store, onSaved }: { store: Store; onSaved: () =>
     if (error) { toast(errText(error), 'error'); return; }
     const keep = [f.banner_url, f.logo_url, f.storefront_url];
     removeImages([...uploads.current, store.banner_url, store.logo_url, store.storefront_url].filter((u) => u && !keep.includes(u)));
-    uploads.current = [];
+    uploads.current = []; clearDraft(dk);
     toast('Kafe ma’lumotlari saqlandi'); onSaved();
   };
 
@@ -581,7 +594,7 @@ export function StoreSettings({ store, onSaved }: { store: Store; onSaved: () =>
       <section className="card col g-3 set-sec">
         <h3>Yetkazish</h3>
         <p className="hint">Narxni faqat siz belgilaysiz — u faqat sizning kafengiz buyurtmalariga qo‘shiladi.</p>
-        <DeliveryEditor value={f.dl} onChange={(dl) => setF((x) => ({ ...x, dl }))} homeRegion={f.loc.regionId} homeDistrict={f.loc.district} />
+        <DeliveryEditor value={f.dl} onChange={(dl) => setF((x) => ({ ...x, dl }))} homeRegion={f.loc.regionId} />
         <div className="grid-2">
           <div><label className="field-label">Eng kam buyurtma, so‘m</label><MoneyInput value={f.minOrder === '' ? null : Number(f.minOrder)} onChange={(v) => setF((x) => ({ ...x, minOrder: v === null ? '' : String(v) }))} placeholder="0 — cheklovsiz" label="Eng kam buyurtma" /></div>
           <div />

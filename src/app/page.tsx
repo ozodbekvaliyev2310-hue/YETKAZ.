@@ -6,6 +6,7 @@ import { useApp } from '@/lib/app';
 import { supabase, errText } from '@/lib/supabase';
 import { fmt } from '@/lib/format';
 import { catTheme, productArt } from '@/lib/art';
+import { takeDraft, writeDraft } from '@/lib/resume';
 import type { Product, Store } from '@/lib/types';
 import { ProductCard, StoreCard } from '@/components/Catalog';
 import { Empty, Img, Loader } from '@/components/ui';
@@ -31,6 +32,10 @@ export default function HomePage() {
   const [first] = useState(() => (memo && Date.now() - memo.at < MEMO_MS ? memo : null));
   const [cat, setCat] = useState(first?.cat || 'Barchasi');
   const [sort, setSort] = useState<Sort>(first?.sort || 'near');
+  // Sayt qayta ochilganda: tanlangan bo'lim, saralash va qidiruv ham joyida (birinchi yuklashdan oldin ishlaydi)
+  useEffect(() => { const b = takeDraft<{ cat: string; sort: Sort; search: string }>('bosh'); if (b && !memo) { setCat(b.cat); setSort(b.sort); if (b.search) { setSearch(b.search); setQ(b.search.trim()); } } }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const seen = useRef(false);
+  useEffect(() => { if (!seen.current) { seen.current = true; return; } writeDraft('bosh', { cat, sort, search }); }, [cat, sort, search]);
   const [data, setData] = useState<HomeData | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);

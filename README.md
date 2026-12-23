@@ -102,7 +102,7 @@ Super Admin yaratish — 2-bo‘lim, C.
 
 **Buyurtmani kuzatish:** buyurtmadan keyin mijoz `/track/?t=...` sahifasiga o‘tadi (havola qurilmada saqlanadi). Boshqa qurilmadan: “Buyurtmalar” → telefon raqami + buyurtma raqami. Spamdan himoya: bitta raqamda 3 tadan ortiq faol buyurtma va soatiga 10 tadan ortiq urinish bo‘lmaydi.
 
-**Kafe ulash jarayoni (3 bosqich, /pricing → “Ulanish”):**
+**Kafe ulash jarayoni (4 bosqich, /pricing → “Ulanish”):**
 1. Kafe va aloqa — tarif, nomi, turi, egasining ism-familiyasi, telefon.
 2. Manzil va yetkazish — viloyat, tuman/shahar, mahalla (MFY), ko‘cha/uy va mo‘ljal; ish vaqti (ochiladi/yopiladi, har kuni bir xil) va
    **yetkazish narxi** (0 — bepul). Kafe o‘z tumani bo‘ylab yetkazadi. Eng kam buyurtma 0, tayyorlash ~25 daqiqa.
@@ -194,19 +194,27 @@ Onlayn to‘lovli buyurtma to‘lov tasdiqlangunicha do‘konga ko‘rinmaydi. T
 
 ---
 
-## 7. Android va iOS ilova (keyingi bosqich)
+## 7. Android va iOS ilova
 
-Sayt statik eksport qilingani uchun Capacitor bilan to‘g‘ridan-to‘g‘ri o‘raladi:
+Tayyor loyiha: `mobile/` papkasi (Capacitor 9: `android/`, `ios/`, belgi va ochilish rasmi ichida). Ilova ID: `uz.yetkaz.app` — do‘konga birinchi yuklagandan keyin o‘zgarmaydi.
+
+**Avval:** Supabase ulangan, sayt domenida ishlab turgan bo‘lsin.
+
+**Sinov APK (kompyutersiz):** GitHub → repo → Settings → Secrets and variables → Actions → **Variables** ga `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_SITE_URL` ni qo‘shing. Keyin Actions → **Android ilova** → Run workflow. Tugagach `yetkaz-sinov-apk` faylini yuklab, Android telefonga o‘rnating.
+
+**Play Market / App Store fayli (kompyuterda, Node.js 24+):**
 
 ```bash
-npm i @capacitor/core @capacitor/cli @capacitor/android @capacitor/ios
-npx cap init YETKAZ uz.yetkaz.app --web-dir out
-npm run build
-npx cap add android && npx cap sync
-npx cap open android        # Android Studio → Build → Generate Signed Bundle (.aab) → Play Market
-npx cap add ios && npx cap open ios   # faqat Mac + Xcode → App Store
+npm ci && cd mobile && npm ci
+npm run android   # Android Studio → Build → Generate Signed Bundle (.aab) → Play Console
+npm run ios       # faqat Mac + Xcode → Archive → App Store Connect
 ```
 
+**Do‘konlar so‘raydigan havolalar:** maxfiylik — `/maxfiylik/`, shartlar — `/shartlar/`, hisobni o‘chirish — `/hisobni-ochirish/`. Ilova ichida: Profil → “Hisobni o‘chirish”.
+
+**Tekshiruvchiga** kafe egasi uchun sinov raqami va parolini bering, bitta faol sinov kafesi tursin.
+
+**Xavf:** Apple oddiy saytni o‘ragan ilovani (4.2-band) yoki ilova ichidagi tarifni o‘z to‘lov tizimisiz sotishni (3.1-band) rad etishi mumkin.
 
 ---
 
@@ -307,7 +315,7 @@ Parol — Super Admin hisobingizning o‘z paroli (Supabase tekshiradi, kodda sa
 5 marta xato kiritilsa 1 daqiqa kutiladi. Parolni o‘zgartirish: Profil → “Yangi parol”.
 
 
-1. Kafe egasi **Tariflar → Ulanish** (yoki “Sinovdan boshlash”) orqali 3 bosqichli arizani yuboradi.
+1. Kafe egasi **Tariflar → Ulanish** (yoki “Sinovdan boshlash”) orqali 4 bosqichli arizani yuboradi.
 2. Yuborilgandan keyin unga **ariza raqami** (`#A1B2C3`) va **to‘lov kartasi** ko‘rsatiladi. “Chekni Telegramda yuborish” —
    @ozodbekvaliyevv bilan chat tayyor xabar bilan ochiladi. Karta raqami `src/lib/format.ts` → `PLATFORM_CARD` da.
 3. Tasdiqlashning ikki yo‘li (ikkalasi bir xil ishlaydi):
@@ -475,3 +483,17 @@ Mualliflar va litsenziyalar ro‘yxati: `src/lib/photo-credits.ts`. Haqiqiy sayt
 - `015_ariza_raqami.sql` ni `014` dan keyin ishga tushiring. Har ariza chiroyli 4 xonali raqam oladi: 7676, 8888, 9898, 8889.
 - Raqamni baza beradi, takrorlanmaydi. Chiroyli sonlar 576 ta; tugasa, qolgan 4 xonali sonlar beriladi.
 - Buyurtma raqami bo‘lib yoziladi: `#100 023`. Qidiruvda bo‘sh joy bilan ham, bo‘sh joysiz ham topiladi.
+
+## 23. Yetkazish hududi va narxlari
+
+- Kafe ulash arizasining oxirgi bosqichi: viloyat → tumanlar → narx **hammasiga bir xil** yoki **har tumanga alohida**. Bir nechta viloyat tanlasa bo‘ladi. Pastda mijoz ko‘radigan ro‘yxat chiqadi. Bepul bo‘lsa — 0.
+- Keyin “Kafe sozlamalari → Yetkazish”da o‘zgartiriladi (u yerda mahalla bo‘yicha ham bor). Mijoz ro‘yxatni savatda ko‘radi.
+
+## 24. Chiqib ketgan joyidan davom etish
+
+- Sayt yoki ilova qayta ochilsa, oxirgi sahifa va joyi ochiladi (24 soat ichida). Aniq havola (QR, Telegram) bilan kelsa — o‘sha havola ochiladi.
+- Yarim yozilgan ma’lumotlar saqlanadi: kafe va kuryer arizasi (7 kun), kirish oynasi, savat bosqichi, yangi taom, kafe sozlamalari (24 soat). Hammasi faqat shu telefonda. Parol saqlanmaydi; hisobdan chiqilsa tozalanadi.
+
+## 25. Hisobni o‘chirish (016)
+
+- `016_hisobni_ochirish.sql` ni `015` dan keyin ishga tushiring. Yakunlanmagan buyurtma bo‘lsa, hisob o‘chmaydi. Yakunlangan buyurtmalar hisobot uchun qoladi.

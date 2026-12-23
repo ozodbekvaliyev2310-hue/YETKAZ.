@@ -1,6 +1,7 @@
 'use client';
 // Ko'rinish (preview) rejimi uchun next/link, next/navigation va next/dynamic o'rnini bosuvchilar.
 // Haqiqiy saytda Next.js'ning o'zi ishlatiladi — bu fayl faqat chat ichidagi ko'rinish uchun.
+import { launchPath, readResume } from '../../src/lib/resume';
 import { createContext, createElement, lazy, Suspense, useContext, useEffect, useMemo, useState, type ComponentType, type ReactNode } from 'react';
 
 interface RouterCtx { path: string; go: (href: string, replace?: boolean) => void }
@@ -9,6 +10,7 @@ const Ctx = createContext<RouterCtx>({ path: '/', go: () => undefined });
 const VIEW_BY_HASH: Record<string, string> = {
   '': '/', home: '/', store: '/store/', cart: '/cart/', orders: '/orders/', track: '/track/', pricing: '/pricing/',
   panel: '/panel/', login: '/login/', profile: '/profile/', seller: '/seller/', courier: '/courier/', admin: '/admin/',
+  shartlar: '/shartlar/', maxfiylik: '/maxfiylik/', 'hisobni-ochirish': '/hisobni-ochirish/',
 };
 
 function viewName(path: string) {
@@ -23,6 +25,9 @@ export function RouterProvider({ children }: { children: ReactNode }) {
       // QR havolasini sinash uchun: #store?slug=... to'g'ridan-to'g'ri o'sha kafeni ochadi
       const m = /^store\?(slug=[^&]+)/.exec(h);
       if (m) return '/store/?' + m[1];
+      if (!h) return launchPath(); // sahifa yangidan ochildi — oxirgi joyidan
+      const r = readResume();
+      if ((h === 'store' || h === 'track') && r && viewName(r.path) === h) return r.path; // yangilanganda ham o'sha kafe
       return VIEW_BY_HASH[h] && h !== 'store' && h !== 'track' ? VIEW_BY_HASH[h] : '/';
     } catch { return '/'; }
   });

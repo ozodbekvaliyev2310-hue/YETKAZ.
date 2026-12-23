@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useApp } from '@/lib/app';
 import { supabase, errText, supabaseConfigured } from '@/lib/supabase';
 import { normalizePhone, phoneEmail, prettyPhone, supportTgLink } from '@/lib/format';
+import { takeDraft, writeDraft } from '@/lib/resume';
 import { PhoneInput } from '@/components/PhoneInput';
 import { Loader } from '@/components/ui';
 import { NewPassword, PasswordInput, passwordError } from '@/components/Password';
@@ -32,11 +33,13 @@ function LoginInner() {
   const invite = cleanCode(params.get('taklif') || '');
   const { session, profile, toast, ready, location, refreshProfile } = useApp();
 
+  const [back] = useState(() => (invite ? null : takeDraft<{ mode: 'in' | 'up'; kind: Kind; name: string; phone: string }>('kirish'))); // parol saqlanmaydi
   const forOwner = safeNext.startsWith('/pricing');
-  const [mode, setMode] = useState<'in' | 'up'>(invite || forOwner || params.get('kuryer') ? 'up' : 'in');
-  const [kind, setKind] = useState<Kind>(invite ? 'staff' : params.get('kuryer') ? 'courier' : 'owner');
-  const [name, setName] = useState('');
-  const [phone, setPhone] = useState('+998 ');
+  const [mode, setMode] = useState<'in' | 'up'>(invite || forOwner || params.get('kuryer') ? 'up' : back?.mode || 'in');
+  const [kind, setKind] = useState<Kind>(invite ? 'staff' : params.get('kuryer') ? 'courier' : back?.kind || 'owner');
+  const [name, setName] = useState(back?.name || '');
+  const [phone, setPhone] = useState(back?.phone || '+998 ');
+  useEffect(() => { writeDraft('kirish', { mode, kind, name, phone }); }, [mode, kind, name, phone]);
   const [forgot, setForgot] = useState(false);
   const [password, setPassword] = useState('');
   const [p1, setP1] = useState('');

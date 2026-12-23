@@ -2,10 +2,11 @@
 
 import { useEffect, useState } from 'react';
 import { useApp } from '@/lib/app';
-import { WEEKDAYS, WEEKDAYS_SHORT, defaultSchedule, deliveryError, fmt, mfyKey } from '@/lib/format';
+import { WEEKDAYS, WEEKDAYS_SHORT, defaultSchedule, deliveryProblem, fmt, mfyKey, type DeliveryMode } from '@/lib/format';
 import type { DaySchedule, DeliveryArea } from '@/lib/types';
 import { TIcon } from './Icons';
 import { MfyPicker } from './MfyPicker';
+import { DeliveryList } from './DeliveryList';
 
 
 /** 24 soatlik vaqt maydoni (telefon tilidan qat'i nazar har doim 09:00 ko'rinishida) */
@@ -92,23 +93,25 @@ export function MoneyInput({ value, onChange, placeholder, label, id }: { value:
   );
 }
 
-export interface DeliveryValue { fee: number | null; freeFrom: number | null; areas: DeliveryArea[] }
+export interface DeliveryValue { fee: number | null; freeFrom: number | null; areas: DeliveryArea[]; mode: DeliveryMode }
 
 /**
- * Yetkazish sozlamasi — faqat shu kafe uchun:
- * asosiy narx (bo'sh — yetkazish yoqilmagan), necha so'mdan bepul, qaysi tumanlarga va har birining narxi.
+ * Yetkazish sozlamasi — faqat shu kafe uchun: viloyat → tumanlar belgilanadi, narx hammasiga bir xil yoki har tumanga alohida.
+ * simple — ariza oynasi: mahalla bo'yicha tanlov ko'rsatilmaydi (keyin "Kafe sozlamalari"da bor).
  */
-export function DeliveryEditor({ value, onChange, homeRegion, homeDistrict }: { value: DeliveryValue; onChange: (v: DeliveryValue) => void; homeRegion: string; homeDistrict?: string }) {
+export function DeliveryEditor({ value, onChange, homeRegion, simple }: { value: DeliveryValue; onChange: (v: DeliveryValue) => void; homeRegion: string; simple?: boolean }) {
   const { regions, districts } = useApp();
   const [region, setRegion] = useState(homeRegion || 'fergana');
+  const [fill, setFill] = useState<number | null>(null);
   useEffect(() => { if (homeRegion) setRegion(homeRegion); }, [homeRegion]);
   // "Faqat mahallalar" rejimi ochiq tumanlar (MFY qo'shilmaguncha butun tuman hisoblanadi)
   const [mfyMode, setMfyMode] = useState<Set<number>>(() => new Set(value.areas.filter((a) => a.mfys && a.mfys.length).map((a) => a.district_id)));
+  const each = value.mode === 'each';
   const list = districts.filter((d) => d.region_id === region);
   const cities = list.filter((d) => / shahri$/.test(d.name));
   const picked = new Map(value.areas.map((a) => [a.district_id, a]));
-  const other = value.areas.filter((a) => !list.some((d) => d.id === a.district_id));
   const byId = new Map(districts.map((d) => [d.id, d]));
+  const others = regions.filter((r) => r.id !== region).map((r) => ({ r, l: value.areas.filter((a) => byId.get(a.district_id)?.region_id === r.id) })).filter((x) => x.l.length);
   const setAreas = (areas: DeliveryArea[]) => onChange({ ...value, areas });
   const patch = (id: number, p: Partial<DeliveryArea>) => setAreas(value.areas.map((a) => (a.district_id === id ? { ...a, ...p } : a)));
   const toggle = (id: number, on: boolean) => {
@@ -125,39 +128,26 @@ export function DeliveryEditor({ value, onChange, homeRegion, homeDistrict }: { 
     if (cur.some((m) => mfyKey(m.name) === mfyKey(name))) return;
     patch(id, { mfys: [...cur, { name, fee: null }] });
   };
+  /** Yozilgan narxlar yo'qolmaydi: bir xil narx har tumanga ko'chadi, orqaga qaytilsa — birinchi yozilgani olinadi */
+  const setPrice = (mode: DeliveryMode) => {
+    if (mode === value.mode) return;
+    if (mode === 'each') onChange({ ...value, mode, areas: value.areas.map((a) => ({ ...a, fee: a.fee ?? value.fee })) });
+    else onChange({ ...value, mode, fee: value.fee ?? value.areas.find((a) => a.fee !== null)?.fee ?? null, areas: value.areas.map((a) => ({ ...a, fee: null })) });
+  };
   const allOn = list.length > 0 && list.every((d) => picked.has(d.id));
   const citiesOn = cities.length > 0 && cities.every((d) => picked.has(d.id));
   const addMany = (ds: typeof list) => setAreas([...value.areas, ...ds.filter((d) => !picked.has(d.id)).map((d) => ({ district_id: d.id, fee: null }))]);
   const clearRegion = () => { setAreas(value.areas.filter((a) => !list.some((d) => d.id === a.district_id))); setMfyMode((m) => new Set([...m].filter((id) => !list.some((d) => d.id === id)))); };
-  const err = deliveryError(value.fee, value.freeFrom, value.areas);
-  const base = value.fee;
-  const home = list.find((d) => d.name === homeDistrict);
-  const exFee = home && picked.get(home.id) ? (picked.get(home.id)?.fee ?? base) : base;
-  const mfyCount = value.areas.reduce((n, a) => n + (a.mfys?.length || 0), 0);
+  const err = deliveryProblem(value, districts);
+  const missing = each ? value.areas.filter((a) => a.fee === null).length : 0;
 
   return (
     <div className="col g-4">
-      <div className="grid-2 dl-money">
-        <div>
-          <label className="field-label" htmlFor="dl-fee">Yetkazib berish narxi, so‘m</label>
-          <MoneyInput id="dl-fee" value={value.fee} onChange={(fee) => onChange({ ...value, fee })} placeholder="Masalan: 5 000" label="Yetkazib berish narxi" />
-        </div>
-        <div>
-          <label className="field-label" htmlFor="dl-free">Necha so‘mdan bepul</label>
-          <MoneyInput id="dl-free" value={value.freeFrom} onChange={(freeFrom) => onChange({ ...value, freeFrom })} placeholder="Masalan: 50 000 (ixtiyoriy)" label="Necha so‘mdan bepul" />
-        </div>
-      </div>
-      {base === null && (
-        <div className="notice">Narx yozilmaguncha yetkazish <strong>yoqilmaydi</strong>: mijozlarga “Bu do‘kon yetkazib berishni yoqmagan” chiqadi va buyurtma qabul qilinmaydi.</div>
-      )}
-
       <div className="col g-2">
-        <div className="between wrap g-2">
-          <span className="field-label" style={{ margin: 0 }}>Qayerlarga yetkazasiz</span>
-          <select className="select" style={{ width: 'auto', height: 36 }} value={region} onChange={(e) => setRegion(e.target.value)} aria-label="Viloyat" id="dl-region">
-            {regions.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
-          </select>
-        </div>
+        <span className="field-label" style={{ margin: 0 }}>1. Qayerlarga yetkazasiz?</span>
+        <select className="select" value={region} onChange={(e) => setRegion(e.target.value)} aria-label="Viloyat" id="dl-region">
+          {regions.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+        </select>
         <div className="dl-quick">
           <button type="button" className={'dl-chip' + (allOn ? ' on' : '')} aria-pressed={allOn} onClick={() => (allOn ? clearRegion() : addMany(list))}>
             <TIcon name={allOn ? 'circle-check' : 'map-pin'} size={15} sw={2} />Butun viloyat
@@ -170,27 +160,49 @@ export function DeliveryEditor({ value, onChange, homeRegion, homeDistrict }: { 
           )}
           {list.some((d) => picked.has(d.id)) && <button type="button" className="dl-chip ghost" onClick={clearRegion}>Tozalash</button>}
         </div>
-        <span className="hint">Tanlangan: {value.areas.length} ta tuman{mfyCount ? ', ' + mfyCount + ' ta mahalla' : ''}. Tumanni belgilang — butun tumanga yoki faqat tanlagan mahallalaringizga yetkazasiz.</span>
+      </div>
 
+      <div className="col g-2">
+        <span className="field-label" style={{ margin: 0 }}>2. Yetkazish narxi</span>
+        <div className="dl-mode" role="radiogroup" aria-label="Yetkazish narxi">
+          <button type="button" role="radio" aria-checked={!each} className={each ? '' : 'on'} onClick={() => setPrice('same')}><strong>Hammasiga bir xil</strong><span>Bitta narx yozasiz</span></button>
+          <button type="button" role="radio" aria-checked={each} className={each ? 'on' : ''} onClick={() => setPrice('each')}><strong>Har tumanga alohida</strong><span>Yaqin arzon, uzoq qimmat</span></button>
+        </div>
+        {!each ? (
+          <div>
+            <label className="field-label" htmlFor="dl-fee">Narx, so‘m</label>
+            <MoneyInput id="dl-fee" value={value.fee} onChange={(fee) => onChange({ ...value, fee })} placeholder="Masalan: 5 000 (0 — bepul)" label="Yetkazib berish narxi" />
+          </div>
+        ) : missing > 1 ? (
+          <div className="dl-fill">
+            <MoneyInput id="dl-fill" value={fill} onChange={setFill} placeholder="Masalan: 10 000" label="Narxsiz tumanlar uchun narx" />
+            <button type="button" className="btn btn-soft" disabled={fill === null} onClick={() => { setAreas(value.areas.map((a) => (a.fee === null ? { ...a, fee: fill } : a))); setFill(null); }}>Narxsiz {missing} tasiga qo‘yish</button>
+          </div>
+        ) : null}
+        {!simple && !each && value.fee === null && (
+          <div className="notice">Narx yozilmaguncha yetkazish <strong>yoqilmaydi</strong>: mijozlarga “Bu do‘kon yetkazib berishni yoqmagan” chiqadi va buyurtma qabul qilinmaydi.</div>
+        )}
+      </div>
+
+      <div className="col g-2">
         <div className="area-list">
           {list.map((d) => {
             const a = picked.get(d.id);
             const only = !!a && mfyMode.has(d.id);
             const mfys = a?.mfys || [];
-            const dFee = a ? (a.fee ?? base) : null;
+            const dFee = a ? (each ? a.fee : value.fee) : null;
             return (
               <div key={d.id} className={'area-item' + (a ? ' on' : '')}>
                 <div className="area-row">
                   <label className="check-row area-name">
                     <input type="checkbox" checked={!!a} onChange={(e) => toggle(d.id, e.target.checked)} />
-                    <span className="area-label">{d.name}{a && <small>{only && mfys.length ? mfys.length + ' ta mahalla' : 'butun tuman'}</small>}</span>
+                    <span className="area-label">{d.name}{a && !simple && <small>{only && mfys.length ? mfys.length + ' ta mahalla' : 'butun tuman'}</small>}</span>
                   </label>
-                  {a ? (
-                    <MoneyInput value={a.fee} onChange={(f) => patch(d.id, { fee: f })} label={d.name + ' narxi'}
-                      placeholder={base === null ? 'Narx' : fmt(base).replace(' so‘m', '')} />
-                  ) : <span className="area-off">yetkazilmaydi</span>}
+                  {!a ? <span className="area-off">yetkazilmaydi</span>
+                    : each ? <MoneyInput value={a.fee} onChange={(f) => patch(d.id, { fee: f })} label={d.name + ' narxi'} placeholder="Narx" />
+                      : <strong className="area-fee tabular">{value.fee === null ? '—' : value.fee ? fmt(value.fee) : 'Bepul'}</strong>}
                 </div>
-                {a && (
+                {a && !simple && (
                   <div className="area-mfy">
                     <div className="seg" role="group" aria-label={d.name + ': qayerga'}>
                       <button type="button" className={!only ? 'on' : ''} aria-pressed={!only} onClick={() => setMode(d.id, false)}>Butun tuman</button>
@@ -223,18 +235,25 @@ export function DeliveryEditor({ value, onChange, homeRegion, homeDistrict }: { 
             );
           })}
         </div>
-        {other.length > 0 && (
-          <div className="hint">Boshqa viloyatlardan: {other.map((a) => (byId.get(a.district_id)?.name || '?') + (a.mfys?.length ? ' (' + a.mfys.length + ' ta mahalla)' : '') + (a.fee !== null ? ' — ' + fmt(a.fee) : '')).join(', ')}</div>
+        {others.length > 0 && (
+          <div className="dl-quick" aria-label="Boshqa viloyatlardan tanlanganlar">
+            {others.map(({ r, l }) => <button key={r.id} type="button" className="dl-chip on" onClick={() => setRegion(r.id)}>{r.name}: {l.length} ta</button>)}
+          </div>
         )}
       </div>
 
-      {err ? <div className="notice red">{err}</div> : base !== null && (
-        <span className="hint">
-          Tuman narxi bo‘sh qolsa — asosiy narx ({base ? fmt(base) : 'bepul'}) olinadi.
-          {home && picked.has(home.id) && exFee !== null ? ' Masalan, ' + home.name + 'dan 30 000 so‘mlik buyurtma: yetkazish ' + (exFee && !(value.freeFrom !== null && 30000 >= value.freeFrom) ? fmt(exFee) : 'bepul') + '.' : ''}
-          {value.freeFrom ? ' ' + fmt(value.freeFrom) + ' va undan ko‘p bo‘lsa — bepul.' : ''}
-        </span>
+      <div>
+        <label className="field-label" htmlFor="dl-free">Necha so‘mdan bepul yetkazasiz? <span className="co-opt">(ixtiyoriy)</span></label>
+        <MoneyInput id="dl-free" value={value.freeFrom} onChange={(freeFrom) => onChange({ ...value, freeFrom })} placeholder="Masalan: 50 000" label="Necha so‘mdan bepul" />
+      </div>
+
+      {value.areas.length > 0 && (
+        <div className="col g-2">
+          <span className="field-label" style={{ margin: 0 }}>Mijozlar shunday ko‘radi — {value.areas.length} ta tuman</span>
+          <DeliveryList fee={each ? null : value.fee} freeFrom={value.freeFrom} areas={value.areas} />
+        </div>
       )}
+      {!simple && err && <div className="notice red">{err}</div>}
     </div>
   );
 }

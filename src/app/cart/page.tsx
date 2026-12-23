@@ -13,6 +13,8 @@ import type { CartItem, PaymentMethod, Product, Store } from '@/lib/types';
 import { Img, Loader, Stepper } from '@/components/ui';
 import { AddressFields } from '@/components/AddressFields';
 import { SaveAs, SavedPick } from '@/components/AddressBook';
+import { DeliveryList } from '@/components/DeliveryList';
+import { clearDraft, takeDraft, writeDraft } from '@/lib/resume';
 import { PhoneInput } from '@/components/PhoneInput';
 import { IconCart, TIcon } from '@/components/Icons';
 import { productArt } from '@/lib/art';
@@ -25,11 +27,12 @@ export default function CartPage() {
   const { cart, cartStoreId, setQty, clearCart, replaceCart, settings, location, setLocation, setLocOpen, locSaved, adoptArea, districts, regions, profile, toast, guest, setGuest, saveOrder } = app;
   const router = useRouter();
   const [store, setStore] = useState<Store | null | undefined>(undefined);
-  const [name, setName] = useState('');
-  const [phone, setPhone] = useState('');
+  const [back] = useState(() => takeDraft<{ step: 1 | 2 | 3; name: string; phone: string; pay: PaymentMethod }>('savat')); // qayta ochilganda o'sha bosqich
+  const [name, setName] = useState(back?.name || '');
+  const [phone, setPhone] = useState(back?.phone || '');
   // 1 — Savat, 2 — Manzil, 3 — Tasdiqlash
-  const [step, setStep] = useState<1 | 2 | 3>(1);
-  const [pay, setPay] = useState<PaymentMethod>('CASH');
+  const [step, setStep] = useState<1 | 2 | 3>(back?.step || 1);
+  const [pay, setPay] = useState<PaymentMethod>(back?.pay || 'CASH');
   const [acceptsTransfer, setAcceptsTransfer] = useState(false);
   const [promoOpen, setPromoOpen] = useState(false);
   const [promoInput, setPromoInput] = useState('');
@@ -44,6 +47,7 @@ export default function CartPage() {
   useEffect(() => { try { const at = Number(localStorage.getItem(LAST_ORDER_KEY)) || 0; setUntil(at && at <= Date.now() ? at + gap : 0); } catch { /* */ } }, [gap]);
   const left = Math.max(0, Math.ceil((until - now) / 1000));
   useEffect(() => { if (left <= 0) return; const t = setInterval(() => setNow(Date.now()), 500); return () => clearInterval(t); }, [left > 0]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (cart.length) writeDraft('savat', { step, name, phone, pay }); }, [cart.length, step, name, phone, pay]);
   const waitText = Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
 
   // Telefonda xulosa kartasi ko'rinmasligi mumkin — xatoni bildirishnoma qilib ham ko'rsatamiz
@@ -169,7 +173,7 @@ export default function CartPage() {
     const res = data as { id: number; token: string };
     saveOrder(res);
     setGuest({ name: name.trim(), phone: ph });
-    clearCart();
+    clearCart(); clearDraft('savat');
     if (pay === 'CASH' || pay === 'TRANSFER') {
       toast('Buyurtma ' + orderNo(res.id) + ' kafega yuborildi');
       router.push('/track/?t=' + res.token);
@@ -283,6 +287,13 @@ export default function CartPage() {
             {quote.status === 'ok' && quote.free && quote.areaFee > 0 && <div className="notice green">Buyurtma {fmt(store.free_from || 0)}dan oshdi — yetkazish bepul.</div>}
           </div>
 
+          {store.delivery_fee !== null && (store.delivery_areas || []).length > 0 && (
+            <details className="card co-card dl-pub">
+              <summary><TIcon name="truck-delivery" size={18} sw={1.9} /><span>Qayerlarga yetkazadi va narxi</span><small>{store.delivery_areas.length} ta tuman</small></summary>
+              <DeliveryList fee={store.delivery_fee} freeFrom={store.free_from} areas={store.delivery_areas} mine={districtIdOf(districts, location.regionId, location.city)} />
+            </details>
+          )}
+
           <div className="co-bar">
             <div className="co-sum"><span>Jami to‘lov</span><strong className="tabular">{fmt(total)}</strong></div>
             <button type="button" className="btn btn-primary co-bar-btn" disabled={!!cartBlock} onClick={toAddress}>{cartBlock || 'Buyurtma berish'}</button>
@@ -362,7 +373,7 @@ export default function CartPage() {
             </div>
             <div className="co-total between"><strong>Jami to‘lov</strong><strong className="tabular">{fmt(total)}</strong></div>
           </div>
-          <p className="co-terms">Buyurtma berish bilan shartlarga rozilik bildirasiz</p>
+          <p className="co-terms">Buyurtma berish bilan <Link href="/shartlar/">shartlar</Link> va <Link href="/maxfiylik/">maxfiylik qoidalari</Link>ga rozilik bildirasiz</p>
           {err && <div className="notice red">{err}</div>}
           {left > 0 && <div className="notice" role="status">Xavfsizlik uchun buyurtmalar orasi {Math.round(gap / 60000)} daqiqa. Keyingisini <strong className="tabular">{waitText}</strong> dan keyin berasiz — savatingiz saqlanadi.</div>}
           <div className="co-bar">

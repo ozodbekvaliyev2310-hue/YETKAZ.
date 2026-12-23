@@ -1,0 +1,22 @@
+{
+  "name": "yetkaz-mobile",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "web": "cd .. && npm run build",
+    "sync": "npm run web && cap sync",
+    "android": "npm run sync && cap open android",
+    "ios": "npm run sync && cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/core": "^9.2.1",
+    "@capacitor/ios": "^9.2.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.1"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

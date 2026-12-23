@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import { AppProvider } from '@/lib/app';
 import { FloatCart, Footer, Header, LocationModal, MobileNav } from '@/components/Chrome';
+import { Resume } from '@/components/Resume';
+import { RESUME_SCRIPT } from '@/lib/resume-script';
 import { ConfirmHost, RouteFade, Toasts } from '@/components/ui';
 
 const SITE = (process.env.NEXT_PUBLIC_SITE_URL || 'https://yetkaz.uz').replace(/\/$/, '');
@@ -24,6 +26,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
+  viewportFit: 'cover',
   themeColor: '#119B55',
 };
 
@@ -31,7 +34,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="uz">
       <body>
+        {/* Chizilishdan oldin: oxirgi sahifaga qaytarish */}
+        <script dangerouslySetInnerHTML={{ __html: RESUME_SCRIPT }} />
         <AppProvider>
+          <Resume />
           <Toasts />
           <Header />
           <main className="main">

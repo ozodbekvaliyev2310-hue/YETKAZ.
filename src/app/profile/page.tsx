@@ -10,6 +10,7 @@ import { useApp } from '@/lib/app';
 import { supabase, errText } from '@/lib/supabase';
 import { ROLE_LABEL, loginPhone, normalizePhone, prettyPhone } from '@/lib/format';
 import { Loader } from '@/components/ui';
+import { DeleteAccount } from '@/components/DeleteAccount';
 import { PhoneInput } from '@/components/PhoneInput';
 import { AddressFields } from '@/components/AddressFields';
 import { IconUser } from '@/components/Icons';
@@ -109,6 +110,7 @@ function ProfileInner() {
         <Link href="/orders/" className="btn btn-soft">Buyurtmalarim</Link>
         <button type="button" className="btn btn-danger-soft" onClick={async () => { await signOut(); router.replace('/'); }}>Chiqish</button>
       </div>
+      <DeleteAccount profile={profile} />
     </div>
   );
 }

@@ -99,6 +99,7 @@ function slimTar(tar, wal, used) {
     'supabase/migrations/015_ariza_raqami.sql']) await snap.exec(rd(f));
   // Ko'rinish bazasida pgcrypto va auth.sessions yo'q: parol sha256 bilan saqlanadi
   await snap.exec(rd('supabase/migrations/014_telefon_bilan_kirish.sql').replace(/update auth\.users set encrypted_password = .*?;/, "update auth.users set password_hash = encode(sha256(v_code::bytea), 'hex') where id = p.id;").replace('delete from auth.sessions where user_id = p.id;', ''));
+  await snap.exec(rd('supabase/migrations/016_hisobni_ochirish.sql').replace('    delete from auth.sessions where user_id = me.id;\n', '').replace('    delete from auth.identities where user_id = me.id;\n', '').replace("encrypted_password = ''", 'password_hash = null'));
   const seed = rd(process.env.PREVIEW_SEED === 'full' ? 'preview/demo-seed.sql' : 'preview/demo-seed-empty.sql');
   await snap.exec('update settings set order_gap_seconds = 0'); // namuna buyurtmalari ketma-ket yoziladi
   await snap.exec(seed.split('{{PW}}').join(crypto.createHash('sha256').update('123456').digest('hex')));

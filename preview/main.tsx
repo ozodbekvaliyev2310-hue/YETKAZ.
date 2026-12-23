@@ -21,6 +21,10 @@ import ProfilePage from '../src/app/profile/page';
 import SellerPage from '../src/app/seller/page';
 import CourierPage from '../src/app/courier/page';
 import AdminPage from '../src/app/admin/page';
+import TermsPage from '../src/app/shartlar/page';
+import PrivacyPage from '../src/app/maxfiylik/page';
+import DeletePage from '../src/app/hisobni-ochirish/page';
+import { Resume } from '../src/components/Resume';
 
 
 declare const __DEMO_FULL__: boolean;
@@ -118,7 +122,7 @@ function DemoAccounts() {
         <span className="demo-open-ic"><TIcon name="building-store" size={22} sw={1.9} /></span>
         <span className="col" style={{ minWidth: 0, flex: 1, textAlign: 'left' }}>
           <strong>{busy === 'open' ? 'Ochilmoqda...' : 'Do‘kon ochish'}</strong>
-          <span>3 bosqichli ariza • 15 kun sinov</span>
+          <span>4 bosqichli ariza • 15 kun sinov</span>
         </span>
         <TIcon name="chevron-right" size={20} sw={2} />
       </button>
@@ -155,6 +159,9 @@ function Pages() {
     case 'seller': return <SellerPage />;
     case 'courier': return <CourierPage />;
     case 'admin': return <AdminPage />;
+    case 'shartlar': return <TermsPage />;
+    case 'maxfiylik': return <PrivacyPage />;
+    case 'hisobni-ochirish': return <DeletePage />;
     default: return <HomePage />;
   }
 }
@@ -163,6 +170,7 @@ function Shell() {
   const { path } = useRoute();
   return (
     <AppProvider key="app">
+      <Resume />
       <Toasts />
       <Header />
       <main className="main"><div className="container"><div className="route-in" key={path}><Pages />{__TILES__ && /^\/(login|profile)/.test(path) && <DemoAccounts />}</div></div></main>

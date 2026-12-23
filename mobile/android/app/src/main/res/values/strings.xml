@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">YETKAZ</string>
+    <string name="title_activity_main">YETKAZ</string>
+    <string name="package_name">uz.yetkaz.app</string>
+    <string name="custom_url_scheme">uz.yetkaz.app</string>
+</resources>

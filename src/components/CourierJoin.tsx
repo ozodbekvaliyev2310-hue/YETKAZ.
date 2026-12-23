@@ -1,10 +1,11 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useApp } from '@/lib/app';
 import { errText, supabase } from '@/lib/supabase';
 import { COURIER_HOURS, COURIER_TRANSPORT, normalizePhone } from '@/lib/format';
+import { clearDraft, readDraft, takeDraft, writeDraft } from '@/lib/resume';
 import { TIcon } from './Icons';
 import { PhoneInput, focusNext } from './PhoneInput';
 import { Loader, Modal, ModalHead } from './ui';
@@ -30,8 +31,13 @@ export function CourierJoin() {
 
 export function CourierModal() {
   const { courierOpen, setCourierOpen } = useApp();
+  const was = useRef(false);
+  useEffect(() => { if (takeDraft<boolean>('kuryer_ochiq')) setCourierOpen(true); }, [setCourierOpen]);
+  useEffect(() => { if (courierOpen) { was.current = true; writeDraft('kuryer_ochiq', true); } else if (was.current) clearDraft('kuryer_ochiq'); }, [courierOpen]);
   return <Modal open={courierOpen} onClose={() => setCourierOpen(false)}>{courierOpen ? <Inner onClose={() => setCourierOpen(false)} /> : null}</Modal>;
 }
+
+interface CjForm { name: string; phone: string; age: string; region: string; district: string; transport: string; hours: string; comment: string }
 
 function Inner({ onClose }: { onClose: () => void }) {
   const { profile, session, refreshProfile, toast, regions, districts, location } = useApp();
@@ -41,11 +47,11 @@ function Inner({ onClose }: { onClose: () => void }) {
   const [busy, setBusy] = useState(false);
   const [wanted, setWanted] = useState(0);
   const [again, setAgain] = useState(false);
-  const [f, setF] = useState({
+  const [f, setF] = useState(() => readDraft<CjForm>('kuryer') || {
     name: profile?.full_name || '', phone: profile?.phone || '+998 ', age: '', region: location.regionId, district: location.city,
     transport: '', hours: '', comment: '',
   });
-  const set = (p: Partial<typeof f>) => { setF((x) => ({ ...x, ...p })); setErr(''); };
+  const set = (p: Partial<typeof f>) => { setF((x) => { const n = { ...x, ...p }; writeDraft('kuryer', n); return n; }); setErr(''); };
 
   const load = useCallback(async () => {
     const token = read(TOKEN_KEY);
@@ -71,7 +77,7 @@ function Inner({ onClose }: { onClose: () => void }) {
     });
     setBusy(false);
     if (error) { setErr(errText(error)); return; }
-    write(TOKEN_KEY, String(data));
+    write(TOKEN_KEY, String(data)); clearDraft('kuryer');
     setAgain(false); setSt({ status: 'NEW', claimed: false });
     toast('Ariza yuborildi');
   };

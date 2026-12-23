@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { errText, supabase } from './supabase';
+import { clearResume } from './resume';
 import { sortDistricts } from './geo';
 import type { CartItem, District, GuestInfo, Plan, Product, Profile, Region, SavedAddress, SavedOrder, Settings, UserLocation } from './types';
 
@@ -262,7 +263,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(async () => {
     await supabase.auth.signOut();
-    setProfile(null);
+    setProfile(null); clearResume();
     toast('Tizimdan chiqdingiz', 'info');
   }, [toast]);
 

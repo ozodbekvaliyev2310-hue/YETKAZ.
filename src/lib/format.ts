@@ -139,6 +139,28 @@ export function deliveryError(fee: number | null, freeFrom: number | null, areas
   return '';
 }
 
+/** Narx turi: hammasiga bir xil yoki har tumanga alohida */
+export type DeliveryMode = 'same' | 'each';
+export const deliveryMode = (fee: number | null, areas: DeliveryArea[]): DeliveryMode => (areas.some((a) => a.fee !== null && a.fee !== fee) ? 'each' : 'same');
+
+/** Bazaga yoziladigan ko'rinish: "bir xil"da tuman narxlari bo'sh, "alohida"da asosiy narx — eng arzoni */
+export function cleanDelivery(v: { fee: number | null; areas: DeliveryArea[]; mode: DeliveryMode }): { fee: number | null; areas: DeliveryArea[] } {
+  if (v.mode === 'same') return { fee: v.fee, areas: v.areas.map((a) => ({ ...a, fee: null })) };
+  const f = v.areas.map((a) => a.fee).filter((x): x is number => x !== null);
+  return { fee: f.length ? Math.min(...f) : null, areas: v.areas };
+}
+
+/** Yetkazish bo'limidagi birinchi xato (bo'sh — hammasi joyida). required — narx yozilishi shart (arizada) */
+export function deliveryProblem(v: { fee: number | null; freeFrom: number | null; areas: DeliveryArea[]; mode: DeliveryMode }, districts: District[], required = false): string {
+  if ((required || v.mode === 'each') && !v.areas.length) return 'Yetkazadigan kamida bitta tumanni tanlang';
+  if (v.mode === 'each') {
+    const miss = v.areas.filter((a) => a.fee === null).map((a) => districts.find((d) => d.id === a.district_id)?.name || 'Tuman');
+    if (miss.length) return miss[0] + ' narxini yozing' + (miss.length > 1 ? ' (yana ' + (miss.length - 1) + ' ta tuman narxsiz)' : '') + '. Bepul bo‘lsa — 0';
+  } else if (required && v.fee === null) return 'Yetkazish narxini yozing. Bepul bo‘lsa — 0';
+  const c = cleanDelivery(v);
+  return deliveryError(c.fee, v.freeFrom, c.areas);
+}
+
 /** Bazadagi mfy_key() bilan bir xil: harf katta-kichikligi, o‘/o'/o` va "MFY" so'zi farq qilmaydi */
 export function mfyKey(s: string): string {
   return (s || '').toLowerCase().replace(/[‘’ʻʼ`']/g, '').replace(/(^|[^\p{L}\p{N}])(mfy|qfy|ofy)(?=$|[^\p{L}\p{N}])/gu, '$1').replace(/[^\p{L}\p{N}]+/gu, '');

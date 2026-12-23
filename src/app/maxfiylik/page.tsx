@@ -1,0 +1,37 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { Legal } from '@/components/Legal';
+
+export const metadata: Metadata = { title: 'Maxfiylik siyosati — YETKAZ', description: 'YETKAZ qanday ma’lumot oladi, nima uchun ishlatadi va qanday o‘chiriladi.' };
+
+export default function PrivacyPage() {
+  return (
+    <Legal title="Maxfiylik siyosati" date="23.12.2026">
+      <p>YETKAZ — kafe va oshxonalardan ovqat yetkazib berish xizmati. Bu yerda qaysi ma’lumotni olishimiz, nima uchun kerakligi va uni qanday o‘chirish yozilgan.</p>
+      <h2>Qanday ma’lumot olamiz</h2>
+      <ul>
+        <li><strong>Mijoz:</strong> ism, telefon, yetkazish manzili va buyurtma tarkibi. Buyurtma uchun hisob ochish kerak emas.</li>
+        <li><strong>Kafe egasi va menejer:</strong> ism, telefon, kafe nomi, manzili, suratlari, menyusi, ish vaqti va yetkazish narxlari. Kafe xohlasa, pul o‘tkaziladigan karta raqami.</li>
+        <li><strong>Kuryer:</strong> ism, telefon, yosh, hudud, transport turi va bo‘sh vaqti.</li>
+        <li><strong>Telegram:</strong> faqat o‘zingiz ulasangiz — bildirishnoma yuborish uchun Telegram raqamli belgisi (ID).</li>
+      </ul>
+      <p>Joylashuvingizni (GPS) aniqlamaymiz, email so‘ramaymiz, reklama kuzatuvchilari ishlatmaymiz.</p>
+      <h2>Nima uchun ishlatamiz</h2>
+      <ul>
+        <li>Buyurtmani kafega yetkazish va sizga olib borish uchun.</li>
+        <li>Buyurtma holatini ko‘rsatish va bildirishnoma yuborish uchun.</li>
+        <li>Kafe hisoboti, firibgarlikning oldini olish va nizolarni hal qilish uchun.</li>
+      </ul>
+      <h2>Kim ko‘radi</h2>
+      <p>Ism, telefon va manzilingizni faqat buyurtma bergan kafengiz, kuryer va YETKAZ administratori ko‘radi. Ma’lumotni sotmaymiz.</p>
+      <p>Ma’lumotlar Supabase bulutli bazasida, sayt esa hosting xizmatida saqlanadi. Bildirishnomalar Telegram orqali boradi. Onlayn to‘lov tanlansa, to‘lov Click yoki Payme sahifasida bo‘ladi — karta ma’lumotingiz bizga kelmaydi.</p>
+      <h2>Telefoningizda nima saqlanadi</h2>
+      <p>Savat, manzil, buyurtmalaringiz ro‘yxati, oxirgi ochgan sahifangiz va yozib tugatmagan ma’lumotlaringiz shu qurilmaning o‘zida turadi. Parol saqlanmaydi. Brauzer yoki ilova ma’lumotlarini tozalasangiz, ular o‘chadi.</p>
+      <h2>O‘chirish va o‘zgartirish</h2>
+      <p>Hisobingizni istalgan payt o‘zingiz o‘chirasiz: <Link href="/hisobni-ochirish/">Hisobni o‘chirish</Link>. Yakunlangan buyurtmalar hisob-kitob va qonun talablari uchun qoladi.</p>
+      <p>Hisobsiz buyurtma bergan bo‘lsangiz, ma’lumotingizni ko‘rish, tuzatish yoki o‘chirishni bizga yozib so‘rang.</p>
+      <h2>Aloqa</h2>
+      <p>Mas’ul: Ozodbek Valiyev. Telegram: <a href="https://t.me/ozodbekvaliyevv" target="_blank" rel="noopener noreferrer">@ozodbekvaliyevv</a></p>
+    </Legal>
+  );
+}

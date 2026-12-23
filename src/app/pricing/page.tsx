@@ -5,16 +5,17 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { useApp } from '@/lib/app';
 import { supabase, errText } from '@/lib/supabase';
-import { STORE_TYPES, defaultSchedule, fmt, normalizePhone, scheduleError, svgFallback, deliveryError, districtIdOf, planPrice, dateLabel, SUPPORT_TG, SUPPORT_TG_URL } from '@/lib/format';
+import { STORE_TYPES, defaultSchedule, fmt, normalizePhone, scheduleError, svgFallback, cleanDelivery, deliveryProblem, districtIdOf, planPrice, dateLabel, SUPPORT_TG, SUPPORT_TG_URL } from '@/lib/format';
 import { TIcon } from '@/components/Icons';
 import { OwnerSteps } from '@/components/OwnerFlow';
 import { PlatformPay } from '@/components/PlatformPay';
 import { removeImages, uploadToImages } from '@/lib/upload';
+import { clearDraft, readDraft, writeDraft } from '@/lib/resume';
 import type { Store } from '@/lib/types';
 import { ErrorBox, Loader, Modal, ModalHead } from '@/components/ui';
 import { PhoneInput } from '@/components/PhoneInput';
 import { ImagePicker } from '@/components/ImagePicker';
-import { LocationPicker, MoneyInput, type LocValue } from '@/components/StoreForm';
+import { DeliveryEditor, LocationPicker, type DeliveryValue, type LocValue } from '@/components/StoreForm';
 
 function PricingInner() {
   const { plans, session, profile, ready } = useApp();
@@ -37,6 +38,17 @@ function PricingInner() {
     if (p) setWizPlan(p.id);
   }, [wanted, ready, session, profile, myStore, plans]);
 
+  // Yarim qolgan ariza: oyna ochiq turganda chiqib ketilgan bo'lsa — o'sha bosqichda o'zi ochiladi
+  const uid = profile?.id;
+  const [draft, setDraft] = useState<WizDraft | null>(null);
+  useEffect(() => {
+    if (!uid || myStore !== null || wizPlan || !plans.length) return;
+    const d = readDraft<WizDraft>(draftKey(uid));
+    if (d && !plans.some((p) => p.id === d.f.plan && !p.is_custom)) return;
+    setDraft(d);
+    if (d?.open) setWizPlan(d.f.plan);
+  }, [uid, myStore, wizPlan, plans]);
+
   const start = (planId: string) => {
     if (!session) { router.push('/login/?next=' + encodeURIComponent('/pricing/?ulanish=' + planId)); return; }
     setWizPlan(planId);
@@ -55,6 +67,13 @@ function PricingInner() {
           <strong style={{ fontSize: 17 }}>{myStore.name} — ariza ko‘rib chiqilmoqda</strong>
           <OwnerSteps store={myStore} />
           <Link href="/panel/" className="btn btn-soft">Ariza holati</Link>
+        </div>
+      )}
+      {myStore === null && draft && !wizPlan && uid && (
+        <div className="card wz-draft">
+          <div><strong>{draft.f.name.trim() || 'Kafe arizasi'} — tugallanmagan</strong><span>{draft.step}-bosqichda to‘xtagansiz. Yozganlaringiz saqlangan.</span></div>
+          <button type="button" className="btn btn-primary" onClick={() => setWizPlan(draft.f.plan)}>Davom etish</button>
+          <button type="button" className="btn btn-outline" onClick={() => { removeImages(draft.uploads); clearDraft(draftKey(uid)); setDraft(null); }}>O‘chirish</button>
         </div>
       )}
       {myStore && myStore.status !== 'PENDING' && (
@@ -131,30 +150,40 @@ function PricingInner() {
       </div>
 
       {wizPlan && profile && (
-        <Wizard initialPlan={wizPlan} onClose={() => setWizPlan(null)} onDone={(s) => { setMyStore(s); setWizPlan(null); }} />
+        <Wizard initialPlan={wizPlan} onClose={() => setWizPlan(null)} onDone={(s) => { setMyStore(s); setWizPlan(null); setDraft(null); window.scrollTo({ top: 0 }); }} />
       )}
     </div>
   );
 }
 
-const STEPS = ['Kafe va aloqa', 'Manzil va yetkazish', 'Suratlar va yuborish'];
+const STEPS = ['Kafe va aloqa', 'Manzil va ish vaqti', 'Suratlar', 'Yetkazish hududi va narxlar'];
+interface WizForm {
+  plan: string; name: string; category: string; owner: string; phone: string; loc: LocValue; open: string; close: string;
+  dl: DeliveryValue; home: number | null; needCourier: boolean; logo: string | null; banner: string | null; storefront: string | null;
+}
+interface WizDraft { f: WizForm; step: number; open: boolean; uploads: string[] }
+const draftKey = (uid: string) => 'ariza_' + uid;
 
 function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose: () => void; onDone: (s: Store) => void }) {
   const { plans, districts, profile, location, toast, refreshProfile } = useApp();
-  const [step, setStep] = useState(1);
+  const uid = profile?.id || 'anon';
+  const [saved] = useState(() => readDraft<WizDraft>(draftKey(uid)));
+  const [step, setStep] = useState(saved ? Math.min(STEPS.length, Math.max(1, saved.step)) : 1);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const [agree, setAgree] = useState(false);
-  const uploads = useRef<string[]>([]);
-  const [f, setF] = useState({
+  const uploads = useRef<string[]>(saved?.uploads || []);
+  const [f, setF] = useState<WizForm>(saved ? { ...saved.f, plan: initialPlan } : {
     plan: initialPlan, name: '', category: STORE_TYPES[0],
     owner: profile?.full_name || '', phone: profile?.phone || '+998 ',
-    loc: { regionId: location.regionId, district: location.city, mfy: '', address: '', landmark: '', lat: location.lat, lng: location.lng } as LocValue,
-    open: '09:00', close: '22:00', fee: null as number | null, needCourier: false,
-    logo: null as string | null, banner: null as string | null, storefront: null as string | null,
+    loc: { regionId: location.regionId, district: location.city, mfy: '', address: '', landmark: '', lat: location.lat, lng: location.lng },
+    open: '09:00', close: '22:00', dl: { fee: null, freeFrom: null, areas: [], mode: 'same' }, home: null, needCourier: false,
+    logo: null, banner: null, storefront: null,
   });
-  const set = (patch: Partial<typeof f>) => setF((x) => ({ ...x, ...patch }));
-  const uid = profile?.id || 'anon';
+  const set = (patch: Partial<typeof f>) => { setErr(''); setF((x) => ({ ...x, ...patch })); };
+  const done = useRef(false);
+  // Har o'zgarish shu telefonda saqlanadi — sahifa yopilsa ham yozilganlar yo'qolmaydi
+  useEffect(() => { if (!done.current) writeDraft(draftKey(uid), { f, step, open: true, uploads: uploads.current }); }, [f, step, uid]);
   const appFolder = 'applications/' + uid;
   const track = async (p: Promise<string>) => { const u = await p; uploads.current.push(u); return u; };
   const schedule = defaultSchedule(f.open, f.close);
@@ -171,39 +200,47 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
       if (f.loc.mfy.trim().length < 2) return 'Mahallani (MFY) ro‘yxatdan tanlang';
       if (f.loc.address.trim().length < 5) return 'Ko‘cha va uy raqamini aniq yozing';
       const se = scheduleError(schedule); if (se) return se;
-      if (f.fee === null) return 'Yetkazish narxini yozing (bepul bo‘lsa 0)';
-      const de = deliveryError(f.fee, null, [{ district_id: homeDistrict, fee: null }]); if (de) return de;
     }
     if (step === 3) {
       if (!f.banner) return 'Muqova suratini yuklang — mijozlar birinchi shuni ko‘radi';
       if (!f.storefront) return 'Kafe kirish suratini yuklang — mijozlar va kuryer kafeni shu bilan topadi';
+    }
+    if (step === 4) {
+      const de = deliveryProblem(f.dl, districts, true); if (de) return de;
       if (!agree) return 'Ma’lumotlar to‘g‘riligini tasdiqlang';
     }
     return '';
   };
 
-  const next = () => { const e = validate(); setErr(e); if (!e) setStep((s) => Math.min(STEPS.length, s + 1)); };
+  const next = () => {
+    const e = validate(); setErr(e); if (e) return;
+    // Kafe o'z tumaniga yetkazadi deb belgilab qo'yamiz; boshqasini egasi o'zi tanlaydi
+    if (step === 2 && f.home !== homeDistrict && homeDistrict !== null && f.dl.areas.every((a) => a.district_id === f.home)) set({ home: homeDistrict, dl: { ...f.dl, areas: [{ district_id: homeDistrict, fee: null }] } });
+    setStep((s) => Math.min(STEPS.length, s + 1));
+  };
   const prev = () => { setErr(''); setStep((s) => Math.max(1, s - 1)); };
-  const cancel = () => { removeImages(uploads.current); onClose(); };
+  const cancel = () => { writeDraft(draftKey(uid), { f, step, open: false, uploads: uploads.current }); done.current = true; onClose(); if (f.name.trim()) toast('Yozganlaringiz saqlandi — keyin davom etasiz', 'info'); };
 
   const submit = async () => {
     const e = validate(); if (e) { setErr(e); return; }
     if (homeDistrict === null) return;
+    const dl = cleanDelivery(f.dl);
     setBusy(true); setErr('');
     if (profile && f.owner.trim() !== profile.full_name) {
       await supabase.from('profiles').update({ full_name: f.owner.trim() }).eq('id', profile.id);
       refreshProfile();
     }
-    // Ish vaqti, yetkazish hududi, eng kam buyurtma va tayyorlash vaqti — oddiy boshlang'ich qiymat; keyin panelda "Kafe sozlamalari"da o'zgartiriladi
+    // Ish vaqti, eng kam buyurtma va tayyorlash vaqti — oddiy boshlang'ich qiymat; keyin panelda "Kafe sozlamalari"da o'zgartiriladi
     const { data, error } = await supabase.rpc('register_store', {
       p_name: f.name.trim(), p_category: f.category, p_description: '', p_plan: f.plan,
       p_region: f.loc.regionId, p_district: f.loc.district, p_mfy: f.loc.mfy.trim(), p_address: f.loc.address.trim(), p_landmark: f.loc.landmark.trim(),
       p_phone: normalizePhone(f.phone) || f.phone, p_lat: f.loc.lat, p_lng: f.loc.lng,
-      p_schedule: schedule, p_delivery_fee: f.fee, p_free_from: 0, p_areas: [{ district_id: homeDistrict, fee: null }],
+      p_schedule: schedule, p_delivery_fee: dl.fee, p_free_from: f.dl.freeFrom || 0, p_areas: dl.areas,
       p_min_order: 0, p_prep: 25,
       p_logo: f.logo, p_banner: f.banner, p_storefront: f.storefront, p_license: null,
     });
     if (error) { setBusy(false); setErr(errText(error)); return; }
+    done.current = true; clearDraft(draftKey(uid));
     if (f.needCourier) await supabase.from('stores').update({ needs_courier: true }).eq('id', data as string);
     removeImages(uploads.current.filter((u) => u !== f.logo && u !== f.banner && u !== f.storefront));
     const { data: s } = await supabase.from('stores').select('*').eq('id', data as string).single();
@@ -235,22 +272,14 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
   else if (step === 2) body = (
     <div className="col g-4">
       <LocationPicker value={f.loc} onChange={(loc) => set({ loc })} />
-      <div className="grid-3">
+      <div className="grid-2">
         <div><label className="field-label" htmlFor="wz-open">Ochiladi</label><input id="wz-open" className="input tabular" type="time" value={f.open} onChange={(e) => set({ open: e.target.value })} /></div>
         <div><label className="field-label" htmlFor="wz-close">Yopiladi</label><input id="wz-close" className="input tabular" type="time" value={f.close} onChange={(e) => set({ close: e.target.value })} /></div>
-        <div><label className="field-label" htmlFor="wz-fee">Yetkazish narxi, so‘m</label><MoneyInput id="wz-fee" value={f.fee} onChange={(fee) => set({ fee })} placeholder="0 — bepul" label="Yetkazish narxi" /></div>
       </div>
-      <div role="group" aria-label="Kuryer">
-        <span className="field-label">Kuryeringiz bormi?</span>
-        <div className="cj-pick">
-          <button type="button" className={'chip' + (!f.needCourier ? ' active' : '')} aria-pressed={!f.needCourier} onClick={() => set({ needCourier: false })}>Bor</button>
-          <button type="button" className={'chip' + (f.needCourier ? ' active' : '')} aria-pressed={f.needCourier} onClick={() => set({ needCourier: true })}>Yo‘q, kuryer kerak</button>
-        </div>
-      </div>
-      <p style={{ fontSize: 12.5, color: 'var(--muted)' }}>Har kuni shu vaqtda ishlaydi va {f.loc.district || 'o‘z tumaningiz'} bo‘ylab yetkazadi. Dam olish kunlari, boshqa tumanlar va eng kam buyurtmani keyin panelda “Kafe sozlamalari”da qo‘shasiz.</p>
+      <p style={{ fontSize: 12.5, color: 'var(--muted)' }}>Har kuni shu vaqtda ishlaydi. Dam olish kunlari va tanaffusni keyin “Kafe sozlamalari”da qo‘shasiz.</p>
     </div>
   );
-  else body = (
+  else if (step === 3) body = (
     <div className="col g-4">
       <div className="grid-2">
         <ImagePicker label="Kafe kirish surati *" hint="Kirish eshigi va peshtaxta, kafe nomi ko‘rinsin. Do‘kon sahifasida hamma ko‘radi — kuryer va mijoz shu bilan topadi." ratio="4 / 3" value={f.storefront} fallback={svgFallback('Kirish surati')}
@@ -260,8 +289,21 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
       </div>
       <div className="logo-pick" style={{ maxWidth: 220 }}><ImagePicker label="Logo (ixtiyoriy)" hint="Kvadrat, 1:1" ratio="1 / 1" value={f.logo} fallback={svgFallback(f.name || 'Logo')}
         upload={(file) => track(uploadToImages(appFolder, file, 'logo'))} onChange={(logo) => set({ logo })} /></div>
+    </div>
+  );
+
+  else body = (
+    <div className="col g-4">
+      <DeliveryEditor simple value={f.dl} onChange={(dl) => set({ dl })} homeRegion={f.loc.regionId} />
+      <div role="group" aria-label="Kuryer">
+        <span className="field-label">Kuryeringiz bormi?</span>
+        <div className="cj-pick">
+          <button type="button" className={'chip' + (!f.needCourier ? ' active' : '')} aria-pressed={!f.needCourier} onClick={() => set({ needCourier: false })}>Bor</button>
+          <button type="button" className={'chip' + (f.needCourier ? ' active' : '')} aria-pressed={f.needCourier} onClick={() => set({ needCourier: true })}>Yo‘q, kuryer kerak</button>
+        </div>
+      </div>
       <label className="row g-2" style={{ fontSize: 13.5, alignItems: 'flex-start' }}>
-        <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} style={{ marginTop: 3 }} />
+        <input id="wz-agree" type="checkbox" checked={agree} onChange={(e) => { setErr(''); setAgree(e.target.checked); }} style={{ marginTop: 3 }} />
         <span>Ma’lumotlar va suratlar haqiqiy. Yuborgach to‘lov kartasi chiqadi — chekni Telegramda yuborasiz, tasdiqlangach kafe darhol ishga tushadi.</span>
       </label>
     </div>
@@ -276,7 +318,7 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
           {body}
           {err && <div className="notice red" role="alert">{err}</div>}
           <div className="grid-2">
-            {step > 1 ? <button type="button" className="btn btn-outline" onClick={prev}>Orqaga</button> : <button type="button" className="btn btn-outline" onClick={cancel}>Bekor qilish</button>}
+            {step > 1 ? <button type="button" className="btn btn-outline" onClick={prev}>Orqaga</button> : <button type="button" className="btn btn-outline" onClick={cancel}>Keyinroq</button>}
             <button type="submit" className="btn btn-primary" disabled={busy}>{step < STEPS.length ? 'Davom etish' : busy ? 'Yuborilmoqda...' : 'Arizani yuborish'}</button>
           </div>
         </form>
