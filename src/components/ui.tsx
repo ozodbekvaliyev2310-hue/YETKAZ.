@@ -139,8 +139,8 @@ export function Toasts() {
       {toasts.filter((t) => !(onCart && t.withCart)).map((t) => (
         <div key={t.id} className={'toast ' + t.type} onClick={() => dismissToast(t.id)}>
           <div className="row g-2" style={{ minWidth: 0 }}>
-            <span style={{ flexShrink: 0, display: 'inline-flex' }}><IconCheck /></span>
-            <span className="truncate">{t.msg}</span>
+            <span style={{ flexShrink: 0, display: 'inline-flex' }}>{t.type === 'error' ? <strong className="toast-x" aria-hidden="true">!</strong> : <IconCheck />}</span>
+            <span>{t.msg}</span>
           </div>
           {t.withCart && (
             <Link href="/cart/" style={{ textDecoration: 'underline', fontWeight: 800, whiteSpace: 'nowrap' }}>Savatga o‘tish</Link>

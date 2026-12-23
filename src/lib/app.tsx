@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { Session } from '@supabase/supabase-js';
 import { errText, supabase } from './supabase';
 import { fastRpc } from './fast';
+import { pushOff } from './notify';
 import { clearResume } from './resume';
 import { sortDistricts } from './geo';
 import type { CartItem, District, GuestInfo, Plan, Product, Profile, Region, SavedAddress, SavedOrder, Settings, UserLocation } from './types';
@@ -270,6 +271,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [loadProfile]);
 
   const signOut = useCallback(async () => {
+    await Promise.race([pushOff(), new Promise((r) => setTimeout(r, 2000))]); // tarmoq sekin bo'lsa chiqish kutib qolmasin
     await supabase.auth.signOut();
     setProfile(null); clearResume();
     toast('Tizimdan chiqdingiz', 'info');

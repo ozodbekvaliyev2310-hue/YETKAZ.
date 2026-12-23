@@ -263,50 +263,11 @@ Qanday ishlaydi: kafe egasi, xodim, kuryer yoki admin Profil/panelda “Telegram
 - **Telegramda:** panelda yoki Profil sahifasida **“Telegramni ulash”**ni bosgan har bir xodimga bot xabar yuboradi. Super Adminga (Telegram ulagan bo‘lsa) tugayotgan kafelar ro‘yxati keladi.
   Har bir muddat uchun bitta xabar; muddat uzaytirilsa, keyingi safar yana eslatadi.
 
-**Telegram eslatmani yoqish (bir marta, 10-bo‘limdagi bot sozlangandan keyin):**
-1. O‘zingiz uzun maxfiy so‘z o‘ylab toping (masalan 30+ belgi). Uni hech kimga bermang.
-   ```bash
-   supabase secrets set CRON_SECRET=<maxfiy-so‘z>
-   supabase functions deploy plan-reminders --no-verify-jwt
-   ```
-2. Supabase → **Database → Extensions**: `pg_cron` va `pg_net` ni yoqing.
-3. **SQL Editor**da (o‘z loyihangiz manzili va maxfiy so‘zingiz bilan) bir marta ishga tushiring:
-   ```sql
-   select cron.schedule('yetkaz-obuna-eslatma', '*/10 * * * *', $$
-     select net.http_post(
-       url     := 'https://<LOYIHA-ID>.supabase.co/functions/v1/plan-reminders',
-       headers := jsonb_build_object('Content-Type', 'application/json', 'x-cron-secret', '<maxfiy-so‘z>'),
-       body    := '{}'::jsonb
-     );
-   $$);
-   ```
-   Har 10 daqiqada tekshiradi — xabar tugashdan 24 soat oldin (10 daqiqa aniqlikda) ketadi.
-4. Tekshirish: Supabase → Edge Functions → `plan-reminders` → Logs. Javob `{"stores":0,"sent":0}` — hozircha tugayotgan kafe yo‘q.
+Yoqish: 27-bo‘lim (hammasi birga, bir marta).
 
-## 13. Buyurtma bildirishnomalari (Telegram, telefon ekrani, ovoz)
+## 13. Buyurtma bildirishnomalari
 
-**Kimga va qachon:**
-- **Yangi buyurtma** (mijoz zakaz berdi) → kafe egasi va xodimlariga: *“🔔 Yangi buyurtma #100042 — Osh × 2, Jami 87 000 so‘m, Manzil: …”*.
-- **Buyurtma tayyor** (kafe “Tayyor” qildi, kuryer olmagan) → shu hududdagi kuryerlarga: *“🛵 Yangi buyurtma #100042 — Olish: …, Naqd olinadi: …”*.
-- **Mijozga holat** (`007_mijoz_telegram.sql`): mijoz hisob ochmaydi, shuning uchun holatni saytdagi kuzatish sahifasida ko‘radi. Funksiya faqat hisobi va Telegrami ulangan foydalanuvchi buyurtma bersa ishlaydi.
-
-**Uch yo‘l bilan:**
-1. **Telegram** — panel yopiq bo‘lsa ham keladi. Har kim o‘zi panelda yoki Profil’da **“Telegramni ulash”**ni bir marta bosadi.
-2. **Telefon/kompyuter bildirishnomasi** — panelda **“Bildirishnomani yoqish”**. Android/kompyuterda sayt ochiq (fonda) bo‘lsa ekranga chiqadi.
-   iPhone’da: Safari → “Ulashish” → **“Bosh ekranga qo‘shish”**, keyin o‘sha belgidan ochib yoqiladi (iOS 16.4+).
-3. **Ovozli signal** — panel ochiq bo‘lsa.
-
-**Telegram xabarini yoqish (bir marta, 12-bo‘limdagi `CRON_SECRET` va `pg_net` tayyor bo‘lgandan keyin):**
-```bash
-supabase functions deploy notify --no-verify-jwt
-```
-SQL Editor’da (o‘z loyiha manzilingiz va o‘sha maxfiy so‘z bilan):
-```sql
-insert into notify_config (id, url, secret)
-values (1, 'https://<LOYIHA-ID>.supabase.co/functions/v1/notify', '<maxfiy-so‘z>')
-on conflict (id) do update set url = excluded.url, secret = excluded.secret;
-```
-Sozlanmagan bo‘lsa yoki Telegram javob bermasa ham buyurtmalar odatdagidek ishlayveradi — xabar shunchaki ketmaydi.
+To‘liq jadval va yoqish — 27-bo‘lim.
 
 ## 14. Kafe ochish: ariza → to‘lov → panel
 
@@ -327,25 +288,10 @@ Parol — Super Admin hisobingizning o‘z paroli (Supabase tekshiradi, kodda sa
 4. Kafe egasi panelga kirganda **“Panelingiz ochildi”** kartasi: panelga kirish parolini o‘zi qo‘yadi (kamida 8 belgi, harf va raqam)
    Parol qo‘yilguncha panel ochilmaydi.
 
-## 15. Arizani Telegram’dan tasdiqlash (bir marta sozlanadi)
+## 15. Arizani Telegram’dan tasdiqlash
 
-Kerak: 10-bo‘limdagi bot (`TELEGRAM_BOT_TOKEN`), 13-bo‘limdagi `notify_config` (`CRON_SECRET`) — yangi maxfiy so‘z kerak emas.
-
-1. SQL Editor’da `supabase/migrations/005_admin_bot.sql`, `006_guvohnomasiz.sql` va `007_mijoz_telegram.sql` ni ishga tushiring.
-2. Funksiyani yoqing:
-   ```bash
-   supabase functions deploy admin-bot --no-verify-jwt
-   ```
-3. Botni shu funksiyaga ulang (bir marta; `<LOYIHA-ID>` va `<maxfiy-so‘z>` — 13-bo‘limdagi bilan bir xil):
-   ```bash
-   curl -X POST https://<LOYIHA-ID>.supabase.co/functions/v1/admin-bot \
-     -H "Content-Type: application/json" -H "x-cron-secret: <maxfiy-so‘z>" -d '{"event":"setup"}'
-   ```
-   Javobda `"ok":true` chiqishi kerak.
-4. Super Admin hisobingiz bilan saytga kiring → Profil → **“Telegramni ulash”**, so‘ng botga `/start` yozing.
-
-Tekshirish: boshqa hisobdan sinov ariza yuboring → botdan tugmali xabar keladi → ✅ ni bosing → kafe “Faol” bo‘ladi.
-Tugmani faqat Telegram’i ulangan Super Admin bosa oladi; boshqa odam bossa “Ruxsat yo‘q” chiqadi. Bir ariza ikki marta tasdiqlanmaydi.
+Yoqish — 27-bo‘lim. Keyin Super Admin hisobingiz bilan kiring → Profil → **“Telegramni ulash”**.
+Yangi ariza kelganda bot **✅ Tasdiqlash / ❌ Rad etish** tugmalari bilan yozadi. Tugmani faqat Telegram’i ulangan Super Admin bosa oladi. Bir ariza ikki marta tasdiqlanmaydi.
 
 ## 16. Kafe egasiga kunlik hisobot (Telegram)
 
@@ -354,20 +300,8 @@ Har kech **23:50** da (Toshkent) Telegramni ulagan kafe egasi va sotuvchilariga 
 Savdo — yetkazilgan buyurtmalardagi taomlar (chegirmadan keyin), yetkazish va xizmat haqisiz. Buyurtma bo‘lmagan kuni xabar kelmaydi.
 Egasi o‘chirib qo‘yishi mumkin: Panel → Kafe sozlamalari → “Kunlik hisobot”.
 
-1. SQL Editor’da `supabase/migrations/008_kunlik_hisobot.sql` ni ishga tushiring.
-2. `supabase functions deploy daily-report --no-verify-jwt` (maxfiy so‘zlar 12-bo‘limdagilar — yangisi kerak emas).
-3. SQL Editor’da bir marta (cron UTC vaqtda: 18:50 UTC = 23:50 Toshkent):
-   ```sql
-   select cron.schedule('yetkaz-kunlik-hisobot', '50 18 * * *', $$
-     select net.http_post(
-       url     := 'https://<LOYIHA-ID>.supabase.co/functions/v1/daily-report',
-       headers := jsonb_build_object('Content-Type', 'application/json', 'x-cron-secret', '<maxfiy-so‘z>'),
-       body    := '{}'::jsonb
-     );
-   $$);
-   ```
-4. Darhol sinash: `curl -X POST https://<LOYIHA-ID>.supabase.co/functions/v1/daily-report -H "x-cron-secret: <maxfiy-so‘z>" -H "Content-Type: application/json" -d '{}'`
-   Javob `{"day":"…","stores":N,"sent":M}`. Bir kafega kuniga faqat bitta xabar ketadi.
+Yoqish — 27-bo‘lim. Bir kafega kuniga faqat bitta xabar ketadi.
+
 ## 17. Yangi qulayliklar (009)
 
 **Bazasi oldindan ishlab turgan bo‘lsa:** yangi kodni qo‘yishdan **oldin** SQL Editor’da `supabase/migrations/009_qulayliklar.sql` ni ishga tushiring (qayta ishga tushirish xavfsiz).
@@ -504,3 +438,50 @@ Mualliflar va litsenziyalar ro‘yxati: `src/lib/photo-credits.ts`. Haqiqiy sayt
 - Kafe, bo‘limlar va 120 tagacha taom bitta so‘rovda keladi; bo‘lim almashtirish va menyudan qidirish internetsiz ishlaydi. Ekranda turgan kafelar menyusi oldindan olinadi.
 - Rasm yuklanganda kichik nusxasi ham saqlanadi (`...-t-s.webp`), kartalarda o‘sha ko‘rinadi.
 - Savatda “Qayerga yetkazamiz?”: kafe egasi kiritgan joylar narxi bilan chiqadi, bosilsa summaga o‘zi qo‘shiladi.
+
+## 27. Bildirishnomalar: har bosqichda kerakli odamga (018)
+
+| Nima bo‘ldi | Kimga boradi |
+|---|---|
+| Yangi buyurtma | Kafe egasi va menejer |
+| 3 daqiqada qabul qilinmadi | Kafe — yana bir marta |
+| 10 daqiqada qabul qilinmadi | Super Admin |
+| Buyurtma tayyor | Shu buyurtmani ola oladigan kuryerlar |
+| 5 daqiqada kuryer olmadi | Kuryerlar yana, kafe ham |
+| Qabul qilindi / kuryer yo‘lda / yetkazildi / rad etildi | Mijoz (hisobsiz) |
+| Mijoz yoki admin bekor qildi | Kafe va buyurtmani olgan kuryer |
+| Yangi kafe yoki kuryer arizasi | Super Admin |
+| Ariza tasdiqlandi / rad etildi | Kafe egasi |
+
+**Ikki yo‘l bilan, sayt yopiq bo‘lsa ham:**
+- **Telefon ekraniga** — xodim panelda “Bildirishnomani yoqish”, mijoz buyurtma sahifasida “Telefonimga”ni bir marta bosadi.
+  iPhone’da avval Safari → “Ulashish” → “Bosh ekranga qo‘shish” kerak (iOS 16.4+).
+- **Telegram** — xodim “Telegramni ulash”, mijoz buyurtma sahifasida “Telegramda”.
+
+Play Market / App Store ilovasi ichida telefon ekraniga xabar **hozircha ishlamaydi** (Firebase ulash kerak), Telegram ishlaydi.
+
+**Yoqish (bir marta):**
+1. SQL Editor’da `supabase/ORNATISH/1_asosiy.sql` ni ishga tushiring (qayta ishga tushirsa ham zarar qilmaydi).
+2. O‘zingiz 30+ belgili maxfiy so‘z o‘ylab toping, hech kimga bermang. Kompyuterda loyiha papkasida:
+   ```bash
+   supabase login
+   supabase link --project-ref <LOYIHA-ID>
+   supabase secrets set CRON_SECRET=<maxfiy-so‘z> SITE_URL=https://yetkaz.uz TELEGRAM_BOT_TOKEN=<BotFather bergan token>
+   supabase functions deploy
+   ```
+3. SQL Editor’da:
+   ```sql
+   insert into notify_config (id, url, secret)
+   values (1, 'https://<LOYIHA-ID>.supabase.co/functions/v1/notify', '<maxfiy-so‘z>')
+   on conflict (id) do update set url = excluded.url, secret = excluded.secret;
+   ```
+   Shu zahoti push kaliti yaratiladi, bot ulanadi. Jadval (cron) 1-qadamda o‘zi qo‘yilgan.
+4. Tekshirish (1 daqiqadan keyin): `select bot, vapid_public is not null as push from notify_config;` → bot nomi va `true`.
+   `select jobname from cron.job;` → `yetkaz-navbat`, `yetkaz-obuna-eslatma`, `yetkaz-kunlik-hisobot`.
+
+Xabar xizmati ishlamay qolsa ham buyurtmalar qabul qilinaveradi.
+
+## 28. Tez menyu va namuna kafe
+
+- Panel → Mahsulotlar → **“Tez menyu”**: tayyor taomlar ro‘yxatidan faqat narxini yozib, birdan qo‘shiladi. Rasmni keyin har taomga alohida qo‘yadi.
+- Sinov sahifasida tayyor “Namuna oshxona” bor (`preview/namuna.sql`): egasi 90 000 00 01, kuryer 90 000 00 02, parol `Namuna2026`. Haqiqiy bazaga yuklanmaydi. Testlarda o‘chirish: `PREVIEW_NAMUNA=0`.

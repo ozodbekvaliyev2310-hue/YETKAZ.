@@ -9,6 +9,7 @@ import { Empty, Img, Loader, Modal, ModalHead, StatCard } from '../ui';
 import QRCode from 'qrcode';
 import { QrModal, storeLink } from '../Catalog';
 import { TIcon } from '../Icons';
+import { NotifyToggle } from './NotifyToggle';
 import { PhoneInput } from '../PhoneInput';
 import { ResetPassword } from './ResetPassword';
 
@@ -305,7 +306,7 @@ function StoreApplications() {
     <div className="col g-4">
       <div className="between wrap g-2">
         <h2 style={{ fontSize: 20, fontWeight: 800 }}>Arizalar <span className="tabular" style={{ color: 'var(--muted)' }}>({rows.length})</span></h2>
-        <button type="button" className="btn btn-outline btn-sm" onClick={load}>Yangilash</button>
+        <div className="row g-2"><NotifyToggle testTitle="YETKAZ admin" testUrl="/admin/?b=apps" /><button type="button" className="btn btn-outline btn-sm" onClick={load}>Yangilash</button></div>
       </div>
       <div className="notice">Chek Telegramda ariza raqami bilan keladi (masalan <span className="app-code">#7676</span>). Raqamni qidiring va <strong>“To‘lov qabul qilindi — tasdiqlash”</strong>ni bosing. Shundan keyin kafe egasi parol qo‘yib, panelini ochadi.</div>
       {rows.length > 0 && (

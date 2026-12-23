@@ -134,6 +134,20 @@ type Update = {
 async function onTelegram(u: Update) {
   // /start — foydalanuvchi botga yozdi (xabar olishga ruxsat beradi)
   if (u.message?.text?.startsWith('/start') && u.message.chat.type === 'private') {
+    // Mijoz: "Telegramda xabar olish" → /start <buyurtma kaliti>
+    const k = /^\/start ([0-9a-f]{32})$/.exec(u.message.text.trim())?.[1];
+    if (k) {
+      const { data } = await db.rpc('bot_link_order', { p_token: k.replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5'), p_chat: u.message.chat.id });
+      const o = data as { id: number; store: string; status: string; token: string } | null;
+      const over = !!o && ['YETKAZILDI', 'BEKOR', 'RAD_ETILDI'].includes(o.status);
+      await tg('sendMessage', {
+        chat_id: u.message.chat.id, parse_mode: 'HTML', disable_web_page_preview: true,
+        text: !o ? 'Buyurtma topilmadi. Saytdagi tugmani qayta bosing.'
+          : over ? `Buyurtma <b>#${String(o.id).replace(/(\d{3})$/, ' $1')}</b> allaqachon yakunlangan.`
+          : `✅ Buyurtma <b>#${String(o.id).replace(/(\d{3})$/, ' $1')}</b> • ${esc(o.store)}\n\nKafe qabul qilsa, kuryer yo‘lga chiqsa va yetkazilganda shu yerga xabar keladi.` + (SITE_URL ? `\n${SITE_URL}/track/?t=${o.token}` : ''),
+      });
+      return json({ ok: true });
+    }
     await tg('sendMessage', {
       chat_id: u.message.chat.id, parse_mode: 'HTML',
       text: 'Assalomu alaykum! Bu <b>YETKAZ</b> boti. Buyurtma, ariza va tarif xabarlari shu yerga keladi.' +

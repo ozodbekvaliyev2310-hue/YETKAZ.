@@ -8,6 +8,8 @@ import { supabase, errText } from '@/lib/supabase';
 import { orderNo, isFinalStatus, siteUrl, trackState } from '@/lib/format';
 import type { Order } from '@/lib/types';
 import { Empty, ErrorBox, Loader } from '@/components/ui';
+import { OrderAlerts } from '@/components/OrderAlerts';
+import { notifyState, showNotify } from '@/lib/notify';
 import { TelegramReminders } from '@/components/panel/TelegramReminders';
 import { RateModal, TrackingCard, fromTrack, type CourierLoc } from '@/components/Tracking';
 
@@ -43,15 +45,15 @@ function TrackInner() {
   const lastStatus = useRef<string | null>(null);
   useEffect(() => {
     if (!order) return;
-    if (lastStatus.current && lastStatus.current !== order.status) { const s = trackState(order.status, order.courier_name); toast(s.title + (s.sub ? ' — ' + s.sub : ''), 'info'); }
+    if (lastStatus.current && lastStatus.current !== order.status) { const s = trackState(order.status, order.courier_name); toast(s.title + (s.sub ? ' — ' + s.sub : ''), 'info'); if (document.hidden) showNotify(s.title, s.sub || order.store_name, '/track/?t=' + token); }
     lastStatus.current = order.status;
-  }, [order, toast]);
+  }, [order, toast, token]);
 
   // Holat har 6 soniyada, sahifaga qaytilganda esa darhol yangilanadi
   const final = order ? isFinalStatus(order.status) : true;
   useEffect(() => {
     if (final) return;
-    const t = setInterval(() => { if (!document.hidden) load(); }, 6000);
+    const t = setInterval(() => { if (!document.hidden || notifyState() === 'granted') load(); }, 6000);
     const back = () => { if (!document.hidden) load(); };
     document.addEventListener('visibilitychange', back);
     return () => { clearInterval(t); document.removeEventListener('visibilitychange', back); };
@@ -80,6 +82,7 @@ function TrackInner() {
         }}
         onRate={() => setRate(true)}
       />
+      {!isFinalStatus(order.status) && <OrderAlerts token={token} />}
       {profile?.role === 'customer' && !isFinalStatus(order.status) && <TelegramReminders hideWhenLinked kind="customer" />}
       <div className="row g-2 wrap" style={{ justifyContent: 'center' }}>
         <button type="button" className="btn btn-soft btn-sm" onClick={() => navigator.clipboard?.writeText(link).then(() => toast('Kuzatish havolasi nusxalandi')).catch(() => toast('Nusxalab bo‘lmadi', 'error'))}>Havolani nusxalash</button>

@@ -1,0 +1,18 @@
+# Funksiyalar o'z maxfiy so'zini o'zi tekshiradi, shuning uchun Supabase JWT tekshiruvi o'chiq.
+# Shu fayl tufayli bitta buyruq yetadi: supabase functions deploy
+project_id = "yetkaz"
+
+[functions.notify]
+verify_jwt = false
+[functions.admin-bot]
+verify_jwt = false
+[functions.telegram-auth]
+verify_jwt = false
+[functions.plan-reminders]
+verify_jwt = false
+[functions.daily-report]
+verify_jwt = false
+[functions.click]
+verify_jwt = false
+[functions.payme]
+verify_jwt = false

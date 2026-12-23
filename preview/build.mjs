@@ -101,6 +101,7 @@ function slimTar(tar, wal, used) {
   await snap.exec(rd('supabase/migrations/014_telefon_bilan_kirish.sql').replace(/update auth\.users set encrypted_password = .*?;/, "update auth.users set password_hash = encode(sha256(v_code::bytea), 'hex') where id = p.id;").replace('delete from auth.sessions where user_id = p.id;', ''));
   await snap.exec(rd('supabase/migrations/016_hisobni_ochirish.sql').replace('    delete from auth.sessions where user_id = me.id;\n', '').replace('    delete from auth.identities where user_id = me.id;\n', '').replace("encrypted_password = ''", 'password_hash = null'));
   await snap.exec(rd('supabase/migrations/017_tezlik.sql'));
+  await snap.exec(rd('supabase/migrations/018_bildirishnomalar.sql'));
   const seed = rd(process.env.PREVIEW_SEED === 'full' ? 'preview/demo-seed.sql' : 'preview/demo-seed-empty.sql');
   await snap.exec('update settings set order_gap_seconds = 0'); // namuna buyurtmalari ketma-ket yoziladi
   await snap.exec(seed.split('{{PW}}').join(crypto.createHash('sha256').update('123456').digest('hex')));
@@ -110,6 +111,8 @@ function slimTar(tar, wal, used) {
     await snap.exec('update auth.users set password_hash = null');
     if (process.env.PREVIEW_SEED !== 'full') await snap.exec("delete from auth.users where email <> 'admin@yetkaz.uz'");
   }
+  // Tarqatiladigan nusxada bitta tayyor namuna kafe turadi (testlar uchun o'chirish: PREVIEW_NAMUNA=0)
+  if (!TILES && process.env.PREVIEW_NAMUNA !== '0') await snap.exec(rd('preview/namuna.sql').split('{{PW}}').join(crypto.createHash('sha256').update('Namuna2026').digest('hex')));
   // Ko'p kafe bilan sinash: PREVIEW_MANY=60 (faqat test)
   const many = Number(process.env.PREVIEW_MANY || 0);
   if (many) {

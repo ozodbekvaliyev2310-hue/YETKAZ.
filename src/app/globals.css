@@ -332,6 +332,8 @@ img { display: block; max-width: 100%; }
 }
 .toast.success { background: var(--green); }
 .toast.error { background: var(--red); }
+.toast .row span:last-child { line-height: 1.35; overflow-wrap: anywhere; }
+.toast-x { width: 18px; height: 18px; border-radius: 50%; border: 2px solid currentColor; display: grid; place-items: center; font-size: 12px; line-height: 1; }
 
 /* Modals */
 .backdrop {
@@ -1836,3 +1838,23 @@ body { overflow: visible; }
 .dp-row.on strong { color: var(--green-hover); }
 .dp-more { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; border-radius: 12px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink); font-size: 14px; font-weight: 650; }
 .dp.bad .dp-row:not(.on), .dp.bad .select { border-color: #C42B2B; }
+
+/* v33: buyurtma xabari va tez menyu */
+.oa { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; padding: 16px; align-items: start; }
+.oa.on { background: var(--green-soft); border-color: var(--green-border); }
+.oa-ic { width: 42px; height: 42px; border-radius: 12px; background: var(--green-soft); color: var(--green); display: inline-flex; align-items: center; justify-content: center; }
+.oa.on .oa-ic { background: var(--surface); }
+.oa-t { display: flex; flex-direction: column; gap: 3px; }
+.oa-t strong { font-size: 15.5px; }
+.oa-t span { font-size: 13.5px; line-height: 1.45; color: var(--ink-2); }
+.oa-b { grid-column: 1 / -1; display: flex; gap: 8px; }
+.oa-b .btn { flex: 1; min-width: 0; height: 46px; }
+.qm { display: flex; flex-direction: column; }
+.qm > strong { font-size: 14px; padding-bottom: 4px; }
+.qm-row { display: grid; grid-template-columns: minmax(0, 1fr) 124px; align-items: center; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 14.5px; font-weight: 600; }
+.qm-row small { display: block; font-size: 12px; font-weight: 500; color: var(--muted); }
+.qm-row .input { height: 40px; text-align: right; }
+.qm-row.on .input { border-color: var(--green); background: var(--green-soft); }
+.qm-bar { position: sticky; bottom: -22px; margin-bottom: -22px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0 18px; background: var(--surface); border-top: 1px solid var(--line); }
+.qm-empty { padding: 24px 18px; display: flex; flex-direction: column; gap: 10px; align-items: center; text-align: center; }
+.qm-empty p { font-size: 14px; color: var(--ink-2); max-width: 420px; line-height: 1.5; }

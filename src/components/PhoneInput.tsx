@@ -37,7 +37,7 @@ export function PhoneInput({ id, value, onChange, bad, login, label }: { id?: st
           const el = e.target; const raw = el.value; const pos = el.selectionStart ?? raw.length;
           let d = phoneDigits(raw); let before = raw.slice(0, pos).replace(/\D/g, '').length;
           // faqat joy (probel) o'chirilgan bo'lsa — undan oldingi raqam o'chadi
-          if (d === digits && raw.length < phoneMask(digits).length && before > 0) { d = d.slice(0, before - 1) + d.slice(before); before--; }
+          if (d === digits && raw.length === phoneMask(digits).length - 1 && before > 0) { d = d.slice(0, before - 1) + d.slice(before); before--; }
           if (pos < raw.length) caret.current = Math.min(before, d.length);
           onChange('+998 ' + phoneMask(d));
           if (d.length === 9 && digits.length < 9) focusNext(el); // darhol: iPhone klaviaturasi yopilib qolmaydi

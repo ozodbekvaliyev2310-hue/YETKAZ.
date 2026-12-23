@@ -1,15 +1,13 @@
 // =====================================================================
-// YETKAZ — buyurtma bildirishnomalari (Telegram)
+// YETKAZ — xabarlar: telefon bildirishnomasi (Web Push, sayt yopiq bo'lsa ham) va Telegram
 // Deploy:  supabase functions deploy notify --no-verify-jwt
-// Secret:  CRON_SECRET, TELEGRAM_BOT_TOKEN, SITE_URL (plan-reminders bilan bir xil)
-// Chaqiradi: bazadagi orders_notify_event trigger (pg_net):
-//   { event: 'new',   order_id } — yangi buyurtma kafega keldi → kafe egasi va xodimlariga
-//   { event: 'ready', order_id } — buyurtma tayyor, kuryer olmagan → shu hududdagi kuryerlarga
-//   { event: 'customer', order_id, status } — holat o'zgardi → Telegram ulagan mijozga (007_mijoz_telegram.sql)
-// Xabar faqat "Telegramni ulash"ni bosganlarga ketadi.
+// Secret:  CRON_SECRET (majburiy), SITE_URL, TELEGRAM_BOT_TOKEN (Telegram xabarlari uchun)
+// Bazadagi trigger va jadval chaqiradi (018_bildirishnomalar.sql): { event, order_id?, store_id?, status? }
+// Push kalitlarini o'zi yaratadi va notify_config'ga yozadi — qo'lda sozlash yo'q.
 // =====================================================================
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { timingSafeEqual } from 'node:crypto';
+import * as webpush from 'npm:web-push@4.0.0';
 
 const BOT_TOKEN = Deno.env.get('TELEGRAM_BOT_TOKEN') ?? '';
 const CRON_SECRET = Deno.env.get('CRON_SECRET') ?? '';
@@ -81,35 +79,141 @@ function customerText(o: Payload, status: string): string | null {
   }
 }
 
+type Msg = { title: string; body: string; url: string; tag: string; urgent?: boolean };
+type Dev = { endpoint: string; p256dh: string; auth: string };
+const items = (o: Payload) => (o.items || '').slice(0, 120);
+const place = (o: Payload) => [o.district, o.mfy].filter(Boolean).join(', ');
+
+/** Telefon ekranidagi qisqa matn */
+function pushMsg(event: string, o: Payload, status: string): Msg | null {
+  const n = no(o.id), tag = 'yk-' + o.id;
+  const cash = o.payment_method === 'CASH' && o.payment_status !== 'PAID';
+  switch (event) {
+    case 'new': return { title: `🔔 Yangi buyurtma ${n} — ${som(o.total)}`, body: `${items(o)}\n${place(o)}\nTasdiqlang — mijoz kutyapti.`, url: '/seller/', tag, urgent: true };
+    case 'waiting': return { title: `⏰ Buyurtma ${n} kutyapti`, body: `${items(o)}\nHali qabul qilinmadi. Tasdiqlang yoki rad eting.`, url: '/seller/', tag, urgent: true };
+    case 'late': return { title: `⚠️ ${o.store_name}: buyurtma ${n} qabul qilinmadi`, body: 'Kafega qo‘ng‘iroq qiling.', url: '/admin/', tag, urgent: true };
+    case 'ready': return { title: `🛵 Yangi buyurtma ${n}`, body: `${o.store_name} → ${place(o)}\n${cash ? 'Naqd olinadi: ' + som(o.total) : 'To‘langan'}. Birinchi qabul qilgan oladi.`, url: '/courier/', tag, urgent: true };
+    case 'nocourier': return { title: `🛵 ${n}: kuryer hali olmadi`, body: 'Taom tayyor. Kuryeringizga qo‘ng‘iroq qiling.', url: '/seller/', tag, urgent: true };
+    case 'cancelled': return { title: `⚠️ Buyurtma ${n} bekor qilindi`, body: `${items(o)}\nTayyorlash va yetkazishni to‘xtating.`, url: '/panel/', tag, urgent: true };
+  }
+  const url = o.token ? '/track/?t=' + o.token : '/orders/';
+  switch (status) {
+    case 'TASDIQLANDI': return { title: '✅ Buyurtmangiz qabul qilindi', body: `${o.store_name} tayyorlashni boshladi.`, url, tag };
+    case 'ON_THE_WAY': return { title: '🛵 Kuryer yo‘lda!', body: (o.courier_name ? `${o.courier_name}${o.courier_phone ? ' • ' + o.courier_phone : ''}\n` : '') + (cash ? `Naqd tayyorlab qo‘ying: ${som(o.total)}` : 'To‘langan — kuryerga pul berilmaydi.'), url, tag, urgent: true };
+    case 'YETKAZILDI': return { title: '🎉 Yetkazildi. Yoqimli ishtaha!', body: `${o.store_name}ni baholab qo‘ying.`, url, tag };
+    case 'RAD_ETILDI': return { title: '❌ Kafe buyurtmani qabul qila olmadi', body: 'Boshqa kafedan buyurtma berib ko‘ring.', url, tag, urgent: true };
+    case 'BEKOR': return { title: `⚠️ Buyurtma ${n} bekor qilindi`, body: o.store_name, url, tag, urgent: true };
+  }
+  return null;
+}
+
+/** Yangi hodisalar uchun Telegram matni — push matnining o'zi */
+const plain = (m: Msg) => `<b>${esc(m.title)}</b>\n\n${esc(m.body)}` + (SITE_URL ? `\n${SITE_URL}${m.url}` : '');
+
+async function vapid(): Promise<{ publicKey: string; privateKey: string } | null> {
+  const read = async () => (await db.from('notify_config').select('vapid_public,vapid_private').eq('id', 1).maybeSingle()).data as { vapid_public: string | null; vapid_private: string | null } | null;
+  let c = await read();
+  if (!c) return null;
+  if (!c.vapid_public || !c.vapid_private) {
+    const k = webpush.generateVAPIDKeys();
+    // ikki chaqiruv birga kelsa ham bitta kalit qoladi
+    await db.from('notify_config').update({ vapid_public: k.publicKey, vapid_private: k.privateKey }).eq('id', 1).is('vapid_public', null);
+    c = await read();
+  }
+  return c?.vapid_public && c.vapid_private ? { publicKey: c.vapid_public, privateKey: c.vapid_private } : null;
+}
+
+async function sendPush(event: string, m: Msg, order?: number, store?: string): Promise<number> {
+  const { data } = await db.rpc('push_targets', { p_event: event, p_order: order ?? null, p_store: store ?? null });
+  const list = (data as Dev[]) || [];
+  if (!list.length) return 0;
+  const k = await vapid();
+  if (!k) return 0;
+  const done = await Promise.all(list.map(async (d) => {
+    try {
+      const r = await webpush.generateRequestDetails({ endpoint: d.endpoint, keys: { p256dh: d.p256dh, auth: d.auth } }, JSON.stringify(m), {
+        vapidDetails: { subject: SITE_URL.startsWith('https://') ? SITE_URL : 'https://t.me/ozodbekvaliyevv', ...k }, TTL: 3600, urgency: m.urgent ? 'high' : 'normal',
+      });
+      const send = () => fetch(r.endpoint, { method: 'POST', headers: r.headers as Record<string, string>, body: r.body as BodyInit });
+      let a = await send();
+      if (a.status === 429 || a.status >= 500) { await new Promise((z) => setTimeout(z, 700)); a = await send(); }
+      // ruxsat bekor qilingan yoki brauzer o'chirilgan — yozuv tozalanadi
+      if (a.status === 404 || a.status === 410) await db.from('push_devices').delete().eq('endpoint', d.endpoint);
+      return a.ok ? 1 : 0;
+    } catch { return 0; }
+  }));
+  return done.reduce((x: number, y: number) => x + y, 0);
+}
+
+async function sendTelegram(chats: (number | string)[] | null, text: string | null): Promise<number> {
+  if (!BOT_TOKEN || !text || !chats?.length) return 0;
+  const done = await Promise.all(chats.map(async (chat) => {
+    try {
+      const r = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ chat_id: chat, text, parse_mode: 'HTML', disable_web_page_preview: true }),
+      });
+      return r.ok ? 1 : 0;
+    } catch { return 0; }
+  }));
+  return done.reduce((x: number, y: number) => x + y, 0);
+}
+
+async function setup() {
+  const k = await vapid();
+  let bot: string | null = null;
+  if (BOT_TOKEN) {
+    try { const r = await (await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/getMe`)).json(); bot = r?.result?.username || null; } catch { /* */ }
+    if (bot) await db.from('notify_config').update({ bot }).eq('id', 1);
+  }
+  return json({ push: !!k, bot });
+}
+
+/** Ariza hodisalari: admin va kafe egasi */
+async function onApp(event: string, b: Record<string, unknown>) {
+  if (event === 'courier_new') {
+    const m: Msg = { title: '🛵 Yangi kuryer arizasi', body: [b.name, b.district].filter(Boolean).join(' • ').slice(0, 160), url: '/admin/?b=apps', tag: 'yk-kuryer', urgent: true };
+    const { data } = await db.rpc('admin_telegram_chats');
+    const [push, telegram] = await Promise.all([sendPush(event, m), sendTelegram(data as number[] | null, plain(m))]);
+    return json({ sent: push + telegram, push, telegram });
+  }
+  const id = String(b.store_id || '');
+  if (!/^[0-9a-f-]{36}$/.test(id)) return json({ error: 'store_id kerak' }, 400);
+  const { data } = await db.from('stores').select('name,app_no,owner:profiles!stores_owner_id_fkey(telegram_id)').eq('id', id).maybeSingle();
+  const s = data as unknown as { name: string; app_no: number | null; owner: { telegram_id: number | null } | null } | null;
+  if (!s) return json({ sent: 0, skipped: true });
+  const m: Msg = event === 'app_new'
+    ? { title: `🆕 Yangi kafe arizasi #${s.app_no ?? ''}`, body: `${s.name}\nChek kelgach tasdiqlang.`, url: '/admin/?b=apps', tag: 'yk-ariza-' + id, urgent: true }
+    : event === 'app_ok'
+      ? { title: `🎉 «${s.name}» tasdiqlandi!`, body: 'Endi parol qo‘ying va taomlaringizni joylang.', url: '/panel/', tag: 'yk-ariza-' + id, urgent: true }
+      : { title: `«${s.name}» arizasi rad etildi`, body: 'Sababini adminga yozib so‘rang.', url: '/panel/', tag: 'yk-ariza-' + id };
+  // app_new va app_ok Telegram xabarini admin-bot yuboradi (tugmalari bilan)
+  const [push, telegram] = await Promise.all([sendPush(event, m, undefined, id), event === 'app_no' && s.owner?.telegram_id ? sendTelegram([s.owner.telegram_id], plain(m)) : 0]);
+  return json({ sent: push + telegram, push, telegram });
+}
+
 Deno.serve(async (req) => {
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
   if (!CRON_SECRET || !sameSecret(req.headers.get('x-cron-secret') ?? '')) return json({ error: 'Ruxsat yo‘q' }, 401);
-  if (!BOT_TOKEN) return json({ error: 'TELEGRAM_BOT_TOKEN qo‘yilmagan' }, 503);
-
-  let orderId = 0; let event = ''; let status = '';
-  try { const b = await req.json(); orderId = Number(b?.order_id); event = String(b?.event || 'ready'); status = String(b?.status || ''); } catch { /* */ }
+  let b: Record<string, unknown> = {};
+  try { b = await req.json(); } catch { /* */ }
+  const event = String(b.event || ''), status = String(b.status || ''), orderId = Number(b.order_id);
+  if (event === 'setup') return setup();
+  if (['app_new', 'app_ok', 'app_no', 'courier_new'].includes(event)) return onApp(event, b);
+  if (!['new', 'waiting', 'late', 'ready', 'nocourier', 'cancelled', 'customer'].includes(event)) return json({ error: 'Noma’lum event' }, 400);
   if (!Number.isInteger(orderId) || orderId <= 0) return json({ error: 'order_id kerak' }, 400);
-  if (event !== 'new' && event !== 'ready' && event !== 'customer') return json({ error: 'event: new, ready yoki customer' }, 400);
 
   const { data, error } = await db.rpc('order_notify_payload', { p_order: orderId, p_event: event });
   if (error) return json({ error: 'Bazadan o‘qib bo‘lmadi' }, 500);
   const o = ((data as Payload[]) || [])[0];
   if (!o) return json({ sent: 0, skipped: true });
   // Holat o'zgargan yoki kuryer allaqachon olgan bo'lsa — xabar kerak emas
-  if (event === 'ready' && (o.status !== 'TAYYOR' || o.courier_id)) return json({ sent: 0, skipped: true });
-  if (event === 'new' && o.status !== 'YANGI') return json({ sent: 0, skipped: true });
+  if ((event === 'ready' || event === 'nocourier') && (o.status !== 'TAYYOR' || o.courier_id)) return json({ sent: 0, skipped: true });
+  if (['new', 'waiting', 'late'].includes(event) && o.status !== 'YANGI') return json({ sent: 0, skipped: true });
 
-  const text = event === 'new' ? newOrderText(o) : event === 'ready' ? readyText(o) : customerText(o, status || o.status);
-  if (!text) return json({ sent: 0, skipped: true });
-  let sent = 0;
-  for (const chat of o.chats || []) {
-    try {
-      const r = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ chat_id: chat, text, parse_mode: 'HTML', disable_web_page_preview: true }),
-      });
-      if (r.ok) sent++;
-    } catch { /* */ }
-  }
-  return json({ sent });
+  const m = pushMsg(event, o, status || o.status);
+  if (!m) return json({ sent: 0, skipped: true });
+  const text = event === 'new' ? newOrderText(o) : event === 'ready' ? readyText(o) : event === 'customer' ? customerText(o, status || o.status) : plain(m);
+  const [push, telegram] = await Promise.all([sendPush(event, m, orderId), sendTelegram(o.chats, text)]);
+  return json({ sent: push + telegram, push, telegram });
 });

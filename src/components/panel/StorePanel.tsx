@@ -21,6 +21,7 @@ import { NotifyToggle } from './NotifyToggle';
 import { showNotify } from '@/lib/notify';
 import { getPaper, printTicket, setPaper, type Paper } from '@/lib/ticket';
 import { TIcon } from '../Icons';
+import { QuickMenu } from './QuickMenu';
 import { WindowList } from '../WindowList';
 import { PhoneInput } from '../PhoneInput';
 import { ResetPassword } from './ResetPassword';
@@ -199,6 +200,7 @@ export function ProductsAdmin({ store, plan }: { store: Store; plan?: Plan }) {
   const [form, setForm] = useState<PForm | null>(back?.form || null);
   const [busy, setBusy] = useState(false);
   const [q, setQ] = useState('');
+  const [quick, setQuick] = useState(false);
   const [pending, setPending] = useState<string | null>(null);
   // Oynada yuklangan, lekin saqlanmagan rasmlar — bekor qilinsa ombordan o'chiriladi (ortiqcha fayl qolmaydi)
   const uploads = useRef<string[]>(back?.uploads || []);
@@ -278,7 +280,10 @@ export function ProductsAdmin({ store, plan }: { store: Store; plan?: Plan }) {
     <div className="col g-4">
       <div className="between wrap">
         <h2 style={{ fontSize: 20, fontWeight: 800 }}>Mahsulotlar</h2>
-        <button type="button" className="btn btn-primary btn-sm" onClick={() => openForm(emptyForm(MENU_SECTIONS[0]))}>+ Yangi mahsulot</button>
+        <div className="row g-2 wrap">
+          <button type="button" className="btn btn-soft btn-sm" onClick={() => setQuick(true)}>Tez menyu</button>
+          <button type="button" className="btn btn-primary btn-sm" onClick={() => openForm(emptyForm(MENU_SECTIONS[0]))}>+ Yangi mahsulot</button>
+        </div>
       </div>
       <div className="stat-grid">
         <StatCard label="Mahsulotlar" value={`${items.length}${plan ? ' / ' + planLimits(store, plan).products : ''} ta`} />
@@ -292,7 +297,10 @@ export function ProductsAdmin({ store, plan }: { store: Store; plan?: Plan }) {
         </div>
       )}
       <input className="input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Mahsulot qidirish..." style={{ maxWidth: 320 }} />
-      {!list.length ? <Empty>Mahsulot yo‘q. “+ Yangi mahsulot” tugmasini bosing.</Empty> : (
+      {!list.length ? items.length ? <Empty>Bunday taom topilmadi.</Empty> : (
+        <div className="card qm-empty"><strong>Menyuni 2 daqiqada to‘ldiring</strong><p>Tayyor ro‘yxatdan o‘zingizda bor taomlarga narx yozasiz — hammasi birdan qo‘shiladi. Keyin rasm qo‘yasiz.</p>
+          <button type="button" className="btn btn-primary" onClick={() => setQuick(true)}>Tez menyu</button></div>
+      ) : (
         <WindowList items={list} chunk={12} className="pr-list" render={(p) => {
             const none = p.stock <= 0;
             const off = none || !!p.sold_out;
@@ -332,6 +340,7 @@ export function ProductsAdmin({ store, plan }: { store: Store; plan?: Plan }) {
           }} />
       )}
 
+      {quick && <QuickMenu storeId={store.id} have={items.map((p) => p.name)} onClose={() => setQuick(false)} onDone={() => { setQuick(false); load(); }} />}
       <Modal open={!!form} onClose={closeForm}>
         {form && (
           <div className="col g-3">
