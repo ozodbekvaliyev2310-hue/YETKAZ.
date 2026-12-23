@@ -2,6 +2,7 @@
 import { createRoot } from 'react-dom/client';
 import { useEffect, useState } from 'react';
 import '../src/app/globals.css';
+import './tiles.css';
 import { AppProvider, useApp } from '@/lib/app';
 import { FloatCart, Footer, Header, LocationModal, MobileNav } from '@/components/Chrome';
 import { ConfirmHost, Toasts } from '@/components/ui';

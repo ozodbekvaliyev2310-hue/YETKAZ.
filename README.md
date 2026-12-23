@@ -340,7 +340,7 @@ muddat tugasa o‘zi yo‘qoladi. O‘rnatish: SQL Editor’da `supabase/migrati
 ## 9. Ko‘rinish rejimi (Supabase’siz sinash)
 
 `preview/` papkasida xuddi shu sahifalar brauzer ichidagi PostgreSQL (PGlite) bilan ishlaydi — xuddi shu SQL fayllar, RLS va funksiyalar.
-Namuna do‘konlar va 5 rol uchun hisoblar bor (parol: `123456`). Bu faqat ko‘rsatish va sinash uchun, haqiqiy mijozlar uchun emas.
+Baza bo‘sh ochiladi: namuna kafe, taom va hisob yo‘q. Ma’lumot har kimning o‘z brauzerida turadi — boshqa telefonga o‘tmaydi, shuning uchun u haqiqiy savdo uchun emas.
 
 ```bash
 node preview/build.mjs          # natija: preview/dist/
@@ -350,7 +350,7 @@ npx serve preview/dist          # brauzerda ochib ko‘ring
 ---
 
 ## Ko‘rinish (demo) va haqiqiy sayt farqi
-- Chatdagi ko‘rinishda namuna kafelar va suratlar bor (`preview/demo-seed.sql`, `preview/img/`). Ular **saytga kirmaydi**: `npm run build` faqat `src/` va `public/` ni yig‘adi.
+- Ko‘rinish ham, haqiqiy sayt ham bo‘sh ochiladi. Avtomatik sinov ma’lumotlari (`preview/*.sql`, `preview/img/`) saytga kirmaydi: `npm run build` faqat `src/` va `public/` ni yig‘adi.
 - Haqiqiy sayt **bo‘sh ishga tushadi**: bosh sahifada “Bu hududda kafelar endi ulanmoqda” va “Kafemni qo‘shish” tugmasi chiqadi. Birinchi kafelar ariza orqali qo‘shiladi.
 - Birinchi Super Admin qanday tayinlanishi yuqorida (2-bo‘lim) yozilgan.
 
@@ -481,10 +481,10 @@ Play Market / App Store ilovasi ichida telefon ekraniga xabar **hozircha ishlama
 
 Xabar xizmati ishlamay qolsa ham buyurtmalar qabul qilinaveradi.
 
-## 28. Tez menyu va namuna kafe
+## 28. Tez menyu
 
 - Panel → Mahsulotlar → **“Tez menyu”**: tayyor taomlar ro‘yxatidan faqat narxini yozib, birdan qo‘shiladi. Rasmni keyin har taomga alohida qo‘yadi.
-- Sinov sahifasida tayyor “Namuna oshxona” bor (`preview/namuna.sql`): egasi 90 000 00 01, kuryer 90 000 00 02, parol `Namuna2026`. Haqiqiy bazaga yuklanmaydi. Testlarda o‘chirish: `PREVIEW_NAMUNA=0`.
+- Sinov sahifasida tayyor kafe yo‘q — hammasi bo‘sh. `preview/namuna.sql` faqat avtomatik sinovlar uchun (`PREVIEW_NAMUNA=1`), haqiqiy bazaga yuklanmaydi.
 
 ## 29. Soxta buyurtmadan himoya (019)
 
@@ -496,4 +496,3 @@ Yoqish: SQL Editor’da `supabase/ORNATISH/1_asosiy.sql` ni qayta ishga tushirin
 - **Soxta buyurtma** tugmasi (egasi, menejer): buyurtma yopiladi, raqamga 1 belgi. Tayyor bo‘lmagan taom zaxirasi qaytadi, tayyori qaytmaydi. To‘langan yoki yopilgan buyurtma belgilanmaydi.
 - **Blok:** bitta kafe 2 belgi → shu kafeda; 2 xil kafe → hamma kafeda.
 - **Chiqarish:** kafe egasi — Mijozlar → Qora ro‘yxat (faqat o‘z belgisi); Super Admin — Qora ro‘yxat (hammasi).
-- Sinov kafesida: `90 555 55 55` — doimiy mijoz, `90 444 44 44` — bitta belgisi bor raqam.

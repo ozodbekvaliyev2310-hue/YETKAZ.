@@ -112,8 +112,8 @@ function slimTar(tar, wal, used) {
     await snap.exec('update auth.users set password_hash = null');
     if (process.env.PREVIEW_SEED !== 'full') await snap.exec("delete from auth.users where email <> 'admin@yetkaz.uz'");
   }
-  // Tarqatiladigan nusxada bitta tayyor namuna kafe turadi (testlar uchun o'chirish: PREVIEW_NAMUNA=0)
-  if (!TILES && process.env.PREVIEW_NAMUNA !== '0') await snap.exec(rd('preview/namuna.sql').split('{{PW}}').join(crypto.createHash('sha256').update('Namuna2026').digest('hex')));
+  // Namuna kafe — faqat avtomatik sinovlar uchun (PREVIEW_NAMUNA=1). Tarqatiladigan nusxada yo'q
+  if (!TILES && process.env.PREVIEW_NAMUNA === '1') await snap.exec(rd('preview/namuna.sql').split('{{PW}}').join(crypto.createHash('sha256').update('Namuna2026').digest('hex')));
   if (process.env.PREVIEW_NOGAP === '1') await snap.exec('update settings set order_gap_seconds = 0'); // faqat test
   // Ko'p kafe bilan sinash: PREVIEW_MANY=60 (faqat test)
   const many = Number(process.env.PREVIEW_MANY || 0);
@@ -160,6 +160,9 @@ await esbuild.build({
 
 fs.copyFileSync(path.join(here, 'index.html'), path.join(out, 'index.html'));
 // Ko'rinish uchun taom suratlari (Wikimedia Commons, erkin litsenziya) — faqat preview/img → dist/img; sayt build'iga kirmaydi
-fs.mkdirSync(path.join(out, 'img'), { recursive: true });
-for (const f of fs.readdirSync(path.join(here, 'img'))) fs.copyFileSync(path.join(here, 'img', f), path.join(out, 'img', f));
+// Bo'sh nusxada surat ham kerak emas
+const WITH_IMG = TILES || process.env.PREVIEW_SEED === 'full' || process.env.PREVIEW_NAMUNA === '1';
+fs.rmSync(path.join(out, 'img'), { recursive: true, force: true });
+if (WITH_IMG) fs.mkdirSync(path.join(out, 'img'), { recursive: true });
+if (WITH_IMG) for (const f of fs.readdirSync(path.join(here, 'img'))) fs.copyFileSync(path.join(here, 'img', f), path.join(out, 'img', f));
 for (const f of fs.readdirSync(out).filter((x) => x !== 'img')) console.log(f.padEnd(14), (fs.statSync(path.join(out, f)).size / 1024).toFixed(0) + ' KB');
