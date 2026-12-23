@@ -1,5 +1,6 @@
 'use client';
 
+import { thumbUrl } from '@/lib/thumb';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
 import { useApp } from '@/lib/app';
@@ -160,11 +161,12 @@ export function Stepper({ qty, onMinus, onPlus, wide }: { qty: number; onMinus: 
   );
 }
 
-export function Img({ src, alt, fallback, style, className }: { src: string | null | undefined; alt: string; fallback: string; style?: React.CSSProperties; className?: string }) {
+/** small — kartalar uchun kichik nusxa (bo'lsa); eager — ekranning tepasidagi rasm, kutmasdan yuklanadi */
+export function Img({ src, alt, fallback, style, className, small, eager }: { src: string | null | undefined; alt: string; fallback: string; style?: React.CSSProperties; className?: string; small?: boolean; eager?: boolean }) {
   // Rasm yuklanguncha joyi kulrang turadi, keyin silliq paydo bo'ladi (birdan "yalt" etmaydi)
   const ref = useRef<HTMLImageElement>(null);
   const [ok, setOk] = useState(false);
-  const url = src || fallback;
+  const url = (small ? thumbUrl(src) : src) || fallback;
   useEffect(() => {
     const el = ref.current;
     setOk(!!el && el.complete && el.naturalWidth > 0);
@@ -177,10 +179,11 @@ export function Img({ src, alt, fallback, style, className }: { src: string | nu
       alt={alt}
       style={style}
       className={'img-fade' + (ok ? ' ok' : '') + (className ? ' ' + className : '')}
-      loading="lazy"
+      loading={eager ? 'eager' : 'lazy'}
+      fetchPriority={eager ? 'high' : undefined}
       decoding="async"
       onLoad={() => setOk(true)}
-      onError={(e) => { const t = e.currentTarget; if (t.dataset.fb !== '1') { t.dataset.fb = '1'; t.src = fallback; } else setOk(true); }}
+      onError={(e) => { const t = e.currentTarget; if (small && src && url !== src && t.dataset.fb === undefined) { t.dataset.fb = '0'; t.src = src; } else if (t.dataset.fb !== '1') { t.dataset.fb = '1'; t.src = fallback; } else setOk(true); }}
     />
   );
 }

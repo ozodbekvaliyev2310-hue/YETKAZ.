@@ -21,6 +21,7 @@ import { NotifyToggle } from './NotifyToggle';
 import { showNotify } from '@/lib/notify';
 import { getPaper, printTicket, setPaper, type Paper } from '@/lib/ticket';
 import { TIcon } from '../Icons';
+import { WindowList } from '../WindowList';
 import { PhoneInput } from '../PhoneInput';
 import { ResetPassword } from './ResetPassword';
 import { INVITE_ROLE, prettyCode } from '../Invite';
@@ -292,13 +293,12 @@ export function ProductsAdmin({ store, plan }: { store: Store; plan?: Plan }) {
       )}
       <input className="input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Mahsulot qidirish..." style={{ maxWidth: 320 }} />
       {!list.length ? <Empty>Mahsulot yo‘q. “+ Yangi mahsulot” tugmasini bosing.</Empty> : (
-        <div className="pr-list">
-          {list.map((p) => {
+        <WindowList items={list} chunk={12} className="pr-list" render={(p) => {
             const none = p.stock <= 0;
             const off = none || !!p.sold_out;
             return (
               <article key={p.id} className={'card pr' + (p.is_active ? '' : ' hid')}>
-                <Img src={p.image_url} alt="" fallback={productArt(p.name, p.category)} className="pr-img" />
+                <Img small src={p.image_url} alt="" fallback={productArt(p.name, p.category)} className="pr-img" />
                 <div className="pr-main">
                   <strong>{p.name}</strong>
                   <small>{p.category} • {p.unit}</small>
@@ -329,8 +329,7 @@ export function ProductsAdmin({ store, plan }: { store: Store; plan?: Plan }) {
                 </div>
               </article>
             );
-          })}
-        </div>
+          }} />
       )}
 
       <Modal open={!!form} onClose={closeForm}>

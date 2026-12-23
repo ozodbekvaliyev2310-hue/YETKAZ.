@@ -67,8 +67,8 @@ export function useSearchParams() {
 }
 
 // ---- next/link ----
-type LinkProps = { href: string; children?: ReactNode; className?: string; style?: React.CSSProperties; title?: string; onClick?: (e: React.MouseEvent<HTMLAnchorElement>) => void; target?: string; rel?: string };
-export function Link({ href, children, onClick, ...rest }: LinkProps) {
+type LinkProps = { href: string; children?: ReactNode; className?: string; style?: React.CSSProperties; title?: string; prefetch?: boolean; ref?: React.Ref<HTMLAnchorElement>; onPointerDown?: () => void; onPointerEnter?: (e: React.PointerEvent) => void; onClick?: (e: React.MouseEvent<HTMLAnchorElement>) => void; target?: string; rel?: string };
+export function Link({ href, children, onClick, prefetch: _p, ...rest }: LinkProps) {
   const { go } = useContext(Ctx);
   return createElement('a', {
     ...rest, href: '#' + viewName(href),

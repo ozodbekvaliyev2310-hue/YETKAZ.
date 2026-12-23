@@ -3,10 +3,13 @@ import './globals.css';
 import { AppProvider } from '@/lib/app';
 import { FloatCart, Footer, Header, LocationModal, MobileNav } from '@/components/Chrome';
 import { Resume } from '@/components/Resume';
+import { earlyScript } from '@/lib/early';
 import { RESUME_SCRIPT } from '@/lib/resume-script';
 import { ConfirmHost, RouteFade, Toasts } from '@/components/ui';
 
 const SITE = (process.env.NEXT_PUBLIC_SITE_URL || 'https://yetkaz.uz').replace(/\/$/, '');
+const SB = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
+const EARLY = earlyScript(SB, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '');
 const DESC = 'Kafe va oshxonalardan tezkor yetkazib berish. Ro‘yxatdan o‘tmasdan buyurtma bering, kuryerni jonli kuzating. O‘zbekistonning 14 ta hududi.';
 
 export const metadata: Metadata = {
@@ -33,9 +36,11 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="uz">
+      <head>{SB && <link rel="preconnect" href={SB} crossOrigin="anonymous" />}</head>
       <body>
         {/* Chizilishdan oldin: oxirgi sahifaga qaytarish */}
         <script dangerouslySetInnerHTML={{ __html: RESUME_SCRIPT }} />
+        {EARLY && <script dangerouslySetInnerHTML={{ __html: EARLY }} />}
         <AppProvider>
           <Resume />
           <Toasts />

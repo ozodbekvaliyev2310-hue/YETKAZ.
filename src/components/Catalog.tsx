@@ -2,14 +2,16 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import QRCode from 'qrcode';
 import { useApp } from '@/lib/app';
 import { deliveryQuote, districtIdOf, fmt, freeLabel, monogram, nextOpenLabel, siteUrl, storeOpenNow } from '@/lib/format';
 import { activePromo } from '@/lib/promo';
 import { TIcon } from './Icons';
+import { StoreLink } from './StoreLink';
 import { productArt, storeArt } from '@/lib/art';
 import type { Product, Store } from '@/lib/types';
 import { Img, Modal, ModalHead, Stepper } from './ui';
+
+const qrLib = () => import('qrcode').then((m) => m.default); // faqat QR kerak bo'lganda yuklanadi
 
 /** Yurakcha: kafeni sevimlilarga qo'shish / olib tashlash */
 export function FavButton({ s, className = '' }: { s: Pick<Store, 'id' | 'name'>; className?: string }) {
@@ -22,7 +24,7 @@ export function FavButton({ s, className = '' }: { s: Pick<Store, 'id' | 'name'>
   );
 }
 
-export function StoreCard({ s }: { s: Store }) {
+export function StoreCard({ s, eager }: { s: Store; eager?: boolean }) {
   const { location, districts } = useApp();
   const open = storeOpenNow(s);
   // narx faqat shu kafening o'z sozlamasidan, mijoz tumani bo'yicha
@@ -30,9 +32,9 @@ export function StoreCard({ s }: { s: Store }) {
   const promo = activePromo(s);
   return (
     <article className={'card sc' + (open ? '' : ' sc-closed')}>
-      <Link href={'/store/?slug=' + encodeURIComponent(s.slug)} className="sc-link">
+      <StoreLink slug={s.slug} store={s} className="sc-link">
         <div className="media-store">
-          <Img src={s.banner_url || s.logo_url} alt="" fallback={storeArt(s.name, s.category)} />
+          <Img small eager={eager} src={s.banner_url || s.logo_url} alt="" fallback={storeArt(s.name, s.category)} />
         </div>
         <div className="sc-body">
           <strong className="sc-name truncate">{s.name}</strong>
@@ -50,7 +52,7 @@ export function StoreCard({ s }: { s: Store }) {
             {open && q.status === 'ok' && (q.areaFee && s.free_from ? <span className="sc-free">{freeLabel(s)}</span> : s.min_order > 0 ? <span className="sc-min tabular">Min. {fmt(s.min_order)}</span> : null)}
           </div>
         </div>
-      </Link>
+      </StoreLink>
       <FavButton s={s} className="sc-fav" />
     </article>
   );
@@ -98,7 +100,7 @@ export function ProductCard({ p, storeName }: { p: Product; storeName: string })
   return (
     <article className="card pc" style={{ opacity: out ? 0.6 : 1 }}>
       <button type="button" className="media-prod" onClick={() => setOpen(true)} aria-label={p.name}>
-        <Img src={p.image_url} alt={p.name} fallback={fb} />
+        <Img small src={p.image_url} alt={p.name} fallback={fb} />
         {pct > 0 && <span className="badge badge-red" style={{ position: 'absolute', top: 8, left: 8 }}>-{pct}%</span>}
         {!out && p.stock <= 5 && <span className="badge badge-amber tabular" style={{ position: 'absolute', bottom: 8, left: 8, fontSize: 10.5 }}>{p.stock} ta qoldi</span>}
         {out && <span className="badge badge-ink" style={{ position: 'absolute', bottom: 8, left: 8 }}>Tugadi</span>}
@@ -283,7 +285,7 @@ async function qrPoster(store: QrStore, link: string): Promise<string> {
   x.save(); x.shadowColor = 'rgba(17,155,85,0.22)'; x.shadowBlur = 60; x.shadowOffsetY = 20;
   x.fillStyle = '#FFFFFF'; rrect(x, left, top, CARD, CARD, 44); x.fill(); x.restore();
   const qr = document.createElement('canvas');
-  await QRCode.toCanvas(qr, link, { width: QS, margin: 0, errorCorrectionLevel: 'M', color: { dark: INK, light: '#FFFFFF' } });
+  await (await qrLib()).toCanvas(qr, link, { width: QS, margin: 0, errorCorrectionLevel: 'M', color: { dark: INK, light: '#FFFFFF' } });
   x.drawImage(qr, left + PAD, top + PAD, QS, QS);
   // burchak ramkalari
   x.strokeStyle = GREEN; x.lineWidth = 12; x.lineCap = 'round';
@@ -320,12 +322,12 @@ export function useQrActions(store: QrStore) {
   const download = async (format: 'svg' | 'png' | 'poster') => {
     try {
       if (format === 'svg') {
-        const s = await QRCode.toString(link, { type: 'svg', margin: 2, width: 512, errorCorrectionLevel: 'M' });
+        const s = await (await qrLib()).toString(link, { type: 'svg', margin: 2, width: 512, errorCorrectionLevel: 'M' });
         const url = URL.createObjectURL(new Blob([s], { type: 'image/svg+xml;charset=utf-8' }));
         save(url, store.slug + '-qr.svg');
         setTimeout(() => URL.revokeObjectURL(url), 1000);
       } else if (format === 'png') {
-        save(await QRCode.toDataURL(link, { margin: 2, width: 1024, errorCorrectionLevel: 'M' }), store.slug + '-qr.png');
+        save(await (await qrLib()).toDataURL(link, { margin: 2, width: 1024, errorCorrectionLevel: 'M' }), store.slug + '-qr.png');
       } else {
         save(await qrPoster(store, link), store.slug + '-stol-kartasi.png');
       }
@@ -349,7 +351,7 @@ function useQrSvg(link: string, enabled = true) {
   useEffect(() => {
     if (!enabled) return;
     let on = true;
-    QRCode.toString(link, { type: 'svg', margin: 1, width: 200, errorCorrectionLevel: 'M', color: { dark: '#17211C', light: '#FFFFFF' } })
+    qrLib().then((Q) => Q.toString(link, { type: 'svg', margin: 1, width: 200, errorCorrectionLevel: 'M', color: { dark: '#17211C', light: '#FFFFFF' } }))
       .then((x) => { if (on) setSvg(x); }).catch(() => { if (on) setSvg(''); });
     return () => { on = false; };
   }, [link, enabled]);

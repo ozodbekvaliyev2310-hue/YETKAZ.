@@ -1,5 +1,6 @@
 import { supabase } from './supabase';
-import { prepareImage, type ImageKind } from './image';
+import { thumbUrl } from './thumb';
+import { hasSmall, prepareImage, type ImageKind } from './image';
 
 const BUCKET = 'images';
 const PUBLIC_MARK = '/storage/v1/object/public/' + BUCKET + '/';
@@ -18,8 +19,18 @@ export async function uploadToImages(folder: string, file: File, kind: ImageKind
   if (ready.size > 900 * 1024) throw new Error('Rasm siqilgandan keyin ham 900 KB dan katta');
   const ext = ready.name.split('.').pop() || 'webp';
   const month = new Date().toISOString().slice(0, 7);
-  const path = `${folder}/${month}/${uid()}.${ext}`;
-  const { error } = await supabase.storage.from(BUCKET).upload(path, ready, { cacheControl: '31536000', upsert: false, contentType: ready.type });
+  const base = `${folder}/${month}/${uid()}`;
+  const opts = { cacheControl: '31536000', upsert: false, contentType: ready.type };
+  // Kichik nusxa avval yuklanadi: nomi "-t" bilan tugagan rasmning "-t-s" nusxasi doim bor. Bo'lmasa — bitta rasm bilan davom etamiz
+  let mark = '';
+  if (hasSmall(kind)) {
+    try {
+      const mini = await prepareImage(file, kind, true);
+      if (mini.type === ready.type && !(await supabase.storage.from(BUCKET).upload(`${base}-t-s.${ext}`, mini, opts)).error) mark = '-t';
+    } catch { /* */ }
+  }
+  const path = `${base}${mark}.${ext}`;
+  const { error } = await supabase.storage.from(BUCKET).upload(path, ready, opts);
   if (error) throw error;
   return supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
 }
@@ -34,7 +45,8 @@ export function storagePath(url: string | null | undefined): string | null {
 
 /** Endi ishlatilmaydigan rasmlarni ombordan o'chiradi (xato bo'lsa jim o'tadi — asosiy amal to'xtamaydi) */
 export async function removeImages(urls: (string | null | undefined)[]): Promise<void> {
-  const paths = Array.from(new Set(urls.map(storagePath).filter((x): x is string => !!x)));
+  const main = urls.map(storagePath).filter((x): x is string => !!x);
+  const paths = Array.from(new Set([...main, ...main.filter((p) => thumbUrl(p) !== p).map((p) => thumbUrl(p) as string)]));
   if (!paths.length) return;
   try { await supabase.storage.from(BUCKET).remove(paths); } catch { /* */ }
 }

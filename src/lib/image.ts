@@ -16,7 +16,13 @@ const SPEC: Record<ImageKind, { ratio: number | null; maxW: number; maxBytes: nu
   storefront: { ratio: 4 / 3, maxW: 1200, maxBytes: 220 * 1024 }, // kafening tashqi ko'rinishi
   document: { ratio: null, maxW: 1600, maxBytes: 450 * 1024 },    // guvohnoma — kesilmaydi, matn o'qiladigan bo'lib qoladi
 };
-export const IMAGE_LIMITS = SPEC;
+/** Kartalar uchun kichik nusxa: ro'yxat tez ochiladi, to'liq rasm faqat kattalashtirilganda yuklanadi */
+const SMALL: Partial<Record<ImageKind, { maxW: number; maxBytes: number }>> = {
+  product: { maxW: 420, maxBytes: 32 * 1024 },
+  banner: { maxW: 760, maxBytes: 70 * 1024 },
+  storefront: { maxW: 420, maxBytes: 32 * 1024 },
+};
+export const hasSmall = (kind: ImageKind) => !!SMALL[kind];
 
 async function decode(file: File): Promise<{ img: CanvasImageSource; w: number; h: number; close: () => void }> {
   if (typeof createImageBitmap === 'function') {
@@ -38,10 +44,10 @@ function toBlob(c: HTMLCanvasElement, type: string, q: number): Promise<Blob | n
   return new Promise((res) => c.toBlob((b) => res(b), type, q));
 }
 
-export async function prepareImage(file: File, kind: ImageKind): Promise<File> {
+export async function prepareImage(file: File, kind: ImageKind, small = false): Promise<File> {
   if (!file.type.startsWith('image/')) throw new Error('Faqat rasm fayli tanlang (JPG, PNG, WEBP)');
   if (file.size > 20 * 1024 * 1024) throw new Error('Rasm juda katta (20 MB dan oshmasin)');
-  const { ratio, maxW, maxBytes } = SPEC[kind];
+  const { ratio, maxW, maxBytes } = { ...SPEC[kind], ...(small ? SMALL[kind] : null) };
   const src = await decode(file);
   try {
     if (src.w < 200 || src.h < 120) throw new Error('Rasm juda kichik — kamida 200 piksel bo‘lsin');

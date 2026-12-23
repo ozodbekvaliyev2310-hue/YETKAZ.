@@ -219,8 +219,8 @@ export function Footer() {
           <Link href="/">Bosh sahifa</Link>
           <Link href="/orders/">Buyurtmalar</Link>
           <Link href="/pricing/">Tariflar</Link>
-          <Link href="/shartlar/">Shartlar</Link>
-          <Link href="/maxfiylik/">Maxfiylik</Link>
+          <Link href="/shartlar/" prefetch={false}>Shartlar</Link>
+          <Link href="/maxfiylik/" prefetch={false}>Maxfiylik</Link>
           <CourierJoin />
         </div>
       </div>

@@ -13,7 +13,7 @@ import type { CartItem, PaymentMethod, Product, Store } from '@/lib/types';
 import { Img, Loader, Stepper } from '@/components/ui';
 import { AddressFields } from '@/components/AddressFields';
 import { SaveAs, SavedPick } from '@/components/AddressBook';
-import { DeliveryList } from '@/components/DeliveryList';
+import { DeliveryPick } from '@/components/DeliveryPick';
 import { clearDraft, takeDraft, writeDraft } from '@/lib/resume';
 import { PhoneInput } from '@/components/PhoneInput';
 import { IconCart, TIcon } from '@/components/Icons';
@@ -24,7 +24,7 @@ const LAST_ORDER_KEY = 'yetkaz_last_order_v1';
 
 export default function CartPage() {
   const app = useApp();
-  const { cart, cartStoreId, setQty, clearCart, replaceCart, settings, location, setLocation, setLocOpen, locSaved, adoptArea, districts, regions, profile, toast, guest, setGuest, saveOrder } = app;
+  const { cart, cartStoreId, setQty, clearCart, replaceCart, settings, location, setLocation, locSaved, adoptArea, districts, profile, toast, guest, setGuest, saveOrder } = app;
   const router = useRouter();
   const [store, setStore] = useState<Store | null | undefined>(undefined);
   const [back] = useState(() => takeDraft<{ step: 1 | 2 | 3; name: string; phone: string; pay: PaymentMethod }>('savat')); // qayta ochilganda o'sha bosqich
@@ -38,6 +38,8 @@ export default function CartPage() {
   const [promoInput, setPromoInput] = useState('');
   const [promo, setPromo] = useState<{ code: string; pct: number } | null>(null);
   const [promoErr, setPromoErr] = useState('');
+  const [placeErr, setPlaceErr] = useState('');
+  useEffect(() => { setPlaceErr(''); }, [location.city, location.mfy]);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   // Xavfsizlik: ketma-ket buyurtma yo'q. Haqiqiy tekshiruv serverda, bu — aniq hisoblagich
@@ -142,7 +144,13 @@ export default function CartPage() {
     return '';
   };
   const go = (n: 1 | 2 | 3) => { setErr(''); setStep(n); window.scrollTo({ top: 0 }); };
-  const toAddress = () => { if (cartBlock) { setErr(cartBlock); return; } go(2); };
+  const toAddress = () => {
+    if (cartBlock) { setErr(cartBlock); return; }
+    const m = quote.status === 'outside' && !quote.mfyMiss ? 'Yetkazish joyini tanlang' : quote.mfyMiss || quote.partial ? 'Mahallangizni tanlang' : '';
+    setPlaceErr(m);
+    if (m) { document.getElementById('joy')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
+    go(2);
+  };
   const toConfirm = () => { const e = addressError(); if (e) { setErr(e); return; } go(3); };
 
   const placeOrder = async () => {
@@ -204,8 +212,6 @@ export default function CartPage() {
     );
   }
 
-  const regionName = regions.find((r) => r.id === location.regionId)?.name || '';
-  const routeTo = [location.city, regionName !== location.city ? regionName : ''].filter(Boolean).join(', ');
   const steps = ['Savat', 'Manzil', 'Tasdiqlash'];
   const StepBar = () => (
     <ol className="co-steps" aria-label="Bosqichlar">
@@ -253,7 +259,7 @@ export default function CartPage() {
             )}
             {cart.map((i) => (
               <div key={i.product_id} className="co-item">
-                <Img src={i.image_url} alt={i.name} fallback={productArt(i.name, i.category || '')} className="co-thumb" />
+                <Img small src={i.image_url} alt={i.name} fallback={productArt(i.name, i.category || '')} className="co-thumb" />
                 <div className="co-item-text">
                   <strong>{i.name}</strong>
                   <span className="tabular">{fmt(i.price)}</span>
@@ -265,34 +271,23 @@ export default function CartPage() {
           </div>
 
           <div className="card co-card col g-3">
-            <strong className="co-title">Yetkazish</strong>
-            <div className="co-route">
-              <span className="co-route-a"><TIcon name="building-store" size={18} /><strong>{store.name}</strong></span>
-              <TIcon name="arrow-right" size={16} />
-              <span className="co-route-b"><TIcon name="home" size={18} /><strong>{routeTo}</strong></span>
-            </div>
-            <div className="co-tiles">
-              <div className="co-tile"><span>Yetkazish</span><strong className={'tabular' + (quote.status === 'ok' && quote.free ? ' co-green' : '')}>{quote.status !== 'ok' ? '—' : quote.free ? 'Bepul' : fmt(quote.fee)}</strong></div>
-              <div className="co-tile"><span>Tayyor bo‘ladi</span><strong className="tabular">{store.prep_minutes ? '~' + store.prep_minutes + ' daq' : 'Kafe aytadi'}</strong></div>
-            </div>
-            <button type="button" className="btn btn-outline co-gps" onClick={() => setLocOpen(true)}>
-              <TIcon name="map-pin" size={19} sw={2} />Manzilni o‘zgartirish
-            </button>
-            {quote.status === 'off' && <div className="notice red">Bu do‘kon yetkazib berishni yoqmagan. Buyurtma berib bo‘lmaydi — boshqa kafeni tanlang.</div>}
-            {quote.status === 'outside' && locSaved !== false && <div className="notice">{quote.mfyMiss
-              ? <>Bu kafe {location.mfy}ga yetkazib bermaydi. Yetkazadigan mahallalari: {quote.mfys.join(', ')}.</>
-              : <>Bu kafe {location.city}ga yetkazib bermaydi. Keyingi bosqichda boshqa tumanni tanlashingiz mumkin.</>}</div>}
-            {quote.status === 'ok' && quote.partial && <div className="notice">Bu kafe {location.city}da faqat shu mahallalarga yetkazadi: {quote.mfys.join(', ')}. Keyingi bosqichda mahallangizni tanlang.</div>}
+            <strong className="co-title">Qayerga yetkazamiz?</strong>
+            {quote.status === 'off' ? <div className="notice red">Bu do‘kon yetkazib berishni yoqmagan. Buyurtma berib bo‘lmaydi — boshqa kafeni tanlang.</div>
+              : <DeliveryPick store={store} subtotal={subtotal} miss={placeErr} />}
             {toFree > 0 && <div className="notice">Yana <strong className="tabular">{fmt(toFree)}</strong>lik taom qo‘shsangiz, yetkazish bepul ({fmt(store.free_from || 0)}dan).</div>}
             {quote.status === 'ok' && quote.free && quote.areaFee > 0 && <div className="notice green">Buyurtma {fmt(store.free_from || 0)}dan oshdi — yetkazish bepul.</div>}
           </div>
 
-          {store.delivery_fee !== null && (store.delivery_areas || []).length > 0 && (
-            <details className="card co-card dl-pub">
-              <summary><TIcon name="truck-delivery" size={18} sw={1.9} /><span>Qayerlarga yetkazadi va narxi</span><small>{store.delivery_areas.length} ta tuman</small></summary>
-              <DeliveryList fee={store.delivery_fee} freeFrom={store.free_from} areas={store.delivery_areas} mine={districtIdOf(districts, location.regionId, location.city)} />
-            </details>
-          )}
+          <div className="card co-card col g-3" aria-live="polite">
+            <div className="co-rows">
+              <div className="between"><span>Mahsulotlar</span><strong className="tabular">{fmt(subtotal)}</strong></div>
+              {discount > 0 && <div className="between co-green"><span>Chegirma</span><strong className="tabular">-{fmt(discount)}</strong></div>}
+              <div className="between"><span>Yetkazish{quote.status === 'ok' ? ' — ' + location.city : ''}</span><strong className={'tabular' + (quote.status === 'ok' && !quote.fee ? ' co-green' : '')}>{quote.status !== 'ok' ? 'joyni tanlang' : quote.fee ? fmt(quote.fee) : 'Bepul'}</strong></div>
+              {service > 0 && <div className="between"><span>Xizmat haqi</span><strong className="tabular">{fmt(service)}</strong></div>}
+            </div>
+            <div className="co-total between"><strong>Jami to‘lov</strong><strong className="tabular">{fmt(total)}</strong></div>
+            {store.prep_minutes ? <span className="hint">Tayyor bo‘ladi: ~{store.prep_minutes} daqiqa</span> : null}
+          </div>
 
           <div className="co-bar">
             <div className="co-sum"><span>Jami to‘lov</span><strong className="tabular">{fmt(total)}</strong></div>
@@ -313,7 +308,7 @@ export default function CartPage() {
           <div className="card co-card col g-3">
             <strong className="co-title">Manzil</strong>
             <SavedPick value={location} onPick={setLocation} />
-            <AddressFields regionId={location.regionId} district={location.city} mfy={location.mfy || ''}
+            <AddressFields deliver={{ store, subtotal }} regionId={location.regionId} district={location.city} mfy={location.mfy || ''}
               onChange={(v) => {
                 const moved = v.lat !== undefined && v.lng !== undefined;
                 setLocation({ ...location, regionId: v.regionId, city: v.district, mfy: v.mfy,

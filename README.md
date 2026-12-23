@@ -497,3 +497,10 @@ Mualliflar va litsenziyalar ro‘yxati: `src/lib/photo-credits.ts`. Haqiqiy sayt
 ## 25. Hisobni o‘chirish (016)
 
 - `016_hisobni_ochirish.sql` ni `015` dan keyin ishga tushiring. Yakunlanmagan buyurtma bo‘lsa, hisob o‘chmaydi. Yakunlangan buyurtmalar hisobot uchun qoladi.
+
+## 26. Tezlik (017)
+
+- `017_tezlik.sql` ni `016` dan keyin ishga tushiring — usiz yangi sayt ochilmaydi (bosh ma’lumot va kafe menyusi shu funksiyalardan keladi).
+- Kafe, bo‘limlar va 120 tagacha taom bitta so‘rovda keladi; bo‘lim almashtirish va menyudan qidirish internetsiz ishlaydi. Ekranda turgan kafelar menyusi oldindan olinadi.
+- Rasm yuklanganda kichik nusxasi ham saqlanadi (`...-t-s.webp`), kartalarda o‘sha ko‘rinadi.
+- Savatda “Qayerga yetkazamiz?”: kafe egasi kiritgan joylar narxi bilan chiqadi, bosilsa summaga o‘zi qo‘shiladi.

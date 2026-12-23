@@ -10,20 +10,30 @@ import { WindowList } from '@/components/WindowList';
 import { WEEKDAYS, dayLabel, deliveryQuote, fmt, monogram, nextOpenLabel, ratingLabel, storeOpenNow, deliveryFrom, districtIdOf, freeLabel, tashkentWeekday, todayHours } from '@/lib/format';
 import { TIcon } from '@/components/Icons';
 import { storeArt, storeCover } from '@/lib/art';
+import { cachedStore, getPeek, keepStore, loadStore, type StoreBundle } from '@/lib/store-cache';
+import { clearGoing, takeGoing } from '@/components/StoreLink';
 import type { Product, Store } from '@/lib/types';
 import { FavButton, ProductCard, QrModal } from '@/components/Catalog';
 import { Empty, Img, Loader, Modal, ModalHead, SkProds } from '@/components/ui';
 import { activePromo, promoUntilLabel } from '@/lib/promo';
 
+const NO_CATS: Record<string, number> = {};
+const NO_PRODUCTS: Product[] = [];
+/** Qidiruvda o‘ / o' / oʻ farqi yo'q */
+const fold = (s: string) => s.toLowerCase().replace(/[‘’ʻʼ`']/g, '').trim();
+
 function StoreInner() {
-  const slug = useSearchParams().get('slug') || '';
+  const param = useSearchParams().get('slug') || '';
+  const slug = param || takeGoing();
+  // Kartadan bosilganda sahifa darhol ochiladi, manzil shu yerda to'g'rilanadi (yangilash va ulashish uchun)
+  useEffect(() => { if (param) clearGoing(); else if (slug) window.history.replaceState(null, '', '/store/?slug=' + encodeURIComponent(slug)); }, [param, slug]);
   const { location, locSaved, adoptArea, districts, regions, setLocOpen } = useApp();
   const [loadErr, setLoadErr] = useState<string | null>(null);
   const [tryNo, setTryNo] = useState(0);
-  const [store, setStore] = useState<Store | null | undefined>(undefined);
+  const [bundle, setBundle] = useState<StoreBundle | null | undefined>(undefined);
+  const [shown, setShown] = useState(20);
   const PAGE = 20; // menyu 20 tadan yuklanadi — pastga tushgan sari keyingisi
   const [products, setProducts] = useState<Product[]>([]);
-  const [catCounts, setCatCounts] = useState<Record<string, number>>({});
   const [cat, setCat] = useState('Barchasi');
   const [q, setQ] = useState('');
   const [qd, setQd] = useState(''); // kechiktirilgan qidiruv (har harfda so'rov yubormaslik uchun)
@@ -36,26 +46,23 @@ function StoreInner() {
 
   useEffect(() => {
     let on = true;
-    setStore(undefined);
     setLoadErr(null);
-    (async () => {
-      if (!slug) { setStore(null); return; }
-      const { data: s, error } = await supabase.from('stores').select('*').eq('slug', slug).maybeSingle();
+    if (!slug) { setBundle(null); return; }
+    const old = cachedStore(slug);
+    setBundle(old || undefined); // oldin ochilgan bo'lsa — darhol, yangisi orqa fonda
+    loadStore(slug).then(({ data, error }) => {
       if (!on) return;
-      // tarmoq xatosi "topilmadi" emas — qayta urinish taklif qilinadi
-      if (error) { setLoadErr(errText(error)); return; }
-      setStore((s as Store) || null);
-      if (s) {
-        // faqat bo'lim nomlari (rasmsiz, juda yengil) — bo'limlar va sonlar uchun
-        const { data: c } = await supabase.from('products').select('category').eq('store_id', (s as Store).id).eq('is_active', true);
-        if (!on) return;
-        const m: Record<string, number> = {};
-        ((c as { category: string }[]) || []).forEach((r) => { m[r.category] = (m[r.category] || 0) + 1; });
-        setCatCounts(m);
-      }
-    })();
+      // tarmoq xatosi "topilmadi" emas — qayta urinish taklif qilinadi (eskisi ko'rinib tursa — turaveradi)
+      if (error || !data) { if (!old) setLoadErr(errText(error)); return; }
+      setBundle(data.store ? data : null);
+      if (data.store) keepStore(slug, data);
+    }).catch((e) => { if (on && !old) setLoadErr(errText(e)); });
     return () => { on = false; };
   }, [slug, tryNo]);
+  const store: Store | null | undefined = bundle ? bundle.store : bundle === null ? null : getPeek(slug) || undefined;
+  const catCounts = bundle?.cats || NO_CATS;
+  // Menyu to'liq kelgan (120 tagacha): bo'lim va qidiruv internetsiz, bosilgan zahoti ishlaydi
+  const whole = !!bundle && bundle.products.length >= bundle.total;
 
   // internet qaytsa o'zi qayta urinadi
   useEffect(() => {
@@ -83,12 +90,13 @@ function StoreInner() {
 
   useEffect(() => { const t = setTimeout(() => setQd(q.trim()), 350); return () => clearTimeout(t); }, [q]);
 
+  const storeId = bundle?.store?.id;
   const loadPage = useCallback(async (reset: boolean) => {
-    if (!store) return;
+    if (!storeId) return;
     const my = reset ? ++gen.current : gen.current;
     const from = reset ? 0 : products.length;
     setBusy(true); setErr(null);
-    let query = supabase.from('products').select('*').eq('store_id', store.id).eq('is_active', true);
+    let query = supabase.from('products').select('*').eq('store_id', storeId).eq('is_active', true);
     if (cat !== 'Barchasi') query = query.eq('category', cat);
     if (qd) query = query.ilike('name', '%' + qd.replace(/[%_\\]/g, '') + '%');
     const { data, error } = await query.order('popular', { ascending: false }).order('name').order('id').range(from, from + PAGE - 1);
@@ -98,10 +106,19 @@ function StoreInner() {
     const rows = (data as Product[]) || [];
     setProducts((prev) => (reset ? rows : [...prev, ...rows.filter((r) => !prev.some((p) => p.id === r.id))]));
     setDone(rows.length < PAGE);
-  }, [store, cat, qd, products.length]);
+  }, [storeId, cat, qd, products.length]);
 
   // do'kon, bo'lim yoki qidiruv o'zgarsa — boshidan 20 ta
-  useEffect(() => { if (store) { setProducts([]); setDone(false); loadPage(true); } }, [store, cat, qd]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setShown(PAGE); if (storeId && !whole) { setProducts([]); setDone(false); loadPage(true); } }, [storeId, whole, cat, qd]); // eslint-disable-line react-hooks/exhaustive-deps
+  const local = useMemo(() => {
+    if (!whole || !bundle) return NO_PRODUCTS;
+    const t = fold(q);
+    return bundle.products.filter((p) => (cat === 'Barchasi' || p.category === cat) && (!t || fold(p.name).includes(t)));
+  }, [whole, bundle, cat, q]);
+  useEffect(() => { setShown(PAGE); }, [q]);
+  const list = whole ? local.slice(0, shown) : products;
+  const waiting = !bundle || (!whole && busy);
+  const end = whole ? shown >= local.length : done;
 
   const total = useMemo(() => Object.values(catCounts).reduce((a, b) => a + b, 0), [catCounts]);
   const cats = useMemo(() => ['Barchasi', ...Object.keys(catCounts).sort((a, b) => catCounts[b] - catCounts[a])], [catCounts]);
@@ -141,7 +158,7 @@ function StoreInner() {
         <div className="media-cover">
           <Link href="/" className="cover-back" aria-label="Orqaga"><TIcon name="chevron-left" size={22} sw={2.2} /></Link>
           <FavButton s={store} className="cover-fav" />
-          <Img src={store.banner_url} alt={store.name} fallback={storeCover(store.name, store.category)} />
+          <Img eager src={store.banner_url} alt={store.name} fallback={storeCover(store.name, store.category)} />
           <div className="cover-scrim" />
           <div className="between wrap" style={{ position: 'absolute', left: 22, right: 22, bottom: 20, color: '#FFFFFF', gap: 14 }}>
             <div className="row g-3">
@@ -175,7 +192,7 @@ function StoreInner() {
       <section className="card store-entry" aria-label="Kafe kirishi va manzili">
         {store.storefront_url && (
           <button type="button" className="store-entry-img" onClick={() => setFront(true)} aria-label="Kafe kirishi suratini kattalashtirish">
-            <Img src={store.storefront_url} alt={store.name + ' kirishi'} fallback={storeArt(store.name, store.category)} />
+            <Img small src={store.storefront_url} alt={store.name + ' kirishi'} fallback={storeArt(store.name, store.category)} />
           </button>
         )}
         <div className="store-entry-info">
@@ -263,11 +280,11 @@ function StoreInner() {
           <input className="input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Menyudan qidirish..." style={{ maxWidth: 260, height: 38 }} />
         </div>
       </div>
-      {products.length === 0 && busy ? <SkProds /> : (
-        <WindowList items={products} chunk={12} className="grid-prod" render={(p) => <ProductCard key={p.id} p={p} storeName={store.name} />} />
+      {list.length === 0 && waiting ? <SkProds /> : (
+        <WindowList items={list} chunk={12} className="grid-prod" render={(p) => <ProductCard key={p.id} p={p} storeName={store.name} />} />
       )}
-      {!busy && !err && done && products.length === 0 && <Empty>{qd ? '“' + qd + '” bo‘yicha taom topilmadi.' : 'Ushbu bo‘limda taom yo‘q.'}</Empty>}
-      <LoadMore onMore={() => loadPage(products.length === 0)} busy={busy} done={done} error={err} label="Yana taomlar" />
+      {!waiting && !err && end && list.length === 0 && <Empty>{q.trim() ? '“' + q.trim() + '” bo‘yicha taom topilmadi.' : 'Ushbu bo‘limda taom yo‘q.'}</Empty>}
+      {bundle && <LoadMore onMore={() => (whole ? setShown((n) => n + PAGE) : loadPage(products.length === 0))} busy={!whole && busy} done={end} error={whole ? null : err} label="Yana taomlar" />}
       <QrModal store={store} open={qr} onClose={() => setQr(false)} />
     </div>
   );

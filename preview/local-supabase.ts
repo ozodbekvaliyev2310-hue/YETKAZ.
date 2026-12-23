@@ -6,9 +6,9 @@
 // =====================================================================
 import { PGlite, types } from '@electric-sql/pglite';
 declare const __DEMO_FULL__: boolean;
-const DB_NAME = __DEMO_FULL__ ? 'idb://yetkaz-preview-full-v27' : 'idb://yetkaz-preview-v27';
-const SESSION_KEY = 'yetkaz_preview_session_v27';
-const BOOT_KEY = (__DEMO_FULL__ ? 'yetkaz_preview_full_boot_v27' : 'yetkaz_preview_boot_v27');
+const DB_NAME = __DEMO_FULL__ ? 'idb://yetkaz-preview-full-v28' : 'idb://yetkaz-preview-v28';
+const SESSION_KEY = 'yetkaz_preview_session_v28';
+const BOOT_KEY = (__DEMO_FULL__ ? 'yetkaz_preview_full_boot_v28' : 'yetkaz_preview_boot_v28');
 export const DEMO_PASSWORD = '123456';
 
 type Row = Record<string, unknown>;
@@ -464,7 +464,7 @@ async function rpc(name: string, args: Row = {}): Promise<Result> {
       return `${ident(k)} => $${params.length}::text::${i >= 0 ? meta.types[i] : 'text'}`;
     });
     const res = await run<{ r: unknown }>(`select ${name}(${parts.join(', ')}) as r`, params);
-    if (!['track_order', 'find_order', 'check_promo', 'store_stats', 'admin_stats', 'order_counts', 'store_today', 'store_customers', 'home_stores', 'home_products', 'couriers_wanted', 'my_courier_application', 'invite_info'].includes(name)) emitChange();
+    if (!['track_order', 'find_order', 'check_promo', 'store_stats', 'admin_stats', 'order_counts', 'store_today', 'store_customers', 'home_stores', 'home_products', 'app_boot', 'store_page', 'couriers_wanted', 'my_courier_application', 'invite_info'].includes(name)) emitChange();
     const r = res.rows[0]?.r;
     return { data: r === '' ? null : (r as unknown), error: null };
   } catch (e) {

@@ -6,6 +6,9 @@ import { useApp } from '@/lib/app';
 import { supabase, errText } from '@/lib/supabase';
 import { fmt } from '@/lib/format';
 import { catTheme, productArt } from '@/lib/art';
+import { useRouter } from 'next/navigation';
+import { fastRpc } from '@/lib/fast';
+import { StoreLink } from '@/components/StoreLink';
 import { takeDraft, writeDraft } from '@/lib/resume';
 import type { Product, Store } from '@/lib/types';
 import { ProductCard, StoreCard } from '@/components/Catalog';
@@ -26,6 +29,10 @@ type SaleProduct = Product & { store_name: string; store_slug: string };
 const HEAD = 12; // kuryerlik qatoridan oldingi kafelar: 1, 2 va 3 ustunda ham to'liq qator bo'ladi
 let memo: { key: string; at: number; y: number; data: HomeData; sales: SaleProduct[]; cat: string; sort: Sort } | null = null;
 const MEMO_MS = 5 * 60000;
+const KEPT = 'yetkaz_bosh_v1';
+function readKept(): { key: string; at: number; data: HomeData; sales: SaleProduct[] } | null {
+  try { const v = JSON.parse(localStorage.getItem(KEPT) || 'null'); return v && Date.now() - v.at < 864e5 && Array.isArray(v.data?.items) ? v : null; } catch { return null; }
+}
 
 export default function HomePage() {
   const { location, locSaved, search, setSearch, setLocOpen, favorites, favOnly, setFavOnly } = useApp();
@@ -48,7 +55,7 @@ export default function HomePage() {
   const favKey = favOnly ? favorites.join() : '';
   const key = JSON.stringify([location.regionId, location.city, location.mfy || '', cat, sort, q, favOnly, favKey]);
 
-  const fetchPage = useCallback((from: number, limit: number) => supabase.rpc('home_stores', {
+  const fetchPage = useCallback((from: number, limit: number) => fastRpc<HomeData>('home_stores', {
     p_region: location.regionId, p_district: location.city, p_mfy: location.mfy || '', p_category: cat === 'Barchasi' ? null : cat,
     p_q: q || null, p_sort: sort, p_ids: favOnly ? favorites : null, p_offset: from, p_limit: limit,
   }), [key]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -99,10 +106,23 @@ export default function HomePage() {
       refresh(first.data.items.length);
       return;
     }
+    const fresh = !used.current;
     used.current = true;
+    // Oldingi kirishdagi ro'yxat darhol ko'rinadi, yangisi orqa fonda keladi
+    const k = fresh ? readKept() : null;
+    if (k && k.key === key) { setData(k.data); setSales(k.sales); refresh(PAGE); return; }
     setData(null);
     load(0);
   }, [key, load, refresh, locSaved, first]);
+
+  // Asosiy ro'yxat (filtrsiz) telefonda saqlanadi
+  useEffect(() => {
+    if (!data || cat !== 'Barchasi' || sort !== 'near' || q || favOnly) return;
+    try { localStorage.setItem(KEPT, JSON.stringify({ key, at: Date.now(), data: { ...data, items: data.items.slice(0, PAGE) }, sales })); } catch { /* xotira to'la */ }
+  }, [data, sales, key]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Kafe sahifasi qobig'i oldindan tayyor turadi (hamma kafe uchun bitta)
+  const router = useRouter();
+  useEffect(() => { const t = setTimeout(() => router.prefetch('/store/'), 600); return () => clearTimeout(t); }, [router]);
 
   // Sahifadan chiqayotganda joyini eslab qolamiz
   const live = useRef({ key, data, sales, cat, sort, y: 0 });
@@ -170,15 +190,15 @@ export default function HomePage() {
           <div className="sec-head"><h2>Aksiyalar</h2><span className="sec-sub">{sales.length} ta taom</span></div>
           <div className="sale-row no-scrollbar">
             {sales.map((p) => (
-                <Link key={p.id} href={'/store/?slug=' + encodeURIComponent(p.store_slug)} className="card sale-card">
-                  <Img src={p.image_url} alt="" fallback={productArt(p.name, p.category)} className="sale-img" />
+                <StoreLink key={p.id} slug={p.store_slug} className="card sale-card">
+                  <Img small src={p.image_url} alt="" fallback={productArt(p.name, p.category)} className="sale-img" />
                   <span className="sale-txt">
                     <strong className="truncate">{p.name}</strong>
                     <small className="truncate">{p.store_name}</small>
                     <span className="tabular"><b>{fmt(p.price)}</b> <s>{fmt(p.old_price as number)}</s></span>
                   </span>
                   <span className="sale-pct tabular">-{salePct(p)}%</span>
-                </Link>
+                </StoreLink>
             ))}
           </div>
         </section>
@@ -200,7 +220,7 @@ export default function HomePage() {
         </div>
         {!data ? (err ? <LoadMore onMore={() => load(0)} busy={false} done={false} error={err} /> : <Loader kind="cards" />) : stores.length ? (
           <>
-            <WindowList items={stores.slice(0, HEAD)} chunk={6} className="grid-3" render={(s) => <StoreCard key={s.id} s={s} />} />
+            <WindowList items={stores.slice(0, HEAD)} chunk={6} className="grid-3" render={(s) => <StoreCard key={s.id} s={s} eager={s.id === stores[0].id || s.id === stores[1]?.id} />} />
             {total > PAGE && <div className="cj-row"><CourierJoin /></div>}
             {stores.length > HEAD && <WindowList items={stores.slice(HEAD)} chunk={6} className="grid-3" render={(s) => <StoreCard key={s.id} s={s} />} />}
             <LoadMore onMore={() => load(stores.length)} busy={busy} done={stores.length >= total} error={err} label={'Yana kafelar (' + (total - stores.length) + ' ta)'} />

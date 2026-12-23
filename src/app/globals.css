@@ -1823,3 +1823,16 @@ body { overflow: visible; }
 @media (min-width: 861px) { .wz-draft div { flex: 1 1 0; } .wz-draft .btn { flex: 0 0 auto; } }
 /* Suzuvchi savat turganda pastdagi havolalar uning tagida qolmaydi */
 @media (max-width: 860px) { body:has(.float-cart) .footer { padding-bottom: calc(158px + var(--sab)); } }
+
+/* v32: savatda yetkazish joyi */
+.dp { display: flex; flex-direction: column; gap: 8px; }
+.dp-reg { display: block; font-size: 12.5px; font-weight: 700; color: var(--muted); padding: 8px 2px 6px; }
+.dp-row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 8px 12px; margin-bottom: 6px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); text-align: left; font-size: 14.5px; }
+.dp-row.on { border-color: var(--green); background: var(--green-soft); }
+.dp-dot { flex: none; width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--line-strong); display: inline-flex; align-items: center; justify-content: center; color: #fff; }
+.dp-row.on .dp-dot { background: var(--green); border-color: var(--green); }
+.dp-name { flex: 1; min-width: 0; font-weight: 650; overflow-wrap: anywhere; }
+.dp-row strong { white-space: nowrap; }
+.dp-row.on strong { color: var(--green-hover); }
+.dp-more { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; border-radius: 12px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink); font-size: 14px; font-weight: 650; }
+.dp.bad .dp-row:not(.on), .dp.bad .select { border-color: #C42B2B; }

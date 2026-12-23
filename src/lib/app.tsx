@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { errText, supabase } from './supabase';
+import { fastRpc } from './fast';
 import { clearResume } from './resume';
 import { sortDistricts } from './geo';
 import type { CartItem, District, GuestInfo, Plan, Product, Profile, Region, SavedAddress, SavedOrder, Settings, UserLocation } from './types';
@@ -12,6 +13,8 @@ const CART_KEY = 'yetkaz_cart_v1';
 const SOUND_KEY = 'yetkaz_sound_v1';
 const SAVED_KEY = 'yetkaz_my_orders_v1';
 const GUEST_KEY = 'yetkaz_guest_v1';
+const BOOT_KEY = 'yetkaz_asos_v1';
+interface Boot { settings: Settings | null; regions: Region[]; districts: District[]; plans: Plan[] }
 const FAV_KEY = 'yetkaz_favorites_v1';
 const ADDR_KEY = 'yetkaz_addresses_v1';
 export const MAX_ADDRESSES = 5;
@@ -165,21 +168,26 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setGuestState(readLS<GuestInfo>(GUEST_KEY, { name: '', phone: '+998 ' }));
 
     let active = true;
+    // Viloyat, tuman, tarif va sozlamalar: telefondagi nusxasi darhol, yangisi orqa fonda bitta so'rov bilan
+    const apply = (b: Boot) => {
+      if (b.settings) setSettings(b.settings);
+      setRegions(b.regions || []); setDistricts(sortDistricts(b.districts || [])); setPlans(b.plans || []);
+    };
+    const kept = readLS<Boot | null>(BOOT_KEY, null);
+    if (kept?.regions?.length) apply(kept);
+    const pull = async () => {
+      const { data } = await fastRpc<Boot>('app_boot', {});
+      if (!active || !data) return false;
+      apply(data); writeLS(BOOT_KEY, data);
+      return true;
+    };
+    const again = () => { pull().catch(() => undefined); };
+    const fresh = pull().catch(() => false).then((ok) => { if (!ok && active) window.addEventListener('yetkaz:online', again, { once: true }); });
     (async () => {
-      const [{ data: s }, st, rg, ds, pl] = await Promise.all([
-        supabase.auth.getSession(),
-        supabase.from('settings').select('*').eq('id', 1).maybeSingle(),
-        supabase.from('regions').select('*').order('sort'),
-        supabase.from('districts').select('*').order('id'),
-        supabase.from('plans').select('*').order('sort'),
-      ]);
+      const { data: s } = await supabase.auth.getSession();
       if (!active) return;
       setSession(s.session);
-      if (st.data) setSettings(st.data as Settings);
-      setRegions((rg.data as Region[]) || []);
-      setDistricts(sortDistricts((ds.data as District[]) || []));
-      setPlans((pl.data as Plan[]) || []);
-      await loadProfile(s.session?.user.id);
+      await Promise.all([loadProfile(s.session?.user.id), kept?.regions?.length ? null : fresh]);
       if (active) setReady(true);
     })().catch(() => setReady(true));
 
@@ -187,7 +195,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setSession(sess);
       loadProfile(sess?.user.id);
     });
-    return () => { active = false; sub.subscription.unsubscribe(); };
+    return () => { active = false; window.removeEventListener('yetkaz:online', again); sub.subscription.unsubscribe(); };
   }, [loadProfile]);
 
   // Sevimlilar va manzillar: mehmonniki qurilmada; hisobga kirganda hisobiga ko'chiriladi va qurilmadan o'chiriladi
