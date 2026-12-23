@@ -102,6 +102,7 @@ function slimTar(tar, wal, used) {
   await snap.exec(rd('supabase/migrations/016_hisobni_ochirish.sql').replace('    delete from auth.sessions where user_id = me.id;\n', '').replace('    delete from auth.identities where user_id = me.id;\n', '').replace("encrypted_password = ''", 'password_hash = null'));
   await snap.exec(rd('supabase/migrations/017_tezlik.sql'));
   await snap.exec(rd('supabase/migrations/018_bildirishnomalar.sql'));
+  await snap.exec(rd('supabase/migrations/019_soxta_buyurtma.sql'));
   const seed = rd(process.env.PREVIEW_SEED === 'full' ? 'preview/demo-seed.sql' : 'preview/demo-seed-empty.sql');
   await snap.exec('update settings set order_gap_seconds = 0'); // namuna buyurtmalari ketma-ket yoziladi
   await snap.exec(seed.split('{{PW}}').join(crypto.createHash('sha256').update('123456').digest('hex')));
@@ -113,6 +114,7 @@ function slimTar(tar, wal, used) {
   }
   // Tarqatiladigan nusxada bitta tayyor namuna kafe turadi (testlar uchun o'chirish: PREVIEW_NAMUNA=0)
   if (!TILES && process.env.PREVIEW_NAMUNA !== '0') await snap.exec(rd('preview/namuna.sql').split('{{PW}}').join(crypto.createHash('sha256').update('Namuna2026').digest('hex')));
+  if (process.env.PREVIEW_NOGAP === '1') await snap.exec('update settings set order_gap_seconds = 0'); // faqat test
   // Ko'p kafe bilan sinash: PREVIEW_MANY=60 (faqat test)
   const many = Number(process.env.PREVIEW_MANY || 0);
   if (many) {

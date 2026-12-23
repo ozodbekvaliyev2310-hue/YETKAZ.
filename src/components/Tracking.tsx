@@ -10,9 +10,9 @@ import { ReorderButton } from './Reorder';
 export interface CourierLoc { lat: number; lng: number; updated_at: string }
 
 /** track_order() RPC javobini Order ko'rinishiga keltirish */
-export function fromTrack(r: { order: Order; items: Order['order_items']; events: Order['order_events']; courier: CourierLoc | null; payout?: Order['payout'] } | null) {
+export function fromTrack(r: { order: Order; items: Order['order_items']; events: Order['order_events']; courier: CourierLoc | null; payout?: Order['payout']; store_phone?: string | null } | null) {
   if (!r || !r.order) return null;
-  return { order: { ...r.order, order_items: r.items || [], order_events: r.events || [], payout: r.payout || null } as Order, courier: r.courier || null };
+  return { order: { ...r.order, order_items: r.items || [], order_events: r.events || [], payout: r.payout || null, store_phone: r.store_phone || null } as Order, courier: r.courier || null };
 }
 
 /** Kafe kartasiga o'tkazma: karta faqat shu buyurtma egasiga ko'rinadi */
@@ -83,6 +83,13 @@ export function TrackingCard({ o, onCancel, onRate }: { o: Order; courierLoc?: C
             </div>
           )}
 
+          {o.status === 'YANGI' && o.store_phone && (
+            <div className="notice col g-2">
+              <strong>Buyurtmangiz hali tasdiqlanmadi. Kafega qo‘ng‘iroq qiling</strong>
+              <a className="btn btn-primary call-store" href={'tel:' + o.store_phone}><TIcon name="phone" size={18} sw={2} />Kafega qo‘ng‘iroq <span className="tabular nowrap">{prettyPhone(o.store_phone)}</span></a>
+            </div>
+          )}
+
           {o.payment_method === 'TRANSFER' && o.payment_status !== 'PAID' && !final && <PayoutBox o={o} />}
 
           {o.courier_name && (
@@ -113,6 +120,7 @@ export function TrackingCard({ o, onCancel, onRate }: { o: Order; courierLoc?: C
           </div>
           <div style={{ fontSize: 12.5, color: 'var(--muted)' }}>Qabul qiluvchi: <strong style={{ color: 'var(--ink)' }}>{o.customer_name}, {prettyPhone(o.customer_phone)}</strong></div>
           <div className="row g-2 wrap">
+            {o.store_phone && !['AWAITING_PAYMENT', 'YANGI', 'YETKAZILDI'].includes(o.status) && <a className="btn btn-soft btn-sm" href={'tel:' + o.store_phone} aria-label={'Kafega qo‘ng‘iroq: ' + prettyPhone(o.store_phone)}><TIcon name="phone" size={16} sw={2} />Kafega qo‘ng‘iroq</a>}
             {['AWAITING_PAYMENT', 'YANGI', 'TASDIQLANDI'].includes(o.status) && <button type="button" className="btn btn-danger-soft btn-sm" onClick={onCancel}>Bekor qilish</button>}
             {o.status === 'YETKAZILDI' && !o.rating && <button type="button" className="btn btn-primary btn-sm" onClick={onRate}>Buyurtmani baholash</button>}
             {isFinalStatus(o.status) && <ReorderButton o={o} />}

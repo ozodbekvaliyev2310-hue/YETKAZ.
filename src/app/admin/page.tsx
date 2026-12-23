@@ -6,6 +6,7 @@ import { useSection } from '@/lib/resume';
 import { supabase } from '@/lib/supabase';
 import { AccessDenied, PanelLoading, PanelShell, usePanelAccess, type NavItem } from '@/components/panel/PanelShell';
 import { AdminApplications, AdminMahallas, AdminOrders, AdminSettings, AdminStats, AdminStores, AdminUsers, AuditLog } from '@/components/panel/AdminPanel';
+import { Blacklist } from '@/components/panel/Blacklist';
 
 function AdminInner() {
   const { status, profile } = usePanelAccess(['pro_admin', 'super_admin'], '/admin/');
@@ -33,6 +34,7 @@ function AdminInner() {
     { key: 'stores', label: sup ? 'Moderatsiya' : 'Do‘konlar', icon: 'building-store', badge: sup ? 0 : pending },
     { key: 'orders', label: 'Buyurtmalar', icon: 'receipt', badge: refunds },
     ...(sup ? [
+      { key: 'blacklist', label: 'Qora ro‘yxat', icon: 'ban' },
       { key: 'users', label: 'Foydala\u00ADnuvchilar', icon: 'users' },
       { key: 'geo', label: 'MFY ro‘yxati', icon: 'map-2' },
       { key: 'settings', label: 'Sozlamalar', icon: 'settings' },
@@ -46,6 +48,7 @@ function AdminInner() {
       {section === 'stats' && <AdminStats />}
       {section === 'stores' && <AdminStores canEdit={sup} />}
       {section === 'orders' && <AdminOrders canEdit={sup} />}
+      {section === 'blacklist' && sup && <div className="col g-3"><h2 style={{ fontSize: 20, fontWeight: 800 }}>Qora ro‘yxat</h2><Blacklist all /></div>}
       {section === 'users' && sup && <AdminUsers />}
       {section === 'geo' && sup && <AdminMahallas />}
       {section === 'settings' && sup && <AdminSettings />}

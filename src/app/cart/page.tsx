@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react';
 import { useApp } from '@/lib/app';
 import { supabase, errText } from '@/lib/supabase';
 import {
-  deliveryQuote, districtIdOf, fmt, nextOpenLabel, normalizePhone, paymentUrl, storeOpenNow, todayHours, PAYME_ON, CLICK_ON,
+  deliveryQuote, districtIdOf, fmt, nextOpenLabel, normalizePhone, paymentUrl, prettyPhone, storeOpenNow, todayHours, PAYME_ON, CLICK_ON,
 } from '@/lib/format';
 import type { CartItem, PaymentMethod, Product, Store } from '@/lib/types';
 import { Img, Loader, Stepper } from '@/components/ui';
@@ -42,6 +42,7 @@ export default function CartPage() {
   useEffect(() => { setPlaceErr(''); }, [location.city, location.mfy]);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
+  const [blockedPhone, setBlockedPhone] = useState(''); // qora ro'yxatdagi raqam: kafega qo'ng'iroq tugmasi chiqadi
   // Xavfsizlik: ketma-ket buyurtma yo'q. Haqiqiy tekshiruv serverda, bu — aniq hisoblagich
   const [until, setUntil] = useState(0);
   const [now, setNow] = useState(() => Date.now());
@@ -154,7 +155,7 @@ export default function CartPage() {
   const toConfirm = () => { const e = addressError(); if (e) { setErr(e); return; } go(3); };
 
   const placeOrder = async () => {
-    setErr('');
+    setErr(''); setBlockedPhone('');
     if (!store) return;
     const ph = normalizePhone(phone);
     const ae = addressError();
@@ -174,7 +175,7 @@ export default function CartPage() {
     if (error) {
       setBusy(false);
       const m = /(\d+):(\d\d) dan keyin/.exec(error.message || '');
-      if (m) { setNow(Date.now()); setUntil(Date.now() + (Number(m[1]) * 60 + Number(m[2])) * 1000); } else setErr(errText(error));
+      if (m) { setNow(Date.now()); setUntil(Date.now() + (Number(m[1]) * 60 + Number(m[2])) * 1000); } else { setErr(errText(error)); setBlockedPhone(/raqamdan buyurtma berib/.test(error.message || '') ? ph : ''); }
       return;
     }
     try { localStorage.setItem(LAST_ORDER_KEY, String(Date.now())); } catch { /* */ }
@@ -370,6 +371,7 @@ export default function CartPage() {
           </div>
           <p className="co-terms">Buyurtma berish bilan <Link href="/shartlar/">shartlar</Link> va <Link href="/maxfiylik/">maxfiylik qoidalari</Link>ga rozilik bildirasiz</p>
           {err && <div className="notice red">{err}</div>}
+          {blockedPhone && blockedPhone === normalizePhone(phone) && store?.phone && <a className="btn btn-primary call-store" href={'tel:' + store.phone}><TIcon name="phone" size={18} sw={2} />Kafega qo‘ng‘iroq <span className="tabular nowrap">{prettyPhone(store.phone)}</span></a>}
           {left > 0 && <div className="notice" role="status">Xavfsizlik uchun buyurtmalar orasi {Math.round(gap / 60000)} daqiqa. Keyingisini <strong className="tabular">{waitText}</strong> dan keyin berasiz — savatingiz saqlanadi.</div>}
           <div className="co-bar">
             <button type="button" className="btn btn-primary co-bar-btn full" disabled={busy || !!blockReason || left > 0} onClick={placeOrder}>

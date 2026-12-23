@@ -151,7 +151,7 @@ begin
                    40.3842, 71.7843, 'fergana', 'Farg‘ona shahri', 'Mustaqillik MFY', 'Islom Karimov ko‘chasi 15, 3-xonadon', 'FDTU yonida', '', 'Nodira Aliyeva', '+998901000006', 'CASH', null);
   v_id := (r->>'id')::bigint;
   perform set_config('test.uid', 'a0000000-0000-4000-8000-000000000003', false);
-  perform set_order_status(v_id, 'TASDIQLANDI'); perform set_order_status(v_id, 'TAYYORLANMOQDA'); perform set_order_status(v_id, 'TAYYOR');
+  perform confirm_call(v_id); perform set_order_status(v_id, 'TAYYORLANMOQDA'); perform set_order_status(v_id, 'TAYYOR');
   perform set_config('test.uid', 'a0000000-0000-4000-8000-000000000005', false);
   perform claim_order(v_id); perform set_order_status(v_id, 'ON_THE_WAY'); perform set_order_status(v_id, 'YETKAZILDI');
   perform set_config('test.uid', 'a0000000-0000-4000-8000-000000000006', false);

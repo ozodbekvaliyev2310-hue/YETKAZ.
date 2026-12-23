@@ -485,3 +485,15 @@ Xabar xizmati ishlamay qolsa ham buyurtmalar qabul qilinaveradi.
 
 - Panel → Mahsulotlar → **“Tez menyu”**: tayyor taomlar ro‘yxatidan faqat narxini yozib, birdan qo‘shiladi. Rasmni keyin har taomga alohida qo‘yadi.
 - Sinov sahifasida tayyor “Namuna oshxona” bor (`preview/namuna.sql`): egasi 90 000 00 01, kuryer 90 000 00 02, parol `Namuna2026`. Haqiqiy bazaga yuklanmaydi. Testlarda o‘chirish: `PREVIEW_NAMUNA=0`.
+
+## 29. Soxta buyurtmadan himoya (019)
+
+Yoqish: SQL Editor’da `supabase/ORNATISH/1_asosiy.sql` ni qayta ishga tushiring, keyin `supabase functions deploy notify` (kuryerga “bekor bo‘ldi” xabari uchun). Avval SQL, keyin yangi sayt.
+
+- **Yangi raqam** — shu kafedan hali yetkazilgan buyurtmasi yo‘q yoki biror kafe soxta deb belgilagan raqam. “Gaplashdim, tasdiqlash” bosilmaguncha baza tasdiqlashga qo‘ymaydi. Kim va qachon — `orders.call_checked_name`, `call_checked_at`.
+- Doimiy mijoz va Click/Payme orqali to‘langan buyurtma qo‘ng‘iroqsiz o‘tadi.
+- **Mijoz** kuzatish sahifasida kafega qo‘ng‘iroq qiladi. Raqam: Kafe sozlamalari → Telefon.
+- **Soxta buyurtma** tugmasi (egasi, menejer): buyurtma yopiladi, raqamga 1 belgi. Tayyor bo‘lmagan taom zaxirasi qaytadi, tayyori qaytmaydi. To‘langan yoki yopilgan buyurtma belgilanmaydi.
+- **Blok:** bitta kafe 2 belgi → shu kafeda; 2 xil kafe → hamma kafeda.
+- **Chiqarish:** kafe egasi — Mijozlar → Qora ro‘yxat (faqat o‘z belgisi); Super Admin — Qora ro‘yxat (hammasi).
+- Sinov kafesida: `90 555 55 55` — doimiy mijoz, `90 444 44 44` — bitta belgisi bor raqam.

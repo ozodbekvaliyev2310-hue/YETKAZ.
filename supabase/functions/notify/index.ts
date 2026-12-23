@@ -94,6 +94,7 @@ function pushMsg(event: string, o: Payload, status: string): Msg | null {
     case 'late': return { title: `⚠️ ${o.store_name}: buyurtma ${n} qabul qilinmadi`, body: 'Kafega qo‘ng‘iroq qiling.', url: '/admin/', tag, urgent: true };
     case 'ready': return { title: `🛵 Yangi buyurtma ${n}`, body: `${o.store_name} → ${place(o)}\n${cash ? 'Naqd olinadi: ' + som(o.total) : 'To‘langan'}. Birinchi qabul qilgan oladi.`, url: '/courier/', tag, urgent: true };
     case 'nocourier': return { title: `🛵 ${n}: kuryer hali olmadi`, body: 'Taom tayyor. Kuryeringizga qo‘ng‘iroq qiling.', url: '/seller/', tag, urgent: true };
+    case 'stopped': return { title: `⚠️ Buyurtma ${n} bekor bo‘ldi`, body: `${o.store_name}\nYetkazmang. Taom sizda bo‘lsa, kafega qaytaring.`, url: '/courier/', tag, urgent: true };
     case 'cancelled': return { title: `⚠️ Buyurtma ${n} bekor qilindi`, body: `${items(o)}\nTayyorlash va yetkazishni to‘xtating.`, url: '/panel/', tag, urgent: true };
   }
   const url = o.token ? '/track/?t=' + o.token : '/orders/';
@@ -200,7 +201,7 @@ Deno.serve(async (req) => {
   const event = String(b.event || ''), status = String(b.status || ''), orderId = Number(b.order_id);
   if (event === 'setup') return setup();
   if (['app_new', 'app_ok', 'app_no', 'courier_new'].includes(event)) return onApp(event, b);
-  if (!['new', 'waiting', 'late', 'ready', 'nocourier', 'cancelled', 'customer'].includes(event)) return json({ error: 'Noma’lum event' }, 400);
+  if (!['new', 'waiting', 'late', 'ready', 'nocourier', 'cancelled', 'stopped', 'customer'].includes(event)) return json({ error: 'Noma’lum event' }, 400);
   if (!Number.isInteger(orderId) || orderId <= 0) return json({ error: 'order_id kerak' }, 400);
 
   const { data, error } = await db.rpc('order_notify_payload', { p_order: orderId, p_event: event });

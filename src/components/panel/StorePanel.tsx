@@ -22,6 +22,7 @@ import { showNotify } from '@/lib/notify';
 import { getPaper, printTicket, setPaper, type Paper } from '@/lib/ticket';
 import { TIcon } from '../Icons';
 import { QuickMenu } from './QuickMenu';
+import { Blacklist } from './Blacklist';
 import { WindowList } from '../WindowList';
 import { PhoneInput } from '../PhoneInput';
 import { ResetPassword } from './ResetPassword';
@@ -41,7 +42,8 @@ const PAGE = 30;
 type Counts = { new: number; work: number; done: number; today: number };
 
 export function OrdersBoard({ store, onNewCount }: { store: Store; onNewCount?: (n: number) => void }) {
-  const { toast, chime, sound, setSound } = useApp();
+  const { toast, chime, sound, setSound, ask } = useApp();
+  const [needCall, setNeedCall] = useState<number[]>([]); // yangi raqam: avval gaplashish kerak (baza hisoblaydi)
   const [orders, setOrders] = useState<Order[] | null>(null);
   const [counts, setCounts] = useState<Counts>({ new: 0, work: 0, done: 0, today: 0 });
   const [filter, setFilter] = useState<OFilter>('new');
@@ -74,8 +76,12 @@ export function OrdersBoard({ store, onNewCount }: { store: Store; onNewCount?: 
     if (/^\d{3}\s?\d{3}$|^\d{6,9}$/.test(t)) query = query.eq('id', Number(t.replace(/\s/g, '')));
     else if (/^[+\d\s]{5,}$/.test(t)) query = query.ilike('customer_phone', '%' + t.replace(/\s/g, '') + '%');
     else if (t) query = query.ilike('customer_name', '%' + t + '%');
-    const { data, error } = await query.order('created_at', { ascending: filter !== 'done' ? true : false }).limit(limit);
+    const [{ data, error }, calls] = await Promise.all([
+      query.order('created_at', { ascending: filter !== 'done' ? true : false }).limit(limit),
+      filter === 'new' ? supabase.rpc('store_need_calls', { p_store: store.id }) : null,
+    ]);
     if (error) { toast(errText(error), 'error'); return; }
+    if (calls?.data) setNeedCall((calls.data as (number | string)[]).map(Number));
     setOrders((data as Order[]) || []);
   }, [store.id, filter, q, limit, toast]);
 
@@ -101,6 +107,25 @@ export function OrdersBoard({ store, onNewCount }: { store: Store; onNewCount?: 
     refresh();
     return true;
   };
+
+  const confirmCall = async (o: Order) => {
+    setBusyId(o.id);
+    const { error } = await supabase.rpc('confirm_call', { p_order_id: o.id });
+    setBusyId(null);
+    if (error) toast(errText(error), 'error'); else toast(orderNo(o.id) + ' → ' + STATUS_LABEL.TASDIQLANDI);
+    refresh();
+  };
+  const markFake = async (o: Order) => {
+    if (!(await ask('Aniqmi? ' + orderNo(o.id) + ' yopiladi va ' + prettyPhone(o.customer_phone) + ' soxta deb belgilanadi.', 'Ha, soxta'))) return;
+    setBusyId(o.id);
+    const { data, error } = await supabase.rpc('flag_fake_order', { p_order_id: o.id });
+    setBusyId(null);
+    const where = (data as { blocked?: string | null } | null)?.blocked;
+    if (error) toast(errText(error), 'error');
+    else toast('Buyurtma yopildi. ' + (where === 'all' ? 'Raqam hamma kafeda bloklandi' : where === 'store' ? 'Raqam kafengizda bloklandi' : 'Raqam belgilandi'));
+    refresh();
+  };
+  const isNew = (o: Order) => o.status === 'YANGI' && needCall.includes(o.id);
 
   const tabs: [OFilter, string, number][] = [['new', 'Yangi', counts.new], ['work', 'Jarayonda', counts.work], ['done', 'Tugagan', counts.done]];
 
@@ -147,18 +172,30 @@ export function OrdersBoard({ store, onNewCount }: { store: Store; onNewCount?: 
             Manzil: <strong style={{ color: 'var(--ink)' }}>{[o.district, o.mfy, o.address].filter(Boolean).join(', ')}</strong>{o.landmark ? ' • ' + o.landmark : ''}{o.comment ? ' • Izoh: ' + o.comment : ''}
             {o.courier_name ? <> • Kuryer: <strong style={{ color: 'var(--ink)' }}>{o.courier_name}</strong></> : null}
           </div>
+          {isNew(o) && (
+            <div className="notice col g-1">
+              <strong>Yangi raqam: avval gaplashing</strong>
+              <span>Kelgan raqam buyurtmadagi raqam bilan bir xilmi, qarang: <strong className="tabular nowrap">{prettyPhone(o.customer_phone)}</strong></span>
+            </div>
+          )}
+          {o.call_checked_at && <div style={{ fontSize: 12.5, color: 'var(--muted)' }}>Gaplashdi: <strong style={{ color: 'var(--ink)' }}>{o.call_checked_name || 'Xodim'}</strong> • {dateTimeLabel(o.call_checked_at)}</div>}
           {o.reject_reason && <div className="notice red">Sabab: {o.reject_reason}</div>}
           <div className="between wrap" style={{ paddingTop: 10, borderTop: '1px solid var(--line)' }}>
             <strong className="tabular">{fmt(o.total)}</strong>
             <div className="row g-2 wrap">
-              {o.status === 'YANGI' && <button type="button" className="btn btn-primary btn-sm" disabled={busyId === o.id} onClick={() => setStatus(o, 'TASDIQLANDI')}>Tasdiqlash</button>}
+              {isNew(o) && <a className="btn btn-soft btn-sm" href={'tel:' + o.customer_phone}><TIcon name="phone" size={16} sw={2} />Qo‘ng‘iroq</a>}
+              {isNew(o) && <button type="button" className="btn btn-primary btn-sm" disabled={busyId === o.id} onClick={() => confirmCall(o)}>Gaplashdim, tasdiqlash</button>}
+              {o.status === 'YANGI' && !isNew(o) && <button type="button" className="btn btn-primary btn-sm" disabled={busyId === o.id} onClick={() => setStatus(o, 'TASDIQLANDI')}>Tasdiqlash</button>}
               {o.status === 'TASDIQLANDI' && <button type="button" className="btn btn-ink btn-sm" disabled={busyId === o.id} onClick={() => setStatus(o, 'TAYYORLANMOQDA')}>Tayyorlashni boshlash</button>}
               {o.status === 'TAYYORLANMOQDA' && <button type="button" className="btn btn-soft btn-sm" disabled={busyId === o.id} onClick={() => setStatus(o, 'TAYYOR')}>Tayyor — kuryerga</button>}
               {['YANGI', 'TASDIQLANDI', 'TAYYORLANMOQDA'].includes(o.status) && (
                 <button type="button" className="btn btn-danger-soft btn-sm" onClick={() => { setReason(''); setRejectFor(o); }}>Rad etish</button>
               )}
+              {GROUPS.done.includes(o.status) || o.status === 'AWAITING_PAYMENT' || o.payment_status !== 'PENDING' ? null : (
+                <button type="button" className="btn btn-danger-soft btn-sm" disabled={busyId === o.id} onClick={() => markFake(o)}>Soxta buyurtma</button>
+              )}
               <button type="button" className="btn btn-outline btn-sm" onClick={() => printTicket(o, paper)}><TIcon name="printer" size={16} sw={2} />Chek</button>
-              <a className="btn btn-outline btn-sm" href={'tel:' + o.customer_phone}>Qo‘ng‘iroq</a>
+              {!isNew(o) && <a className="btn btn-outline btn-sm" href={'tel:' + o.customer_phone}>Qo‘ng‘iroq</a>}
             </div>
           </div>
         </div>
@@ -572,7 +609,7 @@ export function StoreSettings({ store, onSaved }: { store: Store; onSaved: () =>
         </div>
         <div><label className="field-label">Tavsif</label><textarea className="textarea" rows={2} maxLength={300} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></div>
         <div className="grid-2">
-          <div><label className="field-label" htmlFor="st-phone">Telefon</label><PhoneInput id="st-phone" value={f.phone} onChange={(phone) => setF((x) => ({ ...x, phone }))} /></div>
+          <div><label className="field-label" htmlFor="st-phone">Telefon</label><PhoneInput id="st-phone" value={f.phone} onChange={(phone) => setF((x) => ({ ...x, phone }))} /><p className="hint">Mijozlar shu raqamga qo‘ng‘iroq qiladi</p></div>
           <div><label className="field-label">O‘rtacha tayyorlash, daqiqa</label><input className="input tabular" type="number" min={5} max={180} value={f.prep} onChange={(e) => setF({ ...f, prep: e.target.value })} placeholder="Masalan: 20" /></div>
         </div>
       </section>
@@ -942,6 +979,7 @@ export function CustomersList() {
   const { toast } = useApp();
   const [list, setList] = useState<CustomerRow[] | null>(null);
   const [all, setAll] = useState(false);
+  const [black, setBlack] = useState(false);
   const [q, setQ] = useState('');
   useEffect(() => {
     supabase.rpc('store_customers').then(({ data, error }) => {
@@ -957,10 +995,12 @@ export function CustomersList() {
     <div className="col g-3">
       <h2 style={{ fontSize: 20, fontWeight: 800 }}>Mijozlar</h2>
       <div className="row g-2 wrap">
-        <button type="button" className={'chip' + (!all ? ' active' : '')} aria-pressed={!all} onClick={() => setAll(false)}>Doimiy <span className="chip-count tabular">{loyal}</span></button>
-        <button type="button" className={'chip' + (all ? ' active' : '')} aria-pressed={all} onClick={() => setAll(true)}>Hammasi <span className="chip-count tabular">{list.length}{list.length >= 200 ? '+' : ''}</span></button>
-        <input className="input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ism yoki telefon" aria-label="Mijoz qidirish" style={{ maxWidth: 240, height: 38 }} />
+        <button type="button" className={'chip' + (!all && !black ? ' active' : '')} aria-pressed={!all && !black} onClick={() => { setAll(false); setBlack(false); }}>Doimiy <span className="chip-count tabular">{loyal}</span></button>
+        <button type="button" className={'chip' + (all && !black ? ' active' : '')} aria-pressed={all && !black} onClick={() => { setAll(true); setBlack(false); }}>Hammasi <span className="chip-count tabular">{list.length}{list.length >= 200 ? '+' : ''}</span></button>
+        <button type="button" className={'chip' + (black ? ' active' : '')} aria-pressed={black} onClick={() => setBlack(true)}>Qora ro‘yxat</button>
+        {!black && <input className="input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ism yoki telefon" aria-label="Mijoz qidirish" style={{ maxWidth: 240, height: 38 }} />}
       </div>
+      {black ? <Blacklist /> : <>
       {!rows.length ? <Empty>{q ? 'Mijoz topilmadi.' : all ? 'Hali yetkazilgan buyurtma yo‘q.' : 'Kamida 2 marta buyurtma olgan mijoz hali yo‘q.'}</Empty> : (
         <div className="card cu-list">
           {rows.map((c) => (
@@ -978,6 +1018,7 @@ export function CustomersList() {
         </div>
       )}
       <span style={{ fontSize: 12, color: 'var(--muted)' }}>Faqat yetkazilgan buyurtmalar sanaladi (yetkazish puli kirmaydi). Bu ro‘yxatni faqat siz ko‘rasiz.</span>
+      </>}
     </div>
   );
 }

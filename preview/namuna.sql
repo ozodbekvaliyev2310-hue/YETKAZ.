@@ -32,3 +32,20 @@ select 'c1000000-0000-4000-8000-000000000001', c, n, u, t, p, 200, pop, 'img/' |
  ('Ichimliklar','Limonad','1 stakan','',15000,false,'limonad'),
  ('Shirinliklar','Medovik','1 bo‘lak','',25000,false,'medovik')
 ) v(c, n, u, t, p, pop, f);
+
+-- Doimiy mijoz (90 555 55 55): kecha yetkazilgan buyurtma — unga qo'ng'iroq shart emas. Qora ro'yxatda bitta belgi (90 444 44 44) — hali bloklanmagan
+do $$
+declare s stores%rowtype; p products%rowtype; v bigint; i int;
+begin
+  select * into s from stores where slug = 'namuna-oshxona';
+  select * into p from products where store_id = s.id and name = 'Osh';
+  for i in 1..2 loop
+    insert into orders (store_id, status, store_name, store_lat, store_lng, customer_name, customer_phone, region_id, district, mfy, address, cust_lat, cust_lng, distance_km,
+                        subtotal, delivery_fee, total, payment_method, payment_status, reject_reason, created_at, updated_at)
+    values (s.id, case i when 1 then 'YETKAZILDI' else 'RAD_ETILDI' end::order_status, s.name, s.lat, s.lng, case i when 1 then 'Doimiy Mijoz' else 'Soxta Buyurtmachi' end,
+            case i when 1 then '+998905555555' else '+998904444444' end, 'fergana', s.district, 'Mustaqillik MFY', 'Mustaqillik ko‘chasi 5', s.lat, s.lng, 1,
+            p.price, 5000, p.price + 5000, 'CASH', case i when 1 then 'PAID' else 'PENDING' end::payment_status, case i when 2 then 'Buyurtma telefon orqali tasdiqlanmadi' end, now() - interval '1 day', now() - interval '1 day') returning id into v;
+    insert into order_items (order_id, product_id, name, price, qty) values (v, p.id, p.name, p.price, 1);
+    if i = 2 then insert into phone_flags (phone, customer_name, store_id, order_id, flagged_by, created_at) values ('+998904444444', 'Soxta Buyurtmachi', s.id, v, s.owner_id, now() - interval '1 day'); end if;
+  end loop;
+end $$;

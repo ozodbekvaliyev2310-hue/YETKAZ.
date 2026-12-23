@@ -22,6 +22,9 @@ export default function PrivacyPage() {
         <li>Buyurtma holatini ko‘rsatish va bildirishnoma yuborish uchun.</li>
         <li>Kafe hisoboti, firibgarlikning oldini olish va nizolarni hal qilish uchun.</li>
       </ul>
+      <h2>Soxta buyurtmadan himoya</h2>
+      <p>Kafe yangi raqamga buyurtmani tasdiqlash uchun qo‘ng‘iroq qiladi va kim, qachon gaplashgani saqlanadi. Buyurtma soxta bo‘lsa, kafe raqamni belgilaydi: telefon, ism, buyurtma va sana qora ro‘yxatda turadi. Bitta kafe 2 marta belgilasa, raqam shu kafeda, 2 ta har xil kafe belgilasa, hamma kafeda bloklanadi.</p>
+      <p>Bu ro‘yxatni faqat belgilagan kafe egasi (o‘zinikini) va YETKAZ administratori ko‘radi. Raqamingiz xato bloklangan bo‘lsa, kafega qo‘ng‘iroq qiling yoki bizga yozing — chiqaramiz.</p>
       <h2>Kim ko‘radi</h2>
       <p>Ism, telefon va manzilingizni faqat buyurtma bergan kafengiz, kuryer va YETKAZ administratori ko‘radi. Ma’lumotni sotmaymiz.</p>
       <p>Ma’lumotlar Supabase bulutli bazasida, sayt esa hosting xizmatida saqlanadi. Bildirishnomalar Telegram orqali boradi. Onlayn to‘lov tanlansa, to‘lov Click yoki Payme sahifasida bo‘ladi — karta ma’lumotingiz bizga kelmaydi.</p>

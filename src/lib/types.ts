@@ -126,6 +126,11 @@ export interface OrderEvent { id: number; order_id: number; status: OrderStatus;
 export interface Order {
   /** Faqat kuzatish sahifasida (track_order): kafe kartasiga o'tkazma tanlangan bo'lsa */
   payout?: { card_number: string; card_holder: string } | null;
+  /** Faqat kuzatish sahifasida: kafening hozirgi raqami (Kafe sozlamalari → Telefon) */
+  store_phone?: string | null;
+  /** Kafe yangi raqam bilan gaplashgan bo'lsa: kim va qachon (019) */
+  call_checked_at?: string | null;
+  call_checked_name?: string | null;
   id: number;
   tracking_token: string;
   customer_id?: string | null;

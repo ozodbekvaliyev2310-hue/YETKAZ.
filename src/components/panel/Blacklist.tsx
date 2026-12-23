@@ -1,0 +1,66 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import { useApp } from '@/lib/app';
+import { supabase, errText } from '@/lib/supabase';
+import { dateTimeLabel, prettyPhone } from '@/lib/format';
+import { Empty, Loader } from '../ui';
+import { TIcon } from '../Icons';
+
+interface FlagRow { phone: string; name: string; marks: number; last_at: string; blocked: 'store' | 'all' | null; stores: string | null }
+
+/** Qora ro'yxat. Kafe egasi — faqat o'z belgilari; all — hamma kafeniki (Super Admin). Kim ko'rishini baza tekshiradi */
+export function Blacklist({ all = false }: { all?: boolean }) {
+  const { toast, ask } = useApp();
+  const [list, setList] = useState<FlagRow[] | null>(null);
+  const [q, setQ] = useState('');
+  const [busy, setBusy] = useState('');
+  const load = useCallback(async () => {
+    const { data, error } = await supabase.rpc('blacklist', { p_all: all });
+    if (error) { toast(errText(error), 'error'); setList((v) => v || []); return; }
+    setList((data as FlagRow[]) || []);
+  }, [all, toast]);
+  useEffect(() => { load(); }, [load]);
+
+  const free = async (r: FlagRow) => {
+    if (!(await ask(prettyPhone(r.phone) + ' qora ro‘yxatdan chiqarilsinmi?' + (all ? ' Hamma kafening belgisi o‘chadi.' : ' Faqat sizning belgingiz o‘chadi.'), 'Chiqarish'))) return;
+    setBusy(r.phone);
+    const { error } = await supabase.rpc('unflag_phone', { p_phone: r.phone, p_all: all });
+    setBusy('');
+    if (error) { toast(errText(error), 'error'); return; }
+    toast('Qora ro‘yxatdan chiqarildi');
+    load();
+  };
+
+  if (!list) return <Loader kind="list" />;
+  const t = q.trim().toLowerCase(), digits = t.replace(/\D/g, '');
+  const rows = list.filter((r) => !t || r.name.toLowerCase().includes(t) || (digits.length > 2 && r.phone.includes(digits)));
+  return (
+    <div className="col g-3">
+      {list.length > 5 && <input className="input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ism yoki telefon" aria-label="Qora ro‘yxatdan qidirish" style={{ maxWidth: 240, height: 38 }} />}
+      {!rows.length ? <Empty>{q ? 'Raqam topilmadi.' : 'Qora ro‘yxat bo‘sh.'}</Empty> : (
+        <div className="card cu-list">
+          {rows.map((r) => (
+            <div key={r.phone} className="cu bl">
+              <span className="cu-n tabular" title="Necha marta belgilangan">{r.marks}</span>
+              <div className="cu-main">
+                <strong className="truncate">{r.name || 'Ismsiz'}</strong>
+                <small className="tabular nowrap">{prettyPhone(r.phone)}</small>
+                <small>{r.marks} marta • {dateTimeLabel(r.last_at)}</small>
+                {r.stores && <small>{r.stores}</small>}
+                <span className={'badge ' + (r.blocked ? 'badge-red' : 'badge-amber')} style={{ alignSelf: 'flex-start', marginTop: 4 }}>
+                  {r.blocked === 'all' ? 'Hamma kafeda bloklangan' : r.blocked === 'store' ? (all ? 'Bitta kafeda bloklangan' : 'Shu kafeda bloklangan') : 'Bloklanmagan'}
+                </span>
+              </div>
+              <button type="button" className="btn btn-soft btn-sm" disabled={busy === r.phone} onClick={() => free(r)}>Chiqarish</button>
+              <a className="cu-call" href={'tel:' + r.phone} aria-label={r.name + 'ga qo‘ng‘iroq qilish'}><TIcon name="phone" size={19} sw={2} /></a>
+            </div>
+          ))}
+        </div>
+      )}
+      <span style={{ fontSize: 12, color: 'var(--muted)' }}>
+        Bitta kafe 2 marta belgilasa, raqam shu kafeda bloklanadi. 2 ta har xil kafe belgilasa — hamma kafeda.{all ? '' : ' Bu yerda faqat sizning belgilaringiz ko‘rinadi.'}
+      </span>
+    </div>
+  );
+}

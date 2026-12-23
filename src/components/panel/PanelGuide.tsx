@@ -10,7 +10,7 @@ const SELLER: Row[] = [
   { key: 'staff', label: 'Jamoa', icon: 'users', text: 'Kuryer va menejerga taklif kodi berasiz yoki jamoadan olasiz.' },
   { key: 'promos', label: 'Promokodlar', icon: 'discount', text: 'Chegirma kodi yaratasiz: foiz, muddat, necha marta ishlashi.' },
   { key: 'store', label: 'Kafe sozlamalari', icon: 'settings', text: 'Ish vaqti, yetkazish narxi, manzil, suratlar va karta raqami.' },
-  { key: 'customers', label: 'Mijozlar', icon: 'address-book', text: 'Kim, necha marta va qanchaga buyurtma qilganini ko‘rasiz.' },
+  { key: 'customers', label: 'Mijozlar', icon: 'address-book', text: 'Kim, necha marta va qanchaga buyurtma qilgani, qora ro‘yxat ham shu yerda.' },
   { key: 'stats', label: 'Hisobot', icon: 'chart-bar', text: 'Tanlangan kunlar bo‘yicha savdo, tannarx va foyda.' },
   { key: 'inventory', label: 'Ombor jurnali', icon: 'list-check', text: 'Mahsulot qachon va qancha kirib-chiqqani.' },
 ];
@@ -19,6 +19,7 @@ const ADMIN: Row[] = [
   { key: 'stats', label: 'Moliyaviy tahlil', icon: 'chart-bar', text: 'Hamma kafelar savdosi, foyda va kam qolgan mahsulotlar.' },
   { key: 'stores', label: 'Do‘konlar', icon: 'building-store', text: 'Tarifni o‘zgartirasiz, muddatini uzaytirasiz, bloklaysiz, QR olasiz.' },
   { key: 'orders', label: 'Buyurtmalar', icon: 'receipt', text: 'Hamma buyurtmani kuzatasiz, bekor qilasiz, qaytarilgan pulni belgilaysiz.' },
+  { key: 'blacklist', label: 'Qora ro‘yxat', icon: 'ban', text: 'Soxta buyurtma bergan raqamlar. Xato bloklanganini chiqarasiz.' },
   { key: 'users', label: 'Foydalanuvchilar', icon: 'users', text: 'Kimga qaysi panel ochilishini belgilaysiz.' },
   { key: 'geo', label: 'MFY ro‘yxati', icon: 'map-2', text: 'Mahallalarni qo‘shasiz yoki o‘chirasiz.' },
   { key: 'settings', label: 'Sozlamalar', icon: 'settings', text: 'Tarif narxlari va xizmat haqi.' },
