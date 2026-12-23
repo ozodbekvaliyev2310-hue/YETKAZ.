@@ -58,7 +58,17 @@ export default function SellerPage() {
   const { plans } = useApp();
   const [store, setStore] = useState<Store | null | undefined>(undefined);
   const [picked, setSection] = useSection('seller', 'orders');
+  // Bildirishnomadan kelsa — Jamoa bo'limi ochiladi
+  useEffect(() => { if (new URLSearchParams(window.location.search).get('b') === 'staff') setSection('staff'); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [newCount, setNewCount] = useState(0);
+  const [apps, setApps] = useState(0); // kuryer bo'lmoqchi bo'lganlar
+  const [bump, setBump] = useState(0);
+  const ownStore = profile?.role === 'seller' ? store?.id : undefined;
+  useEffect(() => {
+    if (!ownStore) return;
+    const f = () => { if (!document.hidden) supabase.from('courier_applications').select('id').eq('store_id', ownStore).eq('status', 'NEW').limit(100).then(({ data }) => setApps((data || []).length)); };
+    f(); const t = setInterval(f, 60000); return () => clearInterval(t);
+  }, [ownStore, picked, bump]);
 
   const loadStore = useCallback(async () => {
     if (!profile) return;
@@ -79,7 +89,7 @@ export default function SellerPage() {
   const nav: NavItem[] = [
     { key: 'orders', label: 'Buyurtmalar', icon: 'receipt', badge: newCount },
     { key: 'products', label: 'Mahsulotlar', icon: 'package' },
-    ...(isOwner ? [{ key: 'staff', label: 'Jamoa', icon: 'users' }, { key: 'promos', label: 'Promokodlar', icon: 'discount' }, { key: 'store', label: 'Kafe sozlamalari', icon: 'settings' }, { key: 'customers', label: 'Mijozlar', icon: 'address-book' }, { key: 'stats', label: 'Hisobot', icon: 'chart-bar' }] : []),
+    ...(isOwner ? [{ key: 'staff', label: 'Jamoa', icon: 'users', badge: apps }, { key: 'promos', label: 'Promokodlar', icon: 'discount' }, { key: 'store', label: 'Kafe sozlamalari', icon: 'settings' }, { key: 'customers', label: 'Mijozlar', icon: 'address-book' }, { key: 'stats', label: 'Hisobot', icon: 'chart-bar' }] : []),
     { key: 'inventory', label: 'Ombor jurnali', icon: 'list-check' },
   ];
   const section = nav.some((n) => n.key === picked) ? picked : 'orders';
@@ -104,7 +114,7 @@ export default function SellerPage() {
       {/* Yordamchi kartalar buyurtmalardan keyin — ish paytida birinchi bo'lib buyurtma ko'rinadi */}
       {section === 'orders' && <div className="after-orders"><TelegramReminders hideWhenLinked />{isOwner && store.status === 'APPROVED' && !!paid && left > 0 && <QrWelcome store={store} />}</div>}
       {section === 'products' && <ProductsAdmin store={store} plan={plan} />}
-      {section === 'staff' && isOwner && <StaffAdmin store={store} />}
+      {section === 'staff' && isOwner && <StaffAdmin store={store} onChange={() => setBump((n) => n + 1)} />}
       {section === 'promos' && isOwner && <PromosAdmin store={store} />}
       {section === 'store' && isOwner && <StoreSettings key={store.id + store.name} store={store} onSaved={loadStore} />}
       {section === 'customers' && isOwner && <CustomersList />}

@@ -58,6 +58,7 @@ export default function OrdersPage() {
     const { data, error } = await supabase.rpc('find_order', { p_phone: ph, p_order_id: id });
     setFinding(false);
     if (error) { toast(errText(error), 'error'); return; }
+    if (!data) { toast('Bunday raqam va telefon bilan buyurtma topilmadi', 'error'); return; }
     router.push('/track/?t=' + data);
   };
 

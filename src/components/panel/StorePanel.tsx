@@ -9,7 +9,7 @@ import {
   MENU_SECTIONS, STORE_TYPES, PAY_LABEL, PAY_STATUS_LABEL, STATUS_LABEL, dateTimeLabel, fmt, normalizePhone, prettyPhone, scheduleError, tashkentDate, cleanDelivery, deliveryMode, deliveryProblem,
   planLimits, planPrice, siteUrl, dateLabel,
 } from '@/lib/format';
-import type { Order, OrderStatus, Plan, Product, Profile, Store } from '@/lib/types';
+import type { CourierApplication, Order, OrderStatus, Plan, Product, Profile, Store } from '@/lib/types';
 import { Empty, Img, Loader, Modal, ModalHead, StatCard } from '../ui';
 import { QrModal } from '../Catalog';
 import { removeImages, uploadToImages } from '@/lib/upload';
@@ -23,6 +23,7 @@ import { getPaper, printTicket, setPaper, type Paper } from '@/lib/ticket';
 import { TIcon } from '../Icons';
 import { QuickMenu } from './QuickMenu';
 import { Blacklist } from './Blacklist';
+import { CourierCard } from './CourierCard';
 import { WindowList } from '../WindowList';
 import { PhoneInput } from '../PhoneInput';
 import { ResetPassword } from './ResetPassword';
@@ -431,24 +432,36 @@ const TEAM = {
 } as const;
 
 /** Jamoa: menejer va kafening o'z kuryerlari. Odam taklif kodi bilan o'zi ro'yxatdan o'tadi va parolini o'zi qo'yadi */
-export function StaffAdmin({ store }: { store: Store }) {
+export function StaffAdmin({ store, onChange }: { store: Store; onChange?: () => void }) {
   const { toast, ask } = useApp();
   const [staff, setStaff] = useState<Profile[] | null>(null);
   const [invites, setInvites] = useState<Invite[]>([]);
+  const [apps, setApps] = useState<CourierApplication[]>([]);
+  const [deciding, setDeciding] = useState(0);
   const [role, setRole] = useState<'manager' | 'courier'>('courier');
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
 
   const load = useCallback(async () => {
-    const [a, b] = await Promise.all([
+    const [a, b, c] = await Promise.all([
       supabase.from('profiles').select('*').eq('store_id', store.id).in('role', ['manager', 'courier']).order('created_at'),
       supabase.from('store_invites').select('id,role,name,code,expires_at').eq('store_id', store.id).is('used_at', null).gt('expires_at', new Date().toISOString()).order('created_at', { ascending: false }),
+      supabase.from('courier_applications').select('*').eq('store_id', store.id).in('status', ['NEW', 'APPROVED']).is('claimed_at', null).order('created_at', { ascending: false }).limit(100),
     ]);
     if (a.error || b.error) { toast(errText(a.error || b.error), 'error'); setStaff((x) => x || []); return; }
-    setStaff((a.data as Profile[]) || []); setInvites((b.data as Invite[]) || []);
+    setStaff((a.data as Profile[]) || []); setInvites((b.data as Invite[]) || []); setApps((c.data as CourierApplication[]) || []);
   }, [store.id, toast]);
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { load(); const t = setInterval(() => { if (!document.hidden) load(); }, 20000); return () => clearInterval(t); }, [load]);
+
+  const decide = async (a: CourierApplication, ok: boolean) => {
+    if (!(await ask(a.full_name + (ok ? ' kuryer qilib olinsinmi?' : ' arizasi rad etilsinmi?'), ok ? 'Qabul qilish' : 'Rad etish'))) return;
+    setDeciding(a.id);
+    const { error } = await supabase.rpc('store_decide_courier', { p_id: a.id, p_ok: ok });
+    setDeciding(0);
+    if (error) toast(errText(error), 'error'); else { toast(ok ? a.full_name + ' qabul qilindi — qo‘ng‘iroq qilib xabar bering' : 'Ariza rad etildi', ok ? 'success' : 'info'); onChange?.(); }
+    load();
+  };
 
   const create = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -482,6 +495,13 @@ export function StaffAdmin({ store }: { store: Store }) {
         <h2 style={{ fontSize: 20, fontWeight: 800 }}>Jamoa</h2>
         <p style={{ fontSize: 13, color: 'var(--muted)' }}>Kod yarating va yuboring. Odam shu kod bilan ro‘yxatdan o‘tadi, parolini o‘zi qo‘yadi — paneli darhol ochiladi.</p>
       </div>
+      {apps.length > 0 && (
+        <section className="col g-2">
+          <h3 className="tm-h">Kuryer bo‘lmoqchi bo‘lganlar</h3>
+          {apps.map((a) => <CourierCard key={a.id} a={a} busy={deciding === a.id} onDecide={(ok) => decide(a, ok)} />)}
+        </section>
+      )}
+
       <form className="card col g-3" style={{ padding: 14 }} onSubmit={create} noValidate>
         <div className="kind-grid" role="radiogroup" aria-label="Kimni qo‘shasiz?">
           {(['courier', 'manager'] as const).map((r) => (

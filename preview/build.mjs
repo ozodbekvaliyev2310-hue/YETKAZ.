@@ -104,6 +104,8 @@ function slimTar(tar, wal, used) {
   await snap.exec(rd('supabase/migrations/018_bildirishnomalar.sql'));
   await snap.exec(rd('supabase/migrations/019_soxta_buyurtma.sql'));
   await snap.exec(rd('supabase/migrations/020_ishonchlilik.sql'));
+  await snap.exec(rd('supabase/migrations/021_kuryerni_dokon_tanlaydi.sql'));
+  await snap.exec(rd('supabase/migrations/022_yakuniy_himoya.sql'));
   const seed = rd(process.env.PREVIEW_SEED === 'full' ? 'preview/demo-seed.sql' : 'preview/demo-seed-empty.sql');
   await snap.exec('update settings set order_gap_seconds = 0'); // namuna buyurtmalari ketma-ket yoziladi
   await snap.exec(seed.split('{{PW}}').join(crypto.createHash('sha256').update('123456').digest('hex')));

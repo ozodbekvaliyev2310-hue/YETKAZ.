@@ -9,6 +9,7 @@ import { Empty, Img, Loader, Modal, ModalHead, StatCard } from '../ui';
 import QRCode from 'qrcode';
 import { QrModal, storeLink } from '../Catalog';
 import { TIcon } from '../Icons';
+import { CourierCard } from './CourierCard';
 import { NotifyToggle } from './NotifyToggle';
 import { PhoneInput } from '../PhoneInput';
 import { ResetPassword } from './ResetPassword';
@@ -217,12 +218,17 @@ function CourierApplications({ onChange }: { onChange: () => void }) {
   const [limit, setLimit] = useState(CA_PAGE);
   const [need, setNeed] = useState<{ id: string; name: string; region_id: string; district: string; phone: string }[]>([]);
   const [busy, setBusy] = useState(0);
+  const [names, setNames] = useState<Record<string, string>>({});
   const load = useCallback(async () => {
     let q = supabase.from('courier_applications').select('*').eq('status', st);
     if (region) q = q.eq('region_id', region);
     if (transport) q = q.eq('transport', transport);
     const { data, error } = await q.order('created_at', { ascending: false }).limit(limit);
-    if (error) { toast(errText(error), 'error'); setRows([]); } else setRows((data as CourierApplication[]) || []);
+    if (error) { toast(errText(error), 'error'); setRows([]); } else {
+      const list = (data as CourierApplication[]) || []; setRows(list);
+      const ids = [...new Set(list.map((a) => a.store_id).filter(Boolean))] as string[];
+      if (ids.length) { const { data: ss } = await supabase.from('stores').select('id,name').in('id', ids); setNames(Object.fromEntries(((ss as { id: string; name: string }[]) || []).map((s) => [s.id, s.name]))); }
+    }
   }, [st, region, transport, limit, toast]);
   useEffect(() => { load(); }, [load]);
   useEffect(() => {
@@ -248,23 +254,10 @@ function CourierApplications({ onChange }: { onChange: () => void }) {
         <select className="select" value={region} onChange={(e) => setRegion(e.target.value)} aria-label="Hudud"><option value="">Hamma hudud</option>{regions.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select>
         <select className="select" value={transport} onChange={(e) => setTransport(e.target.value)} aria-label="Transport"><option value="">Hamma transport</option>{Object.entries(COURIER_TRANSPORT).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
       </div>
+      <p className="hint">Kuryerni har bir do‘kon egasi o‘zi tanlaydi (Jamoa bo‘limida). Bu yerda siz kuzatasiz.</p>
       {shownNeed.length > 0 && <div className="notice">Kuryer kerak: {shownNeed.map((s) => s.name + ' (' + s.district + ')').join(', ')}</div>}
       {!rows ? <Loader kind="list" /> : !rows.length ? <Empty>{st === 'NEW' ? 'Yangi kuryer arizasi yo‘q.' : 'Bu bo‘limda ariza yo‘q.'}</Empty> : rows.map((a) => (
-        <article key={a.id} className="card ca">
-          <div className="between g-2">
-            <strong className="ca-name">{a.full_name}</strong>
-            <span className="ca-age tabular">{a.age} yosh</span>
-          </div>
-          <div className="row g-2 wrap"><span className="badge badge-green">{COURIER_TRANSPORT[a.transport] || a.transport}</span><span className="badge badge-amber">{COURIER_HOURS[a.hours] || a.hours}</span></div>
-          <span className="ca-line">{a.district}, {rn(a.region_id)}</span>
-          {a.comment && <p className="ca-note">{a.comment}</p>}
-          <span className="ca-line">{fullDateTime(a.created_at)}{a.status === 'APPROVED' ? (a.claimed_at ? ' • paneli ochilgan' : ' • hali kirmagan') : ''}</span>
-          <div className="ca-acts">
-            {a.status === 'NEW' && <button type="button" className="btn btn-primary" disabled={busy === a.id} onClick={() => decide(a, true)}>Qabul qilish</button>}
-            {a.status === 'NEW' && <button type="button" className="btn btn-danger-soft" disabled={busy === a.id} onClick={() => decide(a, false)}>Rad etish</button>}
-            <a className="btn btn-outline" href={'tel:' + a.phone}><TIcon name="phone" size={16} sw={2} />{prettyPhone(a.phone)}</a>
-          </div>
-        </article>
+        <CourierCard key={a.id} a={a} store={a.store_id ? names[a.store_id] || 'Do‘kon' : undefined} busy={busy === a.id} onDecide={a.store_id ? undefined : (ok) => decide(a, ok)} />
       ))}
       {rows && rows.length >= limit && <div className="load-more"><button type="button" className="btn btn-outline" onClick={() => setLimit((n) => n + CA_PAGE)}>Yana {CA_PAGE} ta</button></div>}
     </div>

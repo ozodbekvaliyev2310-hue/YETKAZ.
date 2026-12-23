@@ -194,7 +194,7 @@ export interface UserLocation {
 
 /** Kuryerlikka ariza (faqat super admin ko'radi) */
 export interface CourierApplication {
-  id: number; user_id: string | null; full_name: string; phone: string; age: number; region_id: string; district: string;
+  id: number; store_id?: string | null; user_id: string | null; full_name: string; phone: string; age: number; region_id: string; district: string;
   transport: string; hours: string; comment: string; status: 'NEW' | 'APPROVED' | 'REJECTED'; claimed_at: string | null; created_at: string;
 }
 

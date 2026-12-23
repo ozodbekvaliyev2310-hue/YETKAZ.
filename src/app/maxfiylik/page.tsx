@@ -12,7 +12,7 @@ export default function PrivacyPage() {
       <ul>
         <li><strong>Mijoz:</strong> ism, telefon, yetkazish manzili va buyurtma tarkibi. Buyurtma uchun hisob ochish kerak emas.</li>
         <li><strong>Kafe egasi va menejer:</strong> ism, telefon, kafe nomi, manzili, suratlari, menyusi, ish vaqti va yetkazish narxlari. Kafe xohlasa, pul o‘tkaziladigan karta raqami.</li>
-        <li><strong>Kuryer:</strong> ism, telefon, yosh, hudud, transport turi va bo‘sh vaqti.</li>
+        <li><strong>Kuryer:</strong> ism, telefon, yosh, hudud, transport turi va bo‘sh vaqti. Arizani faqat siz tanlagan do‘kon egasi va YETKAZ administratori ko‘radi.</li>
         <li><strong>Telegram:</strong> faqat o‘zingiz ulasangiz — bildirishnoma yuborish uchun Telegram raqamli belgisi (ID).</li>
       </ul>
       <p>Joylashuvingizni (GPS) aniqlamaymiz, email so‘ramaymiz, reklama kuzatuvchilari ishlatmaymiz.</p>

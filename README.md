@@ -334,7 +334,7 @@ muddat tugasa o‘zi yo‘qoladi. O‘rnatish: SQL Editor’da `supabase/migrati
 - **Bosh sahifa:** kafelar 10 tadan, saralash serverda (ochiq va mijozga yetkazadiganlar birinchi). Pastga tushganda keyingi 10 tasi keladi.
 - **Kafe menyusi:** taomlar 20 tadan.
 - **Ekran:** tepada uzoqda qolgan kartalar sahifadan olib tashlanadi, qaytilsa qayta chiqadi (`src/components/WindowList.tsx`). Kafedan ortga qaytilganda ro‘yxat o‘z joyidan davom etadi.
-- **Kuryer bo‘lib ishlash:** sahifa pastidagi kichik tugma → so‘rovnoma (18+). Super Admin → Arizalar → Kuryerlar → “Qabul qilish”. Hisobiga kirib yuborgan odam darhol kuryer bo‘ladi; mehmon esa shu telefonida “Kuryer bo‘lib ishlash”ni ochib, hisobiga kiradi va panelini ochadi.
+- **Kuryer bo‘lib ishlash:** sahifa pastidagi kichik tugma → so‘rovnoma (18+). Do‘kon tanlanadi, qarorni o‘sha do‘kon egasi qiladi (31-bo‘lim). Hisobiga kirib yuborgan odam darhol kuryer bo‘ladi; mehmon esa shu telefonida “Kuryer bo‘lib ishlash”ni ochib, hisobiga kiradi va panelini ochadi.
 - **Kuryer kerak:** kafe ochishda yoki “Kafe sozlamalari”da belgilanadi; admin kuryerlar bo‘limida ko‘radi.
 
 ## 9. Ko‘rinish rejimi (Supabase’siz sinash)
@@ -450,7 +450,8 @@ Mualliflar va litsenziyalar ro‘yxati: `src/lib/photo-credits.ts`. Haqiqiy sayt
 | 5 daqiqada kuryer olmadi | Kuryerlar yana, kafe ham |
 | Qabul qilindi / kuryer yo‘lda / yetkazildi / rad etildi | Mijoz (hisobsiz) |
 | Mijoz yoki admin bekor qildi | Kafe va buyurtmani olgan kuryer |
-| Yangi kafe yoki kuryer arizasi | Super Admin |
+| Yangi kafe arizasi | Super Admin |
+| Kuryer bo‘lmoqchi | Tanlangan do‘kon egasi |
 | Ariza tasdiqlandi / rad etildi | Kafe egasi |
 
 **Ikki yo‘l bilan, sayt yopiq bo‘lsa ham:**
@@ -504,3 +505,18 @@ Yoqish: SQL Editor’da `supabase/ORNATISH/1_asosiy.sql` ni qayta ishga tushirin
 - Javob yo‘qolsa sayt o‘sha kalit bilan qayta so‘raydi (`src/lib/place.ts`): buyurtma ikki marta ochilmaydi, savatga qaytilganda ketgan buyurtma o‘zi topiladi.
 - Sayt yangilangan yoki fayl kelmay qolgan bo‘lsa sahifa bir marta o‘zi qayta ochiladi, bo‘lmasa “Qayta ochish” chiqadi (`Crash.tsx`, `rescue-script.ts`).
 - Yangi raqam bo‘lsa, kafega ketadigan xabarda “avval qo‘ng‘iroq qiling” yoziladi (`supabase functions deploy notify`).
+
+## 31. Kuryerni har bir do‘kon o‘zi tanlaydi (021)
+
+- “Kuryer bo‘lib ishlash” → odam **do‘konni tanlaydi**. “Kuryer kerak” belgilagan do‘konlar tepada turadi.
+- Ariza faqat o‘sha do‘kon egasiga boradi: Panel → **Jamoa → Kuryer bo‘lmoqchi bo‘lganlar** (xabar ham keladi). Qabul qilsa, u faqat shu do‘kon kuryeri bo‘ladi.
+- Do‘kon javob bermasa, odam arizani qaytarib olib, boshqasiga yuboradi. Bitta raqamda bir vaqtda 1 ta ariza.
+- Super Admin arizalarni ko‘radi, qaror qilmaydi.
+- `supabase functions deploy notify` ni qayta bajaring.
+
+## 32. Yakuniy himoya (022)
+
+- Telefon + buyurtma raqamini terib birovning manzilini topib bo‘lmaydi: bitta telefonga soatiga 10 ta xato urinish.
+- Kirmagan odam jadvallarga umuman yoza olmaydi.
+
+**Serverga chiqishdan oldin bilish kerak:** Vercel’ning tekin (Hobby) tarifi tijorat uchun emas. Supabase’ning tekin tarifida zaxira nusxa yo‘q va loyiha 1 hafta ishlatilmasa to‘xtab qoladi.

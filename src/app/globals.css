@@ -1475,6 +1475,9 @@ body { overflow: visible; }
 .cu-main small { font-size: 12px; color: var(--muted); }
 .cu-sum { font-size: 13.5px; white-space: nowrap; }
 .cu-call { width: 44px; height: 44px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; color: var(--green-hover); }
+.cj-stores { display: grid; gap: 8px; max-height: 264px; overflow-y: auto; overscroll-behavior: contain; }
+.cj-stores .kind { width: 100%; }
+.cj-stores .kind > span:not(.badge) { flex: 1; min-width: 0; }
 .cu.bl { grid-template-columns: 38px minmax(0, 1fr) auto 44px; }
 .cu.bl .cu-main small { white-space: normal; }
 .call-store { width: 100%; height: auto; min-height: 46px; padding-top: 8px; padding-bottom: 8px; flex-wrap: wrap; gap: 2px 7px; }

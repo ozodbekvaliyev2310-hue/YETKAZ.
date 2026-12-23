@@ -183,6 +183,11 @@ async function onApp(event: string, b: Record<string, unknown>) {
   const { data } = await db.from('stores').select('name,app_no,owner:profiles!stores_owner_id_fkey(telegram_id)').eq('id', id).maybeSingle();
   const s = data as unknown as { name: string; app_no: number | null; owner: { telegram_id: number | null } | null } | null;
   if (!s) return json({ sent: 0, skipped: true });
+  if (event === 'courier_app') {
+    const c: Msg = { title: '🛵 Kuryer bo‘lmoqchi', body: `${[b.name, b.district].filter(Boolean).join(' • ').slice(0, 160)}\nJamoa bo‘limida ko‘rib, o‘zingiz tanlang.`, url: '/seller/?b=staff', tag: 'yk-kuryer-' + id, urgent: true };
+    const [push, telegram] = await Promise.all([sendPush(event, c, undefined, id), s.owner?.telegram_id ? sendTelegram([s.owner.telegram_id], plain(c)) : 0]);
+    return json({ sent: push + telegram, push, telegram });
+  }
   const m: Msg = event === 'app_new'
     ? { title: `🆕 Yangi kafe arizasi #${s.app_no ?? ''}`, body: `${s.name}\nChek kelgach tasdiqlang.`, url: '/admin/?b=apps', tag: 'yk-ariza-' + id, urgent: true }
     : event === 'app_ok'
@@ -200,7 +205,7 @@ Deno.serve(async (req) => {
   try { b = await req.json(); } catch { /* */ }
   const event = String(b.event || ''), status = String(b.status || ''), orderId = Number(b.order_id);
   if (event === 'setup') return setup();
-  if (['app_new', 'app_ok', 'app_no', 'courier_new'].includes(event)) return onApp(event, b);
+  if (['app_new', 'app_ok', 'app_no', 'courier_new', 'courier_app'].includes(event)) return onApp(event, b);
   if (!['new', 'waiting', 'late', 'ready', 'nocourier', 'cancelled', 'stopped', 'customer'].includes(event)) return json({ error: 'Noma’lum event' }, 400);
   if (!Number.isInteger(orderId) || orderId <= 0) return json({ error: 'order_id kerak' }, 400);
 

@@ -151,7 +151,7 @@ function AdminGate({ open, onClose }: { open: boolean; onClose: () => void }) {
     const em = /@/.test(email) ? email.trim().toLowerCase() : normalizePhone(email) ? phoneEmail(email) : '';
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) { setErr('Admin loginini yozing'); return; }
     if (!pass) { setErr('Parolni kiriting'); return; }
-    if (first && demo) { const pe = passwordError(pass, pass2); if (pe) { setErr(pe); return; } }
+    if (first && demo) { const pe = /^\d{8,}$/.test(pass) ? (pass === pass2 ? '' : 'Parollar bir xil emas') : passwordError(pass, pass2); if (pe) { setErr(pe); return; } }
     setBusy(true);
     if (first && demo) await demo.setPassword(em, pass);
     const { data, error } = await supabase.auth.signInWithPassword({ email: em, password: pass });
@@ -185,7 +185,7 @@ function AdminGate({ open, onClose }: { open: boolean; onClose: () => void }) {
         )}
         {ADMIN_EMAIL && <input type="email" value={email} autoComplete="username" readOnly hidden />}
         {first
-          ? <NewPassword id="ag-new" p1={pass} p2={pass2} onP1={(v) => { setPass(v); setErr(''); }} onP2={(v) => { setPass2(v); setErr(''); }} />
+          ? <NewPassword id="ag-new" hint="Kamida 8 belgi yoki raqam" p1={pass} p2={pass2} onP1={(v) => { setPass(v); setErr(''); }} onP2={(v) => { setPass2(v); setErr(''); }} />
           : <PasswordInput id="ag-pass" label="Parol" value={pass} onChange={(v) => { setPass(v); setErr(''); }} />}
         <div className="op-err" aria-live="polite">{err}</div>
         <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? 'Tekshirilmoqda...' : first ? 'Parolni saqlash va kirish' : 'Kirish'}</button>

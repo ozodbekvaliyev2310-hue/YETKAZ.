@@ -7,7 +7,7 @@ type Row = { key: string; label: string; icon: string; text: string };
 const SELLER: Row[] = [
   { key: 'orders', label: 'Buyurtmalar', icon: 'receipt', text: 'Yangi buyurtmani qabul qilasiz, tayyor bo‘lsa belgilaysiz, chek chiqarasiz.' },
   { key: 'products', label: 'Mahsulotlar', icon: 'package', text: 'Taom qo‘shasiz, narx va rasmini o‘zgartirasiz, tugasa “Tugadi” deysiz.' },
-  { key: 'staff', label: 'Jamoa', icon: 'users', text: 'Kuryer va menejerga taklif kodi berasiz yoki jamoadan olasiz.' },
+  { key: 'staff', label: 'Jamoa', icon: 'users', text: 'Kuryer arizalarini ko‘rib o‘zingiz tanlaysiz, taklif kodi berasiz, jamoadan olasiz.' },
   { key: 'promos', label: 'Promokodlar', icon: 'discount', text: 'Chegirma kodi yaratasiz: foiz, muddat, necha marta ishlashi.' },
   { key: 'store', label: 'Kafe sozlamalari', icon: 'settings', text: 'Ish vaqti, yetkazish narxi, manzil, suratlar va karta raqami.' },
   { key: 'customers', label: 'Mijozlar', icon: 'address-book', text: 'Kim, necha marta va qanchaga buyurtma qilgani, qora ro‘yxat ham shu yerda.' },

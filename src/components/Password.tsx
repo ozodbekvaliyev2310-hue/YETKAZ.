@@ -25,10 +25,10 @@ export function PasswordInput({ id, label, value, onChange, fresh, hint, error }
 }
 
 /** Yangi parol: ikki marta yoziladi */
-export function NewPassword({ id, p1, p2, onP1, onP2, e1, e2 }: { id: string; p1: string; p2: string; onP1: (v: string) => void; onP2: (v: string) => void; e1?: string; e2?: string }) {
+export function NewPassword({ id, p1, p2, onP1, onP2, e1, e2, hint = 'Kamida 8 belgi: harf va raqam' }: { hint?: string; id: string; p1: string; p2: string; onP1: (v: string) => void; onP2: (v: string) => void; e1?: string; e2?: string }) {
   return (
     <>
-      <PasswordInput id={id + '-1'} label="O‘zingiz parol qo‘ying" value={p1} onChange={onP1} fresh hint="Kamida 8 belgi: harf va raqam" error={e1} />
+      <PasswordInput id={id + '-1'} label="O‘zingiz parol qo‘ying" value={p1} onChange={onP1} fresh hint={hint} error={e1} />
       <PasswordInput id={id + '-2'} label="Parolni takrorlang" value={p2} onChange={onP2} fresh error={e2} />
     </>
   );

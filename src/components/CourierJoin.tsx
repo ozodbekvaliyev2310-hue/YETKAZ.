@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useApp } from '@/lib/app';
 import { errText, supabase } from '@/lib/supabase';
-import { COURIER_HOURS, COURIER_TRANSPORT, normalizePhone } from '@/lib/format';
+import { COURIER_HOURS, COURIER_TRANSPORT, normalizePhone, prettyPhone } from '@/lib/format';
 import { clearDraft, readDraft, takeDraft, writeDraft } from '@/lib/resume';
 import { TIcon } from './Icons';
 import { PhoneInput, focusNext } from './PhoneInput';
@@ -18,7 +18,8 @@ const write = (k: string, v: string | null) => { try { if (v === null) window.lo
 /** Shu telefondan yuborilgan kuryerlik arizasi kaliti */
 export const courierToken = { get: () => read(TOKEN_KEY), clear: () => { write(TOKEN_KEY, null); write(RESUME_KEY, null); } };
 
-type Status = { status: 'NEW' | 'APPROVED' | 'REJECTED'; claimed: boolean };
+type Status = { status: 'NEW' | 'APPROVED' | 'REJECTED'; claimed: boolean; store?: { name: string; phone: string | null } | null };
+type CStore = { id: string; name: string; district: string; mfy: string; needs: boolean; near: boolean };
 
 /** Kichkina "Kuryer bo'lib ishlash" tugmasi. Oyna ichida: so'rovnoma yoki yuborilgan ariza holati */
 export function CourierJoin() {
@@ -37,19 +38,20 @@ export function CourierModal() {
   return <Modal open={courierOpen} onClose={() => setCourierOpen(false)}>{courierOpen ? <Inner onClose={() => setCourierOpen(false)} /> : null}</Modal>;
 }
 
-interface CjForm { name: string; phone: string; age: string; region: string; district: string; transport: string; hours: string; comment: string }
+interface CjForm { name: string; phone: string; age: string; region: string; district: string; transport: string; hours: string; comment: string; store?: string }
 
 function Inner({ onClose }: { onClose: () => void }) {
-  const { profile, session, refreshProfile, toast, regions, districts, location } = useApp();
+  const { profile, session, refreshProfile, toast, ask, regions, districts, location } = useApp();
   const router = useRouter();
   const [st, setSt] = useState<Status | null | undefined>(undefined);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
-  const [wanted, setWanted] = useState(0);
+  const [stores, setStores] = useState<CStore[] | null>(null);
+  const [find, setFind] = useState('');
   const [again, setAgain] = useState(false);
   const [f, setF] = useState(() => readDraft<CjForm>('kuryer') || {
     name: profile?.full_name || '', phone: profile?.phone || '+998 ', age: '', region: location.regionId, district: location.city,
-    transport: '', hours: '', comment: '',
+    transport: '', hours: '', comment: '', store: '',
   });
   const set = (p: Partial<typeof f>) => { setF((x) => { const n = { ...x, ...p }; writeDraft('kuryer', n); return n; }); setErr(''); };
 
@@ -61,7 +63,12 @@ function Inner({ onClose }: { onClose: () => void }) {
     setSt((data as Status) || null);
   }, [session]);
   useEffect(() => { load(); }, [load]);
-  useEffect(() => { let on = true; supabase.rpc('couriers_wanted', { p_region: f.region }).then(({ data }) => { if (on) setWanted(Number(data) || 0); }); return () => { on = false; }; }, [f.region]);
+  useEffect(() => {
+    let on = true; setStores(null);
+    supabase.rpc('courier_stores', { p_region: f.region, p_district: f.district }).then(({ data, error }) => { if (!on) return; if (error) setErr(errText(error)); setStores((data as CStore[]) || []); });
+    return () => { on = false; };
+  }, [f.region, f.district]);
+  const picked = stores?.find((s) => s.id === f.store);
 
   const send = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -69,17 +76,18 @@ function Inner({ onClose }: { onClose: () => void }) {
     if (f.name.trim().length < 5 || !/\s/.test(f.name.trim())) { setErr('Ism va familiyangizni to‘liq yozing'); return; }
     if (!ph) { setErr('Raqamni to‘liq yozing: +998 70 888 88 88'); return; }
     if (!Number.isInteger(age) || age < 18 || age > 70) { setErr('Kuryer yoshi 18 dan 70 gacha bo‘lsin'); return; }
+    if (!picked) { setErr('Qaysi do‘konda ishlashni tanlang'); return; }
     if (!f.transport) { setErr('Nimada yetkazishingizni tanlang'); return; }
     if (!f.hours) { setErr('Bo‘sh vaqtingizni tanlang'); return; }
     setBusy(true);
     const { data, error } = await supabase.rpc('apply_courier', {
-      p_name: f.name.trim(), p_phone: ph, p_age: age, p_region: f.region, p_district: f.district, p_transport: f.transport, p_hours: f.hours, p_comment: f.comment.trim(),
+      p_store: picked.id, p_name: f.name.trim(), p_phone: ph, p_age: age, p_region: f.region, p_district: f.district, p_transport: f.transport, p_hours: f.hours, p_comment: f.comment.trim(),
     });
     setBusy(false);
     if (error) { setErr(errText(error)); return; }
     write(TOKEN_KEY, String(data)); clearDraft('kuryer');
-    setAgain(false); setSt({ status: 'NEW', claimed: false });
-    toast('Ariza yuborildi');
+    setAgain(false); setSt({ status: 'NEW', claimed: false }); load();
+    toast('Ariza «' + picked.name + '» egasiga yuborildi');
   };
 
   const start = async () => {
@@ -94,6 +102,15 @@ function Inner({ onClose }: { onClose: () => void }) {
     router.push('/courier/');
   };
 
+  const withdraw = async () => {
+    if (!(await ask('Ariza qaytarib olinsinmi? Keyin boshqa do‘konni tanlaysiz.', 'Qaytarib olish'))) return;
+    setBusy(true);
+    const { error } = await supabase.rpc('cancel_courier_application', { p_token: read(TOKEN_KEY) });
+    setBusy(false);
+    if (error) { setErr(errText(error)); load(); return; }
+    write(TOKEN_KEY, null); setErr(''); setAgain(true);
+  };
+
   if (st === undefined) return <Loader kind="list" />;
   if (st && !again) {
     const ok = st.status === 'APPROVED', no = st.status === 'REJECTED';
@@ -103,21 +120,27 @@ function Inner({ onClose }: { onClose: () => void }) {
         <div className="cj-state">
           <span className={'cj-ic' + (no ? ' no' : '')}><TIcon name={ok ? 'circle-check' : no ? 'x' : 'clock'} size={28} sw={2} /></span>
           <strong>{ok ? 'Qabul qilindingiz!' : no ? 'Bu safar qabul qilinmadi' : 'Arizangiz ko‘rib chiqilmoqda'}</strong>
-          <p>{ok ? (session ? 'Panelni oching — hududingizdagi buyurtmalar shu yerda chiqadi.' : 'Hisob ochib, parol qo‘ying — panelingiz ochiladi.')
-            : no ? 'Ma’lumotlaringiz o‘zgarsa, qayta ariza yuborishingiz mumkin.' : 'Admin tanlasa, telefoningizga bog‘lanadi. Javobni shu yerda ham ko‘rasiz.'}</p>
+          <p>{ok ? (session ? (st.store ? '«' + st.store.name + '» sizni kuryer qilib oldi. ' : '') + 'Panelni oching — buyurtmalar shu yerda chiqadi.' : (st.store ? '«' + st.store.name + '» sizni kuryer qilib oldi. ' : '') + 'Hisob ochib, parol qo‘ying — panelingiz ochiladi.')
+            : no ? 'Boshqa do‘konni tanlab, qayta yuborishingiz mumkin.' : (st.store ? 'Arizangiz «' + st.store.name + '» egasida. ' : '') + 'U sizga qo‘ng‘iroq qiladi. Javobni shu yerda ham ko‘rasiz.'}</p>
         </div>
         {err && <div className="notice red" role="alert">{err}</div>}
         {ok ? <button type="button" className="btn btn-primary" disabled={busy} onClick={start}>{session ? 'Kuryer panelini ochish' : 'Hisob ochish va boshlash'}</button>
           : no ? <button type="button" className="btn btn-primary" onClick={() => setAgain(true)}>Qayta ariza yuborish</button>
-            : <button type="button" className="btn btn-outline" onClick={load}>Holatni yangilash</button>}
+            : <div className="col g-2">
+              {st.store?.phone && <a className="btn btn-primary call-store" href={'tel:' + st.store.phone}><TIcon name="phone" size={18} sw={2} />Do‘konga qo‘ng‘iroq <span className="tabular nowrap">{prettyPhone(st.store.phone)}</span></a>}
+              <button type="button" className="btn btn-outline" onClick={load}>Holatni yangilash</button>
+              <button type="button" className="btn btn-outline" disabled={busy} onClick={withdraw}>Boshqa do‘konni tanlash</button>
+            </div>}
       </div>
     );
   }
 
+  const t = find.trim().toLowerCase();
+  const list = (stores || []).filter((s) => !t || s.name.toLowerCase().includes(t) || s.district.toLowerCase().includes(t));
   const ds = districts.filter((d) => d.region_id === f.region);
   return (
     <form className="col g-4" onSubmit={send} noValidate>
-      <ModalHead title="Kuryer bo‘lib ishlash" sub={wanted ? 'Tanlangan hududda ' + wanted + ' ta kafe kuryer qidiryapti' : 'So‘rovnomani to‘ldiring — admin ko‘rib chiqadi'} onClose={onClose} />
+      <ModalHead title="Kuryer bo‘lib ishlash" sub="Do‘konni tanlang — arizangizni uning egasi o‘zi ko‘rib chiqadi" onClose={onClose} />
       <div><label className="field-label" htmlFor="cj-name">Ism va familiya</label><input id="cj-name" className="input" value={f.name} maxLength={80} autoComplete="name" onChange={(e) => set({ name: e.target.value })} placeholder="Masalan: Botir Aliyev" /></div>
       <div className="cj-2">
         <div><label className="field-label" htmlFor="cj-phone">Telefon</label><PhoneInput id="cj-phone" value={f.phone} onChange={(phone) => set({ phone })} /></div>
@@ -128,6 +151,21 @@ function Inner({ onClose }: { onClose: () => void }) {
           <select id="cj-region" className="select" value={f.region} onChange={(e) => set({ region: e.target.value, district: districts.find((d) => d.region_id === e.target.value)?.name || '' })}>{regions.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select></div>
         <div><label className="field-label" htmlFor="cj-district">Tuman / shahar</label>
           <select id="cj-district" className="select" value={f.district} onChange={(e) => set({ district: e.target.value })}>{ds.map((d) => <option key={d.id}>{d.name}</option>)}</select></div>
+      </div>
+      <div role="radiogroup" aria-label="Qaysi do‘konda ishlaysiz?">
+        <span className="field-label">Qaysi do‘konda ishlaysiz?</span>
+        {(stores?.length || 0) > 6 && <input className="input" type="search" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Do‘kon nomi" aria-label="Do‘konni qidirish" style={{ marginBottom: 8 }} />}
+        {!stores ? <Loader kind="list" /> : !stores.length ? <div className="notice">Bu viloyatda hali do‘kon yo‘q. Boshqa viloyatni tanlang.</div> : (
+          <div className="cj-stores">
+            {list.map((s) => (
+              <button key={s.id} type="button" role="radio" aria-checked={f.store === s.id} className={'kind' + (f.store === s.id ? ' on' : '')} onClick={() => set({ store: s.id })}>
+                <TIcon name="building-store" size={19} sw={1.9} /><span><strong>{s.name}</strong><small>{[s.district, s.mfy].filter(Boolean).join(', ')}</small></span>
+                {s.needs && <span className="badge badge-amber">Kuryer kerak</span>}
+              </button>
+            ))}
+            {!list.length && <p className="hint">Bunday do‘kon topilmadi.</p>}
+          </div>
+        )}
       </div>
       <Pick label="Nimada yetkazasiz?" options={COURIER_TRANSPORT} value={f.transport} onChange={(transport) => set({ transport })} />
       <Pick label="Qancha bo‘sh vaqtingiz bor?" options={COURIER_HOURS} value={f.hours} onChange={(hours) => set({ hours })} />
