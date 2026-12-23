@@ -22,6 +22,7 @@ import { showNotify } from '@/lib/notify';
 import { getPaper, printTicket, setPaper, type Paper } from '@/lib/ticket';
 import { TIcon } from '../Icons';
 import { QuickMenu } from './QuickMenu';
+import { fetchAll } from '@/lib/all';
 import { Blacklist } from './Blacklist';
 import { CourierCard } from './CourierCard';
 import { WindowList } from '../WindowList';
@@ -249,7 +250,7 @@ export function ProductsAdmin({ store, plan }: { store: Store; plan?: Plan }) {
   const closeForm = () => { removeImages(uploads.current); uploads.current = []; setForm(null); };
 
   const load = useCallback(async () => {
-    const { data, error } = await supabase.from('products').select('*').eq('store_id', store.id).order('created_at', { ascending: false });
+    const { data, error } = await fetchAll<Product>((a, z) => supabase.from('products').select('*').eq('store_id', store.id).order('created_at', { ascending: false }).order('id').range(a, z));
     if (error) { toast(errText(error), 'error'); return; }
     const list = (data as Product[]) || [];
     setItems(list);
@@ -920,6 +921,7 @@ export function StoreStats({ store, plan }: { store: Store; plan?: Plan }) {
   const [s, setS] = useState<{ revenue: number; cost: number; orders: number } | null>(null);
 
   useEffect(() => {
+    if (!from || !to) return;
     supabase.rpc('store_stats', { p_from: from, p_to: to }).then(({ data, error }) => {
       if (error) toast(errText(error), 'error'); else setS(data as { revenue: number; cost: number; orders: number });
     });

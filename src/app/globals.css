@@ -436,6 +436,8 @@ thead th { border-top: 0; background: var(--surface-alt); color: var(--muted); f
 
 /* ---- Real ilova uchun qo'shimchalar (asl uslubda) ---- */
 .toast.info { background: var(--ink); }
+.empty-box, .notice, .hint, .cat-note { overflow-wrap: anywhere; }
+main, .modal { overflow-wrap: break-word; }
 .empty-box { padding: 36px; text-align: center; color: var(--muted); }
 .spinner {
   width: 22px; height: 22px; border-radius: 50%;

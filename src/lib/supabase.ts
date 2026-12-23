@@ -43,5 +43,11 @@ export function errText(e: unknown): string {
   if (m.includes('Failed to fetch') || m.includes('NetworkError') || m.includes('Load failed')) return 'Internet aloqasi yo‘q yoki server javob bermadi';
   if (m.includes('timeout') || m.includes('aborted') || m.includes('AbortError') || m.includes('TimeoutError')) return 'Server javob bermadi. Internetni tekshirib, qayta urinib ko‘ring';
   if (m.includes('row-level security') || m.includes('permission denied')) return 'Bu amalga ruxsat yo‘q';
+  // bazaning texnik xatosi (inglizcha) foydalanuvchiga ko'rinmasin; bizning xabarlarimiz — P0001
+  const code = (e as { code?: string }).code || '';
+  if (code === '22003' || code === '22P02' || code === '22007' || code === '22008') return 'Raqam yoki sana noto‘g‘ri yozilgan. Tekshirib qayta yozing';
+  if (code === '23514' || code === '22001' || code === '23502') return 'Ma’lumot to‘liq emas yoki juda uzun. Tekshirib qayta urining';
+  if (code === '23505') return 'Bunday yozuv allaqachon bor';
+  if (/^(PGRST|[0-9A-Z]{5}$)/.test(code) && code !== 'P0001') { console.warn(code, m); return 'Server xatosi. Birozdan keyin qayta urinib ko‘ring'; }
   return m || 'Xato yuz berdi';
 }

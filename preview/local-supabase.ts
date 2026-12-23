@@ -6,9 +6,9 @@
 // =====================================================================
 import { PGlite, types } from '@electric-sql/pglite';
 declare const __DEMO_FULL__: boolean;
-const DB_NAME = __DEMO_FULL__ ? 'idb://yetkaz-preview-full-v34' : 'idb://yetkaz-preview-v34';
-const SESSION_KEY = 'yetkaz_preview_session_v34';
-const BOOT_KEY = (__DEMO_FULL__ ? 'yetkaz_preview_full_boot_v34' : 'yetkaz_preview_boot_v34');
+const DB_NAME = __DEMO_FULL__ ? 'idb://yetkaz-preview-full-v35' : 'idb://yetkaz-preview-v35';
+const SESSION_KEY = 'yetkaz_preview_session_v35';
+const BOOT_KEY = (__DEMO_FULL__ ? 'yetkaz_preview_full_boot_v35' : 'yetkaz_preview_boot_v35');
 export const DEMO_PASSWORD = '123456';
 
 type Row = Record<string, unknown>;

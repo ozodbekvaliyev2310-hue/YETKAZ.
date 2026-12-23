@@ -1,0 +1,25 @@
+-- =====================================================================
+-- YETKAZ: o'rnatish to'g'ri bo'ldimi? Hech narsani o'zgartirmaydi, faqat o'qiydi.
+-- Supabase → SQL Editor → shu matnni qo'yib Run. "holat" ustunida hammasi ✅ bo'lishi kerak.
+-- ⚠️ — sayt ishlaydi, lekin shu imkoniyat hali yoqilmagan. ❌ — tuzatish kerak.
+-- =====================================================================
+create or replace function pg_temp.has_ext(p text) returns boolean language sql as $$ select exists (select 1 from pg_extension where extname = p) $$;
+create or replace function pg_temp.cron_jobs() returns int language plpgsql as $$
+declare n int := 0; begin
+  if to_regclass('cron.job') is not null then execute $q$select count(*) from cron.job where jobname like 'yetkaz-%'$q$ into n; end if; return n;
+exception when others then return 0; end $$;
+select tekshiruv, case when ok then '✅' when shart then '❌' else '⚠️' end as holat, case when ok then '' else izoh end as nima_qilish from (values
+  (1, 'Viloyatlar (14 ta)',              (select count(*) from regions) = 14, true, '1_asosiy.sql ni ishga tushiring'),
+  (2, 'Mahallalar yuklangan',            (select count(*) from mahallas) > 5000, true, '2_mahallalar.sql ni ishga tushiring'),
+  (3, 'Eng oxirgi baza (023)',           to_regprocedure('text_limits()') is not null and to_regprocedure('place_order_once(uuid,uuid,jsonb,double precision,double precision,text,text,text,text,text,text,text,text,payment_method,text)') is not null, true, 'Yangi 1_asosiy.sql ni ishga tushiring'),
+  (4, 'Himoya hamma jadvalda yoqilgan',  not exists (select 1 from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r' and not relrowsecurity), true, 'Himoyasiz jadval bor: menga ayting'),
+  (5, 'Ro''yxatdan o''tish ulangan',     exists (select 1 from pg_trigger where tgname = 'on_auth_user_created'), true, '1_asosiy.sql ni qayta ishga tushiring'),
+  (6, 'Rasm ombori',                     (select count(*) from storage.buckets where id in ('images', 'docs')) = 2, true, '1_asosiy.sql ni qayta ishga tushiring'),
+  (7, 'Super Admin tayinlangan',         exists (select 1 from profiles where role = 'super_admin'), true, 'Admin hisobini oching va rolini super_admin qiling (README, 2-bo''lim)'),
+  (8, 'Emailsiz ro''yxat (Confirm email)', not exists (select 1 from auth.users where email like '%@tel.yetkaz.invalid' and email_confirmed_at is null), true, 'Authentication → Providers → Email → Confirm email ni o''chiring'),
+  (9, 'Jonli yangilanish',               exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and tablename = 'orders'), false, 'Bo''lmasa ham panel 20 soniyada yangilanadi'),
+  (10, 'Xabarlar yoqilgan',              exists (select 1 from notify_config), false, 'README, 27-bo''lim, 3-qadam'),
+  (11, 'Telefon xabarlari kaliti',       exists (select 1 from notify_config where vapid_public is not null), false, 'notify funksiyasini joylang (README, 27-bo''lim)'),
+  (12, 'Telegram bot',                   exists (select 1 from notify_config where coalesce(bot, '') <> ''), false, 'TELEGRAM_BOT_TOKEN ni qo''ying (README, 27-bo''lim)'),
+  (13, 'Avtomatik eslatmalar (cron)',    pg_temp.has_ext('pg_net') and pg_temp.cron_jobs() >= 3, false, 'Database → Extensions: pg_net va pg_cron ni yoqib, 1_asosiy.sql ni qayta ishga tushiring')
+) t(n, tekshiruv, ok, shart, izoh) order by n;

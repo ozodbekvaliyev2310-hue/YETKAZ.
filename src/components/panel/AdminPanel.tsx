@@ -9,6 +9,7 @@ import { Empty, Img, Loader, Modal, ModalHead, StatCard } from '../ui';
 import QRCode from 'qrcode';
 import { QrModal, storeLink } from '../Catalog';
 import { TIcon } from '../Icons';
+import { fetchAll } from '@/lib/all';
 import { CourierCard } from './CourierCard';
 import { NotifyToggle } from './NotifyToggle';
 import { PhoneInput } from '../PhoneInput';
@@ -32,6 +33,7 @@ export function AdminStats() {
   const [s, setS] = useState<AStats | null>(null);
 
   useEffect(() => {
+    if (!from || !to) return; // sana tozalangan — yangisi tanlanguncha eski hisobot turadi
     setS(null);
     supabase.rpc('admin_stats', { p_from: from, p_to: to }).then(({ data, error }) => {
       if (error) toast(errText(error), 'error'); else setS(data as AStats);
@@ -39,14 +41,16 @@ export function AdminStats() {
   }, [from, to, toast]);
 
   const exportCsv = async () => {
+    if (!from || !to) { toast('Sanani tanlang', 'error'); return; }
     const start = new Date(from + 'T00:00:00+05:00').toISOString();
     const end = new Date(new Date(to + 'T00:00:00+05:00').getTime() + 864e5).toISOString();
-    const { data, error } = await supabase.from('orders').select('id,created_at,store_name,customer_name,customer_phone,status,payment_method,payment_status,subtotal,discount,delivery_fee,service_fee,total')
-      .gte('created_at', start).lt('created_at', end).order('created_at').limit(10000);
+    const { data, error } = await fetchAll<Order>((a, z) => supabase.from('orders').select('id,created_at,store_name,customer_name,customer_phone,status,payment_method,payment_status,subtotal,discount,delivery_fee,service_fee,total')
+      .gte('created_at', start).lt('created_at', end).order('id').range(a, z));
     if (error) { toast(errText(error), 'error'); return; }
     const head = ['ID', 'Sana', 'Do‘kon', 'Mijoz', 'Telefon', 'Holat', 'To‘lov', 'To‘lov holati', 'Mahsulot', 'Chegirma', 'Yetkazish', 'Xizmat', 'Jami'];
-    const q = (v: unknown) => '"' + String(v ?? '').replace(/"/g, '""') + '"';
-    const rows = (data as Order[]).map((o) => [o.id, dateTimeLabel(o.created_at), o.store_name, o.customer_name, o.customer_phone, STATUS_LABEL[o.status],
+    // = + - @ bilan boshlangan matn Excel'da formula bo'lib ishlab ketmasin
+    const q = (v: unknown) => '"' + String(v ?? '').replace(/^(?=[=+\-@\t\r])/, typeof v === 'number' ? '' : "'").replace(/"/g, '""') + '"';
+    const rows = data.map((o) => [o.id, dateTimeLabel(o.created_at), o.store_name, o.customer_name, o.customer_phone, STATUS_LABEL[o.status],
       PAY_LABEL[o.payment_method], PAY_STATUS_LABEL[o.payment_status], o.subtotal, o.discount, o.delivery_fee, o.service_fee, o.total].map(q).join(','));
     const blob = new Blob(['\uFEFF' + [head.map(q).join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob), a = document.createElement('a');
@@ -357,7 +361,7 @@ export function AdminStores({ canEdit }: { canEdit: boolean }) {
   const [q, setQ] = useState('');
 
   const load = useCallback(async () => {
-    const { data, error } = await supabase.from('stores').select('*, owner:profiles!stores_owner_id_fkey(email,full_name,phone)').order('created_at', { ascending: false });
+    const { data, error } = await fetchAll<Store>((a, z) => supabase.from('stores').select('*, owner:profiles!stores_owner_id_fkey(email,full_name,phone)').order('created_at', { ascending: false }).order('id').range(a, z));
     if (error) toast(errText(error), 'error'); else setRows((data as StoreRow[]) || []);
   }, [toast]);
   useEffect(() => { load(); }, [load]);

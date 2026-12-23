@@ -520,3 +520,10 @@ Yoqish: SQL Editor’da `supabase/ORNATISH/1_asosiy.sql` ni qayta ishga tushirin
 - Kirmagan odam jadvallarga umuman yoza olmaydi.
 
 **Serverga chiqishdan oldin bilish kerak:** Vercel’ning tekin (Hobby) tarifi tijorat uchun emas. Supabase’ning tekin tarifida zaxira nusxa yo‘q va loyiha 1 hafta ishlatilmasa to‘xtab qoladi.
+
+## 33. O‘rnatish to‘g‘ri bo‘ldimi? (023)
+
+SQL Editor’da `supabase/ORNATISH/3_tekshiruv.sql` ni ishga tushiring. U hech narsani o‘zgartirmaydi: har qatorda ✅, ⚠️ (hali yoqilmagan qo‘shimcha) yoki ❌ (tuzatish kerak) va nima qilish yoziladi. `1_asosiy.sql`, `2_mahallalar.sql` va admin hisobidan keyin ❌ qolmasligi kerak.
+
+023 da: matn va narx chegaralari; 1000 dan ko‘p taom va buyurtmali CSV to‘liq olinadi; bazaning texnik xatosi o‘zbekcha chiqadi.
+
