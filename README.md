@@ -527,3 +527,7 @@ SQL Editor’da `supabase/ORNATISH/3_tekshiruv.sql` ni ishga tushiring. U hech n
 
 023 da: matn va narx chegaralari; 1000 dan ko‘p taom va buyurtmali CSV to‘liq olinadi; bazaning texnik xatosi o‘zbekcha chiqadi.
 
+
+## 34. Katta hajm (024)
+
+Huquq tekshiruvi har qator uchun emas, so‘rov boshida bir marta bajariladi — kim nimani ko‘rishi o‘zgarmagan. O‘z serverimizda 200 do‘kon, 20 000 taom va 60 000 buyurtmada sinalgan. Yangi `1_asosiy.sql` ni ishga tushirsangiz kifoya.
