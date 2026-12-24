@@ -68,8 +68,8 @@ export function AdminStats() {
       <div className="between wrap">
         <h2 style={{ fontSize: 20, fontWeight: 800 }}>Moliyaviy tahlil</h2>
         <div className="row g-2 wrap">
-          <input className="input" type="date" value={from} onChange={(e) => setFrom(e.target.value)} style={{ height: 36, width: 'auto' }} />
-          <input className="input" type="date" value={to} onChange={(e) => setTo(e.target.value)} style={{ height: 36, width: 'auto' }} />
+          <input className="input" type="date" aria-label="Sanadan" value={from} onChange={(e) => setFrom(e.target.value)} style={{ height: 36, width: 'auto' }} />
+          <input className="input" type="date" aria-label="Sanagacha" value={to} onChange={(e) => setTo(e.target.value)} style={{ height: 36, width: 'auto' }} />
           <button type="button" className="btn btn-outline btn-sm" onClick={() => window.print()}>Chop etish</button>
           <button type="button" className="btn btn-ink btn-sm" onClick={exportCsv}>CSV eksport</button>
         </div>
@@ -677,7 +677,7 @@ export function AdminSettings() {
             </>
             )}
             <div className="grid-2">
-              <div><label className="field-label">Mahsulot</label><input className="input tabular" type="number" value={p.max_products} onChange={(e) => setPlans(plans.map((x, j) => (j === i ? { ...x, max_products: Math.max(1, Number(e.target.value)) } : x)))} /></div>
+              <div><label className="field-label">Mahsulot</label><input aria-label="Mahsulot" className="input tabular" type="number" value={p.max_products} onChange={(e) => setPlans(plans.map((x, j) => (j === i ? { ...x, max_products: Math.max(1, Number(e.target.value)) } : x)))} /></div>
             </div>
             <button type="button" className="btn btn-soft btn-sm" onClick={() => savePlan(p)}>Saqlash</button>
           </div>
@@ -763,14 +763,14 @@ export function AdminMahallas() {
       <div className="card col g-3" style={{ padding: 15 }}>
         <div className="grid-2">
           <div><label className="field-label">Viloyat</label>
-            <select className="select" value={regionId} onChange={(e) => setRegionId(e.target.value)}>{regions.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select>
+            <select aria-label="Viloyat" className="select" value={regionId} onChange={(e) => setRegionId(e.target.value)}>{regions.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select>
           </div>
           <div><label className="field-label">Tuman / shahar</label>
-            <select className="select" value={districtId ?? ''} onChange={(e) => setDistrictId(Number(e.target.value))}>{regDistricts.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select>
+            <select aria-label="Tuman / shahar" className="select" value={districtId ?? ''} onChange={(e) => setDistrictId(Number(e.target.value))}>{regDistricts.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select>
           </div>
         </div>
         <div><label className="field-label">Yangi MFYlar (har biri yangi qatorda)</label>
-          <textarea className="textarea" style={{ minHeight: 110 }} value={text} onChange={(e) => setText(e.target.value)} placeholder={'Yangi hayot MFY\nMustaqillik MFY'} />
+          <textarea aria-label="Yangi MFYlar (har biri yangi qatorda)" className="textarea" style={{ minHeight: 110 }} value={text} onChange={(e) => setText(e.target.value)} placeholder={'Yangi hayot MFY\nMustaqillik MFY'} />
         </div>
         <button type="button" className="btn btn-primary" style={{ width: 'fit-content' }} onClick={add}>Qo‘shish</button>
       </div>

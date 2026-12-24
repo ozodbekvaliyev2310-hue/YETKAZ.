@@ -40,7 +40,7 @@ export function PhotoSlots({ value, upload, onChange, onBusy }: {
       try {
         const u = await upload(f);
         if (u === null) return;
-        onChange((x) => (old && x.includes(old) ? x.map((y) => (y === old ? u : y)) : [...x, u].slice(0, MAX_PHOTOS)));
+        onChange((x) => (old && x.includes(old) ? x.map((y, j) => (j === x.indexOf(old) ? u : y)) : [...x, u].slice(0, MAX_PHOTOS)));
         done++;
       } catch (e) { toast(errText(e), 'error'); }
       setBusy((n) => n - 1);
@@ -58,14 +58,14 @@ export function PhotoSlots({ value, upload, onChange, onBusy }: {
           const u = value[i];
           if (u) {
             return (
-              <div key={u} className="ph">
+              <div key={u + i} className="ph">
                 <button type="button" className="ph-img" onClick={() => pick(u)} aria-label={(i + 1) + '-rasmni almashtirish'}>
                   <Img small src={u} alt="" fallback="" />
                   {swap === u && <span className="ph-busy"><span className="spinner" /></span>}
                 </button>
-                <button type="button" className="ph-x" disabled={!!busy} onClick={() => onChange((x) => x.filter((y) => y !== u))} aria-label={(i + 1) + '-rasmni o‘chirish'}><TIcon name="x" size={16} sw={2.6} /></button>
+                <button type="button" className="ph-x" disabled={!!busy} onClick={() => onChange((x) => x.filter((_, j) => j !== i))} aria-label={(i + 1) + '-rasmni o‘chirish'}><TIcon name="x" size={16} sw={2.6} /></button>
                 {i === 0 ? <span className="ph-first on">Asosiy</span>
-                  : <button type="button" className="ph-first" disabled={!!busy} onClick={() => onChange((x) => [u, ...x.filter((y) => y !== u)])} aria-label={(i + 1) + '-rasmni asosiy qilish'}>Asosiy qilish</button>}
+                  : <button type="button" className="ph-first" disabled={!!busy} onClick={() => onChange((x) => [u, ...x.filter((_, j) => j !== i)])} aria-label={(i + 1) + '-rasmni asosiy qilish'}>Asosiy qilish</button>}
               </div>
             );
           }

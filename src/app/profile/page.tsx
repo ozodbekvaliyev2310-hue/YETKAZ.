@@ -92,7 +92,7 @@ function ProfileInner() {
           </label>
         </div>
       </div>
-      <div><label className="field-label">Ism Familiya</label><input className="input" value={name} onChange={(e) => setName(e.target.value)} /></div>
+      <div><label className="field-label">Ism Familiya</label><input aria-label="Ism Familiya" className="input" value={name} onChange={(e) => setName(e.target.value)} /></div>
       {login
         ? <div className="op-login"><span>Kirish raqami</span><strong className="tabular">{prettyPhone(login)}</strong></div>
         : <div><label className="field-label" htmlFor="pf-phone">Telefon</label><PhoneInput id="pf-phone" value={phone} onChange={setPhone} /></div>}

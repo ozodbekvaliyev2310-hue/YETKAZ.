@@ -666,15 +666,15 @@ export function StoreSettings({ store, onSaved }: { store: Store; onSaved: () =>
       <section className="card col g-3 set-sec">
         <h3>Asosiy ma’lumotlar</h3>
         <div className="grid-2">
-          <div><label className="field-label">Nomi</label><input className="input" value={f.name} maxLength={80} onChange={(e) => setF({ ...f, name: e.target.value })} /></div>
+          <div><label className="field-label">Nomi</label><input aria-label="Nomi" className="input" value={f.name} maxLength={80} onChange={(e) => setF({ ...f, name: e.target.value })} /></div>
           <div><label className="field-label">Turi</label>
-            <select className="select" value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })}>{STORE_TYPES.map((c) => <option key={c}>{c}</option>)}</select>
+            <select aria-label="Turi" className="select" value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })}>{STORE_TYPES.map((c) => <option key={c}>{c}</option>)}</select>
           </div>
         </div>
-        <div><label className="field-label">Tavsif</label><textarea className="textarea" rows={2} maxLength={300} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></div>
+        <div><label className="field-label">Tavsif</label><textarea aria-label="Tavsif" className="textarea" rows={2} maxLength={300} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></div>
         <div className="grid-2">
           <div><label className="field-label" htmlFor="st-phone">Telefon</label><PhoneInput id="st-phone" value={f.phone} onChange={(phone) => setF((x) => ({ ...x, phone }))} /><p className="hint">Mijozlar shu raqamga qo‘ng‘iroq qiladi</p></div>
-          <div><label className="field-label">O‘rtacha tayyorlash, daqiqa</label><input className="input tabular" type="number" min={5} max={180} value={f.prep} onChange={(e) => setF({ ...f, prep: e.target.value })} placeholder="Masalan: 20" /></div>
+          <div><label className="field-label">O‘rtacha tayyorlash, daqiqa</label><input aria-label="O‘rtacha tayyorlash, daqiqa" className="input tabular" type="number" min={5} max={180} value={f.prep} onChange={(e) => setF({ ...f, prep: e.target.value })} placeholder="Masalan: 20" /></div>
         </div>
       </section>
 
@@ -892,11 +892,11 @@ export function PromosAdmin({ store }: { store: Store }) {
       <div className="notice">Promokod faqat <strong>{store.name}</strong> buyurtmalariga amal qiladi. Chegirma sizning daromadingizdan chiqadi.</div>
       <div className="card col g-3" style={{ padding: 15 }}>
         <div className="promo-form">
-          <div><label className="field-label">Kod</label><input className="input" value={np.code} maxLength={20} onChange={(e) => setNp({ ...np, code: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '') })} placeholder="NAVBAHOR10" /></div>
-          <div><label className="field-label">Chegirma, %</label><input className="input tabular" type="number" min={1} max={90} value={np.pct} onChange={(e) => setNp({ ...np, pct: e.target.value })} /></div>
-          <div><label className="field-label">Min. buyurtma, so‘m</label><input className="input tabular" type="number" min={0} value={np.min} onChange={(e) => setNp({ ...np, min: e.target.value })} /></div>
-          <div><label className="field-label">Necha marta (ixt.)</label><input className="input tabular" type="number" min={1} value={np.max} onChange={(e) => setNp({ ...np, max: e.target.value })} placeholder="Cheksiz" /></div>
-          <div><label className="field-label">Tugash sanasi (ixt.)</label><input className="input" type="date" value={np.until} onChange={(e) => setNp({ ...np, until: e.target.value })} /></div>
+          <div><label className="field-label">Kod</label><input aria-label="Kod" className="input" value={np.code} maxLength={20} onChange={(e) => setNp({ ...np, code: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '') })} placeholder="NAVBAHOR10" /></div>
+          <div><label className="field-label">Chegirma, %</label><input aria-label="Chegirma, %" className="input tabular" type="number" min={1} max={90} value={np.pct} onChange={(e) => setNp({ ...np, pct: e.target.value })} /></div>
+          <div><label className="field-label">Min. buyurtma, so‘m</label><input aria-label="Min. buyurtma, so‘m" className="input tabular" type="number" min={0} value={np.min} onChange={(e) => setNp({ ...np, min: e.target.value })} /></div>
+          <div><label className="field-label">Necha marta (ixt.)</label><input aria-label="Necha marta (ixt.)" className="input tabular" type="number" min={1} value={np.max} onChange={(e) => setNp({ ...np, max: e.target.value })} placeholder="Cheksiz" /></div>
+          <div><label className="field-label">Tugash sanasi (ixt.)</label><input aria-label="Tugash sanasi (ixt.)" className="input" type="date" value={np.until} onChange={(e) => setNp({ ...np, until: e.target.value })} /></div>
         </div>
         <button type="button" className="btn btn-primary" style={{ width: 'fit-content' }} disabled={busy} onClick={add}>Promokod qo‘shish</button>
       </div>
@@ -976,8 +976,8 @@ export function StoreStats({ store, plan }: { store: Store; plan?: Plan }) {
       <div className="between wrap">
         <h2 style={{ fontSize: 20, fontWeight: 800 }}>Hisobot</h2>
         <div className="row g-2">
-          <input className="input" type="date" value={from} onChange={(e) => setFrom(e.target.value)} style={{ height: 36 }} />
-          <input className="input" type="date" value={to} onChange={(e) => setTo(e.target.value)} style={{ height: 36 }} />
+          <input className="input" type="date" aria-label="Sanadan" value={from} onChange={(e) => setFrom(e.target.value)} style={{ height: 36 }} />
+          <input className="input" type="date" aria-label="Sanagacha" value={to} onChange={(e) => setTo(e.target.value)} style={{ height: 36 }} />
         </div>
       </div>
       {!s ? <Loader kind="list" /> : (
