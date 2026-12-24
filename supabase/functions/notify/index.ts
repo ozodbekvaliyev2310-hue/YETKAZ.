@@ -1,7 +1,7 @@
 // =====================================================================
 // YETKAZ — xabarlar: telefon bildirishnomasi (Web Push, sayt yopiq bo'lsa ham) va Telegram
 // Deploy:  supabase functions deploy notify --no-verify-jwt
-// Secret:  CRON_SECRET (majburiy), SITE_URL, TELEGRAM_BOT_TOKEN (Telegram xabarlari uchun)
+// Maxfiy so'z: notify_config.secret (bazaning o'zi yaratadi) yoki CRON_SECRET. Ixtiyoriy secret: SITE_URL, TELEGRAM_BOT_TOKEN (Telegram xabarlari uchun)
 // Bazadagi trigger va jadval chaqiradi (018_bildirishnomalar.sql): { event, order_id?, store_id?, status? }
 // Push kalitlarini o'zi yaratadi va notify_config'ga yozadi — qo'lda sozlash yo'q.
 // =====================================================================
@@ -26,10 +26,18 @@ type Payload = {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json; charset=utf-8' } });
 
-function sameSecret(given: string): boolean {
+function same(given: string, want: string): boolean {
   const a = new TextEncoder().encode(given);
-  const b = new TextEncoder().encode(CRON_SECRET);
-  return a.length === b.length && timingSafeEqual(a, b);
+  const b = new TextEncoder().encode(want);
+  return want.length > 0 && a.length === b.length && timingSafeEqual(a, b);
+}
+let kept = ''; // bazadagi maxfiy so'z (har chaqiruvda qayta o'qilmasin)
+async function allowed(given: string): Promise<boolean> {
+  if (!given) return false;
+  if (same(given, CRON_SECRET) || same(given, kept)) return true;
+  const { data } = await db.from('notify_config').select('secret').eq('id', 1).maybeSingle();
+  kept = (data as { secret?: string } | null)?.secret ?? '';
+  return same(given, kept);
 }
 
 const no = (id: number) => '#' + String(id).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
@@ -188,10 +196,19 @@ async function onApp(event: string, b: Record<string, unknown>) {
     const [push, telegram] = await Promise.all([sendPush(event, c, undefined, id), s.owner?.telegram_id ? sendTelegram([s.owner.telegram_id], plain(c)) : 0]);
     return json({ sent: push + telegram, push, telegram });
   }
+  if (event === 'plan') {
+    // Matn bazada tayyor turadi (027): saytdagi eslatma va telefondagi xabar bir xil
+    const { data: nt } = await db.from('store_notices').select('body').eq('store_id', id).order('created_at', { ascending: false }).limit(1).maybeSingle();
+    const body = (nt as { body?: string } | null)?.body;
+    if (!body) return json({ sent: 0, skipped: true });
+    const p: Msg = { title: '⏰ Tarif eslatmasi', body, url: '/panel/', tag: 'yk-tarif-' + id, urgent: true };
+    const [push, telegram] = await Promise.all([sendPush(event, p, undefined, id), s.owner?.telegram_id ? sendTelegram([s.owner.telegram_id], plain(p)) : 0]);
+    return json({ sent: push + telegram, push, telegram });
+  }
   const m: Msg = event === 'app_new'
     ? { title: `🆕 Yangi kafe arizasi #${s.app_no ?? ''}`, body: `${s.name}\nChek kelgach tasdiqlang.`, url: '/admin/?b=apps', tag: 'yk-ariza-' + id, urgent: true }
     : event === 'app_ok'
-      ? { title: `🎉 «${s.name}» tasdiqlandi!`, body: 'Endi parol qo‘ying va taomlaringizni joylang.', url: '/panel/', tag: 'yk-ariza-' + id, urgent: true }
+      ? { title: `🎉 «${s.name}» tasdiqlandi!`, body: 'Panelingiz ochildi. Taomlaringizni joylang.', url: '/panel/', tag: 'yk-ariza-' + id, urgent: true }
       : { title: `«${s.name}» arizasi rad etildi`, body: 'Sababini adminga yozib so‘rang.', url: '/panel/', tag: 'yk-ariza-' + id };
   // app_new va app_ok Telegram xabarini admin-bot yuboradi (tugmalari bilan)
   const [push, telegram] = await Promise.all([sendPush(event, m, undefined, id), event === 'app_no' && s.owner?.telegram_id ? sendTelegram([s.owner.telegram_id], plain(m)) : 0]);
@@ -200,12 +217,12 @@ async function onApp(event: string, b: Record<string, unknown>) {
 
 Deno.serve(async (req) => {
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
-  if (!CRON_SECRET || !sameSecret(req.headers.get('x-cron-secret') ?? '')) return json({ error: 'Ruxsat yo‘q' }, 401);
+  if (!(await allowed(req.headers.get('x-cron-secret') ?? ''))) return json({ error: 'Ruxsat yo‘q' }, 401);
   let b: Record<string, unknown> = {};
   try { b = await req.json(); } catch { /* */ }
   const event = String(b.event || ''), status = String(b.status || ''), orderId = Number(b.order_id);
   if (event === 'setup') return setup();
-  if (['app_new', 'app_ok', 'app_no', 'courier_new', 'courier_app'].includes(event)) return onApp(event, b);
+  if (['app_new', 'app_ok', 'app_no', 'courier_new', 'courier_app', 'plan'].includes(event)) return onApp(event, b);
   if (!['new', 'waiting', 'late', 'ready', 'nocourier', 'cancelled', 'stopped', 'customer'].includes(event)) return json({ error: 'Noma’lum event' }, 400);
   if (!Number.isInteger(orderId) || orderId <= 0) return json({ error: 'order_id kerak' }, 400);
 

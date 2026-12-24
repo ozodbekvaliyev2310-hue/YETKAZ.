@@ -2,9 +2,9 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useApp } from '@/lib/app';
-import { supabase } from '@/lib/supabase';
+import { supabase, errText } from '@/lib/supabase';
 import { fmt, normalizePhone, phoneEmail } from '@/lib/format';
 import type { UserLocation } from '@/lib/types';
 import { MfyPicker } from './MfyPicker';
@@ -120,7 +120,7 @@ const ADMIN_EMAIL_KEY = 'yetkaz_admin_email';
  * Parol brauzerda saqlanmaydi va kodda yo'q: uni Supabase serveri tekshiradi.
  */
 function AdminGate({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { session, profile, toast, ask } = useApp();
+  const { session, profile, ask } = useApp();
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [pass, setPass] = useState('');
@@ -140,10 +140,23 @@ function AdminGate({ open, onClose }: { open: boolean; onClose: () => void }) {
     try { setEmail(ADMIN_EMAIL || localStorage.getItem(ADMIN_EMAIL_KEY) || ''); } catch { setEmail(ADMIN_EMAIL); }
   }, [open]);
 
-  // Allaqachon Super Admin bo'lib kirgan bo'lsa — to'g'ridan-to'g'ri Arizalar
+  // Panel ochilguncha oyna yopilmaydi: sekin internetda "parol o'tmadi" deb o'ylab qolmasin
+  const [going, setGoing] = useState(false);
+  const path = usePathname();
+  const go = useCallback(() => {
+    setGoing(true);
+    if (window.location.pathname === '/admin/') router.replace('/admin/?b=apps'); else router.push('/admin/?b=apps');
+  }, [router]);
+  useEffect(() => { if (open) router.prefetch('/admin/'); }, [open, router]); // parol yozilayotganda panel oldindan yuklanadi
   useEffect(() => {
-    if (open && session && profile?.role === 'super_admin') { onClose(); router.push('/admin/?b=apps'); }
-  }, [open, session, profile, onClose, router]);
+    if (!going) return;
+    if (path?.startsWith('/admin')) { setGoing(false); setBusy(false); onClose(); return; }
+    const t = setTimeout(() => window.location.assign('/admin/?b=apps'), 5000); // ichki o'tish ulgurmasa — to'liq ochiladi
+    return () => clearTimeout(t);
+  }, [going, path, onClose]);
+
+  // Allaqachon Super Admin bo'lib kirgan bo'lsa — to'g'ridan-to'g'ri Arizalar
+  useEffect(() => { if (open && !going && session && profile?.role === 'super_admin') go(); }, [open, going, session, profile, go]);
 
   const submit = async () => {
     setErr('');
@@ -154,9 +167,12 @@ function AdminGate({ open, onClose }: { open: boolean; onClose: () => void }) {
     if (first && demo) { const pe = /^\d{8,}$/.test(pass) ? (pass === pass2 ? '' : 'Parollar bir xil emas') : passwordError(pass, pass2); if (pe) { setErr(pe); return; } }
     setBusy(true);
     if (first && demo) await demo.setPassword(em, pass);
-    const { data, error } = await supabase.auth.signInWithPassword({ email: em, password: pass });
+    let { data, error } = await supabase.auth.signInWithPassword({ email: em, password: pass });
+    // telefon klaviaturasi oxiriga bo'sh joy qo'shib yuborishi mumkin
+    if (error && pass !== pass.trim() && /invalid login/i.test(error.message || '')) ({ data, error } = await supabase.auth.signInWithPassword({ email: em, password: pass.trim() }));
     if (error || !data.session) {
       setBusy(false);
+      if (error && !/invalid login/i.test(error.message || '')) { setErr(errText(error)); return; } // internet uzilsa "parol noto'g'ri" demaydi
       const n = fails + 1; setFails(n);
       if (n >= 5) { setLockedUntil(Date.now() + 60000); setFails(0); }
       setErr('Parol noto‘g‘ri');
@@ -169,10 +185,8 @@ function AdminGate({ open, onClose }: { open: boolean; onClose: () => void }) {
       return;
     }
     try { if (!ADMIN_EMAIL) localStorage.setItem(ADMIN_EMAIL_KEY, email.trim()); } catch { /* */ }
-    setBusy(false); setFails(0); setPass('');
-    onClose();
-    toast('Admin panel — Arizalar');
-    router.push('/admin/?b=apps');
+    setFails(0); setPass('');
+    go();
   };
 
   return (
@@ -188,7 +202,7 @@ function AdminGate({ open, onClose }: { open: boolean; onClose: () => void }) {
           ? <NewPassword id="ag-new" hint="Kamida 8 belgi yoki raqam" p1={pass} p2={pass2} onP1={(v) => { setPass(v); setErr(''); }} onP2={(v) => { setPass2(v); setErr(''); }} />
           : <PasswordInput id="ag-pass" label="Parol" value={pass} onChange={(v) => { setPass(v); setErr(''); }} />}
         <div className="op-err" aria-live="polite">{err}</div>
-        <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? 'Tekshirilmoqda...' : first ? 'Parolni saqlash va kirish' : 'Kirish'}</button>
+        <button type="submit" className="btn btn-primary" disabled={busy || going}>{going ? 'Parol to‘g‘ri — panel ochilmoqda...' : busy ? 'Tekshirilmoqda...' : first ? 'Parolni saqlash va kirish' : 'Kirish'}</button>
         {demo && !first && <button type="button" className="auth-link" onClick={async () => { if (await ask('Shu telefondagi hamma sinov ma’lumotlari o‘chadi va admin paroli qaytadan qo‘yiladi.', 'Tozalash')) await demo.reset(); }}>Parolni unutdim — sinov ma’lumotlarini tozalash</button>}
       </form>
     </Modal>

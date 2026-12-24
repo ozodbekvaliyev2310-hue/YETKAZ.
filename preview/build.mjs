@@ -110,6 +110,7 @@ function slimTar(tar, wal, used) {
   await snap.exec(rd('supabase/migrations/024_katta_hajm.sql'));
   await snap.exec(rd('supabase/migrations/025_vaqt_rasm_korinish.sql'));
   await snap.exec(rd('supabase/migrations/026_parol_oldin.sql'));
+  await snap.exec(rd('supabase/migrations/027_oddiy_admin.sql'));
   const seed = rd(process.env.PREVIEW_SEED === 'full' ? 'preview/demo-seed.sql' : 'preview/demo-seed-empty.sql');
   await snap.exec('update settings set order_gap_seconds = 0'); // namuna buyurtmalari ketma-ket yoziladi
   await snap.exec('alter table stores disable trigger stores_password_trg'); // namuna egalari parolsiz yoziladi

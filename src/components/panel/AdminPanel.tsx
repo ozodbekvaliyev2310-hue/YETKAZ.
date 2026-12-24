@@ -163,7 +163,7 @@ function StoreReview({ s, regionName, onClose, onApprove, canEdit }: { s: StoreR
 }
 
 /** Tasdiqlash / muddat uzaytirish: to'lov qabul qilingach tarif muddati qo'shiladi */
-function ApproveModal({ s, onClose, onDone }: { s: StoreRow; onClose: () => void; onDone: () => void }) {
+export function ApproveModal({ s, onClose, onDone }: { s: StoreRow; onClose: () => void; onDone: () => void }) {
   const { toast, plans, profile, refreshProfile } = useApp();
   const [months, setMonths] = useState(1);
   const [busy, setBusy] = useState(false);
@@ -318,7 +318,7 @@ function StoreApplications() {
         <h2 style={{ fontSize: 20, fontWeight: 800 }}>Arizalar <span className="tabular" style={{ color: 'var(--muted)' }}>({rows.length})</span></h2>
         <div className="row g-2"><NotifyToggle testTitle="YETKAZ admin" testUrl="/admin/?b=apps" /><button type="button" className="btn btn-outline btn-sm" onClick={load}>Yangilash</button></div>
       </div>
-      <div className="notice">Chek Telegramda ariza raqami bilan keladi (masalan <span className="app-code">#7676</span>). Raqamni qidiring va <strong>“To‘lov qildi — do‘konni ochish”</strong>ni bosing. Shundan keyin kafe egasi parol qo‘yib, panelini ochadi.</div>
+      <div className="notice">Chek Telegramda ariza raqami bilan keladi (masalan <span className="app-code">#7676</span>). Raqamni qidiring va <strong>“To‘lov qildi — do‘konni ochish”</strong>ni bosing. Do‘kon egasining paneli o‘zi ochiladi.</div>
       {rows.length > 0 && (
         <input className="input" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Ariza raqami, kafe nomi yoki telefon — masalan 7676" aria-label="Arizani qidirish" />
       )}

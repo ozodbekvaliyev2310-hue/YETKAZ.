@@ -557,3 +557,10 @@ Huquq tekshiruvi har qator uchun emas, so‘rov boshida bir marta bajariladi —
 - Do'kon egasi parolni ro'yxatdan o'tishda, ariza yuborishdan oldin qo'yadi. Tasdiqlangach panel o'zi ochiladi.
 - Super Admin o'zi do'kon ochsa, panel tepasida "Admin panel / Do'konim" tugmalari chiqadi. O'z do'koni sahifasida "Do'kon paneli" tugmasi ham bor, uni faqat egasi ko'radi.
 - Menyu bo'sh turgan do'kon panelida "Mahsulot qo'shish" kartasi chiqadi.
+
+## 38. Oddiy admin panel va tarif eslatmasi (027)
+
+- Super Admin panelida 3 bo'lim: **Arizalar** (tasdiqlash), **Do'konlar** (tarif qachon tugaydi, eslatma, uzaytirish, yopish), **Yana** (moliya, buyurtmalar, sozlamalar va boshqalar).
+- "Eslatma yuborish" bosilsa, xabar egasining paneli tepasida chiqadi va telefonida bildirishnoma yoqilgan bo'lsa, unga ham boradi. Tarif tugashiga 1 kun qolganda va tugaganda o'zi ham yuboradi (`remind_plans`, har 10 daqiqada).
+- `notify` funksiyasi maxfiy so'zni `notify_config.secret` dan o'qiydi: `CRON_SECRET` qo'yish shart emas. `plan-reminders` funksiyasi endi kerak emas.
+- "7" oynasi panel ochilguncha yopilmaydi; internet uzilsa "parol noto'g'ri" demaydi.

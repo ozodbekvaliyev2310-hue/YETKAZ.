@@ -60,8 +60,8 @@ export const adminWithStore = (p: Profile | null | undefined) => p?.role === 'su
 
 export interface NavItem { key: string; label: string; icon: string; badge?: number }
 
-export function PanelShell({ role, subtitle, nav, section, onSection, warn, hero, children }: {
-  role: Role; subtitle?: string; nav: NavItem[]; section: string; onSection: (k: string) => void; warn?: ReactNode; hero?: ReactNode; children: ReactNode;
+export function PanelShell({ role, subtitle, nav, section, onSection, warn, hero, noGuide, children }: {
+  role: Role; subtitle?: string; nav: NavItem[]; section: string; onSection: (k: string) => void; warn?: ReactNode; hero?: ReactNode; noGuide?: boolean; children: ReactNode;
 }) {
   const th = ROLE_THEME[role];
   const { profile } = useApp();
@@ -98,7 +98,7 @@ export function PanelShell({ role, subtitle, nav, section, onSection, warn, hero
         {hero}
         {warn && <div className="notice red panel-warn" role="alert" style={{ marginBottom: 16 }}>{warn}</div>}
         {children}
-        <PanelGuide role={role} keys={nav.map((n) => n.key)} onPick={onSection} />
+        {!noGuide && <PanelGuide role={role} keys={nav.map((n) => n.key)} onPick={onSection} />}
       </div>
     </div>
   );

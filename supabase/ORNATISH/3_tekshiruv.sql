@@ -11,7 +11,7 @@ exception when others then return 0; end $$;
 select tekshiruv, case when ok then '✅' when shart then '❌' else '⚠️' end as holat, case when ok then '' else izoh end as nima_qilish from (values
   (1, 'Viloyatlar (14 ta)',              (select count(*) from regions) = 14, true, '1_asosiy.sql ni ishga tushiring'),
   (2, 'Mahallalar yuklangan',            (select count(*) from mahallas) > 5000, true, '2_mahallalar.sql ni ishga tushiring'),
-  (3, 'Eng oxirgi baza (026)',           to_regprocedure('store_needs_password()') is not null and to_regprocedure('my_store_ids()') is not null and to_regprocedure('place_order_once(uuid,uuid,jsonb,double precision,double precision,text,text,text,text,text,text,text,text,payment_method,text)') is not null, true, 'Yangi 1_asosiy.sql ni ishga tushiring'),
+  (3, 'Eng oxirgi baza (027)',           to_regprocedure('admin_remind_store(uuid)') is not null and to_regprocedure('my_store_ids()') is not null and to_regprocedure('place_order_once(uuid,uuid,jsonb,double precision,double precision,text,text,text,text,text,text,text,text,payment_method,text)') is not null, true, 'Yangi 1_asosiy.sql ni ishga tushiring'),
   (4, 'Himoya hamma jadvalda yoqilgan',  not exists (select 1 from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r' and not relrowsecurity), true, 'Himoyasiz jadval bor: menga ayting'),
   (5, 'Ro''yxatdan o''tish ulangan',     exists (select 1 from pg_trigger where tgname = 'on_auth_user_created'), true, '1_asosiy.sql ni qayta ishga tushiring'),
   (6, 'Rasm ombori',                     (select count(*) from storage.buckets where id in ('images', 'docs')) = 2, true, '1_asosiy.sql ni qayta ishga tushiring'),

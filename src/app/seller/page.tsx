@@ -11,6 +11,7 @@ import { Img } from '@/components/ui';
 import { QrModal, QrWelcome } from '@/components/Catalog';
 import { storeCover } from '@/lib/art';
 import { SUPPORT_TG, SUPPORT_TG_URL, expiryWhen, nextOpenLabel, storeOpenNow } from '@/lib/format';
+import { OwnerNotice } from '@/components/panel/OwnerNotice';
 import { TelegramReminders } from '@/components/panel/TelegramReminders';
 import { OwnerPassword, needsPassword } from '@/components/panel/OwnerPassword';
 import { CustomersList, InventoryLog, OrdersBoard, ProductsAdmin, PromosAdmin, StaffAdmin, StoreSettings, StoreStats, TodayCard } from '@/components/panel/StorePanel';
@@ -125,6 +126,7 @@ export default function SellerPage() {
   return (
     <PanelShell role={isOwner ? 'seller' : profile.role} subtitle={store.name} nav={nav} section={section} onSection={setSection} warn={warn}
       hero={(section === 'orders' || section === 'store') && <StoreHero store={store} isOwner={isOwner} planName={plan?.name} onChanged={loadStore} />}>
+      {isOwner && <OwnerNotice storeId={store.id} />}
       {(soon || section === 'store') && section !== 'orders' && <TelegramReminders hideWhenLinked={section !== 'store'} />}
       {section === 'orders' && isOwner && <FirstDish store={store} onGo={() => setSection('products')} />}
       {section === 'orders' && isOwner && <TodayCard store={store} />}

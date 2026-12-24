@@ -36,14 +36,14 @@ const COURIER: Row[] = [
 ];
 
 /** Panelda nima qilsa bo'lishi: birma-bir, bir qatordan. onPick bo'lsa — bosilganda o'sha bo'lim ochiladi */
-export function PanelGuide({ role, keys, onPick }: { role: Role; keys?: string[]; onPick?: (k: string) => void }) {
+export function PanelGuide({ role, keys, onPick, title = 'Bu panelda nima qila olasiz' }: { title?: string; role: Role; keys?: string[]; onPick?: (k: string) => void }) {
   const base = role === 'courier' ? COURIER : role === 'super_admin' || role === 'pro_admin' ? ADMIN : SELLER;
   const rows = base.filter((r) => role === 'courier' || !keys || keys.includes(r.key))
     .map((r) => (role === 'pro_admin' && PRO[r.key] ? { ...r, text: PRO[r.key] } : role === 'super_admin' && r.key === 'stores' ? { ...r, label: 'Moderatsiya' } : r));
   const pick = role === 'courier' ? undefined : onPick;
   return (
     <section className="pg" aria-label="Panelda nima qila olasiz">
-      <h3>Bu panelda nima qila olasiz</h3>
+      <h3>{title}</h3>
       <ul>
         {rows.map((r) => {
           const inner = <><span className="pg-ic"><TIcon name={r.icon} size={18} sw={1.9} /></span><span className="pg-txt"><strong>{r.label}</strong><span>{r.text}</span></span>{pick && <TIcon name="chevron-right" size={16} sw={2} />}</>;
