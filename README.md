@@ -54,7 +54,7 @@ yetkaz/
 5. **Authentication → URL Configuration**: Site URL — saytingiz manzili; Redirect URLs — `https://SAYTINGIZ/**`.
 
 **B. Sayt (Vercel)**
-1. GitHub repo’ni import qiling. Environment Variables:
+1. GitHub repo’ni import qilib, **Deploy** bosing. Baza manzili va ochiq kaliti `.env.production` da turibdi, sayt manzilini Vercel’ning o‘zi beradi. Boshqa baza yoki domen kerak bo‘lsa, Environment Variables (ular ustun turadi):
    - `NEXT_PUBLIC_SUPABASE_URL` — Project URL
    - `NEXT_PUBLIC_SUPABASE_ANON_KEY` — `anon public` (yoki `publishable`) kalit. **`service_role` / `sb_secret_` emas!**
    - `NEXT_PUBLIC_SITE_URL` — `https://SAYTINGIZ`

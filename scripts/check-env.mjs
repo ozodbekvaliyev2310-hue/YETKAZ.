@@ -2,7 +2,8 @@
 // (aks holda sayt ochiladi-yu, ishlamaydi). Lokal .env.local ham o'qiladi.
 import fs from 'node:fs';
 
-for (const f of ['.env', '.env.local', '.env.production', '.env.production.local']) {
+// Next.js bilan bir xil tartib: birinchi topilgani ustun
+for (const f of ['.env.production.local', '.env.local', '.env.production', '.env']) {
   if (!fs.existsSync(f)) continue;
   for (const line of fs.readFileSync(f, 'utf8').split(/\r?\n/)) {
     const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/);
@@ -14,7 +15,9 @@ const errors = [];
 const warn = [];
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
 const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
-const site = process.env.NEXT_PUBLIC_SITE_URL || '';
+// Vercel'da yozilmasa ham manzil o'zi topiladi (domen ulansa — o'sha domen)
+const vercel = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+const site = process.env.NEXT_PUBLIC_SITE_URL || (vercel ? 'https://' + vercel : '');
 
 if (!/^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/.test(url) && !/^https:\/\//.test(url)) errors.push('NEXT_PUBLIC_SUPABASE_URL — Supabase "Project URL" (https://xxxx.supabase.co)');
 if (url.includes('XXXXXXXX')) errors.push('NEXT_PUBLIC_SUPABASE_URL hali namunaviy qiymatda');
