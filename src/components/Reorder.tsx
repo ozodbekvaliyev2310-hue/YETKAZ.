@@ -27,7 +27,7 @@ export function ReorderButton({ o, className = 'btn btn-soft btn-sm' }: { o: Ord
     if (cart.length && !(await ask('Savatdagi taomlar o‘rniga ' + orderNo(o.id) + ' buyurtma tarkibi qo‘yilsinmi?', 'Almashtirish'))) return;
     const items: CartItem[] = list.map((p) => ({
       product_id: p.id, store_id: p.store_id, name: p.name, price: p.price, image_url: p.image_url,
-      qty: Math.min(want.get(p.id) || 1, p.stock), stock: p.stock, category: p.category,
+      qty: Math.min(want.get(p.id) || 1, p.stock), stock: p.stock, category: p.category, prep_minutes: p.prep_minutes ?? null,
     }));
     loadCart(items, o.store_name);
     const less = (o.order_items || []).length > items.length || items.some((i) => i.qty < (want.get(i.product_id) || 0));

@@ -121,6 +121,10 @@ function StoreInner() {
   const end = whole ? shown >= local.length : done;
 
   const total = useMemo(() => Object.values(catCounts).reduce((a, b) => a + b, 0), [catCounts]);
+  const layout = store?.layout || null;
+  const gridCls = layout === 'A' ? 'grid-a' : layout === 'B' ? 'grid-b' : 'grid-prod';
+  // A ko'rinishda bo'lim yo'q: eski tanlov qolib ketmasin
+  useEffect(() => { if (layout === 'A') setCat('Barchasi'); }, [layout]);
   const cats = useMemo(() => ['Barchasi', ...Object.keys(catCounts).sort((a, b) => catCounts[b] - catCounts[a])], [catCounts]);
 
   if (loadErr) {
@@ -268,20 +272,20 @@ function StoreInner() {
           </div>
         </div>
       </details>
-      <div className="sticky-cats">
+      <div className={layout ? 'lay-cats-bar' : 'sticky-cats'}>
         <div className="between wrap g-2">
-          <div className="row g-2 no-scrollbar" style={{ overflowX: 'auto', flexWrap: 'nowrap', maxWidth: '100%' }}>
+          {layout !== 'A' && <div className="row g-2 no-scrollbar" style={layout === 'B' ? { flexWrap: 'wrap' } : { overflowX: 'auto', flexWrap: 'nowrap', maxWidth: '100%' }}>
             {cats.map((c) => (
               <button key={c} type="button" className={'chip' + (cat === c ? ' active' : '')} onClick={() => setCat(c)}>
                 {c === 'Barchasi' ? 'Hammasi' : c} {total > 0 && <span className="chip-count tabular">{c === 'Barchasi' ? total : catCounts[c]}</span>}
               </button>
             ))}
-          </div>
+          </div>}
           <input className="input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Menyudan qidirish..." style={{ maxWidth: 260, height: 38 }} />
         </div>
       </div>
-      {list.length === 0 && waiting ? <SkProds /> : (
-        <WindowList items={list} chunk={12} className="grid-prod" render={(p) => <ProductCard key={p.id} p={p} storeName={store.name} />} />
+      {list.length === 0 && waiting ? <SkProds grid={gridCls} /> : (
+        <WindowList items={list} chunk={12} className={gridCls} render={(p) => <ProductCard key={p.id} p={p} storeName={store.name} storePrep={store.prep_minutes} layout={layout} />} />
       )}
       {!waiting && !err && end && list.length === 0 && <Empty>{q.trim() ? '“' + q.trim() + '” bo‘yicha taom topilmadi.' : 'Ushbu bo‘limda taom yo‘q.'}</Empty>}
       {bundle && <LoadMore onMore={() => (whole ? setShown((n) => n + PAGE) : loadPage(products.length === 0))} busy={!whole && busy} done={end} error={whole ? null : err} label="Yana taomlar" />}

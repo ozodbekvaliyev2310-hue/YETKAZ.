@@ -4,7 +4,9 @@ import { useCallback, useEffect, useState } from 'react';
 import { useApp } from '@/lib/app';
 import { supabase, errText } from '@/lib/supabase';
 import { orderNo, orderNoText, COURIER_HOURS, COURIER_TRANSPORT, PAY_LABEL, PAY_STATUS_LABEL, ROLE_LABEL, STATUS_LABEL, WEEKDAYS_SHORT, dateTimeLabel, dayLabel, fmt, isFinalStatus, prettyPhone, svgFallback, tashkentDate, areasLabel, freeLabel, fullDateTime, agoLabel, dateLabel, loginPhone, normalizePhone, phoneEmail, hoursLabel, appCode } from '@/lib/format';
-import type { CourierApplication, Order, OrderStatus, Plan, Profile, Role, Settings, Store } from '@/lib/types';
+import { suggestLayout } from '@/lib/prep';
+import { LayoutModal, LayoutPick, saveLayout } from './LayoutPick';
+import type { StoreLayout, CourierApplication, Order, OrderStatus, Plan, Profile, Role, Settings, Store } from '@/lib/types';
 import { Empty, Img, Loader, Modal, ModalHead, StatCard } from '../ui';
 import QRCode from 'qrcode';
 import { QrModal, storeLink } from '../Catalog';
@@ -168,8 +170,15 @@ function ApproveModal({ s, onClose, onDone }: { s: StoreRow; onClose: () => void
   const trialBlocked = !!pl?.is_trial && !!s.trial_used;
   const unit = pl?.period_days ? pl.period_days + ' kun' : 'oy';
   const price = s.custom_price ?? pl?.price ?? 0;
+  // Yangi do'konga tavsiya belgilanib turadi. Oldin ishlagan do'konning ko'rinishiga tegilmaydi
+  const asks = s.status !== 'APPROVED';
+  const [layout, setLayout] = useState<StoreLayout | null>(s.layout || (s.approved_at ? null : suggestLayout(s.category)));
   const go = async () => {
     setBusy(true);
+    if (asks && layout && layout !== s.layout) {
+      const e = await saveLayout(s.id, layout);
+      if (e) { setBusy(false); toast(errText(e), 'error'); return; }
+    }
     const { error } = await supabase.rpc('admin_set_store_status', { p_store: s.id, p_status: 'APPROVED', p_months: months });
     setBusy(false);
     if (error) { toast(errText(error), 'error'); return; }
@@ -190,6 +199,7 @@ function ApproveModal({ s, onClose, onDone }: { s: StoreRow; onClose: () => void
         <div style={{ fontSize: 12.5, color: 'var(--muted)' }}>
           Tarif: {pl?.name} — {fmt(price * Math.max(months, 0))}{months > 0 && !pl?.is_trial ? ' (' + months + ' × ' + fmt(price) + ')' : ''}
         </div>
+        {asks && <div><span className="field-label">Mahsulotlar mijozga qanday ko‘rinsin?</span><LayoutPick value={layout} suggest={suggestLayout(s.category)} onChange={setLayout} /></div>}
         {s.status !== 'APPROVED' && !trialBlocked && <div className="notice green">Tasdiqlangan zahoti kafe ishga tushadi: mijozlarga ko‘rinadi, egasi parol qo‘yib panelini ochadi.</div>}
         <button type="button" className="btn btn-primary" disabled={busy || months < 1 || trialBlocked} onClick={go}>To‘lov qabul qilindi — tasdiqlash</button>
       </div>
@@ -358,6 +368,7 @@ export function AdminStores({ canEdit }: { canEdit: boolean }) {
   const [custom, setCustom] = useState<{ s: StoreRow; price: string; products: string } | null>(null);
   const [qr, setQr] = useState<StoreRow | null>(null);
   const [view, setView] = useState<StoreRow | null>(null);
+  const [lay, setLay] = useState<StoreRow | null>(null);
   const [q, setQ] = useState('');
 
   const load = useCallback(async () => {
@@ -427,6 +438,7 @@ export function AdminStores({ canEdit }: { canEdit: boolean }) {
                       <td className="td-act">
                         <div className="row g-2 wrap">
                           <button type="button" className="btn btn-outline btn-xs" onClick={() => setView(s)}>Ko‘rish</button>
+                          <button type="button" className="btn btn-outline btn-xs" onClick={() => setLay(s)}>Ko‘rinish: {s.layout ? (s.layout === 'A' ? '1 ta' : '2 ta') : 'eski'}</button>
                           {s.status !== 'APPROVED' && <button type="button" className="btn btn-primary btn-xs" onClick={() => setAct(s)}>Tasdiqlash</button>}
                           {s.status === 'APPROVED' && <button type="button" className="btn btn-soft btn-xs" onClick={() => setAct(s)}>Muddat uzaytirish</button>}
                           {s.status !== 'BLOCKED' && <button type="button" className="btn btn-outline btn-xs" onClick={async () => { if (await ask(s.name + ' bloklansinmi? Do‘kon mijozlarga ko‘rinmay qoladi.', 'Bloklash')) setStatus(s, 'BLOCKED'); }}>Bloklash</button>}
@@ -443,6 +455,7 @@ export function AdminStores({ canEdit }: { canEdit: boolean }) {
       {qr && <QrModal store={qr} open={!!qr} onClose={() => setQr(null)} />}
       {view && <StoreReview s={view} canEdit={canEdit} regionName={regions.find((r) => r.id === view.region_id)?.name || ''} onClose={() => setView(null)} onApprove={() => { setAct(view); setView(null); }} />}
       {act && <ApproveModal s={act} onClose={() => setAct(null)} onDone={() => { setAct(null); load(); }} />}
+      {lay && <LayoutModal s={lay} onClose={() => setLay(null)} onDone={() => { setLay(null); load(); }} />}
       <Modal open={!!custom} onClose={() => setCustom(null)}>
         {custom && (
           <form className="col g-3" onSubmit={(e) => { e.preventDefault(); saveCustom(); }}>

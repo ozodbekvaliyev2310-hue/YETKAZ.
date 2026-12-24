@@ -1,10 +1,12 @@
 import type { DaySchedule, DeliveryArea, District, OrderStatus, Plan, Store } from './types';
 
 /** Ovqatlanish joyi turlari (do'kon kategoriyasi) */
-export const STORE_TYPES = ['Milliy taomlar', 'Fast food', 'Kafe', 'Pitsa', 'Choyxona', 'Qandolat'];
+export const STORE_TYPES = ['Milliy taomlar', 'Fast food', 'Kafe', 'Pitsa', 'Choyxona', 'Qandolat', 'Do‘kon'];
 export const CATEGORIES = ['Barchasi', ...STORE_TYPES];
 /** Menyu bo'limlari (taom kategoriyasi) */
 export const MENU_SECTIONS = ['Birinchi taomlar', 'Ikkinchi taomlar', 'Kaboblar', 'Fast food', 'Pitsa', 'Salatlar', 'Non va somsa', 'Ichimliklar', 'Shirinliklar'];
+/** "Do‘kon" turidagilar uchun bo'limlar */
+export const SHOP_SECTIONS = ['Ichimliklar', 'Shirinliklar', 'Non mahsulotlari', 'Sut mahsulotlari', 'Meva va sabzavot', 'Go‘sht va kolbasa', 'Oziq-ovqat', 'Gigiyena', 'Uy uchun', 'Boshqa'];
 
 /** Mijoz ko'radigan 4 bosqich. Panel ichidagi mayda holatlar (tasdiqlandi, tayyor...) shularga birlashadi */
 export const TRACK_STEPS = ['Qabul qilindi', 'Tayyorlanmoqda', 'Kuryerda', 'Yetkazildi'] as const;

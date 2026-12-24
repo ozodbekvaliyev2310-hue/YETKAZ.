@@ -40,6 +40,23 @@ const STEP_ICONS = ['circle-check', 'chef-hat', 'motorbike', 'home'];
 /** Har bosqich qaysi holat yozilganda boshlangan */
 const STEP_EVENTS: OrderStatus[][] = [['TASDIQLANDI'], ['TAYYORLANMOQDA'], ['ON_THE_WAY'], ['YETKAZILDI']];
 
+/** Tayyor bo'lish vaqti kafe tasdiqlagan paytdan hisoblanadi; yetkazish bunga kirmaydi */
+function ReadyBox({ o }: { o: Order }) {
+  const n = o.prep_minutes;
+  if (n === null || n === undefined || !['AWAITING_PAYMENT', 'YANGI', 'TASDIQLANDI', 'TAYYORLANMOQDA'].includes(o.status)) return null;
+  const ok = (o.order_events || []).find((e) => e.status === 'TASDIQLANDI') || (o.order_events || []).find((e) => e.status === 'TAYYORLANMOQDA');
+  const eta = ok ? new Date(new Date(ok.created_at).getTime() + n * 60000) : null;
+  const late = !!eta && n > 0 && eta.getTime() < Date.now();
+  return (
+    <div className="co-ready" role="note"><TIcon name="clock" size={18} sw={2} />
+      <span>
+        <strong className="tabular">{!n ? 'Tayyor turibdi' : !eta ? 'Tayyor bo‘ladi: ~' + n + ' daqiqa' : late ? 'Taxminiy vaqt ' + tashkentHHMM(eta) + ' edi, kafe hali tayyorlamoqda' : 'Tayyor bo‘ladi: ~' + tashkentHHMM(eta) + ' da (~' + n + ' daqiqa)'}</strong>
+        <small>{eta || !n ? '' : 'Vaqt kafe tasdiqlaganidan keyin boshlanadi. '}Yetkazish vaqti bunga kirmaydi</small>
+      </span>
+    </div>
+  );
+}
+
 export function TrackingCard({ o, onCancel, onRate }: { o: Order; courierLoc?: CourierLoc | null; onCancel: () => void; onRate: () => void }) {
   const final = o.status === 'BEKOR' || o.status === 'RAD_ETILDI';
   const t = trackState(o.status, o.courier_name);
@@ -89,6 +106,8 @@ export function TrackingCard({ o, onCancel, onRate }: { o: Order; courierLoc?: C
               <a className="btn btn-primary call-store" href={'tel:' + o.store_phone}><TIcon name="phone" size={18} sw={2} />Kafega qo‘ng‘iroq <span className="tabular nowrap">{prettyPhone(o.store_phone)}</span></a>
             </div>
           )}
+
+          <ReadyBox o={o} />
 
           {o.payment_method === 'TRANSFER' && o.payment_status !== 'PAID' && !final && <PayoutBox o={o} />}
 

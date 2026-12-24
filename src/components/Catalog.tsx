@@ -8,7 +8,9 @@ import { activePromo } from '@/lib/promo';
 import { TIcon } from './Icons';
 import { StoreLink } from './StoreLink';
 import { productArt, storeArt } from '@/lib/art';
-import type { Product, Store } from '@/lib/types';
+import { photosOf, prepLabel, prepOf } from '@/lib/prep';
+import type { Product, Store, StoreLayout } from '@/lib/types';
+import { Gallery } from './Gallery';
 import { Img, Modal, ModalHead, Stepper } from './ui';
 
 const qrLib = () => import('qrcode').then((m) => m.default); // faqat QR kerak bo'lganda yuklanadi
@@ -88,7 +90,8 @@ function ConflictModal({ c, onClose, onConfirm }: { c: { p: Product; storeName: 
   );
 }
 
-export function ProductCard({ p, storeName }: { p: Product; storeName: string }) {
+/** layout: A — katta rasm (qatorda 1 ta), B — qatorda 2 ta. storePrep — kafening umumiy vaqti. demo — sotuvchi oynasidagi namuna (bosilmaydi) */
+export function ProductCard({ p, storeName, storePrep, layout, demo }: { p: Product; storeName: string; storePrep?: number | null; layout?: StoreLayout | null; demo?: boolean }) {
   const { cart, setQty } = useApp();
   const { add, conflict, setConflict } = useAdd();
   const [open, setOpen] = useState(false);
@@ -96,22 +99,28 @@ export function ProductCard({ p, storeName }: { p: Product; storeName: string })
   const pct = p.old_price && p.old_price > p.price ? Math.round(((p.old_price - p.price) / p.old_price) * 100) : 0;
   const fb = productArt(p.name, p.category);
   const out = p.stock <= 0 || !!p.sold_out;
+  const big = layout === 'A';
+  const urls = photosOf(p);
+  const time = prepLabel(prepOf(p.prep_minutes, storePrep));
+  const show = () => { if (!demo) setOpen(true); };
+  const plus = () => { if (!demo) add(p, storeName); };
 
   return (
-    <article className="card pc" style={{ opacity: out ? 0.6 : 1 }}>
-      <button type="button" className="media-prod" onClick={() => setOpen(true)} aria-label={p.name}>
-        <Img small src={p.image_url} alt={p.name} fallback={fb} />
+    <article className={'card pc' + (big ? ' pc-big' : '')} style={{ opacity: out ? 0.6 : 1 }}>
+      <Gallery small={!big} urls={urls} alt={p.name} fallback={fb} onOpen={show}>
         {pct > 0 && <span className="badge badge-red" style={{ position: 'absolute', top: 8, left: 8 }}>-{pct}%</span>}
         {!out && p.stock <= 5 && <span className="badge badge-amber tabular" style={{ position: 'absolute', bottom: 8, left: 8, fontSize: 10.5 }}>{p.stock} ta qoldi</span>}
         {out && <span className="badge badge-ink" style={{ position: 'absolute', bottom: 8, left: 8 }}>Tugadi</span>}
-      </button>
-      {!inC && !out && (
-        <button type="button" className="pc-add" onClick={() => add(p, storeName)} aria-label={p.name + ' savatga qo‘shish'}>+</button>
+      </Gallery>
+      {!big && !inC && !out && (
+        <button type="button" className="pc-add" onClick={plus} aria-label={p.name + ' savatga qo‘shish'}>+</button>
       )}
       <div className="pc-body">
         <div className="tabular"><span className="pc-price">{fmt(p.price)}</span>{p.old_price ? <span className="pc-old">{fmt(p.old_price)}</span> : null}</div>
-        <button type="button" className="pc-name" onClick={() => setOpen(true)}>{p.name}</button>
-        <div className="pc-meta truncate">{p.unit}{storeName ? ' • ' + storeName : ''}</div>
+        <button type="button" className="pc-name" onClick={show}>{p.name}</button>
+        <div className="pc-meta truncate">{p.unit}{storeName && !layout ? ' • ' + storeName : ''}</div>
+        {time && <div className="pc-time tabular"><TIcon name="clock" size={14} sw={2.2} />{time}</div>}
+        {big && !inC && <button type="button" className="btn btn-primary pc-buy" disabled={out} onClick={plus} aria-label={p.name + ' savatga qo‘shish'}>{out ? 'Tugadi' : 'Qo‘shish'}</button>}
         {inC && (
           <div className="pc-step"><Stepper qty={inC.qty} onMinus={() => setQty(p.id, inC.qty - 1)} onPlus={() => add(p, storeName)} /></div>
         )}
@@ -120,9 +129,10 @@ export function ProductCard({ p, storeName }: { p: Product; storeName: string })
       <Modal open={open} onClose={() => setOpen(false)}>
         <div className="col g-3">
           <ModalHead title={p.name} sub={storeName} onClose={() => setOpen(false)} />
-          <div className="media-prod" style={{ borderRadius: 14 }}>
-            <Img src={p.image_url} alt={p.name} fallback={fb} />
-            {pct > 0 && <span className="badge badge-red" style={{ position: 'absolute', top: 10, left: 10 }}>-{pct}%</span>}
+          <div className="gal-big">
+            <Gallery urls={urls} alt={p.name} fallback={fb}>
+              {pct > 0 && <span className="badge badge-red" style={{ position: 'absolute', top: 10, left: 10 }}>-{pct}%</span>}
+            </Gallery>
           </div>
           {p.description && <p style={{ fontSize: 13.5, color: 'var(--ink-2)' }}>{p.description}</p>}
           <div className="between">
@@ -130,6 +140,7 @@ export function ProductCard({ p, storeName }: { p: Product; storeName: string })
               <strong style={{ fontSize: 22 }}>{fmt(p.price)}</strong>
               {p.old_price ? <span className="pc-old" style={{ fontSize: 13 }}>{fmt(p.old_price)}</span> : null}
               <div style={{ fontSize: 12.5, color: 'var(--muted)' }}>{p.unit}</div>
+              {time && <div className="pc-time"><TIcon name="clock" size={14} sw={2.2} />{time}</div>}
             </div>
             <span className={'badge tabular ' + (!out ? 'badge-green' : 'badge-red')}>{!out ? 'Zaxirada: ' + p.stock + ' ta' : 'Tugadi'}</span>
           </div>

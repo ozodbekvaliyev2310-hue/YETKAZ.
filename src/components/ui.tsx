@@ -27,9 +27,9 @@ function SkCards({ n = 3 }: { n?: number }) {
   );
 }
 
-export function SkProds({ n = 8 }: { n?: number }) {
+export function SkProds({ n = 8, grid = 'grid-prod' }: { n?: number; grid?: string }) {
   return (
-    <div className="grid-prod" aria-hidden="true">
+    <div className={grid} aria-hidden="true">
       {Array.from({ length: n }, (_, i) => (
         <div key={i} className="card sk-card">
           <div className="sk sk-square" />

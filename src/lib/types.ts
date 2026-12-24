@@ -52,6 +52,9 @@ export interface DeliveryMfy { name: string; fee: number | null }
 /** Yetkazish tumani: fee bo'sh — asosiy narx; mfys bo'sh yoki yo'q — butun tuman */
 export interface DeliveryArea { district_id: number; fee: number | null; mfys?: DeliveryMfy[] | null }
 
+/** Do'kon sahifasida mahsulotlar: A — katta rasm, qatorda 1 ta; B — qatorda 2 ta (025, faqat Super Admin tanlaydi) */
+export type StoreLayout = 'A' | 'B';
+
 export interface Store {
   id: string;
   /** 015: ariza raqami, chiroyli 4 xonali son */
@@ -88,6 +91,8 @@ export interface Store {
   promo_until?: string | null;
   is_open: boolean;
   prep_minutes: number | null;
+  /** Bo'sh — eski ko'rinish */
+  layout?: StoreLayout | null;
   status: StoreStatus;
   plan_id: string;
   plan_paid_until: string | null;
@@ -117,6 +122,10 @@ export interface Product {
   /** Kafe bir bosishda "Tugadi" qilgan — zaxira soniga qaramay sotilmaydi */
   sold_out?: boolean;
   image_url: string | null;
+  /** 2- va 3-rasm (birinchisi — image_url) */
+  extra_images?: string[] | null;
+  /** Tayyor bo'lish vaqti: bo'sh — kafening umumiy vaqti, 0 — tayyor turadi */
+  prep_minutes?: number | null;
   created_at: string;
 }
 
@@ -159,6 +168,8 @@ export interface Order {
   service_fee: number;
   total: number;
   promo_code: string | null;
+  /** Buyurtma paytidagi tayyor bo'lish vaqti (eng uzoq taom) */
+  prep_minutes?: number | null;
   payment_method: PaymentMethod;
   payment_status: PaymentStatus;
   reject_reason: string | null;
@@ -179,6 +190,7 @@ export interface CartItem {
   qty: number;
   stock: number;
   category?: string;
+  prep_minutes?: number | null;
 }
 
 export interface UserLocation {

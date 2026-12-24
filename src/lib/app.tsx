@@ -301,7 +301,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (ex.qty >= p.stock) return 'nostock';
       items = items.map((i) => (i.product_id === p.id ? { ...i, qty: i.qty + 1, stock: p.stock, price: p.price } : i));
     } else {
-      items = [...items, { product_id: p.id, store_id: p.store_id, name: p.name, price: p.price, image_url: p.image_url, qty: 1, stock: p.stock, category: p.category }];
+      items = [...items, { product_id: p.id, store_id: p.store_id, name: p.name, price: p.price, image_url: p.image_url, qty: 1, stock: p.stock, category: p.category, prep_minutes: p.prep_minutes ?? null }];
     }
     persistCart(items, storeName);
     return 'ok';

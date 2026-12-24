@@ -19,6 +19,7 @@ import { clearDraft, takeDraft, writeDraft } from '@/lib/resume';
 import { PhoneInput } from '@/components/PhoneInput';
 import { IconCart, TIcon } from '@/components/Icons';
 import { productArt } from '@/lib/art';
+import { cartPrep } from '@/lib/prep';
 
 
 const LAST_ORDER_KEY = 'yetkaz_last_order_v1';
@@ -85,15 +86,17 @@ export default function CartPage() {
       if (!on || !ps) return;
       const map = new Map((ps as Product[]).map((p) => [p.id, p]));
       let changed = false;
+      let quiet = false; // vaqt yoki rasm yangilansa — xabar chiqarmasdan
       const next: CartItem[] = [];
       for (const i of cart) {
         const p = map.get(i.product_id);
         if (!p || !p.is_active || p.stock <= 0 || p.sold_out) { changed = true; continue; }
         const qty = Math.min(i.qty, p.stock);
         if (qty !== i.qty || p.price !== i.price || p.stock !== i.stock || p.name !== i.name) changed = true;
-        next.push({ ...i, qty, price: p.price, stock: p.stock, name: p.name, image_url: p.image_url });
+        if ((p.prep_minutes ?? null) !== (i.prep_minutes ?? null) || p.image_url !== i.image_url) quiet = true;
+        next.push({ ...i, qty, price: p.price, stock: p.stock, name: p.name, image_url: p.image_url, prep_minutes: p.prep_minutes ?? null });
       }
-      if (changed) { replaceCart(next); toast('Savat yangilandi: narx yoki zaxira o‘zgargan', 'info'); }
+      if (changed) { replaceCart(next); toast('Savat yangilandi: narx yoki zaxira o‘zgargan', 'info'); } else if (quiet) replaceCart(next);
     })();
     return () => { on = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -229,6 +232,11 @@ export default function CartPage() {
     );
   }
 
+  const prep = cartPrep(cart, store.prep_minutes);
+  const ready = prep === null ? null : (
+    <div className="co-ready"><TIcon name="clock" size={18} sw={2} />
+      <span><strong>{prep ? <>Tayyor bo‘ladi: ~{prep} daqiqa</> : 'Tayyor turibdi'}</strong><small>Yetkazish vaqti bunga kirmaydi</small></span></div>
+  );
   const steps = ['Savat', 'Manzil', 'Tasdiqlash'];
   const StepBar = () => (
     <ol className="co-steps" aria-label="Bosqichlar">
@@ -303,7 +311,7 @@ export default function CartPage() {
               {service > 0 && <div className="between"><span>Xizmat haqi</span><strong className="tabular">{fmt(service)}</strong></div>}
             </div>
             <div className="co-total between"><strong>Jami to‘lov</strong><strong className="tabular">{fmt(total)}</strong></div>
-            {store.prep_minutes ? <span className="hint">Tayyor bo‘ladi: ~{store.prep_minutes} daqiqa</span> : null}
+            {ready}
           </div>
 
           <div className="co-bar">
@@ -384,6 +392,7 @@ export default function CartPage() {
               {service > 0 && <div className="between"><span>Xizmat haqi</span><strong className="tabular">{fmt(service)}</strong></div>}
             </div>
             <div className="co-total between"><strong>Jami to‘lov</strong><strong className="tabular">{fmt(total)}</strong></div>
+            {ready}
           </div>
           <p className="co-terms">Buyurtma berish bilan <Link href="/shartlar/">shartlar</Link> va <Link href="/maxfiylik/">maxfiylik qoidalari</Link>ga rozilik bildirasiz</p>
           {err && <div className="notice red">{err}</div>}

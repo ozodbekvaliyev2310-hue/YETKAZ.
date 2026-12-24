@@ -531,3 +531,17 @@ SQL Editor’da `supabase/ORNATISH/3_tekshiruv.sql` ni ishga tushiring. U hech n
 ## 34. Katta hajm (024)
 
 Huquq tekshiruvi har qator uchun emas, so‘rov boshida bir marta bajariladi — kim nimani ko‘rishi o‘zgarmagan. O‘z serverimizda 200 do‘kon, 20 000 taom va 60 000 buyurtmada sinalgan. Yangi `1_asosiy.sql` ni ishga tushirsangiz kifoya.
+
+## 35. Do'kon ko'rinishi, 1–3 rasm va tayyor bo'lish vaqti (025)
+
+**O'rnatish:** yangi `supabase/ORNATISH/1_asosiy.sql` ni SQL Editor'da qayta ishga tushiring (eski ma'lumot o'chmaydi), keyin `3_tekshiruv.sql`.
+
+**Do'kon ko'rinishi (faqat Super Admin).** Arizani tasdiqlash oynasida va Moderatsiya → do'kon → "Ko'rinish" tugmasida:
+- A: katta rasm, qatorda 1 ta, bo'limlar chiqmaydi. Kafe va oshxonaga tavsiya.
+- B: qatorda 2 ta, bo'limlar hammasi ko'rinadi. "Do'kon" turiga tavsiya.
+- `stores.layout` bo'sh bo'lsa, do'kon eski ko'rinishida qoladi. Almashtirilsa mahsulot, rasm va bo'limlar o'zgarmaydi.
+- Kafe egasida bu ustunni yozish huquqi yo'q, `admin_set_store_layout` esa faqat `super_admin` uchun ishlaydi.
+
+**Rasmlar.** Birinchi rasm avvalgidek `products.image_url`, 2- va 3-rasm `products.extra_images` (baza 4-rasmni qabul qilmaydi). 2- va 3-rasm mijoz surgandagina yuklanadi. Almashtirilgan, o'chirilgan yoki saqlanmagan rasm ombordan o'chadi (`PhotoSlots.tsx`, `ProductsAdmin`).
+
+**Vaqt.** `products.prep_minutes`: bo'sh = kafening umumiy vaqti, 0 = "Tayyor turadi", 1–180 = daqiqa. Savatda eng uzoq taom vaqti olinadi, `orders.prep_minutes` ga buyurtma paytida yoziladi va keyin o'zgarmaydi. Kuzatish sahifasida vaqt kafe tasdiqlagan paytdan hisoblanadi, yetkazish bunga kirmaydi.

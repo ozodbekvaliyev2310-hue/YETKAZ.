@@ -108,3 +108,13 @@ export function catTheme(category: string): { bg: string; main: string; dark: st
   const [bg, main, dark] = PALETTE[category] || ['#EEF3EF', '#17211C', '#17211C'];
   return { bg, main, dark, icon: CATEGORY_ICON[category] || 'layout-grid' };
 }
+
+const ICON_SECTION: Record<string, string> = {
+  soup: 'Birinchi taomlar', grill: 'Kaboblar', sausage: 'Fast food', burger: 'Fast food', pizza: 'Pitsa', salad: 'Salatlar', bread: 'Non va somsa',
+  cup: 'Ichimliklar', coffee: 'Ichimliklar', 'glass-full': 'Ichimliklar', milkshake: 'Ichimliklar', cake: 'Shirinliklar', 'ice-cream': 'Shirinliklar', cookie: 'Shirinliklar',
+};
+/** Bo'lim so'ralmaydigan (A) ko'rinishda yangi taomning bo'limi nomidan topiladi — keyin B ga o'tilsa bo'limlar tayyor turadi */
+export function guessSection(name: string, sections: string[]): string {
+  const s = ICON_SECTION[iconFor(name, '')] || 'Ikkinchi taomlar';
+  return sections.includes(s) ? s : sections[sections.length - 1];
+}

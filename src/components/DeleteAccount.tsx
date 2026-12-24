@@ -39,8 +39,8 @@ export function DeleteAccount({ profile }: { profile: Profile }) {
       const { data: s } = await supabase.from('stores').select('id,logo_url,banner_url,storefront_url').eq('owner_id', profile.id).maybeSingle();
       if (s) {
         const st = s as { id: string; logo_url: string | null; banner_url: string | null; storefront_url: string | null };
-        const { data: ps } = await supabase.from('products').select('image_url').eq('store_id', st.id);
-        imgs.push(st.logo_url, st.banner_url, st.storefront_url, ...((ps as { image_url: string | null }[]) || []).map((p) => p.image_url));
+        const { data: ps } = await supabase.from('products').select('image_url,extra_images').eq('store_id', st.id);
+        imgs.push(st.logo_url, st.banner_url, st.storefront_url, ...((ps as { image_url: string | null; extra_images: string[] | null }[]) || []).flatMap((p) => [p.image_url, ...(p.extra_images || [])]));
       }
     }
     await removeImages(imgs);
