@@ -115,6 +115,7 @@ function slimTar(tar, wal, used) {
   await snap.exec('alter table stores disable trigger stores_password_trg'); // namuna egalari parolsiz yoziladi
   await snap.exec(seed.split('{{PW}}').join(crypto.createHash('sha256').update('123456').digest('hex')));
   await snap.exec('alter table stores enable trigger stores_password_trg');
+  if (TILES) await snap.exec("update profiles set password_set_at = now() where role = 'customer'"); // sinov tugmalari doim bitta parol bilan kiradi
   // Tarqatiladigan nusxa: tayyor parolli hisob yo'q. Bo'sh rejimda namuna odamlar ham yo'q — faqat admin (parolini o'zi qo'yadi)
   if (!TILES || process.env.PREVIEW_GAP === '1') await snap.exec('update settings set order_gap_seconds = default');
   if (!TILES) {
