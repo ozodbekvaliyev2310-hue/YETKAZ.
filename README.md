@@ -49,6 +49,7 @@ yetkaz/
 1. https://supabase.com → **New project**. Database parolini o‘zingizda saqlang.
 2. **SQL Editor → New query** → `supabase/ORNATISH/1_asosiy.sql` ni to‘liq joylashtiring → **Run**.
 3. Yangi so‘rovda `supabase/ORNATISH/2_mahallalar.sql` → **Run**. Ikkala faylni qayta ishga tushirsa ham zarar qilmaydi.
+   **Telefondan osoni:** 2 va 3-qadam o‘rniga `supabase/ORNATISH/0_hammasi_telefondan.sql` (qisqa) ni qo‘yib **Run** — katta fayllarni o‘zi yuklaydi va natijani tekshirib ko‘rsatadi.
 4. **Authentication → Sign In / Providers → Email**: yoqilgan bo‘lsin, **Confirm email** ni **o‘chiring** — majburiy. Odamlar telefon raqami bilan kiradi, email yozmaydi (18–20 va 21-bo‘lim).
 5. **Authentication → URL Configuration**: Site URL — saytingiz manzili; Redirect URLs — `https://SAYTINGIZ/**`.
 
