@@ -7,7 +7,7 @@ import { useApp } from '@/lib/app';
 import { errText, supabase } from '@/lib/supabase';
 import { LoadMore } from '@/components/Net';
 import { WindowList } from '@/components/WindowList';
-import { WEEKDAYS, dayLabel, deliveryQuote, fmt, monogram, nextOpenLabel, ratingLabel, storeOpenNow, deliveryFrom, districtIdOf, freeLabel, tashkentWeekday, todayHours } from '@/lib/format';
+import { deliveryQuote, fmt, monogram, nextOpenLabel, ratingLabel, storeOpenNow, deliveryFrom, districtIdOf, freeLabel, todayHours } from '@/lib/format';
 import { TIcon } from '@/components/Icons';
 import { storeArt, storeCover } from '@/lib/art';
 import { cachedStore, getPeek, keepStore, loadStore, type StoreBundle } from '@/lib/store-cache';
@@ -156,7 +156,6 @@ function StoreInner() {
   const open = storeOpenNow(store);
   // narx faqat shu kafening o'z sozlamasidan
   const quote = deliveryQuote(store, districtIdOf(districts, location.regionId, location.city), 0, location.mfy);
-  const dname = new Map(districts.map((d) => [d.id, d.name]));
   const promo = activePromo(store);
   const regionName = (regions || []).find((r) => r.id === store.region_id)?.name;
   const mapLink = 'https://yandex.uz/maps/?text=' + encodeURIComponent([regionName, store.district, store.mfy, store.address].filter(Boolean).join(', '));
@@ -259,33 +258,7 @@ function StoreInner() {
         <div><span>Bugun</span><strong>{todayHours(store).replace('Bugun ', '')}</strong></div>
         <div><span>Tayyorlash</span><strong className="tabular">{store.prep_minutes ? '~' + store.prep_minutes + ' daq' : '—'}</strong></div>
       </div>
-      <details className="store-more">
-        <summary>Ish jadvali, yetkazish narxlari va manzil</summary>
-        <div className="store-more-body">
-          <div className="col g-1">
-            {store.schedule.map((d, i) => (
-              <div key={i} className={'between' + (i === tashkentWeekday() ? ' today' : '')} style={{ fontSize: 13 }}>
-                <span>{WEEKDAYS[i]}</span><strong className="tabular">{dayLabel(d)}</strong>
-              </div>
-            ))}
-          </div>
-          <div className="col g-1">
-            {store.delivery_fee === null
-              ? <div style={{ fontSize: 13, color: 'var(--red)', fontWeight: 650 }}>Yetkazish yoqilmagan</div>
-              : (store.delivery_areas || []).map((a) => {
-                const f = a.fee ?? (store.delivery_fee as number);
-                return (
-                  <div key={a.district_id} className="col" style={{ fontSize: 13 }}>
-                    <div className="between"><span>{dname.get(a.district_id) || '—'}{a.mfys?.length ? ' — ' + a.mfys.length + ' ta mahalla' : ''}</span><strong className="tabular">{f ? fmt(f) : 'Bepul'}</strong></div>
-                    {a.mfys?.length ? <span style={{ fontSize: 12, color: 'var(--muted)' }}>{a.mfys.map((m) => m.name + (m.fee !== null && m.fee !== f ? ' (' + (m.fee ? fmt(m.fee) : 'bepul') + ')' : '')).join(', ')}</span> : null}
-                  </div>
-                );
-              })}
-            {store.delivery_fee !== null && store.free_from ? <div style={{ fontSize: 12.5, color: 'var(--green)', fontWeight: 700 }}>{freeLabel(store)}</div> : null}
-            <div style={{ fontSize: 12.5, color: 'var(--muted)', marginTop: 6 }}>{[store.mfy, store.address].filter(Boolean).join(', ')}{store.landmark ? ' • ' + store.landmark : ''}</div>
-          </div>
-        </div>
-      </details>
+      {!(bundle && total === 0) && (
       <div className={layout ? 'lay-cats-bar' : 'sticky-cats'}>
         <div className="between wrap g-2">
           {layout !== 'A' && <div className="row g-2 no-scrollbar" style={layout === 'B' ? { flexWrap: 'wrap' } : { overflowX: 'auto', flexWrap: 'nowrap', maxWidth: '100%' }}>
@@ -298,10 +271,11 @@ function StoreInner() {
           <input className="input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Menyudan qidirish..." style={{ maxWidth: 260, height: 38 }} />
         </div>
       </div>
+      )}
       {list.length === 0 && waiting ? <SkProds grid={gridCls} /> : (
         <WindowList items={list} chunk={12} className={gridCls} render={(p) => <ProductCard key={p.id} p={p} storeName={store.name} storePrep={store.prep_minutes} layout={layout} />} />
       )}
-      {!waiting && !err && end && list.length === 0 && <Empty>{q.trim() ? '“' + q.trim() + '” bo‘yicha taom topilmadi.' : 'Ushbu bo‘limda taom yo‘q.'}</Empty>}
+      {!waiting && !err && end && list.length === 0 && <Empty>{q.trim() ? '“' + q.trim() + '” bo‘yicha taom topilmadi.' : total === 0 ? 'Menyu hali to‘ldirilmagan.' : 'Ushbu bo‘limda taom yo‘q.'}</Empty>}
       {bundle && <LoadMore onMore={() => (whole ? setShown((n) => n + PAGE) : loadPage(products.length === 0))} busy={!whole && busy} done={end} error={whole ? null : err} label="Yana taomlar" />}
       <QrModal store={store} open={qr} onClose={() => setQr(false)} />
     </div>
