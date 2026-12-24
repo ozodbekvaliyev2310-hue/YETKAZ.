@@ -545,3 +545,8 @@ Huquq tekshiruvi har qator uchun emas, so‘rov boshida bir marta bajariladi —
 **Rasmlar.** Birinchi rasm avvalgidek `products.image_url`, 2- va 3-rasm `products.extra_images` (baza 4-rasmni qabul qilmaydi). 2- va 3-rasm mijoz surgandagina yuklanadi. Almashtirilgan, o'chirilgan yoki saqlanmagan rasm ombordan o'chadi (`PhotoSlots.tsx`, `ProductsAdmin`).
 
 **Vaqt.** `products.prep_minutes`: bo'sh = kafening umumiy vaqti, 0 = "Tayyor turadi", 1–180 = daqiqa. Savatda eng uzoq taom vaqti olinadi, `orders.prep_minutes` ga buyurtma paytida yoziladi va keyin o'zgarmaydi. Kuzatish sahifasida vaqt kafe tasdiqlagan paytdan hisoblanadi, yetkazish bunga kirmaydi.
+
+## 36. Qolgan joyidan davom etish va 7-panelda buyurtmachilar
+
+- Odam saytdan chiqib, 30 kun ichida qayta kirsa, oxirgi sahifasi ochiladi: do'kon (bo'limi, qidiruvi va surilgan joyi), savat bosqichi, ariza, panel bo'limi. O'sha oynada boshqa saytga o'tib qaytganda ham shunday. Aniq havola (QR, kuzatish) bilan kirsa, havola ochiladi. Hammasi faqat shu telefonda saqlanadi, parol saqlanmaydi, hisobdan chiqilsa tozalanadi.
+- 7 → Arizalar: egasining raqami katta (bosilsa qo'ng'iroq), qancha to'lashi va "To'lov qildi — do'konni ochish" tugmasi. Yangi ariza 20 soniya ichida o'zi chiqadi. 7 → Buyurtmalarda mijoz raqami ham bosiladi.

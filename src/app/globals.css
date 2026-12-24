@@ -1891,3 +1891,10 @@ body { overflow: visible; }
 .lay-card { display: flex; flex-direction: column; gap: 3px; }
 .lay-card b { display: block; border-radius: 6px; background: var(--green); opacity: 0.55; height: 62px; } .lay-B .lay-card b { height: 38px; }
 .lay-card i { display: block; height: 5px; width: 80%; border-radius: 4px; background: var(--line-strong); } .lay-card u { display: block; height: 5px; width: 50%; border-radius: 4px; background: var(--line-strong); }
+
+/* Ariza egasi: raqami katta va bosilsa qo'ng'iroq */
+.app-call { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.app-call > span { display: flex; flex-direction: column; font-size: 13.5px; color: var(--ink-2); min-width: 0; overflow-wrap: anywhere; }
+.app-call strong { font-size: 20px; color: var(--ink); letter-spacing: -0.01em; white-space: nowrap; }
+.app-sum { font-size: 16px; font-weight: 800 !important; color: var(--green-hover); }
+.ord-tel { display: inline-block; padding: 4px 0; font-size: 13.5px; font-weight: 700; color: var(--green-hover); white-space: nowrap; }

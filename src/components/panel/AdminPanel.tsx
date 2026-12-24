@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useApp } from '@/lib/app';
 import { supabase, errText } from '@/lib/supabase';
 import { orderNo, orderNoText, COURIER_HOURS, COURIER_TRANSPORT, PAY_LABEL, PAY_STATUS_LABEL, ROLE_LABEL, STATUS_LABEL, WEEKDAYS_SHORT, dateTimeLabel, dayLabel, fmt, isFinalStatus, prettyPhone, svgFallback, tashkentDate, areasLabel, freeLabel, fullDateTime, agoLabel, dateLabel, loginPhone, normalizePhone, phoneEmail, hoursLabel, appCode } from '@/lib/format';
+import { useSection } from '@/lib/resume';
 import { suggestLayout } from '@/lib/prep';
 import { LayoutModal, LayoutPick, saveLayout } from './LayoutPick';
 import type { StoreLayout, CourierApplication, Order, OrderStatus, Plan, Profile, Role, Settings, Store } from '@/lib/types';
@@ -201,7 +202,7 @@ function ApproveModal({ s, onClose, onDone }: { s: StoreRow; onClose: () => void
         </div>
         {asks && <div><span className="field-label">Mahsulotlar mijozga qanday ko‘rinsin?</span><LayoutPick value={layout} suggest={suggestLayout(s.category)} onChange={setLayout} /></div>}
         {s.status !== 'APPROVED' && !trialBlocked && <div className="notice green">Tasdiqlangan zahoti kafe ishga tushadi: mijozlarga ko‘rinadi, egasi parol qo‘yib panelini ochadi.</div>}
-        <button type="button" className="btn btn-primary" disabled={busy || months < 1 || trialBlocked} onClick={go}>To‘lov qabul qilindi — tasdiqlash</button>
+        <button type="button" className="btn btn-primary" disabled={busy || months < 1 || trialBlocked} onClick={go}>{asks ? 'To‘lov qildi — do‘konni ochish' : 'To‘lov qabul qilindi — tasdiqlash'}</button>
       </div>
     </Modal>
   );
@@ -294,7 +295,8 @@ function StoreApplications() {
   useEffect(() => { load(); }, [load]);
   useEffect(() => {
     const ch = supabase.channel('admin-apps').on('postgres_changes', { event: '*', schema: 'public', table: 'stores' }, () => load()).subscribe();
-    const t = setInterval(() => tick((x) => x + 1), 60000); // "N daqiqa oldin" yangilanib tursin
+    // Jonli aloqa bo'lmasa ham yangi ariza 20 soniyada chiqadi ("N daqiqa oldin" ham yangilanadi)
+    const t = setInterval(() => { tick((x) => x + 1); if (document.visibilityState === 'visible') load(); }, 20000);
     return () => { supabase.removeChannel(ch); clearInterval(t); };
   }, [load]);
 
@@ -315,7 +317,7 @@ function StoreApplications() {
         <h2 style={{ fontSize: 20, fontWeight: 800 }}>Arizalar <span className="tabular" style={{ color: 'var(--muted)' }}>({rows.length})</span></h2>
         <div className="row g-2"><NotifyToggle testTitle="YETKAZ admin" testUrl="/admin/?b=apps" /><button type="button" className="btn btn-outline btn-sm" onClick={load}>Yangilash</button></div>
       </div>
-      <div className="notice">Chek Telegramda ariza raqami bilan keladi (masalan <span className="app-code">#7676</span>). Raqamni qidiring va <strong>“To‘lov qabul qilindi — tasdiqlash”</strong>ni bosing. Shundan keyin kafe egasi parol qo‘yib, panelini ochadi.</div>
+      <div className="notice">Chek Telegramda ariza raqami bilan keladi (masalan <span className="app-code">#7676</span>). Raqamni qidiring va <strong>“To‘lov qildi — do‘konni ochish”</strong>ni bosing. Shundan keyin kafe egasi parol qo‘yib, panelini ochadi.</div>
       {rows.length > 0 && (
         <input className="input" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Ariza raqami, kafe nomi yoki telefon — masalan 7676" aria-label="Arizani qidirish" />
       )}
@@ -337,9 +339,13 @@ function StoreApplications() {
               <TIcon name="clock" size={15} sw={2} />
               <span>Yuborilgan: <strong>{s.created_at ? fullDateTime(s.created_at) : '—'}</strong>{s.created_at ? <em> • {agoLabel(s.created_at)}</em> : null}</span>
             </div>
+            <div className="app-call">
+              <span>{s.owner?.full_name || 'Kafe egasi'}<strong className="tabular">{prettyPhone(s.phone)}</strong>{s.owner && ownerPhone(s) !== prettyPhone(s.phone) ? <small>Kirish raqami: {ownerPhone(s)}</small> : null}</span>
+              <a className="btn btn-soft" href={'tel:' + s.phone}><TIcon name="phone" size={18} sw={2} />Qo‘ng‘iroq</a>
+            </div>
             <ol className="app-steps">
-              <li><span>Tarif</span><strong>{pl?.name || s.plan_id}{amount !== null ? ' — ' + fmt(amount) : ' — kelishiladi'}</strong></li>
-              <li><span>Egasi</span><strong>{s.owner?.full_name} • <a href={'tel:' + s.phone}>{prettyPhone(s.phone)}</a>{s.owner && ownerPhone(s) !== prettyPhone(s.phone) ? ' • kirish: ' + ownerPhone(s) : ''}</strong></li>
+              <li><span>To‘lashi kerak</span><strong className="app-sum tabular">{amount !== null ? fmt(amount) : 'Kelishiladi'}</strong></li>
+              <li><span>Tarif</span><strong>{pl?.name || s.plan_id}</strong></li>
               <li><span>Manzil</span><strong>{[reg, s.district, s.mfy, s.address].filter(Boolean).join(', ')}{s.landmark ? ' (' + s.landmark + ')' : ''}</strong></li>
               <li><span>Ish vaqti</span><strong>{hoursLabel(s)}</strong></li>
               <li><span>Yetkazish</span><strong>{areasLabel(s, districts)}{s.free_from ? ' • ' + freeLabel(s) : ''}{s.min_order ? ' • min. ' + fmt(s.min_order) : ''}</strong></li>
@@ -347,7 +353,7 @@ function StoreApplications() {
               <li><span>Tasdiq</span><strong>Ma’lumotlar to‘g‘riligini tasdiqlagan ✓</strong></li>
             </ol>
             <div className="app-acts">
-              <button type="button" className="btn btn-primary" onClick={() => setAct(s)}>To‘lov qabul qilindi — tasdiqlash</button>
+              <button type="button" className="btn btn-primary" onClick={() => setAct(s)}>To‘lov qildi — do‘konni ochish</button>
               <button type="button" className="btn btn-outline" onClick={() => setView(s)}>To‘liq ko‘rish</button>
               <button type="button" className="btn btn-danger-soft" onClick={() => reject(s)}>Rad etish</button>
             </div>
@@ -363,7 +369,7 @@ function StoreApplications() {
 export function AdminStores({ canEdit }: { canEdit: boolean }) {
   const { toast, plans, regions, ask } = useApp();
   const [rows, setRows] = useState<StoreRow[] | null>(null);
-  const [tab, setTab] = useState<'PENDING' | 'APPROVED' | 'BLOCKED'>('PENDING');
+  const [tab, setTab] = useSection('dokonlar', 'PENDING');
   const [act, setAct] = useState<StoreRow | null>(null);
   const [custom, setCustom] = useState<{ s: StoreRow; price: string; products: string } | null>(null);
   const [qr, setQr] = useState<StoreRow | null>(null);
@@ -479,7 +485,7 @@ export function AdminStores({ canEdit }: { canEdit: boolean }) {
 export function AdminOrders({ canEdit }: { canEdit: boolean }) {
   const { toast, ask } = useApp();
   const [rows, setRows] = useState<Order[] | null>(null);
-  const [f, setF] = useState<'all' | 'active' | 'refund' | 'unpaid'>('active');
+  const [f, setF] = useSection('zakazlar', 'active');
   const [q, setQ] = useState('');
   const [limit, setLimit] = useState(50);
   const [counts, setCounts] = useState<{ new: number; work: number; done: number; unpaid: number; refund: number; today: number } | null>(null);
@@ -499,6 +505,7 @@ export function AdminOrders({ canEdit }: { canEdit: boolean }) {
     if (c.data) setCounts(c.data as typeof counts);
   }, [f, q, limit, toast]);
   useEffect(() => { const t = setTimeout(load, q ? 250 : 0); return () => clearTimeout(t); }, [load, q]);
+  useEffect(() => { const t = setInterval(() => { if (document.visibilityState === 'visible') load(); }, 20000); return () => clearInterval(t); }, [load]);
   useEffect(() => { setLimit(50); }, [f, q]);
 
   const cancel = async (o: Order) => {
@@ -512,7 +519,7 @@ export function AdminOrders({ canEdit }: { canEdit: boolean }) {
     if (error) toast(errText(error), 'error'); else { toast('Belgilandi'); load(); }
   };
 
-  const tabs: [typeof f, string, number | undefined][] = [
+  const tabs: [string, string, number | undefined][] = [
     ['active', 'Faol', counts ? counts.new + counts.work : undefined], ['unpaid', 'To‘lov kutilmoqda', counts?.unpaid],
     ['refund', 'Qaytarish kerak', counts?.refund], ['all', 'Barchasi', counts ? counts.new + counts.work + counts.done + counts.unpaid : undefined],
   ];
@@ -539,7 +546,7 @@ export function AdminOrders({ canEdit }: { canEdit: boolean }) {
               {rows.map((o) => (
                 <tr key={o.id}>
                   <td className="td-main"><strong>{orderNo(o.id)}</strong></td><td data-l="Do‘kon">{o.store_name}</td>
-                  <td data-l="Mijoz"><div>{o.customer_name}<div style={{ fontSize: 11, color: 'var(--muted)' }}>{prettyPhone(o.customer_phone)}</div></div></td>
+                  <td data-l="Mijoz"><div>{o.customer_name}<div><a className="ord-tel tabular" href={'tel:' + o.customer_phone}>{prettyPhone(o.customer_phone)}</a></div></div></td>
                   <td data-l="Holat"><span className={'badge ' + (o.status === 'BEKOR' || o.status === 'RAD_ETILDI' ? 'badge-red' : o.status === 'AWAITING_PAYMENT' ? 'badge-amber' : 'badge-green')}>{STATUS_LABEL[o.status]}</span></td>
                   <td data-l="To‘lov"><div>{PAY_LABEL[o.payment_method]}<div style={{ fontSize: 11, color: o.payment_status === 'REFUND_NEEDED' ? 'var(--red)' : 'var(--muted)' }}>{PAY_STATUS_LABEL[o.payment_status]}</div></div></td>
                   <td data-l="Jami" className="tabular">{fmt(o.total)}</td>

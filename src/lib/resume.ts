@@ -21,7 +21,7 @@ export function readResume(): ResumePoint | null {
   } catch { return null; }
 }
 export function saveResume(path: string, y: number) {
-  try { localStorage.setItem(PATH_KEY, JSON.stringify({ path, y: Math.max(0, Math.round(y)), at: Date.now() })); } catch { /* xotira yopiq */ }
+  try { localStorage.setItem(PATH_KEY, JSON.stringify({ path: path.replace('/admin/?b=apps', '/admin/'), y: Math.max(0, Math.round(y)), at: Date.now() })); } catch { /* xotira yopiq */ }
 }
 
 /** Ko'rinish (demo) rejimi uchun: RESUME_SCRIPT bilan bir xil qoida */
@@ -34,7 +34,7 @@ export function launchPath(): string {
 }
 
 /** Qoralama yozish/o'qish/o'chirish */
-export function readDraft<T>(key: string, hours = 24 * 7): T | null {
+export function readDraft<T>(key: string, hours = RESUME_HOURS): T | null {
   try {
     const d = JSON.parse(localStorage.getItem(DRAFT + key) || 'null') as { at: number; v: T } | null;
     return d && Date.now() - d.at < hours * HOUR ? d.v : null;
@@ -43,12 +43,18 @@ export function readDraft<T>(key: string, hours = 24 * 7): T | null {
 export function writeDraft(key: string, v: unknown) { try { localStorage.setItem(DRAFT + key, JSON.stringify({ at: Date.now(), v })); } catch { /* xotira to'la */ } }
 export function clearDraft(key: string) { try { localStorage.removeItem(DRAFT + key); } catch { /* */ } }
 
-const taken = new Set<string>();
-/** Sayt qayta ochilgandagi holat — bir marta beriladi; sayt ichida yurganda odatdagi boshlang'ich holat qoladi */
+const taken = new Map<string, unknown>();
+/**
+ * Sayt qayta ochilgandagi holat — bir marta beriladi; sayt ichida yurganda odatdagi boshlang'ich holat qoladi.
+ * React sahifani ochishda birinchi chizishni takrorlashi mumkin — shu bir soniya ichida o'sha qiymat qaytadi (aks holda yo'qolardi).
+ */
 export function takeDraft<T>(key: string): T | null {
-  if (typeof window === 'undefined' || taken.has(key)) return null;
-  taken.add(key);
-  return readDraft<T>(key, RESUME_HOURS);
+  if (typeof window === 'undefined') return null;
+  if (taken.has(key)) return taken.get(key) as T | null;
+  const v = readDraft<T>(key);
+  taken.set(key, v);
+  setTimeout(() => taken.set(key, null), 1000);
+  return v;
 }
 
 /** Hisobdan chiqilganda: keyingi odamga avvalgisining sahifasi va yozganlari ko'rinmaydi */

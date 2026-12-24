@@ -28,7 +28,7 @@ function Track() {
       const r = readResume();
       if (r && r.path === here && r.y > 0) {
         restoring.current = true;
-        const until = Date.now() + 5000;
+        const until = Date.now() + 15000;
         const user = () => stop();
         const evs = ['touchstart', 'wheel', 'keydown', 'mousedown'] as const;
         const t = setInterval(() => {

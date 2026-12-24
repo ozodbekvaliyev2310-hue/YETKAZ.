@@ -14,6 +14,7 @@ import { cachedStore, getPeek, keepStore, loadStore, type StoreBundle } from '@/
 import { clearGoing, takeGoing } from '@/components/StoreLink';
 import type { Product, Store } from '@/lib/types';
 import { FavButton, ProductCard, QrModal } from '@/components/Catalog';
+import { takeDraft, writeDraft } from '@/lib/resume';
 import { Empty, Img, Loader, Modal, ModalHead, SkProds } from '@/components/ui';
 import { activePromo, promoUntilLabel } from '@/lib/promo';
 
@@ -34,9 +35,11 @@ function StoreInner() {
   const [shown, setShown] = useState(20);
   const PAGE = 20; // menyu 20 tadan yuklanadi — pastga tushgan sari keyingisi
   const [products, setProducts] = useState<Product[]>([]);
-  const [cat, setCat] = useState('Barchasi');
-  const [q, setQ] = useState('');
-  const [qd, setQd] = useState(''); // kechiktirilgan qidiruv (har harfda so'rov yubormaslik uchun)
+  // Qayta ochilganda bo'lim va qidiruv ham o'sha joyida
+  const [back] = useState(() => { const d = takeDraft<{ slug: string; cat: string; q: string }>('dokon'); return d && d.slug === slug ? d : null; });
+  const [cat, setCat] = useState(back ? back.cat : 'Barchasi');
+  const [q, setQ] = useState(back ? back.q : '');
+  const [qd, setQd] = useState(q.trim()); // kechiktirilgan qidiruv (har harfda so'rov yubormaslik uchun)
   const [qr, setQr] = useState(false);
   const [front, setFront] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -90,6 +93,7 @@ function StoreInner() {
 
   useEffect(() => { const t = setTimeout(() => setQd(q.trim()), 350); return () => clearTimeout(t); }, [q]);
 
+  useEffect(() => { if (slug) writeDraft('dokon', { slug, cat, q }); }, [slug, cat, q]);
   const storeId = bundle?.store?.id;
   const loadPage = useCallback(async (reset: boolean) => {
     if (!storeId) return;
@@ -125,6 +129,8 @@ function StoreInner() {
   const gridCls = layout === 'A' ? 'grid-a' : layout === 'B' ? 'grid-b' : 'grid-prod';
   // A ko'rinishda bo'lim yo'q: eski tanlov qolib ketmasin
   useEffect(() => { if (layout === 'A') setCat('Barchasi'); }, [layout]);
+  // Eslab qolingan bo'lim menyudan olib tashlangan bo'lsa — hammasi ko'rsatiladi
+  useEffect(() => { if (bundle?.store && cat !== 'Barchasi' && !catCounts[cat]) setCat('Barchasi'); }, [bundle, cat, catCounts]);
   const cats = useMemo(() => ['Barchasi', ...Object.keys(catCounts).sort((a, b) => catCounts[b] - catCounts[a])], [catCounts]);
 
   if (loadErr) {

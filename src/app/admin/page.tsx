@@ -12,7 +12,8 @@ function AdminInner() {
   const { status, profile } = usePanelAccess(['pro_admin', 'super_admin'], '/admin/');
   const want = useSearchParams().get('b');
   const [picked, setSection] = useSection('admin', want === 'apps' ? 'apps' : 'stats');
-  useEffect(() => { if (want === 'apps') setSection('apps'); }, [want]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Belgi manzildan olib tashlanadi: aks holda qayta kirganda tanlangan bo'lim o'rniga doim Arizalar ochilardi
+  useEffect(() => { if (want !== 'apps') return; setSection('apps'); if (window.location.pathname === '/admin/') window.history.replaceState(null, '', '/admin/'); }, [want]); // eslint-disable-line react-hooks/exhaustive-deps
   const [pending, setPending] = useState(0);
   const [couriers, setCouriers] = useState(0);
   const [refunds, setRefunds] = useState(0);
@@ -24,6 +25,9 @@ function AdminInner() {
     supabase.from('courier_applications').select('id').eq('status', 'NEW').limit(500).then(({ data }) => setCouriers((data || []).length));
     supabase.rpc('order_counts', {}).then(({ data }) => setRefunds(Number((data as { refund?: number } | null)?.refund || 0)));
   }, [status, picked, bump]);
+
+  // Yangi ariza soni panel ochiq turganda ham yangilanadi
+  useEffect(() => { const t = setInterval(() => { if (document.visibilityState === 'visible') setBump((n) => n + 1); }, 20000); return () => clearInterval(t); }, []);
 
   if (status === 'loading') return <PanelLoading />;
   if (status === 'denied' || !profile) return <AccessDenied profile={profile!} need="administratorlar" />;
