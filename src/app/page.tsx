@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useApp } from '@/lib/app';
 import { supabase, errText } from '@/lib/supabase';
 import { fmt } from '@/lib/format';
-import { catTheme, productArt } from '@/lib/art';
+import { productArt } from '@/lib/art';
 import { useRouter } from 'next/navigation';
 import { fastRpc } from '@/lib/fast';
 import { StoreLink } from '@/components/StoreLink';
@@ -27,7 +27,7 @@ type SaleProduct = Product & { store_name: string; store_slug: string };
 
 /** Kafeni ko'rib ortga qaytganda ro'yxat boshidan emas, qolgan joyidan davom etadi */
 const HEAD = 12; // kuryerlik qatoridan oldingi kafelar: 1, 2 va 3 ustunda ham to'liq qator bo'ladi
-let memo: { key: string; at: number; y: number; data: HomeData; sales: SaleProduct[]; cat: string; sort: Sort } | null = null;
+let memo: { key: string; at: number; y: number; data: HomeData; sales: SaleProduct[]; sort: Sort } | null = null;
 const MEMO_MS = 5 * 60000;
 const KEPT = 'yetkaz_bosh_v1';
 function readKept(): { key: string; at: number; data: HomeData; sales: SaleProduct[] } | null {
@@ -37,12 +37,11 @@ function readKept(): { key: string; at: number; data: HomeData; sales: SaleProdu
 export default function HomePage() {
   const { location, locSaved, search, setSearch, setLocOpen, favorites, favOnly, setFavOnly } = useApp();
   const [first] = useState(() => (memo && Date.now() - memo.at < MEMO_MS ? memo : null));
-  const [cat, setCat] = useState(first?.cat || 'Barchasi');
   const [sort, setSort] = useState<Sort>(first?.sort || 'near');
-  // Sayt qayta ochilganda: tanlangan bo'lim, saralash va qidiruv ham joyida (birinchi yuklashdan oldin ishlaydi)
-  useEffect(() => { const b = takeDraft<{ cat: string; sort: Sort; search: string }>('bosh'); if (b && !memo) { setCat(b.cat); setSort(b.sort); if (b.search) { setSearch(b.search); setQ(b.search.trim()); } } }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // Sayt qayta ochilganda: saralash va qidiruv ham joyida (birinchi yuklashdan oldin ishlaydi)
+  useEffect(() => { const b = takeDraft<{ sort: Sort; search: string }>('bosh'); if (b && !memo) { setSort(b.sort); if (b.search) { setSearch(b.search); setQ(b.search.trim()); } } }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const seen = useRef(false);
-  useEffect(() => { if (!seen.current) { seen.current = true; return; } writeDraft('bosh', { cat, sort, search }); }, [cat, sort, search]);
+  useEffect(() => { if (!seen.current) { seen.current = true; return; } writeDraft('bosh', { sort, search }); }, [sort, search]);
   const [data, setData] = useState<HomeData | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -53,10 +52,10 @@ export default function HomePage() {
   const [q, setQ] = useState(search.trim()); // har harfda so'rov yubormaslik uchun kechiktiriladi
   useEffect(() => { const t = setTimeout(() => setQ(search.trim()), 300); return () => clearTimeout(t); }, [search]);
   const favKey = favOnly ? favorites.join() : '';
-  const key = JSON.stringify([location.regionId, location.city, location.mfy || '', cat, sort, q, favOnly, favKey]);
+  const key = JSON.stringify([location.regionId, location.city, location.mfy || '', sort, q, favOnly, favKey]);
 
   const fetchPage = useCallback((from: number, limit: number) => fastRpc<HomeData>('home_stores', {
-    p_region: location.regionId, p_district: location.city, p_mfy: location.mfy || '', p_category: cat === 'Barchasi' ? null : cat,
+    p_region: location.regionId, p_district: location.city, p_mfy: location.mfy || '', p_category: null,
     p_q: q || null, p_sort: sort, p_ids: favOnly ? favorites : null, p_offset: from, p_limit: limit,
   }), [key]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -117,7 +116,7 @@ export default function HomePage() {
 
   // Asosiy ro'yxat (filtrsiz) telefonda saqlanadi
   useEffect(() => {
-    if (!data || cat !== 'Barchasi' || sort !== 'near' || q || favOnly) return;
+    if (!data || sort !== 'near' || q || favOnly) return;
     try { localStorage.setItem(KEPT, JSON.stringify({ key, at: Date.now(), data: { ...data, items: data.items.slice(0, PAGE) }, sales })); } catch { /* xotira to'la */ }
   }, [data, sales, key]); // eslint-disable-line react-hooks/exhaustive-deps
   // Kafe sahifasi qobig'i oldindan tayyor turadi (hamma kafe uchun bitta)
@@ -125,15 +124,15 @@ export default function HomePage() {
   useEffect(() => { const t = setTimeout(() => router.prefetch('/store/'), 600); return () => clearTimeout(t); }, [router]);
 
   // Sahifadan chiqayotganda joyini eslab qolamiz
-  const live = useRef({ key, data, sales, cat, sort, y: 0 });
-  live.current = { ...live.current, key, data, sales, cat, sort };
+  const live = useRef({ key, data, sales, sort, y: 0 });
+  live.current = { ...live.current, key, data, sales, sort };
   useEffect(() => {
     const on = () => { live.current.y = window.scrollY; };
     window.addEventListener('scroll', on, { passive: true });
     return () => {
       window.removeEventListener('scroll', on);
       const l = live.current;
-      memo = l.data ? { key: l.key, at: Date.now(), y: l.y, data: l.data, sales: l.sales, cat: l.cat, sort: l.sort } : null;
+      memo = l.data ? { key: l.key, at: Date.now(), y: l.y, data: l.data, sales: l.sales, sort: l.sort } : null;
     };
   }, []);
 
@@ -142,16 +141,15 @@ export default function HomePage() {
   useEffect(() => {
     if (!has || favOnly) return;
     let on = true;
-    const base = { p_region: location.regionId, p_district: location.city, p_mfy: location.mfy || '', p_category: cat === 'Barchasi' ? null : cat };
+    const base = { p_region: location.regionId, p_district: location.city, p_mfy: location.mfy || '', p_category: null };
     if (q.length >= 2) supabase.rpc('home_products', { ...base, p_q: q, p_limit: 12 }).then(({ data: r }) => { if (on) setProducts((r as SaleProduct[]) || []); });
     else { setProducts([]); if (!q) supabase.rpc('home_products', base).then(({ data: r }) => { if (on) setSales((r as SaleProduct[]) || []); }); }
     return () => { on = false; };
-  }, [has, q, cat, favOnly, location.regionId, location.city, location.mfy]);
+  }, [has, q, favOnly, location.regionId, location.city, location.mfy]);
 
   const stores = data?.items || [];
   const total = data?.total || 0;
-  const catStats = (data?.cats || []).slice().sort((a, b) => b.open - a.open || b.total - a.total);
-  const anyStore = catStats.length > 0;
+  const anyStore = (data?.cats || []).length > 0;
 
   return (
     <div className="col g-4 home">
@@ -161,27 +159,10 @@ export default function HomePage() {
         <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Osh, lavash, pitsa, kafe nomi..." aria-label="Qidirish" />
       </div>
 
-      {/* Bo'limlar — bitta qatorda, o'ngga suriladi */}
-      {!data && !err && (
-        <div className="cat-bar" aria-hidden="true">{[0, 1, 2, 3].map((i) => <span key={i} className="sk sk-chip" />)}</div>
-      )}
-      {data && (anyStore || favOnly) && (
-        <section className="cat-bar no-scrollbar" aria-label="Bo‘limlar">
-          <button type="button" className={'chip' + (cat === 'Barchasi' && !favOnly ? ' active' : '')} onClick={() => { setCat('Barchasi'); setFavOnly(false); }} aria-pressed={cat === 'Barchasi' && !favOnly}>Hammasi</button>
-          {favOnly && (
-            <button type="button" className="chip active" onClick={() => setFavOnly(false)} aria-pressed="true"><TIcon name="heart" size={16} sw={2} />Sevimlilar<span aria-hidden="true">×</span></button>
-          )}
-          {catStats.map(({ c, total, open }) => {
-            const t = catTheme(c);
-            const on = cat === c;
-            return (
-              <button key={c} type="button" className={'chip' + (on ? ' active' : '')} onClick={() => setCat(on ? 'Barchasi' : c)} aria-pressed={on}
-                title={c + ' — ' + open + ' ta ochiq' + (total > open ? ', jami ' + total : '')}>
-                <span style={{ color: on ? undefined : t.dark, display: 'inline-flex' }}><TIcon name={t.icon} size={17} sw={1.9} /></span>{c}
-              </button>
-            );
-          })}
-        </section>
+      {favOnly && (
+        <div className="cat-bar">
+          <button type="button" className="chip active" onClick={() => setFavOnly(false)} aria-pressed="true"><TIcon name="heart" size={16} sw={2} />Sevimlilar<span aria-hidden="true">×</span></button>
+        </div>
       )}
 
       {/* Aksiyalar: kafe o'zi chegirma qo'ygan taomlar (faqat ochiq va sizga yetkazadigan kafelardan) */}
@@ -208,7 +189,7 @@ export default function HomePage() {
       <section id="stores-section" className="col g-3">
         <div className="sec-head">
           <div className="row g-2" style={{ alignItems: 'baseline', minWidth: 0 }}>
-            <h2>{favOnly ? 'Sevimli kafelar' : cat === 'Barchasi' ? 'Kafelar' : cat}</h2>
+            <h2>{favOnly ? 'Sevimli kafelar' : 'Kafelar'}</h2>
             {total > 0 ? <span className="sec-sub">{data?.open} ta ochiq{total > (data?.open || 0) ? ' • jami ' + total : ''}</span> : null}
           </div>
           {(total > 1 || sort === 'open') && <select className="sort-mini" value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="Saralash">
@@ -226,9 +207,9 @@ export default function HomePage() {
             <LoadMore onMore={() => load(stores.length)} busy={busy} done={stores.length >= total} error={err} label={'Yana kafelar (' + (total - stores.length) + ' ta)'} />
           </>
         ) : favOnly ? (
-          <Empty>{favorites.length ? 'Sevimli kafelar bu bo‘limda topilmadi.' : 'Hali sevimli kafe yo‘q. Kafe yonidagi yurakchani bossangiz, shu yerda turadi.'}</Empty>
+          <Empty>{favorites.length ? 'Sevimli kafelar bu hududda topilmadi.' : 'Hali sevimli kafe yo‘q. Kafe yonidagi yurakchani bossangiz, shu yerda turadi.'}</Empty>
         ) : anyStore ? (
-          <Empty>{q ? '“' + q + '” nomli kafe topilmadi.' : 'Bu bo‘limda kafe topilmadi.'}</Empty>
+          <Empty>{q ? '“' + q + '” nomli kafe topilmadi.' : 'Kafe topilmadi.'}</Empty>
         ) : (
           <div className="empty-hero">
             <span className="empty-hero-ic"><TIcon name="building-store" size={34} /></span>
