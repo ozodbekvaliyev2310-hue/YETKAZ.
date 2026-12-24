@@ -28,7 +28,7 @@ function StoreInner() {
   const slug = param || takeGoing();
   // Kartadan bosilganda sahifa darhol ochiladi, manzil shu yerda to'g'rilanadi (yangilash va ulashish uchun)
   useEffect(() => { if (param) clearGoing(); else if (slug) window.history.replaceState(null, '', '/store/?slug=' + encodeURIComponent(slug)); }, [param, slug]);
-  const { location, locSaved, adoptArea, districts, regions, setLocOpen } = useApp();
+  const { location, locSaved, adoptArea, districts, regions, setLocOpen, profile } = useApp();
   const [loadErr, setLoadErr] = useState<string | null>(null);
   const [tryNo, setTryNo] = useState(0);
   const [bundle, setBundle] = useState<StoreBundle | null | undefined>(undefined);
@@ -162,8 +162,16 @@ function StoreInner() {
   const mapLink = 'https://yandex.uz/maps/?text=' + encodeURIComponent([regionName, store.district, store.mfy, store.address].filter(Boolean).join(', '));
   const approx = locSaved === false; // manzil hali belgilanmagan (masalan QR orqali birinchi kirish)
 
+  const mine = !!profile && (store.owner_id === profile.id || (profile.store_id === store.id && (profile.role === 'seller' || profile.role === 'manager')));
+
   return (
     <div className="col g-5">
+      {mine && (
+        <div className="card own-bar">
+          <div><strong>Bu sizning do‘koningiz</strong><span>Mijozlar uni shunday ko‘radi.</span></div>
+          <Link href="/seller/" className="btn btn-primary">Do‘kon paneli</Link>
+        </div>
+      )}
       <section className="card" style={{ overflow: 'hidden' }}>
         <div className="media-cover">
           <Link href="/" className="cover-back" aria-label="Orqaga"><TIcon name="chevron-left" size={22} sw={2.2} /></Link>

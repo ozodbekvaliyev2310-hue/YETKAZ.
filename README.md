@@ -71,7 +71,7 @@ update profiles set role = 'super_admin', full_name = 'Ozodbek Valiyev' where em
 
 3. Saytda eng pastdagi **7** → parol (`NEXT_PUBLIC_ADMIN_EMAIL` qo‘yilmagan bo‘lsa, login ham) → Arizalar. Email faqat sizning admin hisobingizda bor, boshqa hech kim yozmaydi.
 
-**D. Sinov:** boshqa telefonda Kafe uchun → Kafe ochish → siz tasdiqlaysiz → egasi parol qo‘yadi → mahsulot qo‘shadi → uchinchi telefondan buyurtma.
+**D. Sinov:** boshqa telefonda Kafe uchun → Kafe ochish → parol qo‘yib ariza yuboradi → siz tasdiqlaysiz → panel ochiladi → mahsulot qo‘shadi → uchinchi telefondan buyurtma.
 
 ---
 
@@ -400,7 +400,7 @@ Mualliflar va litsenziyalar ro‘yxati: `src/lib/photo-credits.ts`. Haqiqiy sayt
 ## 20. Kafe egasi paroli va buyurtma oralig‘i (013)
 
 - `013_buyurtma_oraligi.sql` ni `012` dan keyin ishga tushiring.
-- **Kafe egasi:** ariza → to‘lov cheki → Super Admin tasdiqlaydi → egasi parol qo‘yadi → panel ochiladi. Parol qo‘yilguncha panel yopiq.
+- **Kafe egasi:** raqam va parol qo‘yadi → ariza → to‘lov cheki → Super Admin tasdiqlaydi → panel ochiladi. Parolsiz ariza yuborilmaydi (026, server ham tekshiradi).
 - Ungacha hisob arizani yuborgan telefonga bog‘langan (Kirish → “Arizamni ochish”). Telefonni almashtirgan bo‘lsa: admin “Parolni tiklash” orqali vaqtinchalik parol beradi.
 - **2 daqiqa qoidasi:** bitta telefon raqami yoki bitta hisob 2 daqiqada 1 ta buyurtma beradi, bekor qilingani ham hisoblanadi. Bazada tekshiriladi. O‘zgartirish: `update settings set order_gap_seconds = 120;`
 
@@ -551,3 +551,9 @@ Huquq tekshiruvi har qator uchun emas, so‘rov boshida bir marta bajariladi —
 
 - Odam saytdan chiqib, 30 kun ichida qayta kirsa, oxirgi sahifasi ochiladi: do'kon (bo'limi, qidiruvi va surilgan joyi), savat bosqichi, ariza, panel bo'limi. O'sha oynada boshqa saytga o'tib qaytganda ham shunday. Aniq havola (QR, kuzatish) bilan kirsa, havola ochiladi. Hammasi faqat shu telefonda saqlanadi, parol saqlanmaydi, hisobdan chiqilsa tozalanadi.
 - 7 → Arizalar: egasining raqami katta (bosilsa qo'ng'iroq), qancha to'lashi va "To'lov qildi — do'konni ochish" tugmasi. Yangi ariza 20 soniya ichida o'zi chiqadi. 7 → Buyurtmalarda mijoz raqami ham bosiladi.
+
+## 37. Parol arizadan oldin; admin o'z do'konini boshqaradi (026)
+
+- Do'kon egasi parolni ro'yxatdan o'tishda, ariza yuborishdan oldin qo'yadi. Tasdiqlangach panel o'zi ochiladi.
+- Super Admin o'zi do'kon ochsa, panel tepasida "Admin panel / Do'konim" tugmalari chiqadi. O'z do'koni sahifasida "Do'kon paneli" tugmasi ham bor, uni faqat egasi ko'radi.
+- Menyu bo'sh turgan do'kon panelida "Mahsulot qo'shish" kartasi chiqadi.

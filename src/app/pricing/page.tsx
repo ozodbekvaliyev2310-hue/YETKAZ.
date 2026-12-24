@@ -7,7 +7,7 @@ import { useApp } from '@/lib/app';
 import { supabase, errText } from '@/lib/supabase';
 import { STORE_TYPES, defaultSchedule, fmt, normalizePhone, scheduleError, svgFallback, cleanDelivery, deliveryProblem, districtIdOf, planPrice, dateLabel, SUPPORT_TG, SUPPORT_TG_URL } from '@/lib/format';
 import { TIcon } from '@/components/Icons';
-import { OwnerSteps } from '@/components/OwnerFlow';
+import { OwnerSteps, ownerKey } from '@/components/OwnerFlow';
 import { PlatformPay } from '@/components/PlatformPay';
 import { removeImages, uploadToImages } from '@/lib/upload';
 import { clearDraft, readDraft, writeDraft } from '@/lib/resume';
@@ -15,6 +15,8 @@ import type { Store } from '@/lib/types';
 import { ErrorBox, Loader, Modal, ModalHead } from '@/components/ui';
 import { PhoneInput } from '@/components/PhoneInput';
 import { ImagePicker } from '@/components/ImagePicker';
+import { NewPassword, passwordError } from '@/components/Password';
+import { needsPassword } from '@/components/panel/OwnerPassword';
 import { DeliveryEditor, LocationPicker, type DeliveryValue, type LocValue } from '@/components/StoreForm';
 
 function PricingInner() {
@@ -59,7 +61,7 @@ function PricingInner() {
       <div style={{ textAlign: 'center', maxWidth: 580, margin: '0 auto' }} className="col g-2">
         <span className="badge badge-green" style={{ width: 'fit-content', margin: '0 auto' }}>Biznes hamkorlik</span>
         <h1 style={{ fontSize: 30, fontWeight: 800 }}>Kafe va oshxonalar uchun tariflar</h1>
-        <p style={{ fontSize: 14.5, color: 'var(--muted)' }}>Menyu, buyurtmalar, kuryer va hisobot — bitta panelda. Ariza yuboring, tarif tasdiqlangach parol qo‘yib, menyuni to‘ldirasiz.</p>
+        <p style={{ fontSize: 14.5, color: 'var(--muted)' }}>Menyu, buyurtmalar, kuryer va hisobot — bitta panelda. Parol qo‘yib ariza yuborasiz, tarif tasdiqlangach panel ochiladi.</p>
       </div>
 
       {myStore?.status === 'PENDING' && (
@@ -80,7 +82,7 @@ function PricingInner() {
         <div className={'notice ' + (myStore.status === 'APPROVED' ? 'green' : myStore.status === 'BLOCKED' ? 'red' : '')}>
           Do‘koningiz: <strong>{myStore.name}</strong> —{' '}
           {myStore.status === 'APPROVED' && (myStore.plan_paid_until && new Date(myStore.plan_paid_until) > new Date()
-            ? <>faol, tarif {dateLabel(myStore.plan_paid_until)} gacha to‘langan. <Link href="/panel/" style={{ textDecoration: 'underline' }}>Panelga o‘tish</Link></>
+            ? <>faol, tarif {dateLabel(myStore.plan_paid_until)} gacha to‘langan. <Link href="/seller/" style={{ textDecoration: 'underline' }}>Panelga o‘tish</Link></>
             : <>tasdiqlangan, lekin tarif to‘lanmagan — do‘kon mijozlarga ko‘rinmaydi. To‘lov: <a href={SUPPORT_TG_URL} target="_blank" rel="noopener noreferrer" className="warn-link">{SUPPORT_TG}</a></>)}
           {myStore.status === 'BLOCKED' && 'bloklangan. Administrator bilan bog‘laning.'}
         </div>
@@ -172,6 +174,11 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const [agree, setAgree] = useState(false);
+  // Paroli yo'q hisob (eski ariza): parolsiz ariza yuborilmaydi — server ham tekshiradi. Parol qoralamaga yozilmaydi
+  const [askPass] = useState(() => !!profile && needsPassword(profile));
+  const passed = useRef(false);
+  const [p1, setP1] = useState('');
+  const [p2, setP2] = useState('');
   const uploads = useRef<string[]>(saved?.uploads || []);
   const [f, setF] = useState<WizForm>(saved ? { ...saved.f, plan: initialPlan } : {
     plan: initialPlan, name: '', category: STORE_TYPES[0],
@@ -207,6 +214,7 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
     }
     if (step === 4) {
       const de = deliveryProblem(f.dl, districts, true); if (de) return de;
+      if (askPass && !passed.current) { const pe = passwordError(p1, p2); if (pe) return pe; }
       if (!agree) return 'Ma’lumotlar to‘g‘riligini tasdiqlang';
     }
     return '';
@@ -226,6 +234,12 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
     if (homeDistrict === null) return;
     const dl = cleanDelivery(f.dl);
     setBusy(true); setErr('');
+    if (askPass && !passed.current) {
+      const { error: e1 } = await supabase.auth.updateUser({ password: p1 });
+      const e2 = e1 || (await supabase.rpc('mark_password_set')).error;
+      if (e2) { setBusy(false); setErr(errText(e2)); return; }
+      passed.current = true; ownerKey.clear();
+    }
     if (profile && f.owner.trim() !== profile.full_name) {
       await supabase.from('profiles').update({ full_name: f.owner.trim() }).eq('id', profile.id);
       refreshProfile();
@@ -302,6 +316,7 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
           <button type="button" className={'chip' + (f.needCourier ? ' active' : '')} aria-pressed={f.needCourier} onClick={() => set({ needCourier: true })}>Yo‘q, kuryer kerak</button>
         </div>
       </div>
+      {askPass && <NewPassword id="wz-p" p1={p1} p2={p2} onP1={(v) => { setErr(''); setP1(v); }} onP2={(v) => { setErr(''); setP2(v); }} hint="Panelga shu parol bilan kirasiz. Kamida 8 belgi: harf va raqam" />}
       <label className="row g-2" style={{ fontSize: 13.5, alignItems: 'flex-start' }}>
         <input id="wz-agree" type="checkbox" checked={agree} onChange={(e) => { setErr(''); setAgree(e.target.checked); }} style={{ marginTop: 3 }} />
         <span>Ma’lumotlar va suratlar haqiqiy. Yuborgach to‘lov kartasi chiqadi — chekni Telegramda yuborasiz, tasdiqlangach kafe darhol ishga tushadi.</span>

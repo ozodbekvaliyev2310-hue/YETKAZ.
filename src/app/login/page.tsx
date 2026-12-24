@@ -17,7 +17,7 @@ import { courierToken } from '@/components/CourierJoin';
 
 /**
  * Bu sahifa faqat kafe tomoni uchun: telefon raqami va parol (email yo'q). Mijoz hisob ochmaydi — to'g'ridan-to'g'ri buyurtma beradi.
- * 'owner'   — kafe egasi (ochiq ro'yxatdan o'tish)
+ * 'owner'   — kafe egasi: parolni shu yerda, ariza yuborishdan oldin qo'yadi
  * 'staff'   — menejer/kuryer, faqat kafe egasi bergan kod bilan (server tekshiradi)
  * 'courier' — admin arizasini qabul qilgan kuryer, faqat o'sha ariza yuborilgan telefonda (server tekshiradi)
  */
@@ -109,15 +109,13 @@ function LoginInner() {
     if (name.trim().length < 5 || !/\s/.test(name.trim())) { wrong('name', name.trim() ? 'Familiyangizni ham yozing' : 'Ism va familiyangizni yozing'); return; }
     const ph = normalizePhone(phone);
     if (!ph) { wrong('phone', 'Raqamni to‘liq yozing: +998 70 888 88 88'); return; }
-    if (kind !== 'owner') { const pe = passwordError(p1, p2); if (pe) { wrong(pe === 'Parollar bir xil emas' ? 'p2' : 'p1', pe); return; } }
-    // Kafe egasi parolni tarif tasdiqlangach qo'yadi — ungacha tasodifiy kalit
-    const secret = kind === 'owner' ? ownerKey.fresh() : p1;
+    const pe = passwordError(p1, p2); if (pe) { wrong(pe === 'Parollar bir xil emas' ? 'p2' : 'p1', pe); return; }
     setBusy(true); own.current = true;
     const after = kind === 'owner' ? (forOwner ? safeNext : '/pricing/?ulanish=TRIAL') : '/panel/';
     const { data, error } = await supabase.auth.signUp({
-      email: phoneEmail(ph), password: secret,
+      email: phoneEmail(ph), password: p1,
       options: {
-        data: { full_name: name.trim(), phone: ph, home_region: location.regionId, home_district: location.city, home_mfy: location.mfy || '', ...(kind === 'owner' ? {} : { own_password: '1' }) },
+        data: { full_name: name.trim(), phone: ph, home_region: location.regionId, home_district: location.city, home_mfy: location.mfy || '', own_password: '1' },
       },
     });
     if (error) {
@@ -125,10 +123,10 @@ function LoginInner() {
       if (/already registered/i.test(error.message || '')) wrong('phone', 'Bu raqam ro‘yxatdan o‘tgan. “Kirish”ni bosing yoki boshqa raqam yozing'); else fail(errText(error));
       return;
     }
-    if (kind === 'owner') ownerKey.set({ phone: ph, key: secret });
+    ownerKey.clear();
     if (!data.session) {
       // Supabase'da "Confirm email" yoqiq qolgan — sozlama xatosi (README, 2-bo'lim)
-      own.current = false; ownerKey.clear();
+      own.current = false;
       fail('Hisob ochilmadi: server sozlamasi tugallanmagan. Administratorga yozing');
       return;
     }
@@ -202,9 +200,8 @@ function LoginInner() {
           <>
           <div><label className="field-label" htmlFor="au-name">Ism va familiya</label><input id="au-name" className={cls('name')} value={name} maxLength={80} onChange={(e) => { setName(e.target.value); ok('name'); }} autoComplete="name" placeholder="Masalan: Botir Aliyev" />{note1('name')}</div>
           <div><label className="field-label" htmlFor="au-phone">Telefon raqami</label><PhoneInput id="au-phone" login value={phone} bad={bad?.f === 'phone'} onChange={(v) => { setPhone(v); ok('phone'); }} />{note1('phone')}</div>
-          {kind === 'owner'
-            ? <p className="notice green">Parol hozir kerak emas. Ariza yuborasiz → tarif tasdiqlanadi → parol qo‘yasiz va panel ochiladi.</p>
-            : <NewPassword id="au-new" p1={p1} p2={p2} onP1={(v) => { setP1(v); ok('p1'); }} onP2={(v) => { setP2(v); ok('p2'); }} e1={bad?.f === 'p1' ? bad.m : ''} e2={bad?.f === 'p2' ? bad.m : ''} />}
+          {kind === 'owner' && <p className="notice green">Panelingizga parol qo‘ying → kafeni to‘ldirib, ariza yuborasiz → tarif tasdiqlangach panel ochiladi.</p>}
+          <NewPassword id="au-new" p1={p1} p2={p2} onP1={(v) => { setP1(v); ok('p1'); }} onP2={(v) => { setP2(v); ok('p2'); }} e1={bad?.f === 'p1' ? bad.m : ''} e2={bad?.f === 'p2' ? bad.m : ''} />
           {err && <div className="notice red" role="alert">{err}</div>}
           <button type="submit" className="btn btn-primary btn-lg" disabled={busy}>{busy ? 'Yaratilmoqda...' : kind === 'owner' ? 'Davom etish — kafeni to‘ldirish' : 'Panelni ochish'}</button>
           </>

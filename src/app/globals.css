@@ -1898,3 +1898,12 @@ body { overflow: visible; }
 .app-call strong { font-size: 20px; color: var(--ink); letter-spacing: -0.01em; white-space: nowrap; }
 .app-sum { font-size: 16px; font-weight: 800 !important; color: var(--green-hover); }
 .ord-tel { display: inline-block; padding: 4px 0; font-size: 13.5px; font-weight: 700; color: var(--green-hover); white-space: nowrap; }
+
+/* Admin va o'z do'koni orasida o'tish; menyu bo'sh kartasi; mijoz sahifasida egasiga tugma (026) */
+.panel-switch { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 12px; background: var(--surface-alt); margin-top: 12px; }
+.panel-switch a { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 42px; border-radius: 9px; font-size: 13.5px; font-weight: 700; color: var(--ink-2); }
+.panel-switch a.on { background: var(--surface); color: var(--green-hover); box-shadow: 0 1px 4px rgba(23,33,28,0.12); }
+.first-dish, .own-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 14px 16px; }
+.first-dish { margin-bottom: 14px; }
+.first-dish > div, .own-bar > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 200px; font-size: 13px; color: var(--ink-2); }
+.first-dish strong, .own-bar strong { font-size: 15px; color: var(--ink); }

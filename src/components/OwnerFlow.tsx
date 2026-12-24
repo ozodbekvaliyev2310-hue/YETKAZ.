@@ -4,8 +4,8 @@ import { TIcon } from './Icons';
 import type { Store } from '@/lib/types';
 
 /**
- * Kafe egasi parolni tarif tasdiqlangandan KEYIN qo'yadi. Ungacha hisob shu telefonga bog'langan:
- * vaqtinchalik tasodifiy kalit faqat shu brauzerda turadi va parol qo'yilgan zahoti o'chiriladi.
+ * Kafe egasi parolni ariza yuborishdan OLDIN qo'yadi (026). Bu kalit faqat eski, parolsiz yuborilgan arizalar uchun:
+ * u shu brauzerda turadi va parol qo'yilgan zahoti o'chiriladi.
  */
 const KEY = 'yetkaz_owner_v1';
 export interface OwnerKey { phone: string; key: string }
@@ -18,15 +18,15 @@ export const ownerKey = {
 
 const isPaid = (s: Store) => !!s.plan_paid_until && new Date(s.plan_paid_until) > new Date();
 const STEPS: [string, string][] = [
+  ['Parol qo‘yildi', 'Panelga raqamingiz va shu parol bilan kirasiz'],
   ['Ariza yuborildi', 'Kafe ma’lumotlari bizda'],
   ['Tarif tasdiqlanadi', 'To‘lov chekini Telegramda yuborasiz, admin tasdiqlaydi'],
-  ['Parol qo‘yasiz', 'Uni faqat siz bilasiz'],
   ['Panel ochiladi', 'Taom qo‘shib, buyurtma qabul qilasiz'],
 ];
 
 /** Kafe egasi hozir qaysi bosqichda ekani */
 export function OwnerSteps({ store }: { store: Store }) {
-  const now = store.status === 'APPROVED' && isPaid(store) ? 2 : 1;
+  const now = store.status === 'APPROVED' && isPaid(store) ? 3 : 2;
   return (
     <ol className="ow-steps">
       {STEPS.map(([t, d], i) => (

@@ -50,7 +50,7 @@ export function PlatformPay({ amount, planName, storeName, app, phone, renew = f
       <ol className="pp-steps">
         <li>Shu kartaga {amount !== null ? <strong className="tabular">{fmt(amount)}</strong> : 'kelishilgan summani'} o‘tkazing (Click, Payme yoki bank ilovasi orqali).</li>
         <li>Pastdagi tugmani bosing — <strong>{SUPPORT_TG}</strong> bilan chat tayyor xabar bilan ochiladi{app ? <> (ariza <strong className="tabular">{appCode(app)}</strong>)</> : ''}. Chek rasmini qo‘shib yuboring.</li>
-        <li>{renew ? 'To‘lov tasdiqlangan zahoti tarif muddati uzayadi.' : 'Tasdiqlangach shu yerda parol qo‘yasiz, taomlarni qo‘shasiz va buyurtma qabul qilasiz.'}</li>
+        <li>{renew ? 'To‘lov tasdiqlangan zahoti tarif muddati uzayadi.' : 'Tasdiqlangach panel o‘zi ochiladi: taomlarni qo‘shasiz va buyurtma qabul qilasiz.'}</li>
       </ol>
       <a className="btn btn-telegram pp-tg" href={supportTgLink(text)} target="_blank" rel="noopener noreferrer" onClick={openTg}>
         <TIcon name="brand-telegram" size={18} />Chekni Telegramda yuborish

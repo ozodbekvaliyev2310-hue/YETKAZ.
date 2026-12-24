@@ -164,7 +164,7 @@ function StoreReview({ s, regionName, onClose, onApprove, canEdit }: { s: StoreR
 
 /** Tasdiqlash / muddat uzaytirish: to'lov qabul qilingach tarif muddati qo'shiladi */
 function ApproveModal({ s, onClose, onDone }: { s: StoreRow; onClose: () => void; onDone: () => void }) {
-  const { toast, plans } = useApp();
+  const { toast, plans, profile, refreshProfile } = useApp();
   const [months, setMonths] = useState(1);
   const [busy, setBusy] = useState(false);
   const pl = plans.find((p: Plan) => p.id === s.plan_id);
@@ -184,6 +184,7 @@ function ApproveModal({ s, onClose, onDone }: { s: StoreRow; onClose: () => void
     setBusy(false);
     if (error) { toast(errText(error), 'error'); return; }
     toast(s.name + ' — to‘lov qabul qilindi, kafe ishga tushdi');
+    if (s.owner_id === profile?.id) refreshProfile(); // admin o'z do'konini ochdi — “Do‘konim” tugmasi darrov chiqadi
     onDone();
   };
   return (
@@ -201,7 +202,7 @@ function ApproveModal({ s, onClose, onDone }: { s: StoreRow; onClose: () => void
           Tarif: {pl?.name} — {fmt(price * Math.max(months, 0))}{months > 0 && !pl?.is_trial ? ' (' + months + ' × ' + fmt(price) + ')' : ''}
         </div>
         {asks && <div><span className="field-label">Mahsulotlar mijozga qanday ko‘rinsin?</span><LayoutPick value={layout} suggest={suggestLayout(s.category)} onChange={setLayout} /></div>}
-        {s.status !== 'APPROVED' && !trialBlocked && <div className="notice green">Tasdiqlangan zahoti kafe ishga tushadi: mijozlarga ko‘rinadi, egasi parol qo‘yib panelini ochadi.</div>}
+        {s.status !== 'APPROVED' && !trialBlocked && <div className="notice green">Tasdiqlangan zahoti kafe ishga tushadi: mijozlarga ko‘rinadi, egasi panelini ochadi.</div>}
         <button type="button" className="btn btn-primary" disabled={busy || months < 1 || trialBlocked} onClick={go}>{asks ? 'To‘lov qildi — do‘konni ochish' : 'To‘lov qabul qilindi — tasdiqlash'}</button>
       </div>
     </Modal>

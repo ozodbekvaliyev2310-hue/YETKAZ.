@@ -55,6 +55,9 @@ export function AccessDenied({ profile, need }: { profile: Profile; need: string
 
 export function PanelLoading() { return <Loader />; }
 
+/** O'z do'koni ham bor Super Admin: bitta bosishda admin paneli va do'kon paneli orasida o'tadi */
+export const adminWithStore = (p: Profile | null | undefined) => p?.role === 'super_admin' && !!p.store_id;
+
 export interface NavItem { key: string; label: string; icon: string; badge?: number }
 
 export function PanelShell({ role, subtitle, nav, section, onSection, warn, hero, children }: {
@@ -75,6 +78,13 @@ export function PanelShell({ role, subtitle, nav, section, onSection, warn, hero
           </div>
           <Link href="/profile/" className="panel-me" aria-label="Profil: parol va chiqish"><IconUser size={15} sw={2} />Profil</Link>
         </div>
+        {adminWithStore(profile) && (
+          <div className="panel-switch" aria-label="Panelni almashtirish">
+            {([['super_admin', '/admin/', 'shield-check', 'Admin panel'], ['seller', '/seller/', 'building-store', 'Do‘konim']] as const).map(([r, href, ic, t]) => (
+              <Link key={r} href={href} className={role === r ? 'on' : ''} aria-current={role === r ? 'page' : undefined}><TIcon name={ic} size={17} sw={2} />{t}</Link>
+            ))}
+          </div>
+        )}
         <nav className={'panel-nav' + (nav.length < 2 ? ' single' : '')} aria-label={th.title}>
           {nav.map((n) => (
             <button key={n.key} type="button" className={'panel-btn' + (section === n.key ? ' active' : '')} onClick={() => onSection(n.key)} aria-current={section === n.key ? 'page' : undefined}>

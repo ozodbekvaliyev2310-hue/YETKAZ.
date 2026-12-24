@@ -53,8 +53,26 @@ function StoreHero({ store, isOwner, planName, onChanged }: { store: Store; isOw
   );
 }
 
+/** Menyu bo'sh: yangi egasi panelga kirganda nima qilishni darrov ko'radi */
+function FirstDish({ store, onGo }: { store: Store; onGo: () => void }) {
+  const [empty, setEmpty] = useState(false);
+  useEffect(() => {
+    let on = true;
+    supabase.from('products').select('id').eq('store_id', store.id).limit(1).then(({ data, error }) => { if (on && !error) setEmpty(!(data || []).length); });
+    return () => { on = false; };
+  }, [store.id]);
+  if (!empty) return null;
+  return (
+    <div className="card first-dish">
+      <div><strong>Menyu hali bo‘sh</strong><span>Birinchi mahsulotni qo‘shing — mijozlar shundan keyin buyurtma beradi.</span></div>
+      <button type="button" className="btn btn-primary" onClick={onGo}>Mahsulot qo‘shish</button>
+    </div>
+  );
+}
+
 export default function SellerPage() {
-  const { status, profile } = usePanelAccess(['seller', 'manager'], '/seller/');
+  const { status, profile } = usePanelAccess(['seller', 'manager', 'super_admin'], '/seller/');
+  const isOwner = profile?.role === 'seller' || profile?.role === 'super_admin';
   const { plans } = useApp();
   const [store, setStore] = useState<Store | null | undefined>(undefined);
   const [picked, setSection] = useSection('seller', 'orders');
@@ -63,7 +81,7 @@ export default function SellerPage() {
   const [newCount, setNewCount] = useState(0);
   const [apps, setApps] = useState(0); // kuryer bo'lmoqchi bo'lganlar
   const [bump, setBump] = useState(0);
-  const ownStore = profile?.role === 'seller' ? store?.id : undefined;
+  const ownStore = isOwner ? store?.id : undefined;
   useEffect(() => {
     if (!ownStore) return;
     const f = () => { if (!document.hidden) supabase.from('courier_applications').select('id').eq('store_id', ownStore).eq('status', 'NEW').limit(100).then(({ data }) => setApps((data || []).length)); };
@@ -81,11 +99,10 @@ export default function SellerPage() {
   useEffect(() => { if (status === 'ok') loadStore(); }, [status, loadStore]);
 
   if (status === 'loading') return <PanelLoading />;
-  if (status === 'denied' || !profile) return <AccessDenied profile={profile!} need="do‘kon egalari va menejerlar" />;
+  if (status === 'denied' || !profile || (profile.role === 'super_admin' && !profile.store_id)) return <AccessDenied profile={profile!} need="do‘kon egalari va menejerlar" />;
   if (store === undefined) return <PanelLoading />;
   if (!store) return <div className="notice red">Sizga do‘kon biriktirilmagan. Administrator bilan bog‘laning.</div>;
 
-  const isOwner = profile.role === 'seller';
   const nav: NavItem[] = [
     { key: 'orders', label: 'Buyurtmalar', icon: 'receipt', badge: newCount },
     { key: 'products', label: 'Mahsulotlar', icon: 'package' },
@@ -106,9 +123,10 @@ export default function SellerPage() {
   if (needsPassword(profile) && (!isOwner || store.status === 'APPROVED')) return <OwnerPassword storeName={store.name} />;
 
   return (
-    <PanelShell role={profile.role} subtitle={store.name} nav={nav} section={section} onSection={setSection} warn={warn}
+    <PanelShell role={isOwner ? 'seller' : profile.role} subtitle={store.name} nav={nav} section={section} onSection={setSection} warn={warn}
       hero={(section === 'orders' || section === 'store') && <StoreHero store={store} isOwner={isOwner} planName={plan?.name} onChanged={loadStore} />}>
       {(soon || section === 'store') && section !== 'orders' && <TelegramReminders hideWhenLinked={section !== 'store'} />}
+      {section === 'orders' && isOwner && <FirstDish store={store} onGo={() => setSection('products')} />}
       {section === 'orders' && isOwner && <TodayCard store={store} />}
       {section === 'orders' && <OrdersBoard store={store} onNewCount={setNewCount} />}
       {/* Yordamchi kartalar buyurtmalardan keyin — ish paytida birinchi bo'lib buyurtma ko'rinadi */}
