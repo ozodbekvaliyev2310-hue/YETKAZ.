@@ -1,7 +1,7 @@
 'use client';
 
 import { armSound } from '@/lib/sound';
-import { orderNo } from '@/lib/format';
+import { mfyLine, orderNo } from '@/lib/format';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -123,7 +123,7 @@ export default function CartPage() {
   const minOrder = store?.min_order || 0;
   const short = Math.max(0, minOrder - subtotal);
   const pct = minOrder ? Math.min(100, Math.round((subtotal / minOrder) * 100)) : 100;
-  const blockReason = !store ? '' : quote.status === 'off' ? 'Bu do‘kon yetkazib berishni yoqmagan'
+  const blockReason = !store ? '' : quote.status === 'off' ? 'Bu kafe hozir yetkazib bermayapti'
     : quote.status === 'outside' ? (locSaved === false ? 'Avval manzilingizni aniqlang' : 'Bu kafe ' + location.city + 'ga yetkazmaydi') : !open ? 'Kafe hozir yopiq' : short > 0 ? 'Yana ' + fmt(short) + ' qo‘shing' : '';
 
   const applyPromo = async () => {
@@ -137,7 +137,7 @@ export default function CartPage() {
   };
 
   // Savat bosqichida faqat kafega bog'liq to'siqlar (manzil keyingi bosqichda tanlanadi)
-  const cartBlock = !store ? '' : quote.status === 'off' ? 'Bu do‘kon yetkazib berishni yoqmagan' : !open ? 'Kafe hozir yopiq' : short > 0 ? 'Yana ' + fmt(short) + ' qo‘shing' : '';
+  const cartBlock = !store ? '' : quote.status === 'off' ? 'Bu kafe hozir yetkazib bermayapti' : !open ? 'Kafe hozir yopiq' : short > 0 ? 'Yana ' + fmt(short) + ' qo‘shing' : '';
   const addressError = (): string => {
     if (name.trim().length < 2) return 'Ismingizni kiriting';
     if (!normalizePhone(phone)) return 'Telefon raqamini to‘liq kiriting: +998 70 888 88 88';
@@ -145,7 +145,7 @@ export default function CartPage() {
     if ((location.mfy || '').trim().length < 2) return 'Mahalla (MFY) nomini tanlang yoki yozing';
     if (location.address.trim().length < 3) return 'Ko‘cha, uy va xonadon raqamini yozing';
     if (quote.status === 'outside') return quote.mfyMiss
-      ? 'Bu kafe ' + (location.mfy || 'mahallangiz') + 'ga yetkazib bermaydi. Yetkazadigan mahallalari: ' + quote.mfys.join(', ')
+      ? 'Bu kafe ' + (location.mfy || 'mahallangiz') + 'ga yetkazib bermaydi. Yetkazadigan mahallalari: ' + mfyLine(quote.mfys)
       : 'Bu kafe ' + location.city + 'ga yetkazib bermaydi — boshqa tumanni tanlang';
     return '';
   };
@@ -219,8 +219,8 @@ export default function CartPage() {
       <div className="card col g-4" style={{ padding: '60px 20px', textAlign: 'center', alignItems: 'center' }}>
         <div style={{ width: 68, height: 68, borderRadius: 20, background: 'var(--green-soft)', color: 'var(--green)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><IconCart size={32} sw={1.8} /></div>
         <h2 style={{ fontSize: 22, fontWeight: 800 }}>Savatingiz bo‘sh</h2>
-        <p style={{ fontSize: 14, color: 'var(--muted)', maxWidth: 340 }}>Do‘konlardan mahsulot tanlab buyurtma berishni boshlang.</p>
-        <Link href="/" className="btn btn-primary">Do‘konlarga qaytish</Link>
+        <p style={{ fontSize: 14, color: 'var(--muted)', maxWidth: 340 }}>Kafeni tanlang va yoqqan taomni savatga qo‘shing.</p>
+        <Link href="/" className="btn btn-primary">Kafelarni ko‘rish</Link>
       </div>
     );
   }
@@ -228,7 +228,7 @@ export default function CartPage() {
   if (store === null) {
     return (
       <div className="card col g-3 empty-box" style={{ alignItems: 'center' }}>
-        <p>Bu do‘kon hozir faol emas.</p>
+        <p>Bu kafe hozir faol emas.</p>
         <button type="button" className="btn btn-danger-soft" onClick={clearCart}>Savatni tozalash</button>
       </div>
     );
@@ -299,7 +299,7 @@ export default function CartPage() {
 
           <div className="card co-card col g-3">
             <strong className="co-title">Qayerga yetkazamiz?</strong>
-            {quote.status === 'off' ? <div className="notice red">Bu do‘kon yetkazib berishni yoqmagan. Buyurtma berib bo‘lmaydi — boshqa kafeni tanlang.</div>
+            {quote.status === 'off' ? <div className="notice red">Bu kafe hozir yetkazib bermayapti. Buyurtma berib bo‘lmaydi — boshqa kafeni tanlang.</div>
               : <DeliveryPick store={store} subtotal={subtotal} miss={placeErr} />}
             {toFree > 0 && <div className="notice">Yana <strong className="tabular">{fmt(toFree)}</strong>lik taom qo‘shsangiz, yetkazish bepul ({fmt(store.free_from || 0)}dan).</div>}
             {quote.status === 'ok' && quote.free && quote.areaFee > 0 && <div className="notice green">Buyurtma {fmt(store.free_from || 0)}dan oshdi — yetkazish bepul.</div>}
@@ -345,7 +345,7 @@ export default function CartPage() {
             <div><label className="field-label" htmlFor="co-land">Mo‘ljal va izoh <span className="co-opt">(ixtiyoriy)</span></label><input id="co-land" className="input" value={location.landmark} onChange={(e) => setLocation({ ...location, landmark: e.target.value })} placeholder="Masalan: maktab yonida, 2-qavat" /></div>
             <SaveAs value={location} />
             {quote.status === 'outside' && <div className="notice red">{quote.mfyMiss
-              ? <>Bu kafe {location.mfy}ga yetkazib bermaydi. Yetkazadigan mahallalari: {quote.mfys.join(', ')}.</>
+              ? <>Bu kafe {location.mfy}ga yetkazib bermaydi. Yetkazadigan mahallalari: {mfyLine(quote.mfys)}.</>
               : <>Bu kafe {location.city}ga yetkazib bermaydi. Boshqa tumanni tanlang.</>}</div>}
           </div>
           {err && <div className="notice red">{err}</div>}

@@ -2,7 +2,7 @@
 
 import { OrderItems } from '@/components/OrderItems';
 import { clearDraft, takeDraft, writeDraft } from '@/lib/resume';
-import { orderNo, orderNoText } from '@/lib/format';
+import { orderNo, orderNoText, uz } from '@/lib/format';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useApp } from '@/lib/app';
 import { supabase, errText } from '@/lib/supabase';
@@ -932,7 +932,7 @@ export function InventoryLog({ store }: { store: Store }) {
             <div key={l.id} className="row g-2 wrap" style={{ fontSize: 12, padding: '7px 0', borderTop: '1px solid var(--line)' }}>
               <strong style={{ fontFamily: 'monospace' }}>{dateTimeLabel(l.created_at)}</strong>
               <span className={'badge ' + (l.type === 'BAND' ? 'badge-amber' : l.type === 'QAYTIM' ? 'badge-ink' : 'badge-green')}>{l.type}</span>
-              <span>{orderNoText(l.text)}</span>
+              <span>{uz(orderNoText(l.text))}</span>
             </div>
           ))}
         </div>

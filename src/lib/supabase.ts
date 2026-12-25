@@ -1,3 +1,4 @@
+import { uz } from './format';
 import { createClient } from '@supabase/supabase-js';
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
@@ -28,7 +29,7 @@ export const supabase = createClient(url || 'https://placeholder.supabase.co', a
 /** Supabase xatosidan foydalanuvchiga tushunarli matn chiqarish */
 export function errText(e: unknown): string {
   if (!e) return 'Noma’lum xato';
-  if (typeof e === 'string') return e;
+  if (typeof e === 'string') return uz(e);
   const m = (e as { message?: string }).message || '';
   if (m.includes('Invalid login credentials')) return 'Raqam yoki parol noto‘g‘ri';
   if (m.includes('User already registered')) return 'Bu raqam ro‘yxatdan o‘tgan';
@@ -49,5 +50,5 @@ export function errText(e: unknown): string {
   if (code === '23514' || code === '22001' || code === '23502') return 'Ma’lumot to‘liq emas yoki juda uzun. Tekshirib qayta urining';
   if (code === '23505') return 'Bunday yozuv allaqachon bor';
   if (/^(PGRST|[0-9A-Z]{5}$)/.test(code) && code !== 'P0001') { console.warn(code, m); return 'Server xatosi. Birozdan keyin qayta urinib ko‘ring'; }
-  return m || 'Xato yuz berdi';
+  return uz(m) || 'Xato yuz berdi';
 }

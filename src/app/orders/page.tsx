@@ -85,7 +85,7 @@ export default function OrdersPage() {
           )}
           {!list.length && (
             <Empty>
-              {orders.length ? 'Bu bo‘limda buyurtma yo‘q.' : <>Bu qurilmada buyurtma yo‘q. <Link href="/" style={{ color: 'var(--green)', fontWeight: 700 }}>Do‘konlarga o‘tish</Link></>}
+              {orders.length ? 'Bu bo‘limda buyurtma yo‘q.' : <>Bu qurilmada buyurtma yo‘q. <Link href="/" style={{ color: 'var(--green)', fontWeight: 700 }}>Kafelarni ko‘rish</Link></>}
             </Empty>
           )}
           <div className="col g-3">

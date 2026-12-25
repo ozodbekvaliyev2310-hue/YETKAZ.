@@ -93,7 +93,7 @@ function PricingInner() {
       <div style={{ textAlign: 'center', maxWidth: 580, margin: '0 auto' }} className="col g-2">
         <span className="badge badge-green" style={{ width: 'fit-content', margin: '0 auto' }}>Biznes hamkorlik</span>
         <h1 style={{ fontSize: 30, fontWeight: 800 }}>Kafe va oshxonalar uchun tariflar</h1>
-        <p style={{ fontSize: 14.5, color: 'var(--muted)' }}>Menyu, buyurtmalar, kuryer va hisobot — bitta panelda. Parol qo‘yib ariza yuborasiz, tarif tasdiqlangach panel ochiladi.</p>
+        <p style={{ fontSize: 14.5, color: 'var(--muted)' }}>Menyu, buyurtmalar, kuryer va hisobot — bitta panelda. Parol qo‘yib ariza yuborasiz, ariza tasdiqlangach panel ochiladi.</p>
       </div>
 
       {myStore?.status === 'PENDING' && (

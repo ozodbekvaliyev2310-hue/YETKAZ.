@@ -7,7 +7,7 @@ import { useApp } from '@/lib/app';
 import { errText, supabase } from '@/lib/supabase';
 import { LoadMore } from '@/components/Net';
 import { WindowList } from '@/components/WindowList';
-import { deliveryQuote, monogram, nextOpenLabel, ratingLabel, storeOpenNow, districtIdOf, todayHours } from '@/lib/format';
+import { mfyLine, deliveryQuote, monogram, nextOpenLabel, ratingLabel, storeOpenNow, districtIdOf, todayHours } from '@/lib/format';
 import { TIcon } from '@/components/Icons';
 import { storeArt, storeCover } from '@/lib/art';
 import { cachedStore, getPeek, keepStore, loadStore, type StoreBundle } from '@/lib/store-cache';
@@ -224,7 +224,7 @@ function StoreInner() {
 
       {store.description && <p style={{ fontSize: 13.5, color: 'var(--muted)' }}>{store.description}</p>}
       {!open && total > 0 && <div className="notice">Hozir yopiq. Taomlarni savatga solib qo‘yishingiz mumkin.</div>}
-      {total > 0 && quote.status === 'off' && <div className="notice red">Bu do‘kon yetkazib berishni yoqmagan. Hozircha buyurtma berib bo‘lmaydi.</div>}
+      {total > 0 && quote.status === 'off' && <div className="notice red">Bu kafe hozir yetkazib bermayapti. Hozircha buyurtma berib bo‘lmaydi.</div>}
       {total > 0 && approx && quote.status !== 'off' && (
         <div className="notice between wrap g-2">
           <span>Yetkazish narxi manzilingizga qarab hisoblanadi.</span>
@@ -232,12 +232,12 @@ function StoreInner() {
         </div>
       )}
       {total > 0 && !approx && quote.status === 'ok' && quote.partial && (
-        <div className="notice">Bu kafe {location.city}da faqat tanlangan mahallalarga yetkazadi: {quote.mfys.join(', ')}.</div>
+        <div className="notice">Bu kafe {location.city}da faqat tanlangan mahallalarga yetkazadi: {mfyLine(quote.mfys)}.</div>
       )}
       {total > 0 && !approx && quote.status === 'outside' && (
         <div className="notice between wrap g-2">
           <span>{quote.mfyMiss
-            ? <>Bu kafe {location.city}da faqat shu mahallalarga yetkazadi: {quote.mfys.join(', ')}.</>
+            ? <>Bu kafe {location.city}da faqat shu mahallalarga yetkazadi: {mfyLine(quote.mfys)}.</>
             : <>Bu kafe {location.city}ga yetkazib bermaydi. {areaNames ? 'Yetkazadi: ' + areaNames + '.' : ''}</>}</span>
           <button type="button" className="btn btn-outline btn-sm" onClick={() => setLocOpen(true)}>Manzilni o‘zgartirish</button>
         </div>

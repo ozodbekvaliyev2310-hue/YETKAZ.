@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
-import { SUPPORT_TG_URL } from '@/lib/format';
+import { SUPPORT_TG_URL, uz } from '@/lib/format';
 import { TIcon } from '../Icons';
 
 /** Admin yuborgan eslatma: do'kon egasining paneli tepasida, "Tushunarli" bosilguncha turadi */
@@ -17,7 +17,7 @@ export function OwnerNotice({ storeId }: { storeId: string }) {
   const ok = async () => { const id = n.id; setN(null); await supabase.rpc('seen_store_notice', { p_id: id }); };
   return (
     <div className="card own-note" role="alert">
-      <div><TIcon name="bell" size={20} sw={2} /><p><strong>Admindan eslatma</strong>{n.body}</p></div>
+      <div><TIcon name="bell" size={20} sw={2} /><p><strong>Admindan eslatma</strong>{uz(n.body)}</p></div>
       <div className="own-note-acts">
         <a className="btn btn-telegram" href={SUPPORT_TG_URL} target="_blank" rel="noopener noreferrer">To‘lov uchun yozish</a>
         <button type="button" className="btn btn-outline" onClick={ok}>Tushunarli</button>

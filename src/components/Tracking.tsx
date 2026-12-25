@@ -96,7 +96,7 @@ export function TrackingCard({ o, onCancel, onRate }: { o: Order; courierLoc?: C
         <div className="col g-4" style={{ padding: 16 }}>
           {o.status === 'AWAITING_PAYMENT' && (o.payment_method === 'CLICK' || o.payment_method === 'PAYME') && (
             <div className="col g-2">
-              <div className="notice">Buyurtma to‘lovdan keyin do‘konga yuboriladi.</div>
+              <div className="notice">Buyurtma to‘lovdan keyin kafega yuboriladi.</div>
               <a className="btn btn-primary" href={paymentUrl(o.payment_method, o.id, o.total, o.tracking_token)}>{PAY_LABEL[o.payment_method]} orqali to‘lash — {fmt(o.total)}</a>
             </div>
           )}

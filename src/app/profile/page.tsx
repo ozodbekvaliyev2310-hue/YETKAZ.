@@ -8,7 +8,7 @@ import { InviteBox } from '@/components/Invite';
 import { PasswordInput, passwordError } from '@/components/Password';
 import { useApp } from '@/lib/app';
 import { supabase, errText } from '@/lib/supabase';
-import { ROLE_LABEL, loginPhone, normalizePhone, prettyPhone } from '@/lib/format';
+import { roleName, loginPhone, normalizePhone, prettyPhone } from '@/lib/format';
 import { Loader } from '@/components/ui';
 import { DeleteAccount } from '@/components/DeleteAccount';
 import { PhoneInput } from '@/components/PhoneInput';
@@ -73,7 +73,7 @@ function ProfileInner() {
     <div className="card auth-card col g-4">
       <div className="between">
         <h1 style={{ fontSize: 22, fontWeight: 800 }}>Profil</h1>
-        <span className="badge badge-green">{ROLE_LABEL[profile.role]}</span>
+        <span className="badge badge-green">{roleName(profile)}</span>
       </div>
       {profile.role === 'customer' && taklif && <InviteBox initial={taklif} open />}
       {editor}
@@ -83,7 +83,7 @@ function ProfileInner() {
           {profile.avatar_url ? <img src={profile.avatar_url} alt="Profil rasmi" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <IconUser size={32} sw={1.6} />}
         </div>
         <div className="col g-1" style={{ minWidth: 0 }}>
-          <span className="truncate" style={{ fontSize: 13, color: 'var(--muted)' }}>{ROLE_LABEL[profile.role]}</span>
+          <span className="truncate" style={{ fontSize: 13, color: 'var(--muted)' }}>{roleName(profile)}</span>
           <label className="btn btn-outline btn-sm" style={{ cursor: 'pointer', width: 'fit-content' }}>
             {profile.avatar_url ? 'Rasmni almashtirish' : 'Rasm qo‘yish'}
             <input type="file" accept="image/*" hidden onChange={async (e) => {

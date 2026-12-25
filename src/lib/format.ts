@@ -44,8 +44,21 @@ export const PAY_STATUS_LABEL = { PENDING: 'To‘lanmagan', PAID: 'To‘langan',
 export const COURIER_TRANSPORT: Record<string, string> = { PIYODA: 'Piyoda', VELOSIPED: 'Velosiped', SKUTER: 'Skuter / moto', MASHINA: 'Mashina' };
 export const COURIER_HOURS: Record<string, string> = { '2-4': 'Kuniga 2–4 soat', '4-8': 'Kuniga 4–8 soat', TOLIQ: 'To‘liq kun', DAM: 'Faqat dam olish kunlari' };
 
+/** Bazadan kelgan matndagi oddiy tutuqni to'g'ri belgiga: bo'ldi → bo‘ldi, ma'lumot → ma’lumot */
+export const uz = (t: string) => t.replace(/([oOgG])['`ʻʼ]/g, '$1‘').replace(/([A-Za-z])['`ʼ](?=[A-Za-z])/g, '$1’');
+
+/** Mahallalar qatori: ko'p bo'lsa bir nechtasi va qolganining soni */
+export function mfyLine(names: string[], max = 5): string {
+  const l = names.map((n) => n.replace(/\s+MFY$/i, ''));
+  return l.length <= max + 1 ? l.join(', ') : l.slice(0, max).join(', ') + ' va yana ' + (l.length - max) + ' ta';
+}
+
+/** Panelda odam emas, panelning o'zi (admin/sotuvchi/kuryer umumiy hisobi) yoki kafe egasi aniq ko'rinsin */
+export const roleName = (p: { role: keyof typeof ROLE_LABEL; panel?: string | null }) =>
+  p.panel ? ({ admin: 'Admin paneli', sotuvchi: 'Sotuvchi paneli', kuryer: 'Kuryer paneli' }[p.panel] || ROLE_LABEL[p.role]) : ROLE_LABEL[p.role];
+
 export const ROLE_LABEL = {
-  customer: 'Mijoz', seller: 'Sotuvchi', manager: 'Menejer', courier: 'Kuryer',
+  customer: 'Mijoz', seller: 'Kafe egasi (PRO)', manager: 'Menejer', courier: 'Kuryer',
   pro_admin: 'Pro Admin', super_admin: 'Super Admin',
 } as const;
 

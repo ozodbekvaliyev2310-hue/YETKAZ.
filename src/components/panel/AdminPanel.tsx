@@ -4,7 +4,7 @@ import { OrderThumbs } from '@/components/OrderItems';
 import { useCallback, useEffect, useState } from 'react';
 import { useApp } from '@/lib/app';
 import { supabase, errText } from '@/lib/supabase';
-import { planDue, orderNo, orderNoText, COURIER_HOURS, COURIER_TRANSPORT, PAY_LABEL, PAY_STATUS_LABEL, ROLE_LABEL, STATUS_LABEL, WEEKDAYS_SHORT, dateTimeLabel, dayLabel, fmt, isFinalStatus, prettyPhone, svgFallback, tashkentDate, areasLabel, freeLabel, fullDateTime, agoLabel, dateLabel, loginPhone, normalizePhone, phoneEmail, hoursLabel, appCode } from '@/lib/format';
+import { roleName, uz, planDue, orderNo, orderNoText, COURIER_HOURS, COURIER_TRANSPORT, PAY_LABEL, PAY_STATUS_LABEL, ROLE_LABEL, STATUS_LABEL, WEEKDAYS_SHORT, dateTimeLabel, dayLabel, fmt, isFinalStatus, prettyPhone, svgFallback, tashkentDate, areasLabel, freeLabel, fullDateTime, agoLabel, dateLabel, loginPhone, normalizePhone, phoneEmail, hoursLabel, appCode } from '@/lib/format';
 import { useSection } from '@/lib/resume';
 import { suggestLayout } from '@/lib/prep';
 import { LayoutModal, LayoutPick, saveLayout } from './LayoutPick';
@@ -582,6 +582,7 @@ export function AdminOrders({ canEdit }: { canEdit: boolean }) {
 export function AdminUsers() {
   const { toast, regions } = useApp();
   const [rows, setRows] = useState<Profile[] | null>(null);
+  const [shops, setShops] = useState<Record<string, string>>({});
   const [phone, setPhone] = useState('+998 ');
   const [role, setRole] = useState<Role>('courier');
   const [region, setRegion] = useState('fergana');
@@ -590,6 +591,8 @@ export function AdminUsers() {
     const { data, error } = await supabase.from('profiles').select('*').neq('role', 'customer').order('role');
     if (error) { toast(errText(error), 'error'); return; }
     setRows((data as Profile[]) || []);
+    const st = await supabase.from('stores').select('id,name');
+    if (st.data) setShops(Object.fromEntries((st.data as { id: string; name: string }[]).map((s) => [s.id, s.name])));
   }, []);
   useEffect(() => { load(); }, [load]);
 
@@ -603,7 +606,7 @@ export function AdminUsers() {
     <div className="col g-4">
       <h2 style={{ fontSize: 20, fontWeight: 800 }}>Foydalanuvchilar va rollar</h2>
       <div className="card col g-2" style={{ padding: 14 }}>
-        <span style={{ fontSize: 12, color: 'var(--muted)' }}>Foydalanuvchi avval saytda ro‘yxatdan o‘tgan bo‘lishi kerak. Sotuvchi roli do‘kon tasdiqlanganda avtomatik beriladi.</span>
+        <span style={{ fontSize: 12, color: 'var(--muted)' }}>Foydalanuvchi avval saytda ro‘yxatdan o‘tgan bo‘lishi kerak. Kafe egasiga panel do‘kon tasdiqlanganda o‘zi ochiladi.</span>
         <div className="form-row">
           <PhoneInput id="us-phone" label="Telefon raqami" value={phone} onChange={setPhone} />
           <select className="select" value={role} onChange={(e) => setRole(e.target.value as Role)}>
@@ -618,10 +621,10 @@ export function AdminUsers() {
       {!rows ? <Loader kind="list" /> : (
         <div className="card" style={{ overflowX: 'auto' }}>
           <table className="t-cards">
-            <thead><tr><th>Ism</th><th>Telefon</th><th>Rol</th><th>Hudud</th><th /></tr></thead>
+            <thead><tr><th>Ism</th><th>Telefon</th><th>Rol</th><th>Kafe / hudud</th><th /></tr></thead>
             <tbody>{rows.map((p) => (
               <tr key={p.id}><td className="td-main"><strong>{p.full_name || '—'}</strong></td><td data-l="Telefon">{prettyPhone(loginPhone(p) || p.phone)}</td>
-                <td data-l="Rol"><span className="badge badge-green">{ROLE_LABEL[p.role]}</span></td><td data-l="Hudud">{regions.find((r) => r.id === p.region_id)?.name || '—'}</td>
+                <td data-l="Rol"><span className="badge badge-green">{roleName(p)}</span></td><td data-l="Kafe / hudud">{(p.store_id && shops[p.store_id]) || regions.find((r) => r.id === p.region_id)?.name || '—'}</td>
                 <td className="td-act">{p.role !== 'super_admin' && <ResetPassword p={p} />}</td></tr>
             ))}</tbody>
           </table>
@@ -697,7 +700,7 @@ export function AdminSettings() {
         ))}
       </div>
 
-      <div className="notice">Promokodlarni har bir do‘kon egasi o‘z panelida (Sotuvchi paneli → Promokodlar) yaratadi — ular faqat o‘sha do‘konga amal qiladi.</div>
+      <div className="notice">Promokodlarni har bir do‘kon egasi o‘z panelida (PRO paneli → Promokodlar) yaratadi — ular faqat o‘sha do‘konga amal qiladi.</div>
     </div>
   );
 }
@@ -711,7 +714,7 @@ const ENUM_LABEL: Record<string, string> = {
   ...ROLE_LABEL, CASH: 'Naqd', TRANSFER: 'Kartaga o‘tkazma', CLICK: 'Click', PAYME: 'Payme',
 };
 /** Jurnal matnidagi texnik kodlarni o'zbekcha nomlarga almashtirish */
-function prettyAudit(t: string) { return orderNoText(t).replace(ENUM_RE, (m) => ENUM_LABEL[m] || m); }
+function prettyAudit(t: string) { return uz(orderNoText(t).replace(ENUM_RE, (m) => ENUM_LABEL[m] || m)); }
 
 export function AuditLog() {
   const [rows, setRows] = useState<{ id: number; role: string; text: string; created_at: string }[] | null>(null);
@@ -726,7 +729,7 @@ export function AuditLog() {
         <div className="card" style={{ padding: 15 }}>
           {rows.map((l) => (
             <div key={l.id} style={{ fontSize: 12, color: 'var(--muted)', padding: '6px 0', borderTop: '1px solid var(--line)' }}>
-              <strong style={{ color: 'var(--ink)' }}>{dateTimeLabel(l.created_at)}</strong> [{l.role}] — {prettyAudit(l.text)}
+              <strong style={{ color: 'var(--ink)' }}>{dateTimeLabel(l.created_at)}</strong> [{uz(l.role)}] — {prettyAudit(l.text)}
             </div>
           ))}
         </div>

@@ -159,7 +159,7 @@ export function DeliveryEditor({ value, onChange, homeRegion, simple }: { value:
           </div>
         ) : null}
         {!simple && !each && value.fee === null && (
-          <div className="notice">Narx yozilmaguncha yetkazish <strong>yoqilmaydi</strong>: mijozlarga “Bu do‘kon yetkazib berishni yoqmagan” chiqadi va buyurtma qabul qilinmaydi.</div>
+          <div className="notice">Narx yozilmaguncha yetkazish <strong>yoqilmaydi</strong>: mijozlarga “Bu kafe hozir yetkazib bermayapti” chiqadi va buyurtma qabul qilinmaydi.</div>
         )}
       </div>
 
