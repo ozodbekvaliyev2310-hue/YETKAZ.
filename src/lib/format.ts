@@ -260,20 +260,6 @@ export function deliveryQuote(s: DeliveryStore, districtId: number | null, subto
   return { status: 'ok' as const, fee: free ? 0 : areaFee, free, areaFee, partial, mfyMiss: false, mfys: names };
 }
 
-/** "5 000 so‘mdan" yoki "Bepul" — tuman va mahallalar bo'yicha eng arzon narx (manzil noma'lum bo'lganda) */
-export function deliveryFrom(s: DeliveryStore): string {
-  if (s.delivery_fee === null || s.delivery_fee === undefined) return 'Yoqilmagan';
-  const base = s.delivery_fee;
-  const f = (s.delivery_areas || []).flatMap((a) => {
-    const af = a.fee ?? base;
-    return a.mfys && a.mfys.length ? a.mfys.map((m) => m.fee ?? af) : [af];
-  });
-  if (!f.length) return 'Yoqilmagan';
-  const lo = Math.min(...f), hi = Math.max(...f);
-  if (hi === 0) return 'Bepul';
-  return lo === hi ? fmt(lo) : fmt(lo) + 'dan';
-}
-
 /** "Farg‘ona shahri — 5 000 so‘m • Marg‘ilon shahri (3 ta mahalla) — 8 000 so‘m" */
 export function areasLabel(s: DeliveryStore, districts: District[]): string {
   if (s.delivery_fee === null || s.delivery_fee === undefined) return 'Yoqilmagan — buyurtma qabul qilinmaydi';

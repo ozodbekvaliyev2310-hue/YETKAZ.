@@ -7,12 +7,13 @@ import { useApp } from '@/lib/app';
 import { errText, supabase } from '@/lib/supabase';
 import { LoadMore } from '@/components/Net';
 import { WindowList } from '@/components/WindowList';
-import { deliveryQuote, fmt, monogram, nextOpenLabel, ratingLabel, storeOpenNow, deliveryFrom, districtIdOf, freeLabel, todayHours } from '@/lib/format';
+import { deliveryQuote, monogram, nextOpenLabel, ratingLabel, storeOpenNow, districtIdOf, todayHours } from '@/lib/format';
 import { TIcon } from '@/components/Icons';
 import { storeArt, storeCover } from '@/lib/art';
 import { cachedStore, getPeek, keepStore, loadStore, type StoreBundle } from '@/lib/store-cache';
 import { clearGoing, takeGoing } from '@/components/StoreLink';
 import type { Product, Store } from '@/lib/types';
+import { panelHere } from '@/lib/panels';
 import { StoreDoor } from '@/components/StoreDoor';
 import { FavButton, ProductCard, QrModal } from '@/components/Catalog';
 import { takeDraft, writeDraft } from '@/lib/resume';
@@ -36,7 +37,7 @@ function StoreInner() {
   const slug = param || takeGoing();
   // Kartadan bosilganda sahifa darhol ochiladi, manzil shu yerda to'g'rilanadi (yangilash va ulashish uchun)
   useEffect(() => { if (param) clearGoing(); else if (slug) window.history.replaceState(null, '', '/store/?slug=' + encodeURIComponent(slug)); }, [param, slug]);
-  const { location, locSaved, adoptArea, districts, regions, setLocOpen } = useApp();
+  const { profile, location, locSaved, adoptArea, districts, regions, setLocOpen } = useApp();
   const [loadErr, setLoadErr] = useState<string | null>(null);
   const [tryNo, setTryNo] = useState(0);
   const [bundle, setBundle] = useState<StoreBundle | null | undefined>(undefined);
@@ -172,6 +173,9 @@ function StoreInner() {
 
   const areaNames = (store.delivery_areas || []).map((a) => districts.find((d) => d.id === a.district_id)?.name).filter(Boolean).join(', ');
 
+  const here = panelHere(profile, store);
+  const canAdd = here === 'pro' || here === 'sotuvchi';
+
   return (
     <div className="col g-5">
       <section className="card rs-top">
@@ -191,12 +195,6 @@ function StoreInner() {
             <span className={'badge ' + (open ? 'badge-green' : 'badge-red')}>{open ? 'Ochiq • ' + todayHours(store) : nextOpenLabel(store)}</span>
             {store.rating_count ? <span className="badge badge-amber tabular"><TIcon name="star" size={13} sw={2.2} />{ratingLabel(store)}</span> : null}
           </div>
-        </div>
-        <div className="rs-facts">
-          <div><strong className="tabular">{quote.status === 'off' ? 'Yoqilmagan' : approx ? deliveryFrom(store) : quote.status === 'outside' ? (quote.mfyMiss ? 'Mahallangizga yo‘q' : 'Tumaningizga yo‘q') : quote.areaFee ? fmt(quote.areaFee) : 'Bepul'}</strong><span>Yetkazish</span>
-            {quote.status !== 'off' && store.free_from ? <em className="strip-note tabular">{freeLabel(store)}</em> : null}</div>
-          {store.prep_minutes ? <div><strong className="tabular">~{store.prep_minutes} daq</strong><span>Tayyorlash</span></div> : null}
-          <div><strong className="tabular">{store.min_order ? fmt(store.min_order) : 'Yo‘q'}</strong><span>Eng kam buyurtma</span></div>
         </div>
         <div className="rs-acts">
           <a className="btn btn-outline" href={'tel:' + store.phone}><TIcon name="phone" size={18} sw={2} />Qo‘ng‘iroq</a>
@@ -226,17 +224,17 @@ function StoreInner() {
 
       {store.description && <p style={{ fontSize: 13.5, color: 'var(--muted)' }}>{store.description}</p>}
       {!open && total > 0 && <div className="notice">Hozir yopiq. Taomlarni savatga solib qo‘yishingiz mumkin.</div>}
-      {quote.status === 'off' && <div className="notice red">Bu do‘kon yetkazib berishni yoqmagan. Hozircha buyurtma berib bo‘lmaydi.</div>}
-      {approx && quote.status !== 'off' && (
+      {total > 0 && quote.status === 'off' && <div className="notice red">Bu do‘kon yetkazib berishni yoqmagan. Hozircha buyurtma berib bo‘lmaydi.</div>}
+      {total > 0 && approx && quote.status !== 'off' && (
         <div className="notice between wrap g-2">
           <span>Yetkazish narxi manzilingizga qarab hisoblanadi.</span>
           <button type="button" className="btn btn-primary btn-sm" onClick={() => setLocOpen(true)}>Manzilimni belgilash</button>
         </div>
       )}
-      {!approx && quote.status === 'ok' && quote.partial && (
+      {total > 0 && !approx && quote.status === 'ok' && quote.partial && (
         <div className="notice">Bu kafe {location.city}da faqat tanlangan mahallalarga yetkazadi: {quote.mfys.join(', ')}.</div>
       )}
-      {!approx && quote.status === 'outside' && (
+      {total > 0 && !approx && quote.status === 'outside' && (
         <div className="notice between wrap g-2">
           <span>{quote.mfyMiss
             ? <>Bu kafe {location.city}da faqat shu mahallalarga yetkazadi: {quote.mfys.join(', ')}.</>
@@ -263,7 +261,15 @@ function StoreInner() {
       {list.length === 0 && waiting ? <SkProds grid={gridCls} /> : (
         <WindowList items={list} chunk={12} className={gridCls} render={(p) => <ProductCard key={p.id} p={p} storeName={store.name} storePrep={store.prep_minutes} layout={layout} />} />
       )}
-      {!waiting && !err && end && list.length === 0 && <Empty>{q.trim() ? '“' + q.trim() + '” bo‘yicha taom topilmadi.' : total === 0 ? 'Menyu hali to‘ldirilmagan.' : 'Ushbu bo‘limda taom yo‘q.'}</Empty>}
+      {!waiting && !err && end && total === 0 && !q.trim() && (
+        <div className="card rs-empty">
+          <span><TIcon name="building-store" size={28} sw={1.8} /></span>
+          <strong>{canAdd ? 'Do‘koningiz ochiq!' : 'Menyu tayyorlanmoqda'}</strong>
+          <p>{canAdd ? 'Birinchi taomni qo‘shing — mijozlar darhol buyurtma bera boshlaydi.' : 'Taomlar tez orada shu yerda chiqadi.'}</p>
+          {canAdd ? <Link href="/seller/" className="btn btn-primary">Taom qo‘shish</Link> : <Link href="/" className="btn btn-outline">Boshqa kafelar</Link>}
+        </div>
+      )}
+      {!waiting && !err && end && list.length === 0 && (total > 0 || q.trim()) && <Empty>{q.trim() ? '“' + q.trim() + '” bo‘yicha taom topilmadi.' : 'Ushbu bo‘limda taom yo‘q.'}</Empty>}
       {bundle && <LoadMore onMore={() => (whole ? setShown((n) => n + PAGE) : loadPage(products.length === 0))} busy={!whole && busy} done={end} error={whole ? null : err} label="Yana taomlar" />}
       <QrModal store={store} open={qr} onClose={() => setQr(false)} />
     </div>
