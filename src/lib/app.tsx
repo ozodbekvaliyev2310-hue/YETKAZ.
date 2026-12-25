@@ -1,7 +1,7 @@
 'use client';
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { playTune, type Tune } from './sound';
+import { playTune, welcome, type Tune } from './sound';
 import type { Session } from '@supabase/supabase-js';
 import { errText, supabase } from './supabase';
 import { fastRpc } from './fast';
@@ -164,7 +164,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const saved = readLS<{ items: CartItem[]; storeName: string }>(CART_KEY, { items: [], storeName: '' });
     setCart(Array.isArray(saved.items) ? saved.items : []);
     setCartStoreName(saved.storeName || '');
-    setSoundState(readLS(SOUND_KEY, true));
+    const loudOn = readLS(SOUND_KEY, true);
+    setSoundState(loudOn); if (loudOn) welcome();
     const so = readLS<SavedOrder[]>(SAVED_KEY, []);
     setSavedOrders(Array.isArray(so) ? so : []);
     setGuestState(readLS<GuestInfo>(GUEST_KEY, { name: '', phone: '+998 ' }));
