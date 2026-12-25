@@ -206,7 +206,7 @@ async function onApp(event: string, b: Record<string, unknown>) {
     return json({ sent: push + telegram, push, telegram });
   }
   const m: Msg = event === 'app_new'
-    ? { title: `🆕 Yangi kafe arizasi #${s.app_no ?? ''}`, body: `${s.name}\nChek kelgach tasdiqlang.`, url: '/admin/?b=apps', tag: 'yk-ariza-' + id, urgent: true }
+    ? { title: `🆕 Yangi kafe arizasi #${s.app_no ?? ''}`, body: `${s.name}\nArizani ko‘rib, tasdiqlang.`, url: '/admin/?b=apps', tag: 'yk-ariza-' + id, urgent: true }
     : event === 'app_ok'
       ? { title: `🎉 «${s.name}» tasdiqlandi!`, body: 'Panelingiz ochildi. Taomlaringizni joylang.', url: '/panel/', tag: 'yk-ariza-' + id, urgent: true }
       : { title: `«${s.name}» arizasi rad etildi`, body: 'Sababini adminga yozib so‘rang.', url: '/panel/', tag: 'yk-ariza-' + id };

@@ -25,14 +25,14 @@ const STEPS: [string, string][] = [
 ];
 
 /** Kafe egasi hozir qaysi bosqichda ekani */
-export function OwnerSteps({ store }: { store: Store }) {
+export function OwnerSteps({ store, free }: { store: Store; free?: boolean }) {
   const now = store.status === 'APPROVED' && isPaid(store) ? 3 : 2;
   return (
     <ol className="ow-steps">
       {STEPS.map(([t, d], i) => (
         <li key={t} className={i < now ? 'done' : i === now ? 'now' : ''} aria-current={i === now ? 'step' : undefined}>
           <span className="ow-dot">{i < now ? <TIcon name="check" size={14} sw={3} /> : i + 1}</span>
-          <div><strong>{t}</strong><span>{d}</span></div>
+          <div><strong>{free && i === 2 ? 'Ariza tasdiqlanadi' : t}</strong><span>{free && i === 2 ? 'Admin ko‘rib chiqadi. To‘lov kerak emas: 7 kun bepul shu paytdan boshlanadi' : d}</span></div>
         </li>
       ))}
     </ol>

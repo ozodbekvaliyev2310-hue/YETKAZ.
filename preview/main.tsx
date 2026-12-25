@@ -123,7 +123,7 @@ function DemoAccounts() {
         <span className="demo-open-ic"><TIcon name="building-store" size={22} sw={1.9} /></span>
         <span className="col" style={{ minWidth: 0, flex: 1, textAlign: 'left' }}>
           <strong>{busy === 'open' ? 'Ochilmoqda...' : 'Do‘kon ochish'}</strong>
-          <span>4 bosqichli ariza • 15 kun sinov</span>
+          <span>5 bosqichli ariza • 7 kun bepul</span>
         </span>
         <TIcon name="chevron-right" size={20} sw={2} />
       </button>

@@ -31,7 +31,7 @@ export default function PrivacyPage() {
       <h2>Telefoningizda nima saqlanadi</h2>
       <p>Savat, manzil, buyurtmalaringiz ro‘yxati, oxirgi ochgan sahifangiz va yozib tugatmagan ma’lumotlaringiz shu qurilmaning o‘zida turadi. Parol saqlanmaydi. Brauzer yoki ilova ma’lumotlarini tozalasangiz, ular o‘chadi.</p>
       <h2>O‘chirish va o‘zgartirish</h2>
-      <p>Hisobingizni istalgan payt o‘zingiz o‘chirasiz: <Link href="/hisobni-ochirish/">Hisobni o‘chirish</Link>. Yakunlangan buyurtmalar hisob-kitob va qonun talablari uchun qoladi.</p>
+      <p>Hisobingizni istalgan payt o‘zingiz o‘chirasiz: <Link href="/hisobni-ochirish/">Hisobni o‘chirish</Link>. Yakunlangan buyurtmalar hisob-kitob va qonun talablari uchun qoladi. Bepul sinov olgan kafe raqami ham qoladi: sinov bitta raqamga 1 marta beriladi.</p>
       <p>Hisobsiz buyurtma bergan bo‘lsangiz, ma’lumotingizni ko‘rish, tuzatish yoki o‘chirishni bizga yozib so‘rang.</p>
       <h2>Aloqa</h2>
       <p>Mas’ul: Ozodbek Valiyev. Telegram: <a href="https://t.me/ozodbekvaliyevv" target="_blank" rel="noopener noreferrer">@ozodbekvaliyevv</a></p>

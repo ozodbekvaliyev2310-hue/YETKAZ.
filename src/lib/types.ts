@@ -32,7 +32,7 @@ export interface District { id: number; region_id: string; name: string; lat: nu
 
 export interface Plan {
   id: string; name: string; price: number; max_products: number; max_staff: number; description: string; sort: number;
-  /** kunlarda (masalan sinov 15); null — kalendar oy */
+  /** kunlarda (bepul sinov — 7); null — kalendar oy */
   period_days: number | null;
   is_trial: boolean;
   /** Individual: narx va limit kafe bilan kelishiladi */

@@ -71,14 +71,14 @@ async function loadApp(storeId: string): Promise<App | null> {
 }
 
 function appText(a: App): string {
-  const period = a.is_trial ? (a.period_days || 15) + ' kun' : '1 oy';
+  const period = a.is_trial ? (a.period_days || 7) + ' kun' : '1 oy';
   return `🆕 <b>Yangi kafe arizasi ${code(a)}</b>\n\n` +
     `Kafe: <b>${esc(a.name)}</b> • ${esc(a.category)}\n` +
-    `Tarif: ${esc(a.plan_name)}${a.amount !== null ? ' — <b>' + som(a.amount) + '</b>' : ' — kelishiladi'}\n` +
+    `Tarif: ${esc(a.plan_name)}${a.amount !== null ? ' — <b>' + (a.is_trial && !a.amount ? 'bepul' : som(a.amount)) + '</b>' : ' — kelishiladi'}\n` +
     `Egasi: ${esc(a.owner_name || '—')} • ${esc(phone(a.phone))}\n` +
     `Manzil: ${esc(a.address || '—')}\n` +
     `Yuborilgan: ${when(a.created_at)}\n\n` +
-    `Chek kelgach <b>✅ Tasdiqlash</b>ni bosing — kafe shu zahoti ishga tushadi (+${period}).`;
+    (a.is_trial && !a.amount ? '' : 'Chek kelgach ') + `<b>✅ Tasdiqlash</b>ni bosing — kafe shu zahoti ishga tushadi (+${period}).`;
 }
 
 const appKeyboard = (id: string): Btn[][] => [
@@ -109,7 +109,7 @@ async function onApproved(storeId: string) {
   const a = await loadApp(storeId);
   if (!a || a.status !== 'APPROVED' || !a.owner_chat) return json({ sent: 0, skipped: true });
   const text = `🎉 <b>«${esc(a.name)}» ishga tushdi!</b>\n\n` +
-    `To‘lov qabul qilindi, kafe mijozlarga ko‘rinmoqda.` + (a.plan_paid_until ? `\nTarif: ${esc(a.plan_name)} — ${day(a.plan_paid_until)} gacha.` : '') +
+    (a.is_trial && !a.amount ? '' : 'To‘lov qabul qilindi. ') + `Kafe mijozlarga ko‘rinmoqda.` + (a.plan_paid_until ? `\nTarif: ${esc(a.plan_name)} — ${day(a.plan_paid_until)} gacha.` : '') +
     `\n\nEndi panelda menyuni qo‘shing va QR kodni stolga qo‘ying.` + (SITE_URL ? `\n${SITE_URL}/seller/` : '');
   const r = await tg('sendMessage', { chat_id: a.owner_chat, text, parse_mode: 'HTML', disable_web_page_preview: true });
   return json({ sent: r?.ok ? 1 : 0 });

@@ -11,7 +11,7 @@ import { Loader } from '@/components/ui';
 import { panelPath } from '@/components/panel/PanelShell';
 import { OwnerSteps } from '@/components/OwnerFlow';
 import { PlatformPay } from '@/components/PlatformPay';
-import { SUPPORT_TG, SUPPORT_TG_URL } from '@/lib/format';
+import { SUPPORT_TG, SUPPORT_TG_URL, planDue } from '@/lib/format';
 
 /** Panel markazi: ishchini o'z paneliga olib boradi; kafe egasiga ariza qaysi bosqichdaligini ko'rsatadi */
 export default function PanelHub() {
@@ -47,17 +47,17 @@ export default function PanelHub() {
       </div>
     );
   }
-  const pl = plans.find((p) => p.id === store.plan_id);
+  const due = planDue(store, plans);
   return (
     <div className="col g-4 ow-wrap">
       <div className="card col g-3" style={{ padding: 18 }}>
         <h1 className="auth-title" style={{ textAlign: 'left' }}>{store.name}</h1>
         {store.status === 'BLOCKED'
           ? <div className="notice red">Ariza rad etilgan yoki kafe bloklangan. Sababini so‘rang: <a className="warn-link" href={SUPPORT_TG_URL} target="_blank" rel="noopener noreferrer">{SUPPORT_TG}</a></div>
-          : <><OwnerSteps store={store} /><p className="auth-note">Tasdiqlangan zahoti panel shu yerda o‘zi ochiladi. Boshqa telefondan ham raqamingiz va parolingiz bilan kirasiz.</p></>}
+          : <><OwnerSteps store={store} free={due.amount === 0} /><p className="auth-note">Tasdiqlangan zahoti panel shu yerda o‘zi ochiladi. Boshqa telefondan ham raqamingiz va parolingiz bilan kirasiz.</p></>}
       </div>
       {store.status === 'PENDING' && <NotifyToggle wide testTitle="YETKAZ" testUrl="/panel/" />}
-      {store.status === 'PENDING' && <PlatformPay amount={store.custom_price ?? (pl && !pl.is_custom ? pl.price : null)} planName={pl?.name} storeName={store.name} app={store} phone={store.phone} />}
+      {store.status === 'PENDING' && due.amount !== 0 && <PlatformPay amount={due.amount} planName={due.plan?.name} storeName={store.name} app={store} phone={store.phone} />}
     </div>
   );
 }

@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { useApp } from '@/lib/app';
 import { supabase, errText } from '@/lib/supabase';
-import { STORE_TYPES, defaultSchedule, fmt, normalizePhone, scheduleError, svgFallback, cleanDelivery, deliveryProblem, districtIdOf, planPrice, dateLabel, SUPPORT_TG, SUPPORT_TG_URL } from '@/lib/format';
+import { STORE_TYPES, defaultSchedule, fmt, normalizePhone, scheduleError, svgFallback, cleanDelivery, deliveryProblem, districtIdOf, planDue, planPrice, dateLabel, SUPPORT_TG, SUPPORT_TG_URL } from '@/lib/format';
 import { TIcon } from '@/components/Icons';
 import { OwnerSteps, ownerKey } from '@/components/OwnerFlow';
 import { PlatformPay } from '@/components/PlatformPay';
@@ -83,7 +83,7 @@ function PricingInner() {
       {myStore?.status === 'PENDING' && (
         <div className="card col g-3" style={{ padding: 18 }}>
           <strong style={{ fontSize: 17 }}>{myStore.name} — ariza ko‘rib chiqilmoqda</strong>
-          <OwnerSteps store={myStore} />
+          <OwnerSteps store={myStore} free={planDue(myStore, plans).amount === 0} />
           <Link href="/panel/" className="btn btn-soft">Ariza holati</Link>
         </div>
       )}
@@ -104,15 +104,15 @@ function PricingInner() {
         </div>
       )}
       {myStore && (myStore.status === 'PENDING' || (myStore.status === 'APPROVED' && !(myStore.plan_paid_until && new Date(myStore.plan_paid_until) > new Date()))) && (() => {
-        const pl = plans.find((p) => p.id === myStore.plan_id);
-        return <PlatformPay amount={myStore.custom_price ?? (pl && !pl.is_custom ? pl.price : null)} planName={pl?.name} storeName={myStore.name} app={myStore} phone={myStore.phone} renew={myStore.status === 'APPROVED'} />;
+        const due = planDue(myStore, plans);
+        return due.amount === 0 ? null : <PlatformPay amount={due.amount} planName={due.plan?.name} storeName={myStore.name} app={myStore} phone={myStore.phone} renew={myStore.status === 'APPROVED'} />;
       })()}
 
       {(() => {
         const trial = plans.find((p) => p.is_trial); const monthly = plans.find((p) => !p.is_trial && !p.is_custom);
         return trial && monthly ? (
           <div className="plan-flow">
-            <span><b>{trial.period_days} kun sinov</b> — {fmt(trial.price)}</span><TIcon name="arrow-right" size={16} />
+            <span><b>{trial.period_days} kun sinov</b> — {trial.price ? fmt(trial.price) : 'bepul'}</span><TIcon name="arrow-right" size={16} />
             <span>keyin <b>har oy {fmt(monthly.price)}</b> — {monthly.max_products} tagacha taom, narx oshmaydi</span>
           </div>
         ) : null;
@@ -249,8 +249,15 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
     return '';
   };
 
-  const next = () => {
+  const next = async () => {
     const e = validate(); setErr(e); if (e) return;
+    // Bepul sinov bitta raqamga 1 marta: 5 bosqichni to'ldirib bo'lgach emas, shu yerning o'zida aytamiz (server baribir tekshiradi)
+    if (step === 1 && plans.find((p) => p.id === f.plan)?.is_trial) {
+      setBusy(true);
+      const { data, error } = await supabase.rpc('trial_available', { p_phone: normalizePhone(f.phone) || f.phone });
+      setBusy(false);
+      if (!error && data === false) { setErr('Bu raqam bilan bepul sinov ishlatilgan. Yuqoridan “Oylik” tarifni tanlang'); return; }
+    }
     // Kafe o'z tumaniga yetkazadi deb belgilab qo'yamiz; boshqasini egasi o'zi tanlaydi
     if (step === 2 && f.home !== homeDistrict && homeDistrict !== null && f.dl.areas.every((a) => a.district_id === f.home)) set({ home: homeDistrict, dl: { ...f.dl, areas: [{ district_id: homeDistrict, fee: null }] } });
     setStep((s) => Math.min(STEPS.length, s + 1));
@@ -258,6 +265,7 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
   const prev = () => { setErr(''); setStep((s) => Math.max(1, s - 1)); };
   const cancel = () => { writeDraft(draftKey(uid), { f, step, open: false, uploads: uploads.current }); done.current = true; onClose(); if (f.name.trim()) toast('Yozganlaringiz saqlandi — keyin davom etasiz', 'info'); };
 
+  const free = (() => { const p = plans.find((x) => x.id === f.plan); return !!p?.is_trial && !p.price; })();
   const submit = async () => {
     const e = validate(); if (e) { setErr(e); return; }
     if (homeDistrict === null) return;
@@ -294,7 +302,7 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
     const { data: s } = await supabase.from('stores').select('*').eq('id', data as string).single();
     setBusy(false);
     if (ep) toast('Ariza yuborildi, lekin panel parollari saqlanmadi: ' + errText(ep) + '. Ularni PRO panelda, “Parollar”da qo‘ying', 'error');
-    else toast('Ariza yuborildi! Endi to‘lov chekini Telegramda yuboring.');
+    else toast(free ? 'Ariza yuborildi! Admin tasdiqlagach, 7 kun bepul boshlanadi.' : 'Ariza yuborildi! Endi to‘lov chekini Telegramda yuboring.');
     onDone(s as Store);
   };
 
@@ -369,7 +377,7 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
       })}
       <label className="row g-2" style={{ fontSize: 13.5, alignItems: 'flex-start' }}>
         <input id="wz-agree" type="checkbox" checked={agree} onChange={(e) => { setErr(''); setAgree(e.target.checked); }} style={{ marginTop: 3 }} />
-        <span>Ma’lumotlar va suratlar haqiqiy. Yuborgach to‘lov kartasi chiqadi — chekni Telegramda yuborasiz, tasdiqlangach kafe darhol ishga tushadi.</span>
+        <span>Ma’lumotlar va suratlar haqiqiy. {free ? 'To‘lov so‘ralmaydi: admin tasdiqlagach kafe darhol ishga tushadi va 7 kun bepul ishlaydi.' : 'Yuborgach to‘lov kartasi chiqadi — chekni Telegramda yuborasiz, tasdiqlangach kafe darhol ishga tushadi.'}</span>
       </label>
     </div>
   );
@@ -384,7 +392,7 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
           {err && <div className="notice red" role="alert">{err}</div>}
           <div className="grid-2">
             {step > 1 ? <button type="button" className="btn btn-outline" onClick={prev}>Orqaga</button> : <button type="button" className="btn btn-outline" onClick={cancel}>Keyinroq</button>}
-            <button type="submit" className="btn btn-primary" disabled={busy}>{step < STEPS.length ? 'Davom etish' : busy ? 'Yuborilmoqda...' : 'Arizani yuborish'}</button>
+            <button type="submit" className="btn btn-primary" disabled={busy}>{step < STEPS.length ? (busy ? 'Tekshirilmoqda...' : 'Davom etish') : busy ? 'Yuborilmoqda...' : 'Arizani yuborish'}</button>
           </div>
         </form>
       </div>

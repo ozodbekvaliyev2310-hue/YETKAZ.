@@ -250,12 +250,12 @@ Qanday ishlaydi: kafe egasi, xodim, kuryer yoki admin Profil/panelda “Telegram
 
 | Tarif | Narx | Taom | Muddat |
 |---|---|---|---|
-| Sinov — 15 kun | 77 000 so‘m | 100 ta | 15 kun, har kafe uchun **1 marta** |
+| Bepul sinov — 7 kun | bepul | 100 ta | tasdiqlangandan 7 kun, bitta raqamga **1 marta** (031) |
 | Oylik | 199 000 so‘m / oy | 100 ta (narx oshmaydi) | har oy |
 | Individual | kelishiladi | kelishiladi | Telegram: @ozodbekvaliyevv |
 
 - Kafe egasi arizada “Sinov” yoki “Oylik”ni tanlaydi. Individual — “Telegramda yozish” tugmasi orqali.
-- Super Admin → Do‘konlar: **Tasdiqlash** (sinov → +15 kun, oylik → +N oy). Sinov tugagach jadvalda tarifni **Oylik**ga o‘zgartirib, **Muddat uzaytirish**.
+- Super Admin → Do‘konlar: **Tasdiqlash** (bepul sinov → +7 kun, oylik → +N oy). Sinovdan keyin “To‘lov qildi — uzaytirish” do‘konni o‘zi **Oylik**ka o‘tkazadi.
   Individual tanlansa, kelishilgan oylik narx va mahsulot limiti so‘raladi.
 - Muddat tugasa kafe mijozlarga avtomatik ko‘rinmay qoladi.
 
@@ -284,7 +284,7 @@ Parol — Super Admin hisobingizning o‘z paroli (Supabase tekshiradi, kodda sa
    - **Telegram’da bir bosish** — bot sizga *“🆕 Yangi kafe arizasi #A1B2C3”* xabarini **✅ Tasdiqlash / ❌ Rad etish** tugmalari bilan yuboradi.
      Chek kelgach ✅ ni bosing. Rad etish ikki bosqichli (tasodifan bosilmaydi). Sozlash — 15-bo‘lim.
    - **Admin panel → Arizalar** — ariza raqami, nom yoki telefon bo‘yicha qidiring → **“To‘lov qabul qilindi — tasdiqlash”**.
-   Tasdiqlangan zahoti kafe **ishga tushadi**: sinov tarifida +15 kun, oylikda +1 oy (paneldan 2–12 oy ham tanlash mumkin),
+   Tasdiqlangan zahoti kafe **ishga tushadi**: bepul sinovda +7 kun, oylikda +1 oy (paneldan 2–12 oy ham tanlash mumkin),
    mijozlarga ko‘rinadi, egasining paneli ochiladi, egasiga Telegram’da *“🎉 Kafe ishga tushdi”* xabari ketadi (Telegram ulagan bo‘lsa).
 4. Kafe egasi panelga kirganda **“Panelingiz ochildi”** kartasi: panelga kirish parolini o‘zi qo‘yadi (kamida 8 belgi, harf va raqam)
    Parol qo‘yilguncha panel ochilmaydi.

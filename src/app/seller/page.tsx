@@ -10,11 +10,12 @@ import Link from 'next/link';
 import { Img } from '@/components/ui';
 import { QrModal, QrWelcome } from '@/components/Catalog';
 import { storeCover } from '@/lib/art';
-import { SUPPORT_TG, SUPPORT_TG_URL, expiryWhen, nextOpenLabel, storeOpenNow } from '@/lib/format';
+import { planDue, SUPPORT_TG, SUPPORT_TG_URL, expiryWhen, nextOpenLabel, storeOpenNow } from '@/lib/format';
 import { PanelPasswords } from '@/components/panel/PanelPasswords';
 import { ProBoard } from '@/components/panel/ProBoard';
 import { panelHere, panelInfo } from '@/lib/panels';
 import { NEW_COUNT, OPEN_ORDERS } from '@/components/OrderBell';
+import { PlatformPay } from '@/components/PlatformPay';
 import { OwnerNotice } from '@/components/panel/OwnerNotice';
 import { TelegramReminders } from '@/components/panel/TelegramReminders';
 import { OwnerPassword, needsPassword } from '@/components/panel/OwnerPassword';
@@ -25,7 +26,8 @@ function StoreHero({ store, isOwner, planName, onChanged }: { store: Store; isOw
   const { toast } = useApp();
   const [busy, setBusy] = useState(false);
   const [qr, setQr] = useState(false);
-  const open = storeOpenNow(store);
+  const live = store.status === 'APPROVED' && !!store.plan_paid_until && new Date(store.plan_paid_until) > new Date(); // tarifi tugagan do'kon buyurtma olmaydi
+  const open = live && storeOpenNow(store);
   const toggle = async () => {
     setBusy(true);
     const { error } = await supabase.from('stores').update({ is_open: !store.is_open }).eq('id', store.id);
@@ -41,7 +43,7 @@ function StoreHero({ store, isOwner, planName, onChanged }: { store: Store; isOw
         <span className="store-hero-kicker">{store.category}{planName ? ' • ' + planName : ''}</span>
         <strong className="truncate" style={{ fontSize: 18, letterSpacing: '-0.02em' }}>{store.name}</strong>
         <span className={'store-hero-status ' + (open ? 'on' : 'off')}>
-          <i />{open ? 'Hozir buyurtma qabul qilinmoqda' : store.is_open ? 'Ish vaqti emas — ' + nextOpenLabel(store).replace('Yopiq • ', '').replace(' da', ' da ochiladi').replace('ochiladi ochiladi', 'ochiladi') : 'Buyurtma qabul qilish to‘xtatilgan'}
+          <i />{open ? 'Hozir buyurtma qabul qilinmoqda' : !live ? 'Mijozlarga ko‘rinmaydi' : store.is_open ? 'Ish vaqti emas — ' + nextOpenLabel(store).replace('Yopiq • ', '').replace(' da', ' da ochiladi').replace('ochiladi ochiladi', 'ochiladi') : 'Buyurtma qabul qilish to‘xtatilgan'}
         </span>
       </div>
       <div className="store-hero-actions">
@@ -128,11 +130,12 @@ export default function SellerPage() {
   const here = panelInfo(panelHere(profile, store) || 'sotuvchi');
   const section = nav.some((n) => n.key === picked) ? picked : 'orders';
   const plan = plans.find((p) => p.id === store.plan_id);
+  const due = planDue(store, plans);
   const paid = store.plan_paid_until ? new Date(store.plan_paid_until) : null;
   const left = paid ? paid.getTime() - Date.now() : -1;
   const pay = <a href={SUPPORT_TG_URL} target="_blank" rel="noopener noreferrer" className="warn-link">{SUPPORT_TG}</a>;
   const warn = store.status === 'BLOCKED' ? 'Do‘kon bloklangan — mijozlarga ko‘rinmaydi.'
-    : !paid || left <= 0 ? <>Tarif muddati tugagan — do‘kon mijozlarga ko‘rinmaydi. Obunani yangilash: {pay}</>
+    : !paid || left <= 0 ? <>{plan?.is_trial ? 'Sinov muddati' : 'Tarif muddati'} tugagan — do‘kon mijozlarga ko‘rinmaydi. Mahsulot va buyurtmalaringiz joyida. To‘lov: {pay}</>
       : left <= 864e5 ? <><strong>Obunani uzaytiring</strong> — tarif {expiryWhen(store.plan_paid_until as string)} da tugaydi. To‘lov: {pay}</>
         : left <= 3 * 864e5 ? <>Tarif {expiryWhen(store.plan_paid_until as string)} da tugaydi. Uzaytirish: {pay}</> : null;
   const soon = !!paid && left > 0 && left <= 3 * 864e5;
@@ -143,6 +146,7 @@ export default function SellerPage() {
     <PanelShell role={isOwner ? 'seller' : profile.role} title={here.title + ' paneli'} icon={here.icon} subtitle={store.name} nav={nav} section={section} onSection={setSection} warn={warn}
       hero={(section === 'orders' || section === 'store') && <StoreHero store={store} isOwner={boss} planName={plan?.name} onChanged={loadStore} />}>
       {isOwner && <OwnerNotice storeId={store.id} />}
+      {isOwner && store.status === 'APPROVED' && left <= 864e5 && due.amount !== 0 && <PlatformPay amount={due.amount} planName={due.plan?.name} storeName={store.name} app={store} phone={store.phone} renew />}
       {store.status === 'PENDING' && <div className="notice">Do‘kon hali tasdiqlanmagan. Tasdiqlangach buyurtmalar shu yerga tushadi.</div>}
       {(soon || section === 'store') && section !== 'orders' && <TelegramReminders hideWhenLinked={section !== 'store'} />}
       {section === 'orders' && isOwner && <FirstDish store={store} onGo={() => setSection('products')} />}

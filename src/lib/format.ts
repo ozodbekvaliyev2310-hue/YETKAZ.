@@ -340,10 +340,17 @@ export const orderNoText = (t: string) => t.replace(/#(\d{6,})/g, (_, n) => orde
 /** Telegramda @ozodbekvaliyevv bilan chatni tayyor xabar bilan ochadigan havola */
 export const supportTgLink = (text: string) => SUPPORT_TG_URL + '?text=' + encodeURIComponent(text);
 
-/** "77 000 so‘m / 15 kun", "199 000 so‘m / oy", individual — "Kelishiladi" */
+/** "Bepul / 7 kun", "199 000 so‘m / oy", individual — "Kelishiladi" */
 export function planPrice(p: Plan, customPrice?: number | null): { amount: string; per: string } {
   if (p.is_custom) return customPrice != null ? { amount: fmt(customPrice), per: '/ oy' } : { amount: 'Kelishiladi', per: '' };
-  return { amount: fmt(p.price), per: p.period_days ? '/ ' + p.period_days + ' kun' : '/ oy' };
+  return { amount: p.is_trial && !p.price ? 'Bepul' : fmt(p.price), per: p.period_days ? '/ ' + p.period_days + ' kun' : '/ oy' };
+}
+
+/** Shu do'kon hozir qancha to'laydi. Bepul sinovga ariza — 0 (to'lov so'ralmaydi); sinovdan keyin — oylik tarif narxi; individual — kelishilgani */
+export function planDue(s: Pick<Store, 'plan_id' | 'status' | 'trial_used' | 'custom_price'>, plans: Plan[]): { plan?: Plan; amount: number | null } {
+  let plan = plans.find((p) => p.id === s.plan_id);
+  if (plan?.is_trial && (s.trial_used || s.status === 'APPROVED')) plan = plans.find((p) => !p.is_trial && !p.is_custom) || plan;
+  return { plan, amount: s.custom_price ?? (plan && !plan.is_custom ? plan.price : null) };
 }
 
 /** Kafe uchun amaldagi limitlar (individual shartlar bo'lsa — o'shalar) */

@@ -4,7 +4,7 @@ import { OrderThumbs } from '@/components/OrderItems';
 import { useCallback, useEffect, useState } from 'react';
 import { useApp } from '@/lib/app';
 import { supabase, errText } from '@/lib/supabase';
-import { orderNo, orderNoText, COURIER_HOURS, COURIER_TRANSPORT, PAY_LABEL, PAY_STATUS_LABEL, ROLE_LABEL, STATUS_LABEL, WEEKDAYS_SHORT, dateTimeLabel, dayLabel, fmt, isFinalStatus, prettyPhone, svgFallback, tashkentDate, areasLabel, freeLabel, fullDateTime, agoLabel, dateLabel, loginPhone, normalizePhone, phoneEmail, hoursLabel, appCode } from '@/lib/format';
+import { planDue, orderNo, orderNoText, COURIER_HOURS, COURIER_TRANSPORT, PAY_LABEL, PAY_STATUS_LABEL, ROLE_LABEL, STATUS_LABEL, WEEKDAYS_SHORT, dateTimeLabel, dayLabel, fmt, isFinalStatus, prettyPhone, svgFallback, tashkentDate, areasLabel, freeLabel, fullDateTime, agoLabel, dateLabel, loginPhone, normalizePhone, phoneEmail, hoursLabel, appCode } from '@/lib/format';
 import { useSection } from '@/lib/resume';
 import { suggestLayout } from '@/lib/prep';
 import { LayoutModal, LayoutPick, saveLayout } from './LayoutPick';
@@ -169,9 +169,14 @@ export function ApproveModal({ s, onClose, onDone }: { s: StoreRow; onClose: () 
   const [months, setMonths] = useState(1);
   const [busy, setBusy] = useState(false);
   const pl = plans.find((p: Plan) => p.id === s.plan_id);
-  const trialBlocked = !!pl?.is_trial && !!s.trial_used;
-  const unit = pl?.period_days ? pl.period_days + ' kun' : 'oy';
-  const price = s.custom_price ?? pl?.price ?? 0;
+  // Bepul sinov: raqam oldin ishlatmagan bo'lsa — 7 kun; ishlatgan bo'lsa — oylik to'lov (server ham tekshiradi)
+  const [free, setFree] = useState<boolean | null>(pl?.is_trial ? (s.trial_used ? false : null) : false);
+  useEffect(() => {
+    if (!pl?.is_trial || s.trial_used) return;
+    supabase.rpc('admin_trial_free', { p_store: s.id }).then(({ data, error }) => { if (error) toast(errText(error), 'error'); else setFree(data === true); });
+  }, [pl?.is_trial, s.id, s.trial_used, toast]);
+  const due = pl?.is_trial && !free ? plans.find((p) => !p.is_trial && !p.is_custom) : pl;
+  const price = s.custom_price ?? due?.price ?? 0;
   // Yangi do'konga tavsiya belgilanib turadi. Oldin ishlagan do'konning ko'rinishiga tegilmaydi
   const asks = s.status !== 'APPROVED';
   const [layout, setLayout] = useState<StoreLayout | null>(s.layout || (s.approved_at ? null : suggestLayout(s.category)));
@@ -181,30 +186,29 @@ export function ApproveModal({ s, onClose, onDone }: { s: StoreRow; onClose: () 
       const e = await saveLayout(s.id, layout);
       if (e) { setBusy(false); toast(errText(e), 'error'); return; }
     }
-    const { error } = await supabase.rpc('admin_set_store_status', { p_store: s.id, p_status: 'APPROVED', p_months: months });
+    const { error } = free ? await supabase.rpc('admin_set_store_status', { p_store: s.id, p_status: 'APPROVED', p_months: 1 })
+      : await supabase.rpc('admin_paid_months', { p_store: s.id, p_months: months });
     setBusy(false);
     if (error) { toast(errText(error), 'error'); return; }
-    toast(s.name + ' — to‘lov qabul qilindi, kafe ishga tushdi');
+    toast(s.name + (free ? ' — ochildi, 7 kun bepul boshlandi' : ' — to‘lov qabul qilindi, kafe ishga tushdi'));
     if (s.owner_id === profile?.id) refreshProfile(); // admin o'z do'konini ochdi — “Do‘konim” tugmasi darrov chiqadi
     onDone();
   };
   return (
     <Modal open onClose={onClose}>
       <div className="col g-3">
-        <ModalHead title={s.name} sub={appCode(s) + ' • ' + (s.status === 'APPROVED' ? 'Tarif muddatini uzaytirish' : 'To‘lovni qabul qilish va tasdiqlash')} onClose={onClose} />
-        <label className="field-label" htmlFor="ap-months">{pl?.is_trial ? 'Sinov to‘landimi?' : 'Necha oy to‘landi?'}</label>
-        <select id="ap-months" className="select" value={months} onChange={(e) => setMonths(Number(e.target.value))}>
-          {pl?.is_trial
-            ? !trialBlocked && <option value={1}>{unit} — sinov (1 marta)</option>
-            : [1, 2, 3, 6, 12].map((m) => <option key={m} value={m}>{m} oy</option>)}
-        </select>
-        {trialBlocked && <div className="notice red">Bu kafe 15 kunlik sinovdan foydalangan. Jadvalda tarifni “Oylik”ga o‘zgartiring.</div>}
-        <div style={{ fontSize: 12.5, color: 'var(--muted)' }}>
-          Tarif: {pl?.name} — {fmt(price * Math.max(months, 0))}{months > 0 && !pl?.is_trial ? ' (' + months + ' × ' + fmt(price) + ')' : ''}
-        </div>
+        <ModalHead title={s.name} sub={appCode(s) + ' • ' + (s.status === 'APPROVED' ? 'Tarif muddatini uzaytirish' : free ? 'Bepul sinovni boshlash' : 'To‘lovni qabul qilish va tasdiqlash')} onClose={onClose} />
+        {free === null ? <Loader kind="inline" /> : free ? <div className="notice green"><strong>{pl?.period_days} kun bepul.</strong> To‘lov olinmaydi. Muddat hozir, tasdiqlagan paytingizdan boshlanadi.</div> : <>
+          {pl?.is_trial && s.status === 'PENDING' && <div className="notice red">Bu raqam bepul sinovdan foydalangan. Faqat oylik to‘lov bilan ochiladi.</div>}
+          <label className="field-label" htmlFor="ap-months">Necha oy to‘landi?</label>
+          <select id="ap-months" className="select" value={months} onChange={(e) => setMonths(Number(e.target.value))}>
+            {[1, 2, 3, 6, 12].map((m) => <option key={m} value={m}>{m} oy</option>)}
+          </select>
+          <div style={{ fontSize: 12.5, color: 'var(--muted)' }}>Tarif: {due?.name} — {fmt(price * months)} ({months} × {fmt(price)})</div>
+        </>}
         {asks && <div><span className="field-label">Mahsulotlar mijozga qanday ko‘rinsin?</span><LayoutPick value={layout} suggest={suggestLayout(s.category)} onChange={setLayout} /></div>}
-        {s.status !== 'APPROVED' && !trialBlocked && <div className="notice green">Tasdiqlangan zahoti kafe ishga tushadi: mijozlarga ko‘rinadi, egasi panelini ochadi.</div>}
-        <button type="button" className="btn btn-primary" disabled={busy || months < 1 || trialBlocked} onClick={go}>{asks ? 'To‘lov qildi — do‘konni ochish' : 'To‘lov qabul qilindi — tasdiqlash'}</button>
+        {s.status !== 'APPROVED' && <div className="notice green">Tasdiqlangan zahoti kafe ishga tushadi: mijozlarga ko‘rinadi, egasi panelini ochadi.</div>}
+        <button type="button" className="btn btn-primary" disabled={busy || free === null} onClick={go}>{asks ? (free ? 'Tasdiqlash — do‘konni ochish' : 'To‘lov qildi — do‘konni ochish') : 'To‘lov qabul qilindi — tasdiqlash'}</button>
       </div>
     </Modal>
   );
@@ -319,14 +323,14 @@ function StoreApplications() {
         <h2 style={{ fontSize: 20, fontWeight: 800 }}>Arizalar <span className="tabular" style={{ color: 'var(--muted)' }}>({rows.length})</span></h2>
         <div className="row g-2"><NotifyToggle testTitle="YETKAZ admin" testUrl="/admin/?b=apps" /><button type="button" className="btn btn-outline btn-sm" onClick={load}>Yangilash</button></div>
       </div>
-      <div className="notice">Chek Telegramda ariza raqami bilan keladi (masalan <span className="app-code">#7676</span>). Raqamni qidiring va <strong>“To‘lov qildi — do‘konni ochish”</strong>ni bosing. Do‘kon egasining paneli o‘zi ochiladi.</div>
+      <div className="notice">Bepul sinovda to‘lov so‘ralmaydi: ko‘rib, tasdiqlang. “Oylik” arizada chek Telegramda ariza raqami bilan keladi (masalan <span className="app-code">#7676</span>). Raqamni qidirib, oching. Do‘kon egasining paneli o‘zi ochiladi.</div>
       {rows.length > 0 && (
         <input className="input" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Ariza raqami, kafe nomi yoki telefon — masalan 7676" aria-label="Arizani qidirish" />
       )}
       {!rows.length ? <Empty>Yangi ariza yo‘q.</Empty> : !shown.length ? <Empty>“{find}” bo‘yicha ariza topilmadi.</Empty> : shown.map((s) => {
         const pl = plans.find((p) => p.id === s.plan_id);
         const reg = regions.find((r) => r.id === s.region_id)?.name || '';
-        const amount = s.custom_price ?? (pl && !pl.is_custom ? pl.price : null);
+        const amount = planDue(s, plans).amount; const free = amount === 0;
         return (
           <div key={s.id} className="card app-card">
             <div className="app-head">
@@ -335,7 +339,7 @@ function StoreApplications() {
                 <strong className="app-name">{s.name}</strong>
                 <span className="app-sub"><span className="app-code">{appCode(s)}</span> {s.category}</span>
               </div>
-              <span className="badge badge-amber">To‘lov kutilmoqda</span>
+              <span className={'badge ' + (free ? 'badge-green' : 'badge-amber')}>{free ? 'Bepul sinov' : 'To‘lov kutilmoqda'}</span>
             </div>
             <div className="app-time">
               <TIcon name="clock" size={15} sw={2} />
@@ -346,7 +350,7 @@ function StoreApplications() {
               <a className="btn btn-soft" href={'tel:' + s.phone}><TIcon name="phone" size={18} sw={2} />Qo‘ng‘iroq</a>
             </div>
             <ol className="app-steps">
-              <li><span>To‘lashi kerak</span><strong className="app-sum tabular">{amount !== null ? fmt(amount) : 'Kelishiladi'}</strong></li>
+              <li><span>To‘lashi kerak</span><strong className="app-sum tabular">{free ? 'Yo‘q — ' + pl?.period_days + ' kun bepul' : amount !== null ? fmt(amount) : 'Kelishiladi'}</strong></li>
               <li><span>Tarif</span><strong>{pl?.name || s.plan_id}</strong></li>
               <li><span>Manzil</span><strong>{[reg, s.district, s.mfy, s.address].filter(Boolean).join(', ')}{s.landmark ? ' (' + s.landmark + ')' : ''}</strong></li>
               <li><span>Ish vaqti</span><strong>{hoursLabel(s)}</strong></li>
@@ -355,7 +359,7 @@ function StoreApplications() {
               <li><span>Tasdiq</span><strong>Ma’lumotlar to‘g‘riligini tasdiqlagan ✓</strong></li>
             </ol>
             <div className="app-acts">
-              <button type="button" className="btn btn-primary" onClick={() => setAct(s)}>To‘lov qildi — do‘konni ochish</button>
+              <button type="button" className="btn btn-primary" onClick={() => setAct(s)}>{free ? 'Tasdiqlash — do‘konni ochish' : 'To‘lov qildi — do‘konni ochish'}</button>
               <button type="button" className="btn btn-outline" onClick={() => setView(s)}>To‘liq ko‘rish</button>
               <button type="button" className="btn btn-danger-soft" onClick={() => reject(s)}>Rad etish</button>
             </div>
