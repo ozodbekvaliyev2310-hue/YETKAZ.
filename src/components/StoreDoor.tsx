@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { useApp } from '@/lib/app';
 import { errText, supabase } from '@/lib/supabase';
 import { normalizePhone, phoneEmail, prettyPhone, supportTgLink } from '@/lib/format';
+import { isWrong, signInPass } from '@/lib/sign-in';
 import { PANELS, isPanel, lastPanel, panelEmail, panelHere, panelInfo, type PanelKey } from '@/lib/panels';
 import { TIcon } from './Icons';
 import { Modal, ModalHead } from './ui';
@@ -50,10 +51,10 @@ export function StoreDoor({ store, mini }: { mini?: boolean; store: { id: string
     if (!pass) { setErr('Parolni yozing'); return; }
     setBusy(true);
     const email = pick === 'pro' ? phoneEmail(phone) : panelEmail(store.id, pick);
-    const { data, error } = await supabase.auth.signInWithPassword({ email, password: pass });
+    const { data, error, note } = await signInPass(email, pass);
     if (error || !data.session) {
       setBusy(false);
-      setErr(!/invalid login/i.test(error?.message || '') ? errText(error) : pick === 'pro' ? 'Raqam yoki parol noto‘g‘ri' : 'Parol noto‘g‘ri yoki hali qo‘yilmagan. Uni do‘kon egasi PRO panelda, “Parollar”da qo‘yadi.');
+      setErr(note ? note : !isWrong(error) ? errText(error) : pick === 'pro' ? 'Raqam yoki parol noto‘g‘ri' : 'Parol noto‘g‘ri yoki hali qo‘yilmagan. Uni do‘kon egasi PRO panelda, “Parollar”da qo‘yadi.');
       return;
     }
     const { data: p } = await supabase.from('profiles').select('role,store_id').eq('id', data.session.user.id).maybeSingle();

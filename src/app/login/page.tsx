@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useApp } from '@/lib/app';
 import { supabase, errText, supabaseConfigured } from '@/lib/supabase';
 import { normalizePhone, phoneEmail, prettyPhone, supportTgLink } from '@/lib/format';
+import { isWrong, signInPass, triesOf } from '@/lib/sign-in';
 import { takeDraft, writeDraft } from '@/lib/resume';
 import { PhoneInput } from '@/components/PhoneInput';
 import { Loader } from '@/components/ui';
@@ -85,8 +86,12 @@ function LoginInner() {
     if (!normalizePhone(phone)) { wrong('phone', 'Raqamni to‘liq yozing: +998 70 888 88 88'); return; }
     if (!password) { wrong('pass', 'Parolni yozing'); return; }
     setBusy(true);
-    const { error } = await supabase.auth.signInWithPassword({ email: phoneEmail(phone), password });
-    if (error) { fail(errText(error)); return; }
+    const email = phoneEmail(phone);
+    const { error, note } = await signInPass(email, password);
+    if (error) {
+      if (isWrong(error) && triesOf(email) >= 2) setForgot(true); // yordam o'zi ochiladi
+      fail(note || errText(error)); return;
+    }
     setBusy(false);
     toast('Xush kelibsiz!');
   };
@@ -196,7 +201,7 @@ function LoginInner() {
               <a className="btn btn-telegram" href={supportTgLink('Assalomu alaykum! YETKAZ parolimni unutdim.' + (normalizePhone(phone) ? ' Raqamim: ' + prettyPhone(phone) : ''))} target="_blank" rel="noopener noreferrer">Adminga Telegramda yozish</a>
             </div>
           )}
-          <p className="auth-note">Raqami bilan ro‘yxatdan o‘tganlar shu yerdan kiradi. Admin, sotuvchi va kuryer paneli do‘kon sahifasidagi “Do‘kon paneli”da ochiladi.</p>
+          <p className="auth-note">Raqami bilan ro‘yxatdan o‘tganlar shu yerdan kiradi. Admin, sotuvchi va kuryer paneli do‘kon sahifasidagi “Panel” tugmasida ochiladi.</p>
         </form>
       ) : (
         <form className="col g-3" onSubmit={signUp} noValidate>

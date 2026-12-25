@@ -129,8 +129,8 @@ function PricingInner() {
                 ) : (
                   <>
                     <div><TIcon name="check" size={16} sw={2.4} /><span>Menyu: <strong>{pl.max_products}</strong> tagacha taom</span></div>
-                    <div><TIcon name="check" size={16} sw={2.4} /><span>O‘z menejer va kuryerlaringizni qo‘shasiz</span></div>
-                    <div><TIcon name="check" size={16} sw={2.4} /><span>{pl.is_trial ? 'Har bir kafe uchun 1 marta' : 'QR kod, promokod, o‘z yetkazish narxi'}</span></div>
+                    <div><TIcon name="check" size={16} sw={2.4} /><span>4 ta panel: PRO, admin, sotuvchi, kuryer</span></div>
+                    <div><TIcon name="check" size={16} sw={2.4} /><span>QR kod, promokod, o‘z yetkazish narxi</span></div>
                     <div><TIcon name="check" size={16} sw={2.4} /><span>Tugashidan 1 kun oldin eslatma</span></div>
                   </>
                 )}
