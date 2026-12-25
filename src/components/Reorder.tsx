@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useApp } from '@/lib/app';
 import { errText, supabase } from '@/lib/supabase';
+import { lineKey, pickOf } from '@/lib/options';
 import type { CartItem, Order, Product } from '@/lib/types';
 import { TIcon } from './Icons';
 
@@ -15,22 +16,32 @@ export function ReorderButton({ o, className = 'btn btn-soft btn-sm' }: { o: Ord
   const [busy, setBusy] = useState(false);
 
   const go = async () => {
-    const want = new Map<string, number>();
-    (o.order_items || []).forEach((i) => { if (i.product_id) want.set(i.product_id, (want.get(i.product_id) || 0) + i.qty); });
-    if (!want.size) { toast('Bu taomlar kafe menyusidan olib tashlangan', 'error'); return; }
+    const lines = (o.order_items || []).filter((i) => i.product_id);
+    if (!lines.length) { toast('Bu taomlar kafe menyusidan olib tashlangan', 'error'); return; }
     setBusy(true);
-    const { data, error } = await supabase.from('products').select('*').in('id', Array.from(want.keys())).eq('is_active', true);
+    const { data, error } = await supabase.from('products').select('*').in('id', Array.from(new Set(lines.map((i) => i.product_id as string)))).eq('is_active', true);
     setBusy(false);
     if (error) { toast(errText(error), 'error'); return; }
     const list = ((data as Product[]) || []).filter((p) => p.store_id === o.store_id && p.stock > 0 && !p.sold_out);
-    if (!list.length) { toast('Bu taomlar hozir mavjud emas', 'error'); return; }
+    // Har qator o'z tanlovi bilan; porsiya yoki qo'shimcha menyudan olingan bo'lsa — o'sha qator tushib qoladi
+    const used = new Map<string, number>();
+    const items: CartItem[] = [];
+    for (const i of lines) {
+      const p = list.find((x) => x.id === i.product_id);
+      const pick = { variant: i.variant || null, extras: (i.extras || []).map((x) => x.name) };
+      const is = p && pickOf(p, pick);
+      const qty = p ? Math.min(i.qty, p.stock - (used.get(p.id) || 0)) : 0;
+      if (!p || !is || qty <= 0) continue;
+      used.set(p.id, (used.get(p.id) || 0) + qty);
+      const line: CartItem = { product_id: p.id, store_id: p.store_id, name: is.name, price: is.price, image_url: p.image_url, qty, stock: p.stock, category: p.category, prep_minutes: p.prep_minutes ?? null,
+        ...(is.note ? { variant: pick.variant, extras: is.extras, base: p.name, note: is.note } : {}) };
+      const same = items.find((x) => lineKey(x) === lineKey(line));
+      if (same) same.qty += qty; else items.push(line);
+    }
+    if (!items.length) { toast('Bu taomlar hozir mavjud emas', 'error'); return; }
     if (cart.length && !(await ask('Savatdagi taomlar o‘rniga ' + orderNo(o.id) + ' buyurtma tarkibi qo‘yilsinmi?', 'Almashtirish'))) return;
-    const items: CartItem[] = list.map((p) => ({
-      product_id: p.id, store_id: p.store_id, name: p.name, price: p.price, image_url: p.image_url,
-      qty: Math.min(want.get(p.id) || 1, p.stock), stock: p.stock, category: p.category, prep_minutes: p.prep_minutes ?? null,
-    }));
     loadCart(items, o.store_name);
-    const less = (o.order_items || []).length > items.length || items.some((i) => i.qty < (want.get(i.product_id) || 0));
+    const less = items.reduce((n, i) => n + i.qty, 0) < (o.order_items || []).reduce((n, i) => n + i.qty, 0);
     toast(less ? 'Savatga qo‘shildi — ba’zi taomlar hozir yo‘q yoki kam' : 'Buyurtma savatga qaytarildi', less ? 'info' : 'success');
     router.push('/cart/');
   };

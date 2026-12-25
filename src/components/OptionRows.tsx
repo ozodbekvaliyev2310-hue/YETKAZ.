@@ -1,0 +1,28 @@
+'use client';
+
+import type { OptRow } from '@/lib/options';
+import { MoneyInput } from './MoneyInput';
+import { TIcon } from './Icons';
+
+/** Sotuvchi oynasi: porsiya yoki qo'shimcha qatorlari — nomi va narxi */
+export function OptionRows({ id, title, hint, rows, max, add, sample, plus, onChange }: {
+  id: string; title: string; hint: string; rows: OptRow[]; max: number; add: string; sample: string; plus?: boolean; onChange: (r: OptRow[]) => void;
+}) {
+  const set = (i: number, v: Partial<OptRow>) => onChange(rows.map((r, n) => (n === i ? { ...r, ...v } : r)));
+  // Porsiya 2 tadan boshlanadi — birinchi bosishda ikkita qator ochiladi
+  const more = () => onChange([...rows, { name: '', price: '' }, ...(!plus && !rows.length ? [{ name: '', price: '' }] : [])]);
+  return (
+    <div className="or" id={id}>
+      <span className="field-label">{title}</span>
+      {rows.map((r, i) => (
+        <div key={i} className="or-row">
+          <input className="input" maxLength={40} value={r.name} placeholder={i === 0 ? sample : 'Nomi'} aria-label={title + ' ' + (i + 1) + ' nomi'} onChange={(e) => set(i, { name: e.target.value })} />
+          <MoneyInput value={r.price === '' ? null : Number(r.price)} placeholder={plus ? '+ narx' : 'Narx'} label={title + ' ' + (i + 1) + ' narxi'} onChange={(v) => set(i, { price: v === null ? '' : String(v) })} />
+          <button type="button" className="or-x" aria-label={(r.name || i + 1 + '-qator') + 'ni olib tashlash'} onClick={() => onChange(rows.filter((_, n) => n !== i))}><TIcon name="x" size={17} sw={2.2} /></button>
+        </div>
+      ))}
+      {rows.length < max && <button type="button" className="btn btn-outline btn-sm" onClick={more}><TIcon name="plus" size={16} sw={2.2} />{add}</button>}
+      <p className="hint">{hint}</p>
+    </div>
+  );
+}

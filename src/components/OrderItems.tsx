@@ -10,7 +10,7 @@ export function OrderItems({ items, compact, prices = true }: { items: OrderItem
     <ul className={'oi' + (compact ? ' oi-sm' : '')}>
       {items.map((it) => (
         <li key={it.id}>
-          <Img small src={it.image_url} alt={it.name} fallback={productArt(it.name, '')} className="oi-img" />
+          <Img small src={it.image_url} alt={it.name} fallback={productArt(it.base_name || it.name, '')} className="oi-img" />
           <div className="oi-t"><strong>{it.name}</strong>{prices && <span className="tabular">{it.qty} × {fmt(it.price)}</span>}</div>
           {prices ? <strong className="oi-sum tabular">{fmt(it.price * it.qty)}</strong> : <span className="oi-qty tabular">{it.qty} ta</span>}
         </li>
@@ -24,7 +24,7 @@ export function OrderThumbs({ items }: { items: OrderItem[] | undefined }) {
   if (!items?.length) return null;
   return (
     <span className="oi-th">
-      {items.slice(0, 4).map((it) => <Img key={it.id} small src={it.image_url} alt="" fallback={productArt(it.name, '')} />)}
+      {items.slice(0, 4).map((it) => <Img key={it.id} small src={it.image_url} alt="" fallback={productArt(it.base_name || it.name, '')} />)}
       {items.length > 4 && <i className="tabular">+{items.length - 4}</i>}
     </span>
   );

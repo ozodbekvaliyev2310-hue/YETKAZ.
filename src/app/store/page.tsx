@@ -18,6 +18,7 @@ import { StoreDoor } from '@/components/StoreDoor';
 import { FavButton, ProductCard, QrModal } from '@/components/Catalog';
 import { takeDraft, writeDraft } from '@/lib/resume';
 import { Empty, Img, Loader, Modal, ModalHead, SkProds } from '@/components/ui';
+import { LoyaltyNote, useLoyalty } from '@/components/Loyalty';
 import { activePromo, promoUntilLabel } from '@/lib/promo';
 
 const NO_CATS: Record<string, number> = {};
@@ -140,6 +141,7 @@ function StoreInner() {
   useEffect(() => { if (layout === 'A') setCat('Barchasi'); }, [layout]);
   // Eslab qolingan bo'lim menyudan olib tashlangan bo'lsa — hammasi ko'rsatiladi
   useEffect(() => { if (bundle?.store && cat !== 'Barchasi' && !catCounts[cat]) setCat('Barchasi'); }, [bundle, cat, catCounts]);
+  const loyalty = useLoyalty(store);
   const cats = useMemo(() => ['Barchasi', ...Object.keys(catCounts).sort((a, b) => catCounts[b] - catCounts[a])], [catCounts]);
 
   if (loadErr) {
@@ -224,7 +226,9 @@ function StoreInner() {
 
       {store.description && <p style={{ fontSize: 13.5, color: 'var(--muted)' }}>{store.description}</p>}
       {!open && total > 0 && <div className="notice">Hozir yopiq. Taomlarni savatga solib qo‘yishingiz mumkin.</div>}
-      {total > 0 && quote.status === 'off' && <div className="notice red">Bu kafe hozir yetkazib bermayapti. Hozircha buyurtma berib bo‘lmaydi.</div>}
+      <LoyaltyNote info={loyalty} />
+      {store.pickup_enabled && <div className="co-ready" role="note"><TIcon name="building-store" size={18} sw={2} /><span><strong>{quote.status === 'off' ? 'Bu kafedan o‘zingiz olib ketasiz' : 'O‘zingiz olib ketsangiz ham bo‘ladi'}</strong><small>Yetkazish puli yo‘q. Savatda tanlaysiz</small></span></div>}
+      {total > 0 && quote.status === 'off' && !store.pickup_enabled && <div className="notice red">Bu kafe hozir yetkazib bermayapti. Hozircha buyurtma berib bo‘lmaydi.</div>}
       {total > 0 && approx && quote.status !== 'off' && (
         <div className="notice between wrap g-2">
           <span>Yetkazish narxi manzilingizga qarab hisoblanadi.</span>

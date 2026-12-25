@@ -9,6 +9,7 @@ import { armSound } from '@/lib/sound';
 import { orderNo, isFinalStatus, siteUrl, trackState } from '@/lib/format';
 import type { Order } from '@/lib/types';
 import { Empty, ErrorBox, Loader } from '@/components/ui';
+import { LoyaltyNote, useLoyalty } from '@/components/Loyalty';
 import { OrderAlerts } from '@/components/OrderAlerts';
 import { notifyState, showNotify } from '@/lib/notify';
 import { TelegramReminders } from '@/components/panel/TelegramReminders';
@@ -46,7 +47,7 @@ function TrackInner() {
   const lastStatus = useRef<string | null>(null);
   useEffect(() => {
     if (!order) return;
-    if (lastStatus.current && lastStatus.current !== order.status) { const s = trackState(order.status, order.courier_name); chime(order.status === 'YETKAZILDI' ? 'ok' : 'soft'); toast(s.title + (s.sub ? ' — ' + s.sub : ''), 'info'); if (document.hidden) showNotify(s.title, s.sub || order.store_name, '/track/?t=' + token); }
+    if (lastStatus.current && lastStatus.current !== order.status) { const s = trackState(order.status, order.courier_name, order.pickup, order.reject_reason); chime(order.status === 'YETKAZILDI' || (order.pickup && order.status === 'TAYYOR') ? 'ok' : 'soft'); toast(s.title + (s.sub ? ' — ' + s.sub : ''), 'info'); if (document.hidden) showNotify(s.title, s.sub || order.store_name, '/track/?t=' + token); }
     lastStatus.current = order.status;
   }, [order, toast, token, chime]);
   useEffect(() => { armSound(); }, []);
@@ -61,6 +62,8 @@ function TrackInner() {
     return () => { clearInterval(t); document.removeEventListener('visibilitychange', back); };
   }, [final, load]);
 
+  // bonus sanog'i: shu do'konda bonus yoqilgan bo'lsa baza javob beradi, bo'lmasa null
+  const loyalty = useLoyalty(order && order.status === 'YETKAZILDI' ? { id: order.store_id, loyalty_every: 1 } : null);
   if (order === undefined && loadErr) return <ErrorBox text={loadErr} onRetry={() => { setLoadErr(null); load(); }} />;
   if (order === undefined) return <Loader />;
   if (order === null) {
@@ -84,7 +87,8 @@ function TrackInner() {
         }}
         onRate={() => setRate(true)}
       />
-      {!isFinalStatus(order.status) && <OrderAlerts token={token} />}
+      {!isFinalStatus(order.status) && <OrderAlerts token={token} pickup={order.pickup} />}
+      {order.status === 'YETKAZILDI' && <LoyaltyNote info={loyalty} />}
       {profile?.role === 'customer' && !isFinalStatus(order.status) && <TelegramReminders hideWhenLinked kind="customer" />}
       <div className="row g-2 wrap" style={{ justifyContent: 'center' }}>
         <button type="button" className="btn btn-soft btn-sm" onClick={() => navigator.clipboard?.writeText(link).then(() => toast('Kuzatish havolasi nusxalandi')).catch(() => toast('Nusxalab bo‘lmadi', 'error'))}>Havolani nusxalash</button>

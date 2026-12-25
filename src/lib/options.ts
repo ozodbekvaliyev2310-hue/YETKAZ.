@@ -1,0 +1,45 @@
+import { fmt } from './format';
+import type { CartItem, Option, Product } from './types';
+
+/** Taomda tanlov bormi (porsiya yoki qo'shimcha) */
+export const hasOptions = (p: Pick<Product, 'variants' | 'extras'>) => !!(p.variants?.length || p.extras?.length);
+
+/** Menyudagi narx: porsiyali taomda eng arzoni — "25 000 so‘mdan" */
+export const priceText = (p: Pick<Product, 'price' | 'variants'>) => fmt(p.price) + (p.variants?.length ? 'dan' : '');
+
+/** Savatdagi qator belgisi: bir taomning har xil tanlovi — alohida qator. Eski savatda tanlov yo'q — belgi taomning o'zi */
+export const lineKey = (i: Pick<CartItem, 'product_id' | 'variant' | 'extras'>) =>
+  i.product_id + (i.variant || i.extras?.length ? '|' + (i.variant || '') + '|' + [...(i.extras || [])].sort().join('|') : '');
+
+export interface Picked { variant: string | null; extras: string[] }
+
+/** Tanlovning nomi va bitta donasi narxi. null — porsiya tanlanmagan yoki menyuda endi yo'q. Yakuniy narxni baribir baza hisoblaydi */
+export function pickOf(p: Pick<Product, 'name' | 'price' | 'variants' | 'extras'>, v: Picked): { name: string; note: string; price: number; extras: string[] } | null {
+  const vs = p.variants || [], es = p.extras || [];
+  const one = vs.find((x) => x.name === v.variant);
+  if (vs.length ? !one : !!v.variant) return null;
+  if (v.extras.some((n) => !es.some((x) => x.name === n))) return null;
+  const chosen = es.filter((x) => v.extras.includes(x.name)); // menyudagi tartibda
+  return {
+    name: p.name + (one ? ' (' + one.name + ')' : '') + chosen.map((x) => ' + ' + x.name).join(''),
+    note: [one?.name, ...chosen.map((x) => '+ ' + x.name)].filter(Boolean).join(', '),
+    price: (one ? one.price : p.price) + chosen.reduce((s, x) => s + x.price, 0),
+    extras: chosen.map((x) => x.name),
+  };
+}
+
+export type OptRow = { name: string; price: string };
+export const toRows = (l?: Option[] | null): OptRow[] => (l || []).map((x) => ({ name: x.name, price: String(x.price) }));
+
+/** Sotuvchi yozgan ro'yxatni tekshirish (baza ham shunday tekshiradi) */
+export function readRows(rows: OptRow[], what: 'Porsiya' | 'Qo‘shimcha'): { list: Option[]; err: string } {
+  const min = what === 'Porsiya' ? 2 : 0, max = what === 'Porsiya' ? 6 : 15, low = what === 'Porsiya' ? 1 : 0;
+  const list = rows.map((r) => ({ name: r.name.trim().replace(/\s+/g, ' '), price: r.price.trim() === '' ? NaN : Math.round(Number(r.price)) })).filter((r) => r.name || !Number.isNaN(r.price));
+  const bad = (err: string) => ({ list, err });
+  if (list.some((r) => !r.name)) return bad(what + ' nomini yozing');
+  const np = list.find((r) => !(r.price >= low && r.price <= 100000000)); if (np) return bad(what + ' “' + np.name + '”: narxini yozing');
+  if (new Set(list.map((r) => r.name.toLowerCase())).size !== list.length) return bad(what + ' nomi takrorlangan');
+  if (list.length && list.length < min) return bad('Porsiya kamida 2 ta bo‘lsin. Bitta bo‘lsa, oddiy narx yozing');
+  if (list.length > max) return bad(what + ' ko‘pi bilan ' + max + ' ta');
+  return { list, err: '' };
+}

@@ -4,7 +4,7 @@ import { OrderThumbs } from '@/components/OrderItems';
 import { useCallback, useEffect, useState } from 'react';
 import { useApp } from '@/lib/app';
 import { supabase, errText } from '@/lib/supabase';
-import { roleName, uz, planDue, orderNo, orderNoText, COURIER_HOURS, COURIER_TRANSPORT, PAY_LABEL, PAY_STATUS_LABEL, ROLE_LABEL, STATUS_LABEL, WEEKDAYS_SHORT, dateTimeLabel, dayLabel, fmt, isFinalStatus, prettyPhone, svgFallback, tashkentDate, areasLabel, freeLabel, fullDateTime, agoLabel, dateLabel, loginPhone, normalizePhone, phoneEmail, hoursLabel, appCode } from '@/lib/format';
+import { statusOf, roleName, uz, planDue, orderNo, orderNoText, COURIER_HOURS, COURIER_TRANSPORT, PAY_LABEL, PAY_STATUS_LABEL, ROLE_LABEL, STATUS_LABEL, WEEKDAYS_SHORT, dateTimeLabel, dayLabel, fmt, isFinalStatus, prettyPhone, svgFallback, tashkentDate, areasLabel, freeLabel, fullDateTime, agoLabel, dateLabel, loginPhone, normalizePhone, phoneEmail, hoursLabel, appCode } from '@/lib/format';
 import { useSection } from '@/lib/resume';
 import { suggestLayout } from '@/lib/prep';
 import { LayoutModal, LayoutPick, saveLayout } from './LayoutPick';
@@ -54,7 +54,7 @@ export function AdminStats() {
     const head = ['ID', 'Sana', 'Do‘kon', 'Mijoz', 'Telefon', 'Holat', 'To‘lov', 'To‘lov holati', 'Mahsulot', 'Chegirma', 'Yetkazish', 'Xizmat', 'Jami'];
     // = + - @ bilan boshlangan matn Excel'da formula bo'lib ishlab ketmasin
     const q = (v: unknown) => '"' + String(v ?? '').replace(/^(?=[=+\-@\t\r])/, typeof v === 'number' ? '' : "'").replace(/"/g, '""') + '"';
-    const rows = data.map((o) => [o.id, dateTimeLabel(o.created_at), o.store_name, o.customer_name, o.customer_phone, STATUS_LABEL[o.status],
+    const rows = data.map((o) => [o.id, dateTimeLabel(o.created_at), o.store_name, o.customer_name, o.customer_phone, statusOf(o),
       PAY_LABEL[o.payment_method], PAY_STATUS_LABEL[o.payment_status], o.subtotal, o.discount, o.delivery_fee, o.service_fee, o.total].map(q).join(','));
     const blob = new Blob(['\uFEFF' + [head.map(q).join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob), a = document.createElement('a');
@@ -552,8 +552,8 @@ export function AdminOrders({ canEdit }: { canEdit: boolean }) {
               {rows.map((o) => (
                 <tr key={o.id}>
                   <td className="td-main"><div className="ord-what"><OrderThumbs items={o.order_items} /><span><strong>{orderNo(o.id)}</strong><small>{(o.order_items || []).map((i) => i.name + ' × ' + i.qty).join(', ')}</small></span></div></td><td data-l="Do‘kon">{o.store_name}</td>
-                  <td data-l="Mijoz"><div>{o.customer_name}<div><a className="ord-tel tabular" href={'tel:' + o.customer_phone}>{prettyPhone(o.customer_phone)}</a></div></div></td>
-                  <td data-l="Holat"><span className={'badge ' + (o.status === 'BEKOR' || o.status === 'RAD_ETILDI' ? 'badge-red' : o.status === 'AWAITING_PAYMENT' ? 'badge-amber' : 'badge-green')}>{STATUS_LABEL[o.status]}</span></td>
+                  <td data-l="Mijoz"><div>{o.customer_name}{o.pickup ? ' • olib ketadi' : ''}<div><a className="ord-tel tabular" href={'tel:' + o.customer_phone}>{prettyPhone(o.customer_phone)}</a></div></div></td>
+                  <td data-l="Holat"><span className={'badge ' + (o.status === 'BEKOR' || o.status === 'RAD_ETILDI' ? 'badge-red' : o.status === 'AWAITING_PAYMENT' ? 'badge-amber' : 'badge-green')}>{statusOf(o)}</span></td>
                   <td data-l="To‘lov"><div>{PAY_LABEL[o.payment_method]}<div style={{ fontSize: 11, color: o.payment_status === 'REFUND_NEEDED' ? 'var(--red)' : 'var(--muted)' }}>{PAY_STATUS_LABEL[o.payment_status]}</div></div></td>
                   <td data-l="Jami" className="tabular">{fmt(o.total)}</td>
                   <td data-l="Vaqt">{dateTimeLabel(o.created_at)}</td>

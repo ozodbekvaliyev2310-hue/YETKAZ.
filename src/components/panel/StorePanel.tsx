@@ -7,7 +7,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useApp } from '@/lib/app';
 import { supabase, errText } from '@/lib/supabase';
 import {
-  MENU_SECTIONS, SHOP_SECTIONS, STORE_TYPES, PAY_LABEL, PAY_STATUS_LABEL, STATUS_LABEL, dateTimeLabel, fmt, normalizePhone, prettyPhone, scheduleError, tashkentDate, cleanDelivery, deliveryMode, deliveryProblem,
+  MENU_SECTIONS, SHOP_SECTIONS, STORE_TYPES, PAY_LABEL, PAY_STATUS_LABEL, STATUS_LABEL, statusOf, dateTimeLabel, fmt, normalizePhone, prettyPhone, scheduleError, tashkentDate, cleanDelivery, deliveryMode, deliveryProblem,
   planLimits, planPrice, siteUrl, dateLabel,
 } from '@/lib/format';
 import type { CourierApplication, Order, OrderStatus, Plan, Product, Profile, Store } from '@/lib/types';
@@ -21,6 +21,8 @@ import { ImagePicker } from '../ImagePicker';
 import { PhotoSlots } from '../PhotoSlots';
 import { PrepPick } from '../PrepPick';
 import { PREP_CHOICES, PREP_ERR, photosOf, prepLabel, prepOf, readPrep } from '@/lib/prep';
+import { OptionRows } from '../OptionRows';
+import { priceText, readRows, toRows, type OptRow } from '@/lib/options';
 import { guessSection, productArt, storeArt } from '@/lib/art';
 import { NotifyToggle } from './NotifyToggle';
 import { SoundButton } from '../OrderBell';
@@ -104,7 +106,7 @@ export function OrdersBoard({ store, onNewCount }: { store: Store; onNewCount?: 
     const { error } = await supabase.rpc('set_order_status', { p_order_id: o.id, p_status: s, p_reason: r ?? null });
     setBusyId(null);
     if (error) { toast(errText(error), 'error'); refresh(); return false; }
-    toast(orderNo(o.id) + ' → ' + STATUS_LABEL[s]);
+    toast(orderNo(o.id) + ' → ' + (o.pickup && o.status === 'TAYYOR' && s === 'RAD_ETILDI' ? 'Kelmadi' : statusOf(o, s)));
     refresh();
     return true;
   };
@@ -149,22 +151,23 @@ export function OrdersBoard({ store, onNewCount }: { store: Store; onNewCount?: 
         <article key={o.id} className={'card oc' + (o.status === 'YANGI' ? ' new' : '')} style={busyId === o.id ? { opacity: 0.6 } : undefined}>
           <header className="oc-head">
             <div><strong>{orderNo(o.id)}</strong><span>{dateTimeLabel(o.created_at)}</span></div>
-            <span className={'badge ' + (o.status === 'BEKOR' || o.status === 'RAD_ETILDI' ? 'badge-red' : 'badge-green')}>{STATUS_LABEL[o.status]}</span>
+            <span className={'badge ' + (o.status === 'BEKOR' || o.status === 'RAD_ETILDI' ? 'badge-red' : 'badge-green')}>{statusOf(o)}</span>
           </header>
+          {o.pickup && <span className="badge badge-ink" style={{ alignSelf: 'flex-start' }}><TIcon name="building-store" size={14} sw={2.2} />Olib ketish — mijoz o‘zi keladi</span>}
 
           <OrderItems items={o.order_items} />
           {o.comment && <div className="notice">Izoh: <strong>{o.comment}</strong></div>}
 
           <div className="oc-who">
             <div><TIcon name="users" size={18} sw={2} /><span><strong>{o.customer_name}</strong><a className="tabular" href={'tel:' + o.customer_phone}>{prettyPhone(o.customer_phone)}</a></span></div>
-            <div><TIcon name="map-pin" size={18} sw={2} /><span><strong>{[o.district, o.mfy, o.address].filter(Boolean).join(', ')}</strong>{o.landmark ? <small>Mo‘ljal: {o.landmark}</small> : null}</span></div>
+            {!o.pickup && <div><TIcon name="map-pin" size={18} sw={2} /><span><strong>{[o.district, o.mfy, o.address].filter(Boolean).join(', ')}</strong>{o.landmark ? <small>Mo‘ljal: {o.landmark}</small> : null}</span></div>}
             {o.courier_name ? <div><TIcon name="motorbike" size={18} sw={2} /><span><strong>{o.courier_name}</strong><small>Kuryer</small></span></div> : null}
             {o.call_checked_at && <div><TIcon name="phone" size={18} sw={2} /><span><strong>{o.call_checked_name || 'Xodim'}</strong><small>Mijoz bilan gaplashdi • {dateTimeLabel(o.call_checked_at)}</small></span></div>}
           </div>
 
           <div className="oc-sum">
-            {o.discount > 0 && <span>Chegirma<b className="tabular">-{fmt(o.discount)}</b></span>}
-            <span>Yetkazish<b className="tabular">{o.delivery_fee ? fmt(o.delivery_fee) : 'Bepul'}</b></span>
+            {o.discount > 0 && <span>{o.bonus_pct ? 'Bonus ' + o.bonus_pct + '%' : 'Chegirma'}<b className="tabular">-{fmt(o.discount)}</b></span>}
+            {!o.pickup && <span>Yetkazish<b className="tabular">{o.delivery_fee ? fmt(o.delivery_fee) : 'Bepul'}</b></span>}
             {o.service_fee > 0 && <span>Xizmat haqi<b className="tabular">{fmt(o.service_fee)}</b></span>}
             <span className="oc-total">Jami<b className="tabular">{fmt(o.total)}</b></span>
             <em className={o.payment_status === 'PAID' ? 'ok' : ''}>{PAY_LABEL[o.payment_method]} • {PAY_STATUS_LABEL[o.payment_status]}</em>
@@ -177,7 +180,9 @@ export function OrdersBoard({ store, onNewCount }: { store: Store; onNewCount?: 
             {isNew(o) && <button type="button" className="btn btn-primary" disabled={busyId === o.id} onClick={() => confirmCall(o)}>Gaplashdim, tasdiqlash</button>}
             {o.status === 'YANGI' && !isNew(o) && <button type="button" className="btn btn-primary" disabled={busyId === o.id} onClick={() => setStatus(o, 'TASDIQLANDI')}>Tasdiqlash</button>}
             {o.status === 'TASDIQLANDI' && <button type="button" className="btn btn-primary" disabled={busyId === o.id} onClick={() => setStatus(o, 'TAYYORLANMOQDA')}>Tayyorlashni boshlash</button>}
-            {o.status === 'TAYYORLANMOQDA' && <button type="button" className="btn btn-primary" disabled={busyId === o.id} onClick={() => setStatus(o, 'TAYYOR')}>Tayyor — kuryerga</button>}
+            {o.status === 'TAYYORLANMOQDA' && <button type="button" className="btn btn-primary" disabled={busyId === o.id} onClick={() => setStatus(o, 'TAYYOR')}>{o.pickup ? 'Tayyor — mijozga xabar' : 'Tayyor — kuryerga'}</button>}
+            {o.pickup && o.status === 'TAYYOR' && <button type="button" className="btn btn-primary" disabled={busyId === o.id} onClick={() => setStatus(o, 'YETKAZILDI')}>Mijoz olib ketdi</button>}
+            {o.pickup && o.status === 'TAYYOR' && <button type="button" className="btn btn-danger-soft" disabled={busyId === o.id} onClick={async () => { if (await ask(orderNo(o.id) + ': mijoz kelmadimi? Buyurtma yopiladi, zaxira qaytmaydi.', 'Ha, kelmadi')) setStatus(o, 'RAD_ETILDI'); }}>Kelmadi</button>}
           </div>
           <div className="oc-more">
             <button type="button" onClick={() => printTicket(o, paper)}>Chek</button>
@@ -217,7 +222,7 @@ export function OrdersBoard({ store, onNewCount }: { store: Store; onNewCount?: 
 /* ------------------------------------------------------------------ */
 /* Mahsulotlar                                                         */
 /* ------------------------------------------------------------------ */
-interface PForm { id?: string; name: string; category: string; unit: string; description: string; price: string; old_price: string; cost: string; stock: string; popular: boolean; is_active: boolean; photos: string[]; prep: string; prepOther: boolean }
+interface PForm { id?: string; name: string; category: string; unit: string; description: string; price: string; old_price: string; cost: string; stock: string; popular: boolean; is_active: boolean; photos: string[]; prep: string; prepOther: boolean; variants?: OptRow[]; extras?: OptRow[] }
 const emptyForm = (cat: string, unit: string): PForm => ({ name: '', category: cat, unit, description: '', price: '', old_price: '', cost: '', stock: '10', popular: false, is_active: true, photos: [], prep: '', prepOther: false });
 
 export function ProductsAdmin({ store, plan }: { store: Store; plan?: Plan }) {
@@ -269,8 +274,10 @@ export function ProductsAdmin({ store, plan }: { store: Store; plan?: Plan }) {
 
   const save = async () => {
     if (!form || photoBusy) return;
-    const price = Math.round(Number(form.price)), stock = Math.round(Number(form.stock)), cost = Math.round(Number(form.cost || 0));
-    const old = form.old_price ? Math.round(Number(form.old_price)) : null;
+    const vs = readRows(form.variants || [], 'Porsiya'), es = readRows(form.extras || [], 'Qo‘shimcha');
+    if (vs.err || es.err) { toast(vs.err || es.err, 'error'); return; }
+    const price = vs.list.length ? Math.min(...vs.list.map((x) => x.price)) : Math.round(Number(form.price)), stock = Math.round(Number(form.stock)), cost = Math.round(Number(form.cost || 0));
+    const old = form.old_price && !vs.list.length ? Math.round(Number(form.old_price)) : null;
     if (form.name.trim().length < 2) { toast('Nomini kiriting', 'error'); return; }
     if (!(price > 0)) { toast('Narx 0 dan katta bo‘lsin', 'error'); return; }
     if (!(stock >= 0)) { toast('Zaxira 0 yoki ko‘p', 'error'); return; }
@@ -282,7 +289,7 @@ export function ProductsAdmin({ store, plan }: { store: Store; plan?: Plan }) {
     const row = {
       store_id: store.id, name: form.name.trim(), category: layout === 'A' && !form.id ? guessSection(form.name, base) : form.category, unit: form.unit.trim() || '1 dona',
       description: form.description.trim(), price, old_price: old, stock, popular: form.popular, is_active: form.is_active,
-      image_url: form.photos[0] || null, extra_images: form.photos.slice(1), prep_minutes: prep.value,
+      image_url: form.photos[0] || null, extra_images: form.photos.slice(1), prep_minutes: prep.value, variants: vs.list, extras: es.list,
     };
     let id = form.id;
     if (id) {
@@ -358,8 +365,8 @@ export function ProductsAdmin({ store, plan }: { store: Store; plan?: Plan }) {
                 <Img small src={p.image_url} alt="" fallback={productArt(p.name, p.category)} className="pr-img" />
                 <div className="pr-main">
                   <strong>{p.name}</strong>
-                  <small>{layout === 'A' ? '' : p.category + ' • '}{p.unit}{timeOf(p) ? ' • ' + timeOf(p) : ''}{p.extra_images?.length ? ' • ' + (p.extra_images.length + 1) + ' ta rasm' : ''}</small>
-                  <span className="tabular"><b>{fmt(p.price)}</b>{p.old_price ? <s>{fmt(p.old_price)}</s> : null}</span>
+                  <small>{layout === 'A' ? '' : p.category + ' • '}{p.unit}{timeOf(p) ? ' • ' + timeOf(p) : ''}{p.extra_images?.length ? ' • ' + (p.extra_images.length + 1) + ' ta rasm' : ''}{p.variants?.length ? ' • ' + p.variants.length + ' porsiya' : ''}{p.extras?.length ? ' • ' + p.extras.length + ' qo‘shimcha' : ''}</small>
+                  <span className="tabular"><b>{priceText(p)}</b>{p.old_price ? <s>{fmt(p.old_price)}</s> : null}</span>
                   {costs[p.id] ? <small className="tabular">Tannarx {fmt(costs[p.id])}</small> : null}
                 </div>
                 <button type="button" className={'so-btn' + (off ? ' off' : '')} aria-pressed={off} disabled={pending === p.id}
@@ -382,6 +389,7 @@ export function ProductsAdmin({ store, plan }: { store: Store; plan?: Plan }) {
                       popular: p.popular, is_active: p.is_active, photos: photosOf(p),
                       prep: p.prep_minutes === null || p.prep_minutes === undefined ? '' : String(p.prep_minutes),
                       prepOther: p.prep_minutes !== null && p.prep_minutes !== undefined && !PREP_CHOICES.includes(p.prep_minutes),
+                      variants: toRows(p.variants), extras: toRows(p.extras),
                     })}>Tahrir</button>
                     <button type="button" className="btn btn-danger-soft btn-xs" onClick={() => del(p)}>O‘chirish</button>
                   </div>
@@ -398,10 +406,14 @@ export function ProductsAdmin({ store, plan }: { store: Store; plan?: Plan }) {
             <ModalHead title={form.id ? 'Mahsulotni tahrirlash' : 'Yangi mahsulot'} onClose={closeForm} />
             <PhotoSlots value={form.photos} upload={upload} onBusy={setPhotoBusy} onChange={(fn) => setForm((x) => (x ? { ...x, photos: fn(x.photos) } : x))} />
             <div><label className="field-label" htmlFor="pf-name">Nomi</label><input id="pf-name" className="input" maxLength={120} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></div>
-            <div className="grid-2 pf-2">
+            {!form.variants?.length && <div className="grid-2 pf-2">
               <div><label className="field-label" htmlFor="pf-old">Eski narx (ixtiyoriy)</label><input id="pf-old" className="input tabular" type="number" inputMode="numeric" min={0} value={form.old_price} onChange={(e) => setForm({ ...form, old_price: e.target.value })} /></div>
               <div><label className="field-label" htmlFor="pf-price">Yangi narx (so‘m)</label><input id="pf-price" className="input tabular" type="number" inputMode="numeric" min={1} value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} /></div>
-            </div>
+            </div>}
+            <OptionRows id="pf-variants" title="Porsiyalar (ixtiyoriy)" add="Porsiya qo‘shish" sample="Masalan: Kichik" max={6} rows={form.variants || []} onChange={(variants) => setForm({ ...form, variants })}
+              hint={form.variants?.length ? 'Mijoz bittasini tanlaydi. Menyuda eng arzoni ko‘rinadi. Zaxira hammasiga umumiy' : 'Kichik, katta kabi har xil narx bo‘lsa yozing: 2–6 ta'} />
+            <OptionRows id="pf-extras" plus title="Qo‘shimchalar (ixtiyoriy)" add="Qo‘shimcha qo‘shish" sample="Masalan: Pishloq" max={15} rows={form.extras || []} onChange={(extras) => setForm({ ...form, extras })}
+              hint="Pishloq, sous kabi. Narxi taom narxiga qo‘shiladi, 0 — bepul. 15 tagacha" />
             <div className="grid-2 pf-2">
               <div><label className="field-label" htmlFor="pf-stock">Nechta bor</label><input id="pf-stock" className="input tabular" type="number" inputMode="numeric" min={0} value={form.stock} onChange={(e) => setForm({ ...form, stock: e.target.value })} /></div>
               {layout !== 'A' && (
@@ -436,7 +448,8 @@ export function ProductsAdmin({ store, plan }: { store: Store; plan?: Plan }) {
               <div className={layout === 'A' ? 'pf-view-a' : 'pf-view-b'}>
                 <ProductCard demo storeName={store.name} layout={layout} storePrep={store.prep_minutes} p={{
                   id: 'namuna', store_id: store.id, category: form.category, name: form.name.trim() || 'Taom nomi', unit: form.unit.trim() || '1 dona', description: '',
-                  price: Math.max(0, Math.round(Number(form.price) || 0)), old_price: Number(form.old_price) > Number(form.price) ? Math.round(Number(form.old_price)) : null,
+                  variants: form.variants?.length ? readRows(form.variants, 'Porsiya').list.filter((x) => x.price > 0) : [], extras: readRows(form.extras || [], 'Qo‘shimcha').list.filter((x) => x.price >= 0),
+                  price: form.variants?.length ? Math.min(...[...readRows(form.variants, 'Porsiya').list.map((x) => x.price).filter((x) => x > 0), 1e9]) % 1e9 : Math.max(0, Math.round(Number(form.price) || 0)), old_price: !form.variants?.length && Number(form.old_price) > Number(form.price) ? Math.round(Number(form.old_price)) : null,
                   stock: Math.max(0, Math.round(Number(form.stock) || 0)), popular: false, is_active: true, image_url: form.photos[0] || null, extra_images: form.photos.slice(1),
                   prep_minutes: readPrep(form.prep, form.prepOther).value, created_at: '',
                 }} />
@@ -588,6 +601,8 @@ export function StoreSettings({ store, onSaved, payout = true }: { store: Store;
     is_open: store.is_open, banner_url: store.banner_url, logo_url: store.logo_url, storefront_url: store.storefront_url,
     prep: store.prep_minutes ? String(store.prep_minutes) : '',
     report: store.daily_report ?? true, needCourier: store.needs_courier ?? false,
+    pickup: store.pickup_enabled ?? false,
+    loyalty: !!store.loyalty_every, every: String(store.loyalty_every || 5), lpct: String(store.loyalty_pct || 10),
     promo: store.promo_text || '',
     promoDays: (store.promo_until ? 'keep' : 'none') as PromoDays,
   };
@@ -614,6 +629,9 @@ export function StoreSettings({ store, onSaved, payout = true }: { store: Store;
     if (!districts.some((d) => d.region_id === f.loc.regionId && d.name === f.loc.district)) { toast('Tuman yoki shaharni tanlang', 'error'); return; }
     if (f.loc.mfy.trim().length < 2) { toast('Mahallani (MFY) tanlang', 'error'); return; }
     if (f.loc.address.trim().length < 5) { toast('Ko‘cha va uy raqamini yozing', 'error'); return; }
+    const every = Math.round(Number(f.every)), lpct = Math.round(Number(f.lpct));
+    if (f.loyalty && !(every >= 2 && every <= 50)) { toast('Bonus: har nechanchi buyurtma — 2 dan 50 gacha', 'error'); return; }
+    if (f.loyalty && !(lpct >= 1 && lpct <= 50)) { toast('Bonus: chegirma 1% dan 50% gacha', 'error'); return; }
     const promoText = f.promo.trim().replace(/\s+/g, ' ');
     if (promoText && promoText.length < 3) { toast('Aksiya matni kamida 3 ta belgi bo‘lsin', 'error'); return; }
     const promoPatch = () => promoText
@@ -625,6 +643,7 @@ export function StoreSettings({ store, onSaved, payout = true }: { store: Store;
       region_id: f.loc.regionId, district: f.loc.district, mfy: f.loc.mfy.trim(), address: f.loc.address.trim(), landmark: f.loc.landmark.trim(), lat: f.loc.lat, lng: f.loc.lng,
       schedule: f.schedule, delivery_fee: dl.fee, free_from: f.dl.freeFrom, delivery_areas: dl.areas, min_order: minOrder, is_open: f.is_open,
       banner_url: f.banner_url, logo_url: f.logo_url, storefront_url: f.storefront_url, prep_minutes: prep,
+      ...(store.pickup_enabled !== undefined ? { pickup_enabled: f.pickup, loyalty_every: f.loyalty ? every : null, loyalty_pct: f.loyalty ? lpct : null } : {}),
       ...(store.needs_courier !== undefined && f.needCourier !== store.needs_courier ? { needs_courier: f.needCourier } : {}),
       // faqat 008 ishga tushgan bo'lsa va o'zgargan bo'lsa (aks holda saqlash buzilmasin)
       ...(store.daily_report !== undefined && f.report !== store.daily_report ? { daily_report: f.report } : {}),
@@ -696,6 +715,28 @@ export function StoreSettings({ store, onSaved, payout = true }: { store: Store;
           <div />
         </div>
       </section>
+
+      {store.pickup_enabled !== undefined && (
+        <section className="card col g-2 set-sec">
+          <h3>Olib ketish</h3>
+          <label className="check-row"><input id="set-pickup" type="checkbox" checked={f.pickup} onChange={(e) => setF((x) => ({ ...x, pickup: e.target.checked }))} /> Mijoz o‘zi kelib olib ketishi mumkin</label>
+          <p className="hint">Savatda “O‘zim olib ketaman” chiqadi. Yetkazish puli va eng kam buyurtma qo‘llanmaydi, kuryer chaqirilmaydi. Taom tayyor bo‘lsa mijozga xabar boradi.</p>
+        </section>
+      )}
+
+      {store.pickup_enabled !== undefined && (
+        <section className="card col g-3 set-sec">
+          <h3>Doimiy mijozga bonus</h3>
+          <label className="check-row"><input id="set-loyalty" type="checkbox" checked={f.loyalty} onChange={(e) => setF((x) => ({ ...x, loyalty: e.target.checked }))} /> Bonus yoqilsin</label>
+          {f.loyalty && (
+            <div className="grid-2 pf-2">
+              <div><label className="field-label" htmlFor="set-every">Har nechanchi buyurtmaga</label><input id="set-every" className="input tabular" type="number" inputMode="numeric" min={2} max={50} value={f.every} onChange={(e) => setF((x) => ({ ...x, every: e.target.value }))} /></div>
+              <div><label className="field-label" htmlFor="set-lpct">Chegirma, %</label><input id="set-lpct" className="input tabular" type="number" inputMode="numeric" min={1} max={50} value={f.lpct} onChange={(e) => setF((x) => ({ ...x, lpct: e.target.value }))} /></div>
+            </div>
+          )}
+          <p className="hint">Telefon raqami bo‘yicha o‘zi hisoblanadi: yetkazilgan va olib ketilgan buyurtmalar, avvalgilari ham sanaladi. Chegirma taom narxidan va sizning hisobingizdan. Promokod bilan qo‘shilmaydi, kattarog‘i olinadi.</p>
+        </section>
+      )}
 
       {payout && <PayoutSettings storeId={store.id} />}
 

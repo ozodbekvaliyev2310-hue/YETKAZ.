@@ -777,6 +777,9 @@ alter table orders add column if not exists region_id text references regions(id
 alter table orders add column if not exists district text not null default '';
 alter table orders add column if not exists mfy text not null default '';
 drop function if exists place_order(uuid, jsonb, double precision, double precision, text, text, text, text, text, payment_method, text);
+-- 032 kengaytirgan shakllari: qayta ishga tushirilganda ikki xil bo'lib qolmasin (032 oxirida yana yaratadi)
+drop function if exists place_order(uuid, jsonb, double precision, double precision, text, text, text, text, text, text, text, text, payment_method, text, boolean);
+drop function if exists place_order_once(uuid, uuid, jsonb, double precision, double precision, text, text, text, text, text, text, text, text, payment_method, text, boolean);
 
 -- 7.1 Buyurtma berish (ro'yxatdan o'tmagan mehmon ham bera oladi).
 --     Narx, masofa, zaxira, promokod — hammasi serverda hisoblanadi.

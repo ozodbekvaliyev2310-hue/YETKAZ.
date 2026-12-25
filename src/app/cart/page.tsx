@@ -21,6 +21,8 @@ import { PhoneInput } from '@/components/PhoneInput';
 import { IconCart, TIcon } from '@/components/Icons';
 import { productArt } from '@/lib/art';
 import { cartPrep } from '@/lib/prep';
+import { lineKey, pickOf } from '@/lib/options';
+import { LoyaltyNote, useLoyalty } from '@/components/Loyalty';
 
 
 const LAST_ORDER_KEY = 'yetkaz_last_order_v1';
@@ -30,12 +32,13 @@ export default function CartPage() {
   const { cart, cartStoreId, setQty, clearCart, replaceCart, settings, location, setLocation, locSaved, adoptArea, districts, profile, toast, guest, setGuest, saveOrder } = app;
   const router = useRouter();
   const [store, setStore] = useState<Store | null | undefined>(undefined);
-  const [back] = useState(() => takeDraft<{ step: 1 | 2 | 3; name: string; phone: string; pay: PaymentMethod }>('savat')); // qayta ochilganda o'sha bosqich
+  const [back] = useState(() => takeDraft<{ step: 1 | 2 | 3; name: string; phone: string; pay: PaymentMethod; pickup?: boolean }>('savat')); // qayta ochilganda o'sha bosqich
   const [name, setName] = useState(back?.name || '');
   const [phone, setPhone] = useState(back?.phone || '');
   // 1 — Savat, 2 — Manzil, 3 — Tasdiqlash
   const [step, setStep] = useState<1 | 2 | 3>(back?.step || 1);
   const [pay, setPay] = useState<PaymentMethod>(back?.pay || 'CASH');
+  const [wantPickup, setWantPickup] = useState(!!back?.pickup);
   const [acceptsTransfer, setAcceptsTransfer] = useState(false);
   const [promoOpen, setPromoOpen] = useState(false);
   const [promoInput, setPromoInput] = useState('');
@@ -53,7 +56,7 @@ export default function CartPage() {
   useEffect(() => { try { const at = Number(localStorage.getItem(LAST_ORDER_KEY)) || 0; setUntil(at && at <= Date.now() ? at + gap : 0); } catch { /* */ } }, [gap]);
   const left = Math.max(0, Math.ceil((until - now) / 1000));
   useEffect(() => { if (left <= 0) return; const t = setInterval(() => setNow(Date.now()), 500); return () => clearInterval(t); }, [left > 0]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (cart.length) writeDraft('savat', { step, name, phone, pay }); }, [cart.length, step, name, phone, pay]);
+  useEffect(() => { if (cart.length) writeDraft('savat', { step, name, phone, pay, pickup: wantPickup }); }, [cart.length, step, name, phone, pay, wantPickup]);
   const waitText = Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
 
   // Telefonda xulosa kartasi ko'rinmasligi mumkin — xatoni bildirishnoma qilib ham ko'rsatamiz
@@ -82,29 +85,41 @@ export default function CartPage() {
       if (!on) return;
       setStore((s as Store) || null);
       if (s) supabase.rpc('store_accepts_transfer', { p_store: cartStoreId }).then(({ data: ok }) => { if (on) setAcceptsTransfer(ok === true); });
-      const ids = cart.map((i) => i.product_id);
+      const ids = Array.from(new Set(cart.map((i) => i.product_id)));
       const { data: ps } = await supabase.from('products').select('*').in('id', ids);
       if (!on || !ps) return;
       const map = new Map((ps as Product[]).map((p) => [p.id, p]));
       let changed = false;
       let quiet = false; // vaqt yoki rasm yangilansa — xabar chiqarmasdan
+      let gone = ''; // porsiyasi yoki qo'shimchasi menyudan o'zgargan taom
+      const used = new Map<string, number>(); // zaxira taomning hamma tanloviga umumiy
       const next: CartItem[] = [];
       for (const i of cart) {
         const p = map.get(i.product_id);
         if (!p || !p.is_active || p.stock <= 0 || p.sold_out) { changed = true; continue; }
-        const qty = Math.min(i.qty, p.stock);
-        if (qty !== i.qty || p.price !== i.price || p.stock !== i.stock || p.name !== i.name) changed = true;
+        const is = pickOf(p, { variant: i.variant || null, extras: i.extras || [] });
+        if (!is) { gone = p.name; continue; }
+        const qty = Math.min(i.qty, p.stock - (used.get(p.id) || 0));
+        if (qty <= 0) { changed = true; continue; }
+        used.set(p.id, (used.get(p.id) || 0) + qty);
+        if (qty !== i.qty || is.price !== i.price || p.stock !== i.stock || is.name !== i.name) changed = true;
         if ((p.prep_minutes ?? null) !== (i.prep_minutes ?? null) || p.image_url !== i.image_url) quiet = true;
-        next.push({ ...i, qty, price: p.price, stock: p.stock, name: p.name, image_url: p.image_url, prep_minutes: p.prep_minutes ?? null });
+        next.push({ ...i, qty, price: is.price, stock: p.stock, name: is.name, ...(is.note ? { base: p.name, note: is.note } : {}), image_url: p.image_url, prep_minutes: p.prep_minutes ?? null });
       }
-      if (changed) { replaceCart(next); toast('Savat yangilandi: narx yoki zaxira o‘zgargan', 'info'); } else if (quiet) replaceCart(next);
+      if (gone) { replaceCart(next); toast('“' + gone + '” tanlovi o‘zgargan. Menyudan qayta tanlang', 'info'); }
+      else if (changed) { replaceCart(next); toast('Savat yangilandi: narx yoki zaxira o‘zgargan', 'info'); } else if (quiet) replaceCart(next);
     })();
     return () => { on = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cartStoreId]);
 
   const subtotal = cart.reduce((s, i) => s + i.price * i.qty, 0);
-  const discount = promo ? Math.round((subtotal * promo.pct) / 100) : 0;
+  // Bonus va promokod qo'shilmaydi: kattarog'i olinadi. Yakuniy hisob — bazada
+  const loyalty = useLoyalty(store, step > 1 ? phone : undefined);
+  const promoOff = promo ? Math.round((subtotal * promo.pct) / 100) : 0;
+  const bonusOff = loyalty?.left === 0 ? Math.round((subtotal * loyalty.pct) / 100) : 0;
+  const byBonus = bonusOff > promoOff;
+  const discount = Math.max(promoOff, bonusOff);
   const afterDisc = Math.max(0, subtotal - discount);
   // Manzil hali belgilanmagan bo'lsa (QR orqali kirib, sahifani yangilagan mijoz) — kafe tumani taxminiy olinadi
   useEffect(() => {
@@ -114,13 +129,17 @@ export default function CartPage() {
   }, [store, locSaved, districts, adoptArea]);
 
   // Yetkazish narxi faqat shu kafening o'z sozlamasidan (boshqa kafe narxi aralashmaydi); server ham aynan shunday hisoblaydi
-  const quote = store ? deliveryQuote(store, districtIdOf(districts, location.regionId, location.city), subtotal, location.mfy) : { status: 'ok' as const, fee: 0, free: false, areaFee: 0, partial: false, mfyMiss: false, mfys: [] as string[] };
-  const toFree = store && quote.status === 'ok' && !quote.free && store.free_from ? store.free_from - subtotal : 0;
+  const place = store ? deliveryQuote(store, districtIdOf(districts, location.regionId, location.city), subtotal, location.mfy) : { status: 'ok' as const, fee: 0, free: false, areaFee: 0, partial: false, mfyMiss: false, mfys: [] as string[] };
+  // Olib ketish: do'kon yoqqan bo'lsa. Yetkazish umuman o'chiq bo'lsa — faqat shu usul qoladi
+  const canPickup = !!store?.pickup_enabled;
+  const pickup = canPickup && (wantPickup || place.status === 'off');
+  const quote = pickup ? { ...place, status: 'ok' as const, fee: 0, free: false, areaFee: 0, partial: false, mfyMiss: false } : place;
+  const toFree = store && !pickup && quote.status === 'ok' && !quote.free && store.free_from ? store.free_from - subtotal : 0;
   const service = cart.length && settings.service_fee_enabled ? settings.service_fee_amount : 0;
   const total = afterDisc + quote.fee + service;
   const open = store ? storeOpenNow(store) : false;
   // Kafe belgilagan eng kam buyurtma (chegirmagacha bo'lgan summa bo'yicha, server ham shunday tekshiradi)
-  const minOrder = store?.min_order || 0;
+  const minOrder = pickup ? 0 : store?.min_order || 0;
   const short = Math.max(0, minOrder - subtotal);
   const pct = minOrder ? Math.min(100, Math.round((subtotal / minOrder) * 100)) : 100;
   const blockReason = !store ? '' : quote.status === 'off' ? 'Bu kafe hozir yetkazib bermayapti'
@@ -141,6 +160,7 @@ export default function CartPage() {
   const addressError = (): string => {
     if (name.trim().length < 2) return 'Ismingizni kiriting';
     if (!normalizePhone(phone)) return 'Telefon raqamini to‘liq kiriting: +998 70 888 88 88';
+    if (pickup) return '';
     if (!location.city) return 'Tuman / shaharni tanlang';
     if ((location.mfy || '').trim().length < 2) return 'Mahalla (MFY) nomini tanlang yoki yozing';
     if (location.address.trim().length < 3) return 'Ko‘cha, uy va xonadon raqamini yozing';
@@ -186,10 +206,11 @@ export default function CartPage() {
     setBusy(true);
     const { data, error, lost, earlier } = await placeOrderOnce({
       p_store_id: store.id,
-      p_items: cart.map((i) => ({ product_id: i.product_id, qty: i.qty })),
-      p_lat: location.lat, p_lng: location.lng,
-      p_region: location.regionId, p_district: location.city, p_mfy: (location.mfy || '').trim(),
-      p_address: location.address, p_landmark: location.landmark, p_comment: '',
+      p_items: cart.map((i) => ({ product_id: i.product_id, qty: i.qty, ...(i.variant ? { variant: i.variant } : {}), ...(i.extras?.length ? { extras: i.extras } : {}) })),
+      ...(pickup
+        ? { p_lat: store.lat, p_lng: store.lng, p_region: store.region_id, p_district: store.district, p_mfy: store.mfy || '', p_address: store.address, p_landmark: '', p_pickup: true }
+        : { p_lat: location.lat, p_lng: location.lng, p_region: location.regionId, p_district: location.city, p_mfy: (location.mfy || '').trim(), p_address: location.address, p_landmark: location.landmark }),
+      p_comment: '',
       p_name: name.trim(), p_phone: ph, p_payment: pay, p_promo: promo?.code || null,
     });
     if (error) {
@@ -237,9 +258,12 @@ export default function CartPage() {
   const prep = cartPrep(cart, store.prep_minutes);
   const ready = prep === null ? null : (
     <div className="co-ready"><TIcon name="clock" size={18} sw={2} />
-      <span><strong>{prep ? <>Tayyor bo‘ladi: ~{prep} daqiqa</> : 'Tayyor turibdi'}</strong><small>Yetkazish vaqti bunga kirmaydi</small></span></div>
+      <span><strong>{prep ? <>Tayyor bo‘ladi: ~{prep} daqiqa</> : 'Tayyor turibdi'}</strong>{pickup ? <small>Tayyor bo‘lsa, holatida ko‘rinadi</small> : <small>Yetkazish vaqti bunga kirmaydi</small>}</span></div>
   );
-  const steps = ['Savat', 'Manzil', 'Tasdiqlash'];
+  const shopPlace = (
+    <div className="rs-addr"><strong>{[store.mfy, store.address].filter(Boolean).join(', ') || store.district}</strong><span>{store.district}{store.landmark ? ' • Mo‘ljal: ' + store.landmark : ''}</span></div>
+  );
+  const steps = ['Savat', pickup ? 'Ma’lumot' : 'Manzil', 'Tasdiqlash'];
   const StepBar = () => (
     <ol className="co-steps" aria-label="Bosqichlar">
       {steps.map((t, i) => {
@@ -285,35 +309,43 @@ export default function CartPage() {
               </div>
             )}
             {cart.map((i) => (
-              <div key={i.product_id} className="co-item">
+              <div key={lineKey(i)} className="co-item">
                 <Img small src={i.image_url} alt={i.name} fallback={productArt(i.name, i.category || '')} className="co-thumb" />
                 <div className="co-item-text">
-                  <strong>{i.name}</strong>
+                  <strong>{i.base || i.name}</strong>
+                  {i.note && <span className="co-note">{i.note}</span>}
                   <span className="tabular">{fmt(i.price)}</span>
                 </div>
-                <Stepper qty={i.qty} onMinus={() => setQty(i.product_id, i.qty - 1)}
-                  onPlus={() => { if (i.qty >= i.stock) toast('Zaxirada jami ' + i.stock + ' ta mavjud', 'error'); else setQty(i.product_id, i.qty + 1); }} />
+                <Stepper qty={i.qty} onMinus={() => setQty(lineKey(i), i.qty - 1)}
+                  onPlus={() => { if (cart.reduce((n, x) => n + (x.product_id === i.product_id ? x.qty : 0), 0) >= i.stock) toast('Zaxirada jami ' + i.stock + ' ta mavjud', 'error'); else setQty(lineKey(i), i.qty + 1); }} />
               </div>
             ))}
           </div>
 
           <div className="card co-card col g-3">
-            <strong className="co-title">Qayerga yetkazamiz?</strong>
-            {quote.status === 'off' ? <div className="notice red">Bu kafe hozir yetkazib bermayapti. Buyurtma berib bo‘lmaydi — boshqa kafeni tanlang.</div>
+            {canPickup && (
+              <div className="dl-mode" role="radiogroup" aria-label="Qanday olasiz">
+                <button type="button" role="radio" aria-checked={!pickup} disabled={place.status === 'off'} className={pickup ? '' : 'on'} onClick={() => setWantPickup(false)}><strong>Yetkazib berish</strong><span>{place.status === 'off' ? 'Hozir yo‘q' : 'Manzilingizga'}</span></button>
+                <button type="button" role="radio" aria-checked={pickup} className={pickup ? 'on' : ''} onClick={() => { setWantPickup(true); setPlaceErr(''); }}><strong>O‘zim olib ketaman</strong><span>Yetkazish puli yo‘q</span></button>
+              </div>
+            )}
+            <strong className="co-title">{pickup ? 'Qayerdan olib ketasiz' : 'Qayerga yetkazamiz?'}</strong>
+            {pickup ? shopPlace : quote.status === 'off' ? <div className="notice red">Bu kafe hozir yetkazib bermayapti. Buyurtma berib bo‘lmaydi — boshqa kafeni tanlang.</div>
               : <DeliveryPick store={store} subtotal={subtotal} miss={placeErr} />}
             {toFree > 0 && <div className="notice">Yana <strong className="tabular">{fmt(toFree)}</strong>lik taom qo‘shsangiz, yetkazish bepul ({fmt(store.free_from || 0)}dan).</div>}
-            {quote.status === 'ok' && quote.free && quote.areaFee > 0 && <div className="notice green">Buyurtma {fmt(store.free_from || 0)}dan oshdi — yetkazish bepul.</div>}
+            {!pickup && quote.status === 'ok' && quote.free && quote.areaFee > 0 && <div className="notice green">Buyurtma {fmt(store.free_from || 0)}dan oshdi — yetkazish bepul.</div>}
           </div>
 
           <div className="card co-card col g-3" aria-live="polite">
             <div className="co-rows">
               <div className="between"><span>Mahsulotlar</span><strong className="tabular">{fmt(subtotal)}</strong></div>
-              {discount > 0 && <div className="between co-green"><span>Chegirma</span><strong className="tabular">-{fmt(discount)}</strong></div>}
-              <div className="between"><span>Yetkazish{quote.status === 'ok' ? ' — ' + location.city : ''}</span><strong className={'tabular' + (quote.status === 'ok' && !quote.fee ? ' co-green' : '')}>{quote.status !== 'ok' ? 'joyni tanlang' : quote.fee ? fmt(quote.fee) : 'Bepul'}</strong></div>
+              {discount > 0 && <div className="between co-green"><span>{byBonus ? 'Bonus (' + loyalty?.pct + '%)' : 'Chegirma'}</span><strong className="tabular">-{fmt(discount)}</strong></div>}
+              {pickup ? <div className="between"><span>Olib ketish</span><strong className="co-green">0 so‘m</strong></div> : <div className="between"><span>Yetkazish{quote.status === 'ok' ? ' — ' + location.city : ''}</span><strong className={'tabular' + (quote.status === 'ok' && !quote.fee ? ' co-green' : '')}>{quote.status !== 'ok' ? 'joyni tanlang' : quote.fee ? fmt(quote.fee) : 'Bepul'}</strong></div>}
               {service > 0 && <div className="between"><span>Xizmat haqi</span><strong className="tabular">{fmt(service)}</strong></div>}
             </div>
             <div className="co-total between"><strong>Jami to‘lov</strong><strong className="tabular">{fmt(total)}</strong></div>
             {ready}
+            <LoyaltyNote info={loyalty} />
           </div>
 
           <div className="co-bar">
@@ -332,7 +364,7 @@ export default function CartPage() {
             <div><label className="field-label" htmlFor="co-name">Ism</label><input id="co-name" className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="Ismingiz" autoComplete="name" /></div>
             <div><label className="field-label" htmlFor="co-phone">Telefon</label><PhoneInput id="co-phone" value={phone} onChange={setPhone} /></div>
           </div>
-          <div className="card co-card col g-3">
+          {pickup ? <div className="card co-card col g-3"><strong className="co-title">Qayerdan olib ketasiz</strong>{shopPlace}</div> : <div className="card co-card col g-3">
             <strong className="co-title">Manzil</strong>
             <SavedPick value={location} onPick={setLocation} />
             <AddressFields deliver={{ store, subtotal }} regionId={location.regionId} district={location.city} mfy={location.mfy || ''}
@@ -347,7 +379,8 @@ export default function CartPage() {
             {quote.status === 'outside' && <div className="notice red">{quote.mfyMiss
               ? <>Bu kafe {location.mfy}ga yetkazib bermaydi. Yetkazadigan mahallalari: {mfyLine(quote.mfys)}.</>
               : <>Bu kafe {location.city}ga yetkazib bermaydi. Boshqa tumanni tanlang.</>}</div>}
-          </div>
+          </div>}
+          <LoyaltyNote info={loyalty} />
           {err && <div className="notice red">{err}</div>}
           <div className="co-bar">
             <div className="co-sum"><span>Jami to‘lov</span><strong className="tabular">{fmt(total)}</strong></div>
@@ -363,7 +396,7 @@ export default function CartPage() {
           <div className="card co-card col g-3">
             <strong className="co-title">To‘lov usuli</strong>
             <div className="col g-2" role="radiogroup" aria-label="To‘lov usuli">
-              <PayOption icon="cash" title="Naqd pul" sub="Kuryerga qo‘liga to‘laysiz" on={pay === 'CASH'} onClick={() => setPay('CASH')} />
+              <PayOption icon="cash" title="Naqd pul" sub={pickup ? 'Olib ketayotganda to‘laysiz' : 'Kuryerga qo‘liga to‘laysiz'} on={pay === 'CASH'} onClick={() => setPay('CASH')} />
               <PayOption icon="arrows-exchange" title="Kafe kartasiga o‘tkazma"
                 sub={acceptsTransfer ? 'Karta raqami buyurtmadan keyin beriladi' : 'Bu kafe hali yoqmagan'}
                 on={pay === 'TRANSFER'} disabled={!acceptsTransfer} onClick={() => setPay('TRANSFER')} />
@@ -388,9 +421,10 @@ export default function CartPage() {
             <div className="co-rows">
               <div className="between"><span>Mahsulotlar</span><strong className="tabular">{fmt(subtotal)}</strong></div>
               {discount > 0 && (
-                <div className="between co-green"><span>Chegirma ({promo?.code}) <button type="button" className="co-x" onClick={() => { setPromo(null); setPromoInput(''); }} aria-label="Promokodni olib tashlash">×</button></span><strong className="tabular">-{fmt(discount)}</strong></div>
+                <div className="between co-green"><span>{byBonus ? 'Bonus (' + loyalty?.pct + '%)' : 'Chegirma (' + promo?.code + ')'} {promo && <button type="button" className="co-x" onClick={() => { setPromo(null); setPromoInput(''); }} aria-label="Promokodni olib tashlash">×</button>}</span><strong className="tabular">-{fmt(discount)}</strong></div>
               )}
-              <div className="between"><span>Yetkazib berish</span><strong className={'tabular' + (quote.free ? ' co-green' : '')}>{quote.status !== 'ok' ? '—' : quote.free ? 'Bepul' : fmt(quote.fee)}</strong></div>
+              {promo && byBonus && <p className="hint">Promokod bilan bonus qo‘shilmaydi: kattarog‘i — bonus olindi.</p>}
+              {pickup ? <div className="between"><span>Olib ketish</span><strong className="co-green">0 so‘m</strong></div> : <div className="between"><span>Yetkazib berish</span><strong className={'tabular' + (quote.free ? ' co-green' : '')}>{quote.status !== 'ok' ? '—' : quote.free ? 'Bepul' : fmt(quote.fee)}</strong></div>}
               {service > 0 && <div className="between"><span>Xizmat haqi</span><strong className="tabular">{fmt(service)}</strong></div>}
             </div>
             <div className="co-total between"><strong>Jami to‘lov</strong><strong className="tabular">{fmt(total)}</strong></div>

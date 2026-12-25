@@ -596,3 +596,10 @@ Huquq tekshiruvi har qator uchun emas, so‘rov boshida bir marta bajariladi —
 ## 44. Mahalla tanlash (004 yangilandi)
 
 Arizada va Kafe sozlamalarida har tuman qatorida “Mahallani tanlash” bor: butun tuman, faqat belgilangan mahallalar, xohlasa har biriga alohida narx. Qidiruv q/k, h/x, o‘/u farqiga qaramaydi va kirillchani ham tushunadi. Eski (buzuq harfli) nomlar do‘kon, profil, manzil va yetkazish hududlarida avtomatik to‘g‘rilanadi. Asaka va Qorasuv shaharlari alohida tuman emas — Asaka va Qo‘rg‘ontepa tumanlari ichida.
+
+## 45. Porsiya, olib ketish, bonus (032)
+
+- **Porsiya va qo‘shimchalar:** Mahsulotlar → taom oynasi. 2–6 porsiya, 15 tagacha qo‘shimcha. `products.price` — eng arzon porsiya (baza o‘zi qo‘yadi). `order_items.name` — to‘liq nom (“Lavash (Katta) + Pishloq”), `base_name`/`variant`/`extras` — bo‘laklari. Narx faqat `place_order` ichida hisoblanadi.
+- **Olib ketish:** Kafe sozlamalari → Olib ketish. Buyurtmada `pickup = true`. Bazadagi holat o‘sha-o‘sha: `YETKAZILDI` panelda va mijozda “Olib ketildi” deb ko‘rinadi. Kuryerga na buyurtma, na xabar boradi.
+- **Bonus:** Kafe sozlamalari → Doimiy mijozga bonus. Sanoq `loyalty_count` (tashqariga yopiq). Mijoz ekrani `loyalty_status` dan oladi: raqam bo‘yicha javob bermaydi, faqat shu telefondagi tugagan buyurtmalar kaliti bo‘yicha sanaydi.
+- Tartib: avval baza (032), keyin `notify` funksiyasi, keyin sayt.

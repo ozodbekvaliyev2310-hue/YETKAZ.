@@ -22,6 +22,7 @@ export default function HelpPage() {
         <Q q="Qanday buyurtma beraman?">Kafeni tanlaysiz, taomlarni savatga qo‘shasiz, ism, telefon va manzilingizni yozasiz. Ro‘yxatdan o‘tish shart emas.</Q>
         <Q q="Qanday to‘layman?">Naqd pulni kuryerga berasiz. Kafe yoqqan bo‘lsa, uning kartasiga o‘tkazsangiz ham bo‘ladi: karta raqami buyurtmadan keyin chiqadi.</Q>
         <Q q="Yetkazish qancha turadi?">Narxni har bir kafe o‘zi belgilaydi. <FeeNote /></Q>
+        <Q q="O‘zim olib ketsam bo‘ladimi?">Kafe yoqqan bo‘lsa — ha. Savatda “O‘zim olib ketaman”ni tanlaysiz, yetkazish puli olinmaydi. Taom tayyor bo‘lganda holatida ko‘rinadi.</Q>
         <Q q="Buyurtmam qayerda ekanini qanday bilaman?"><Link href="/orders/">Buyurtmalar</Link> sahifasida holati ko‘rinadi: qabul qilindi, tayyorlanmoqda, kuryerda, yetkazildi. Boshqa telefondan telefon va buyurtma raqami bilan topasiz.</Q>
         <Q q="Buyurtmani bekor qilsam bo‘ladimi?">Ha, kafe tayyorlashni boshlaguncha. Buyurtma sahifasida “Bekor qilish”ni bosasiz.</Q>
         <Q q="Taom noto‘g‘ri keldi yoki kechikdi">Avval kafega qo‘ng‘iroq qiling: raqami buyurtma sahifasida turadi. Hal bo‘lmasa, bizga Telegramda yozing.</Q>

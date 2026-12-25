@@ -8,6 +8,8 @@ import { activePromo } from '@/lib/promo';
 import { TIcon } from './Icons';
 import { StoreLink } from './StoreLink';
 import { productArt, storeArt } from '@/lib/art';
+import { hasOptions, pickOf, priceText, type Picked } from '@/lib/options';
+import { OptionPick } from './OptionPick';
 import { photosOf, prepLabel, prepOf } from '@/lib/prep';
 import type { Product, Store, StoreLayout } from '@/lib/types';
 import { Gallery } from './Gallery';
@@ -48,6 +50,7 @@ export function StoreCard({ s, eager }: { s: Store; eager?: boolean }) {
           </div>
           <div className="sc-foot">
             {!open ? <span className="sc-off">{nextOpenLabel(s)}</span>
+              : q.status !== 'ok' && s.pickup_enabled ? <span className="tabular"><TIcon name="building-store" size={15} sw={2} />O‘zingiz olib ketasiz</span>
               : q.status === 'off' ? <span className="sc-warn">Yetkazish yoqilmagan</span>
                 : q.status === 'outside' ? <span className="sc-warn">{q.mfyMiss ? 'Mahallangizga yetkazmaydi' : 'Tumaningizga yetkazmaydi'}</span>
                   : <span className="tabular"><TIcon name="truck-delivery" size={15} sw={2} />{q.areaFee ? 'Yetkazish ' + fmt(q.areaFee) : 'Bepul yetkazish'}</span>}
@@ -62,12 +65,13 @@ export function StoreCard({ s, eager }: { s: Store; eager?: boolean }) {
 
 function useAdd() {
   const { addToCart, toast } = useApp();
-  const [conflict, setConflict] = useState<{ p: Product; storeName: string } | null>(null);
-  const add = (p: Product, storeName: string, force = false) => {
-    const r = addToCart(p, storeName, force);
-    if (r === 'ok') toast(p.name + ' savatga qo‘shildi', 'success', true);
+  const [conflict, setConflict] = useState<{ p: Product; storeName: string; pick?: Picked; qty?: number } | null>(null);
+  const add = (p: Product, storeName: string, force = false, pick?: Picked, qty?: number) => {
+    const r = addToCart(p, storeName, force, pick, qty);
+    if (r === 'ok') toast(((pick && pickOf(p, pick)?.name) || p.name) + ' savatga qo‘shildi', 'success', true);
     else if (r === 'nostock') toast(p.stock > 0 && !p.sold_out ? 'Zaxirada jami ' + p.stock + ' ta mavjud' : 'Mahsulot tugagan', 'error');
-    else setConflict({ p, storeName });
+    else setConflict({ p, storeName, pick, qty });
+    return r;
   };
   return { add, conflict, setConflict };
 }
@@ -95,7 +99,9 @@ export function ProductCard({ p, storeName, storePrep, layout, demo }: { p: Prod
   const { cart, setQty } = useApp();
   const { add, conflict, setConflict } = useAdd();
   const [open, setOpen] = useState(false);
-  const inC = cart.find((i) => i.product_id === p.id);
+  const opts = hasOptions(p); // tanlovli taom: tugma tanlash oynasini ochadi
+  const inC = opts ? undefined : cart.find((i) => i.product_id === p.id);
+  const picked = opts ? cart.reduce((n, i) => n + (i.product_id === p.id ? i.qty : 0), 0) : 0;
   const pct = p.old_price && p.old_price > p.price ? Math.round(((p.old_price - p.price) / p.old_price) * 100) : 0;
   const fb = productArt(p.name, p.category);
   const out = p.stock <= 0 || !!p.sold_out;
@@ -103,7 +109,7 @@ export function ProductCard({ p, storeName, storePrep, layout, demo }: { p: Prod
   const urls = photosOf(p);
   const time = prepLabel(prepOf(p.prep_minutes, storePrep));
   const show = () => { if (!demo) setOpen(true); };
-  const plus = () => { if (!demo) add(p, storeName); };
+  const plus = () => { if (demo) return; if (opts) setOpen(true); else add(p, storeName); };
 
   return (
     <article className={'card pc' + (big ? ' pc-big' : '')} style={{ opacity: out ? 0.6 : 1 }}>
@@ -113,14 +119,14 @@ export function ProductCard({ p, storeName, storePrep, layout, demo }: { p: Prod
         {out && <span className="badge badge-ink" style={{ position: 'absolute', bottom: 8, left: 8 }}>Tugadi</span>}
       </Gallery>
       {!big && !inC && !out && (
-        <button type="button" className="pc-add" onClick={plus} aria-label={p.name + ' savatga qo‘shish'}>+</button>
+        <button type="button" className="pc-add" onClick={plus} aria-label={p.name + ' savatga qo‘shish'}>{picked || '+'}</button>
       )}
       <div className="pc-body">
-        <div className="tabular"><span className="pc-price">{fmt(p.price)}</span>{p.old_price ? <span className="pc-old">{fmt(p.old_price)}</span> : null}</div>
+        <div className="tabular"><span className="pc-price">{priceText(p)}</span>{p.old_price ? <span className="pc-old">{fmt(p.old_price)}</span> : null}</div>
         <button type="button" className="pc-name" onClick={show}>{p.name}</button>
         <div className="pc-meta truncate">{p.unit}{storeName && !layout ? ' • ' + storeName : ''}</div>
         {time && <div className="pc-time tabular"><TIcon name="clock" size={14} sw={2.2} />{time}</div>}
-        {big && !inC && <button type="button" className="btn btn-primary pc-buy" disabled={out} onClick={plus} aria-label={p.name + ' savatga qo‘shish'}>{out ? 'Tugadi' : 'Qo‘shish'}</button>}
+        {big && !inC && <button type="button" className="btn btn-primary pc-buy" disabled={out} onClick={plus} aria-label={p.name + ' savatga qo‘shish'}>{out ? 'Tugadi' : opts ? (picked ? 'Yana tanlash (' + picked + ')' : 'Tanlash') : 'Qo‘shish'}</button>}
         {inC && (
           <div className="pc-step"><Stepper qty={inC.qty} onMinus={() => setQty(p.id, inC.qty - 1)} onPlus={() => add(p, storeName)} /></div>
         )}
@@ -137,25 +143,26 @@ export function ProductCard({ p, storeName, storePrep, layout, demo }: { p: Prod
           {p.description && <p style={{ fontSize: 13.5, color: 'var(--ink-2)' }}>{p.description}</p>}
           <div className="between">
             <div className="tabular">
-              <strong style={{ fontSize: 22 }}>{fmt(p.price)}</strong>
+              <strong style={{ fontSize: 22 }}>{priceText(p)}</strong>
               {p.old_price ? <span className="pc-old" style={{ fontSize: 13 }}>{fmt(p.old_price)}</span> : null}
               <div style={{ fontSize: 12.5, color: 'var(--muted)' }}>{p.unit}</div>
               {time && <div className="pc-time"><TIcon name="clock" size={14} sw={2.2} />{time}</div>}
             </div>
             <span className={'badge tabular ' + (!out ? 'badge-green' : 'badge-red')}>{!out ? 'Zaxirada: ' + p.stock + ' ta' : 'Tugadi'}</span>
           </div>
-          <div className="grid-2">
+          {opts && !out && <OptionPick p={p} left={p.stock - picked} onAdd={(v, n) => { if (add(p, storeName, false, v, n) !== 'nostock') setOpen(false); }} />}
+          {!opts && <div className="grid-2">
             {inC ? (
               <Stepper wide qty={inC.qty} onMinus={() => setQty(p.id, inC.qty - 1)} onPlus={() => add(p, storeName)} />
             ) : (
               <button type="button" className="btn btn-soft" disabled={out} onClick={() => add(p, storeName)}>Savatga qo‘shish</button>
             )}
             <Link href="/cart/" className="btn btn-primary" onClick={() => setOpen(false)}>Savatga o‘tish</Link>
-          </div>
+          </div>}
         </div>
       </Modal>
 
-      <ConflictModal c={conflict} onClose={() => setConflict(null)} onConfirm={() => { if (conflict) add(conflict.p, conflict.storeName, true); setConflict(null); }} />
+      <ConflictModal c={conflict} onClose={() => setConflict(null)} onConfirm={() => { if (conflict) add(conflict.p, conflict.storeName, true, conflict.pick, conflict.qty); setConflict(null); }} />
     </article>
   );
 }

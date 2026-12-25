@@ -2,7 +2,7 @@
 
 import { OrderItems } from '@/components/OrderItems';
 import { useEffect, useState } from 'react';
-import { PAY_LABEL, TRACK_STEPS, fmt, isFinalStatus, paymentUrl, prettyPhone, tashkentHHMM, trackState } from '@/lib/format';
+import { PAY_LABEL, PICKUP_STEPS, TRACK_STEPS, fmt, isFinalStatus, paymentUrl, prettyPhone, tashkentHHMM, trackState } from '@/lib/format';
 import type { Order, OrderStatus } from '@/lib/types';
 import { TIcon } from './Icons';
 import { Modal, ModalHead } from './ui';
@@ -32,7 +32,7 @@ function PayoutBox({ o }: { o: Order }) {
         <button type="button" className="btn btn-outline btn-sm" onClick={copy}>{copied ? 'Nusxalandi ✓' : 'Nusxalash'}</button>
       </div>
       <span className="payout-holder">{o.payout.card_holder}</span>
-      <span className="hint">O‘tkazgach chekni kuryerga ko‘rsating. Pul kafe hisobiga boradi.</span>
+      <span className="hint">O‘tkazgach chekni {o.pickup ? 'kafega' : 'kuryerga'} ko‘rsating. Pul kafe hisobiga boradi.</span>
     </div>
   );
 }
@@ -40,6 +40,8 @@ function PayoutBox({ o }: { o: Order }) {
 const STEP_ICONS = ['circle-check', 'chef-hat', 'motorbike', 'home'];
 /** Har bosqich qaysi holat yozilganda boshlangan */
 const STEP_EVENTS: OrderStatus[][] = [['TASDIQLANDI'], ['TAYYORLANMOQDA'], ['ON_THE_WAY'], ['YETKAZILDI']];
+const PICKUP_ICONS = ['circle-check', 'chef-hat', 'building-store', 'home'];
+const PICKUP_EVENTS: OrderStatus[][] = [['TASDIQLANDI'], ['TAYYORLANMOQDA'], ['TAYYOR'], ['YETKAZILDI']];
 
 /** Tayyor bo'lish vaqti kafe tasdiqlagan paytdan hisoblanadi; yetkazish bunga kirmaydi */
 function ReadyBox({ o }: { o: Order }) {
@@ -52,7 +54,7 @@ function ReadyBox({ o }: { o: Order }) {
     <div className="co-ready" role="note"><TIcon name="clock" size={18} sw={2} />
       <span>
         <strong className="tabular">{!n ? 'Tayyor turibdi' : !eta ? 'Tayyor bo‘ladi: ~' + n + ' daqiqa' : late ? 'Taxminiy vaqt ' + tashkentHHMM(eta) + ' edi, kafe hali tayyorlamoqda' : 'Tayyor bo‘ladi: ~' + tashkentHHMM(eta) + ' da (~' + n + ' daqiqa)'}</strong>
-        <small>{eta || !n ? '' : 'Vaqt kafe tasdiqlaganidan keyin boshlanadi. '}Yetkazish vaqti bunga kirmaydi</small>
+        <small>{eta || !n ? '' : 'Vaqt kafe tasdiqlaganidan keyin boshlanadi. '}{o.pickup ? '' : 'Yetkazish vaqti bunga kirmaydi'}</small>
       </span>
     </div>
   );
@@ -60,9 +62,10 @@ function ReadyBox({ o }: { o: Order }) {
 
 export function TrackingCard({ o, onCancel, onRate }: { o: Order; courierLoc?: CourierLoc | null; onCancel: () => void; onRate: () => void }) {
   const final = o.status === 'BEKOR' || o.status === 'RAD_ETILDI';
-  const t = trackState(o.status, o.courier_name);
+  const t = trackState(o.status, o.courier_name, o.pickup, o.reject_reason);
+  const icons = o.pickup ? PICKUP_ICONS : STEP_ICONS;
   const at = (i: number) => {
-    const ev = (o.order_events || []).find((x) => STEP_EVENTS[i].includes(x.status));
+    const ev = (o.order_events || []).find((x) => (o.pickup ? PICKUP_EVENTS : STEP_EVENTS)[i].includes(x.status));
     return ev ? tashkentHHMM(new Date(ev.created_at)) : '';
   };
 
@@ -70,7 +73,7 @@ export function TrackingCard({ o, onCancel, onRate }: { o: Order; courierLoc?: C
     <section className="card" style={{ overflow: 'hidden' }}>
       <div className={'tr-hero' + (final ? ' bad' : t.step === 4 ? ' done' : '')}>
         <div className="tr-now" role="status" aria-live="polite">
-          <span className={'tr-ic' + (t.step >= 0 && t.step < 4 ? ' live' : '')}><TIcon name={final ? 'x' : t.step < 0 ? 'credit-card' : t.step === 0 ? 'building-store' : STEP_ICONS[t.step - 1]} size={30} sw={1.9} /></span>
+          <span className={'tr-ic' + (t.step >= 0 && t.step < 4 ? ' live' : '')}><TIcon name={final ? 'x' : t.step < 0 ? 'credit-card' : t.step === 0 ? 'building-store' : icons[t.step - 1]} size={30} sw={1.9} /></span>
           <div>
             <h2>{t.title}</h2>
             <p>{final ? o.reject_reason || o.store_name : t.sub}</p>
@@ -78,12 +81,12 @@ export function TrackingCard({ o, onCancel, onRate }: { o: Order; courierLoc?: C
         </div>
         {!final && (
           <ol className="tr-steps timeline" aria-label="Buyurtma bosqichlari">
-            {TRACK_STEPS.map((label, i) => {
+            {(o.pickup ? PICKUP_STEPS : TRACK_STEPS).map((label, i) => {
               const n = i + 1;
               const cls = n < t.step || t.step === 4 ? 'done' : n === t.step ? 'now' : t.step === 0 && i === 0 ? 'wait' : '';
               return (
                 <li key={label} className={cls} aria-current={cls === 'now' ? 'step' : undefined}>
-                  <span className="tr-dot">{cls === 'done' || (cls === 'now' && n === 1) ? <TIcon name="check" size={15} sw={3} /> : <TIcon name={STEP_ICONS[i]} size={15} sw={2.1} />}</span>
+                  <span className="tr-dot">{cls === 'done' || (cls === 'now' && n === 1) ? <TIcon name="check" size={15} sw={3} /> : <TIcon name={icons[i]} size={15} sw={2.1} />}</span>
                   <strong>{label}</strong>
                   <small className="tabular">{at(i) || '\u00A0'}</small>
                 </li>
@@ -128,13 +131,14 @@ export function TrackingCard({ o, onCancel, onRate }: { o: Order; courierLoc?: C
           <div className="col g-1" style={{ fontSize: 13, color: 'var(--muted)', }}>
             <strong style={{ fontSize: 15, color: 'var(--ink)' }}>{o.store_name}</strong>
             <OrderItems items={o.order_items} compact />
-            {o.discount > 0 && <div className="between" style={{ color: 'var(--green)' }}><span>Chegirma{o.promo_code ? ' (' + o.promo_code + ')' : ''}</span><span className="tabular">-{fmt(o.discount)}</span></div>}
-            <div className="between"><span>Yetkazib berish</span><span className="tabular">{o.delivery_fee ? fmt(o.delivery_fee) : 'Bepul'}</span></div>
+            {o.discount > 0 && <div className="between" style={{ color: 'var(--green)' }}><span>{o.bonus_pct ? 'Bonus (' + o.bonus_pct + '%)' : 'Chegirma' + (o.promo_code ? ' (' + o.promo_code + ')' : '')}</span><span className="tabular">-{fmt(o.discount)}</span></div>}
+            <div className="between"><span>{o.pickup ? 'Olib ketish' : 'Yetkazib berish'}</span><span className="tabular">{o.pickup ? '0 so‘m' : o.delivery_fee ? fmt(o.delivery_fee) : 'Bepul'}</span></div>
             {o.service_fee > 0 && <div className="between"><span>Xizmat haqi</span><span className="tabular">{fmt(o.service_fee)}</span></div>}
             <div className="between" style={{ color: 'var(--ink)', fontWeight: 750 }}><span>Jami</span><span className="tabular">{fmt(o.total)}</span></div>
           </div>
           <div style={{ fontSize: 12.5, color: 'var(--muted)' }}>
-            Manzil: <strong style={{ color: 'var(--ink)' }}>{[o.district, o.mfy, o.address].filter(Boolean).join(', ')}</strong>{o.landmark ? ' • ' + o.landmark : ''}
+            {o.pickup ? 'Olib ketish joyi' : 'Manzil'}: <strong style={{ color: 'var(--ink)' }}>{[o.district, o.mfy, o.address].filter(Boolean).join(', ')}</strong>{o.landmark ? ' • ' + o.landmark : ''}
+            {o.pickup && !final && o.status !== 'YETKAZILDI' && <a className="btn btn-soft btn-sm" style={{ marginTop: 8, display: 'flex', width: 'fit-content' }} href={'https://yandex.uz/maps/?text=' + encodeURIComponent([o.district, o.mfy, o.address].filter(Boolean).join(', '))} target="_blank" rel="noopener noreferrer"><TIcon name="map-pin" size={16} sw={2} />Xaritada ochish</a>}
           </div>
           <div style={{ fontSize: 12.5, color: 'var(--muted)' }}>Qabul qiluvchi: <strong style={{ color: 'var(--ink)' }}>{o.customer_name}, {prettyPhone(o.customer_phone)}</strong></div>
           <div className="row g-2 wrap">

@@ -97,7 +97,7 @@ export default function OrdersPage() {
                     <strong style={{ fontSize: 16 }}>{orderNo(o.id)} — {o.store_name}</strong>
                     <div style={{ fontSize: 12.5, color: 'var(--muted)' }}>{dateTimeLabel(o.created_at)} • {PAY_LABEL[o.payment_method]}</div>
                   </div>
-                  <span className={'badge ' + (o.status === 'BEKOR' || o.status === 'RAD_ETILDI' ? 'badge-red' : o.status === 'AWAITING_PAYMENT' ? 'badge-amber' : 'badge-green')}>{trackState(o.status, o.courier_name).title}</span>
+                  <span className={'badge ' + (o.status === 'BEKOR' || o.status === 'RAD_ETILDI' ? 'badge-red' : o.status === 'AWAITING_PAYMENT' ? 'badge-amber' : 'badge-green')}>{trackState(o.status, o.courier_name, o.pickup, o.reject_reason).title}</span>
                 </div>
                 <div className="ord-what"><OrderThumbs items={o.order_items} /><span>{(o.order_items || []).map((i) => i.name + ' × ' + i.qty).join(', ')}</span></div>
                 <div className="between">

@@ -86,6 +86,10 @@ export interface Store {
   storefront_url: string | null;
   /** 008: har kech Telegramga kunlik hisobot (migratsiya ishlamagan bo'lsa undefined) */
   daily_report?: boolean;
+  /** 032: mijoz o'zi olib ketishi mumkin; har nechanchi buyurtmaga necha foiz bonus */
+  pickup_enabled?: boolean;
+  loyalty_every?: number | null;
+  loyalty_pct?: number | null;
   /** 011: kafe kuryer qidiryapti */
   needs_courier?: boolean;
   /** 009: aksiya banneri (migratsiya ishlamagan bo'lsa undefined) */
@@ -109,6 +113,9 @@ export interface Store {
   created_at: string;
 }
 
+/** Porsiya yoki qo'shimcha (032) */
+export interface Option { name: string; price: number }
+
 export interface Product {
   id: string;
   store_id: string;
@@ -128,10 +135,13 @@ export interface Product {
   extra_images?: string[] | null;
   /** Tayyor bo'lish vaqti: bo'sh — kafening umumiy vaqti, 0 — tayyor turadi */
   prep_minutes?: number | null;
+  /** 032: 2–6 ta porsiya (bo'lsa price — eng arzoni) va 15 tagacha qo'shimcha */
+  variants?: Option[] | null;
+  extras?: Option[] | null;
   created_at: string;
 }
 
-export interface OrderItem { id: number; order_id: number; product_id: string | null; name: string; price: number; qty: number; image_url?: string | null }
+export interface OrderItem { id: number; order_id: number; product_id: string | null; name: string; price: number; qty: number; image_url?: string | null; /** 032: name — to'liq, base_name — taomning o'zi */ base_name?: string | null; variant?: string | null; extras?: Option[] | null }
 export interface OrderEvent { id: number; order_id: number; status: OrderStatus; note: string | null; created_at: string }
 
 export interface Order {
@@ -170,6 +180,9 @@ export interface Order {
   service_fee: number;
   total: number;
   promo_code: string | null;
+  /** 032: mijoz o'zi olib ketadi; bonus foizi (qo'llangan bo'lsa) */
+  pickup?: boolean;
+  bonus_pct?: number | null;
   /** Buyurtma paytidagi tayyor bo'lish vaqti (eng uzoq taom) */
   prep_minutes?: number | null;
   payment_method: PaymentMethod;
@@ -193,6 +206,11 @@ export interface CartItem {
   stock: number;
   category?: string;
   prep_minutes?: number | null;
+  /** 032: tanlov (eski savatda yo'q). name — to'liq nomi, base — taomning o'zi, note — tanlov matni */
+  variant?: string | null;
+  extras?: string[];
+  base?: string;
+  note?: string;
 }
 
 export interface UserLocation {

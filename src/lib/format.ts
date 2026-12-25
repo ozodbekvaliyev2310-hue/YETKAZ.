@@ -10,9 +10,15 @@ export const SHOP_SECTIONS = ['Ichimliklar', 'Shirinliklar', 'Non mahsulotlari',
 
 /** Mijoz ko'radigan 4 bosqich. Panel ichidagi mayda holatlar (tasdiqlandi, tayyor...) shularga birlashadi */
 export const TRACK_STEPS = ['Qabul qilindi', 'Tayyorlanmoqda', 'Kuryerda', 'Yetkazildi'] as const;
+export const PICKUP_STEPS = ['Qabul qilindi', 'Tayyorlanmoqda', 'Tayyor', 'Olib ketildi'] as const;
 
 /** step: 0 — kafe hali qabul qilmagan, 1–4 — TRACK_STEPS bo'yicha; -1 — bekor / rad / to'lov kutilmoqda */
-export function trackState(status: OrderStatus, courier?: string | null): { step: number; title: string; sub: string } {
+export function trackState(status: OrderStatus, courier?: string | null, pickup?: boolean, reason?: string | null): { step: number; title: string; sub: string } {
+  if (pickup) {
+    if (status === 'TAYYOR') return { step: 3, title: 'Tayyor', sub: 'Kelib olib ketishingiz mumkin' };
+    if (status === 'YETKAZILDI') return { step: 4, title: 'Olib ketildi', sub: 'Yoqimli ishtaha!' };
+    if (status === 'RAD_ETILDI' && /olib ketmadi/.test(reason || '')) return { step: -1, title: 'Olib ketilmadi', sub: '' };
+  }
   switch (status) {
     case 'AWAITING_PAYMENT': return { step: -1, title: 'To‘lov kutilmoqda', sub: 'To‘lovdan keyin buyurtma kafega yuboriladi' };
     case 'YANGI': return { step: 0, title: 'Kafega yuborildi', sub: 'Kafe qabul qilishini kutyapmiz' };
@@ -37,6 +43,10 @@ export const STATUS_LABEL: Record<OrderStatus, string> = {
   BEKOR: 'Bekor qilindi',
   RAD_ETILDI: 'Rad etildi',
 };
+
+/** Panel uchun holat nomi: olib ketishda "Yetkazildi" o'rniga "Olib ketildi" */
+export const statusOf = (o: { status: OrderStatus; pickup?: boolean; reject_reason?: string | null }, s: OrderStatus = o.status): string =>
+  o.pickup && s === 'YETKAZILDI' ? 'Olib ketildi' : o.pickup && s === 'RAD_ETILDI' && /olib ketmadi/.test(o.reject_reason || '') ? 'Kelmadi' : STATUS_LABEL[s];
 
 export const PAY_LABEL = { CASH: 'Naqd pul', TRANSFER: 'Kafe kartasiga o‘tkazma', CLICK: 'Click', PAYME: 'Payme' } as const;
 export const PAY_STATUS_LABEL = { PENDING: 'To‘lanmagan', PAID: 'To‘langan', REFUND_NEEDED: 'Qaytarish kerak', REFUNDED: 'Qaytarildi' } as const;

@@ -8,6 +8,7 @@ import { fastRpc } from './fast';
 import { pushOff } from './notify';
 import { clearResume } from './resume';
 import { sortDistricts } from './geo';
+import { lineKey, pickOf, type Picked } from './options';
 import type { CartItem, District, GuestInfo, Plan, Product, Profile, Region, SavedAddress, SavedOrder, Settings, UserLocation } from './types';
 
 const LOC_KEY = 'yetkaz_location_v1';
@@ -55,7 +56,7 @@ interface AppCtx {
   setLocOpen: (v: boolean) => void;
   cart: CartItem[];
   cartStoreId: string | null;
-  addToCart: (p: Product, storeName: string, force?: boolean) => 'ok' | 'conflict' | 'nostock';
+  addToCart: (p: Product, storeName: string, force?: boolean, pick?: Picked, qty?: number) => 'ok' | 'conflict' | 'nostock';
   setQty: (productId: string, qty: number) => void;
   removeItem: (productId: string) => void;
   clearCart: () => void;
@@ -291,28 +292,33 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const cartStoreId = cart.length ? cart[0].store_id : null;
 
-  const addToCart = useCallback((p: Product, storeName: string, force = false): 'ok' | 'conflict' | 'nostock' => {
+  const addToCart = useCallback((p: Product, storeName: string, force = false, pick: Picked = { variant: null, extras: [] }, qty = 1): 'ok' | 'conflict' | 'nostock' => {
     if (p.stock <= 0 || p.sold_out) return 'nostock';
     let items = cart;
     if (items.length && items[0].store_id !== p.store_id) {
       if (!force) return 'conflict';
       items = [];
     }
-    const ex = items.find((i) => i.product_id === p.id);
-    if (ex) {
-      if (ex.qty >= p.stock) return 'nostock';
-      items = items.map((i) => (i.product_id === p.id ? { ...i, qty: i.qty + 1, stock: p.stock, price: p.price } : i));
+    const is = pickOf(p, pick);
+    if (!is) return 'nostock';
+    const key = lineKey({ product_id: p.id, ...pick });
+    // zaxira taomning hamma tanloviga umumiy
+    if (items.reduce((s, i) => s + (i.product_id === p.id ? i.qty : 0), 0) + qty > p.stock) return 'nostock';
+    if (items.some((i) => lineKey(i) === key)) {
+      items = items.map((i) => (lineKey(i) === key ? { ...i, qty: i.qty + qty, stock: p.stock, price: is.price, name: is.name } : i));
     } else {
-      items = [...items, { product_id: p.id, store_id: p.store_id, name: p.name, price: p.price, image_url: p.image_url, qty: 1, stock: p.stock, category: p.category, prep_minutes: p.prep_minutes ?? null }];
+      items = [...items, { product_id: p.id, store_id: p.store_id, name: is.name, price: is.price, image_url: p.image_url, qty, stock: p.stock, category: p.category, prep_minutes: p.prep_minutes ?? null,
+        ...(is.note ? { variant: pick.variant, extras: is.extras, base: p.name, note: is.note } : {}) }];
     }
     persistCart(items, storeName);
     return 'ok';
   }, [cart, persistCart]);
 
-  const setQty = useCallback((productId: string, qty: number) => {
+  const setQty = useCallback((key: string, qty: number) => {
+    const others = (me: CartItem) => cart.reduce((s, i) => s + (i.product_id === me.product_id && lineKey(i) !== key ? i.qty : 0), 0);
     const items = qty <= 0
-      ? cart.filter((i) => i.product_id !== productId)
-      : cart.map((i) => (i.product_id === productId ? { ...i, qty: Math.min(qty, Math.max(1, i.stock)) } : i));
+      ? cart.filter((i) => lineKey(i) !== key)
+      : cart.map((i) => (lineKey(i) === key ? { ...i, qty: Math.min(qty, Math.max(1, i.stock - others(i))) } : i));
     persistCart(items, items.length ? cartStoreName : '');
   }, [cart, cartStoreName, persistCart]);
 

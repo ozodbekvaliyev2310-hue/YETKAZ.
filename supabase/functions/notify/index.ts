@@ -21,6 +21,8 @@ type Payload = {
   id: number; status: string; courier_id: string | null; store_name: string; district: string | null; mfy: string | null;
   address: string | null; total: number; payment_method: string; payment_status: string; items: string | null;
   chats: (number | string)[] | null; token?: string | null; courier_name?: string | null; courier_phone?: string | null;
+  /** 032: mijoz o'zi olib ketadi; missed — kelmagani uchun yopilgan */
+  pickup?: boolean; missed?: boolean;
 };
 
 const json = (body: unknown, status = 200) =>
@@ -45,11 +47,13 @@ const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 const som = (n: number) => new Intl.NumberFormat('ru-RU').format(n).replace(/\u00a0/g, ' ') + ' so‘m';
 const PAY: Record<string, string> = { CASH: 'Naqd', TRANSFER: 'Kafe kartasiga o‘tkazma', CLICK: 'Click', PAYME: 'Payme' };
 
+const shop = (o: Payload) => [o.district, o.mfy, o.address].filter(Boolean).join(', ');
+
 function newOrderText(o: Payload): string {
   return `🔔 <b>Yangi buyurtma ${no(o.id)}</b>\n\n` +
-    (o.items ? `${esc(o.items).slice(0, 600)}\n` : '') +
+    (o.items ? `${esc(o.items.slice(0, 2500))}\n` : '') +
     `Jami: <b>${som(o.total)}</b> • ${PAY[o.payment_method] || o.payment_method}\n` +
-    `Manzil: ${esc([o.district, o.mfy, o.address].filter(Boolean).join(', ') || '—')}\n` +
+    (o.pickup ? `🏪 <b>Olib ketish</b> — mijoz o‘zi keladi\n` : `Manzil: ${esc([o.district, o.mfy, o.address].filter(Boolean).join(', ') || '—')}\n`) +
     `\nTasdiqlang — mijoz kutyapti.` + (SITE_URL ? `\n${SITE_URL}/seller/` : '');
 }
 
@@ -70,14 +74,17 @@ function customerText(o: Payload, status: string): string | null {
   const paidOnline = o.payment_status === 'PAID' || o.payment_status === 'REFUND_NEEDED';
   switch (status) {
     case 'TASDIQLANDI':
-      return `✅ Buyurtmangiz qabul qilindi\n${head}\n\nKafe tayyorlashni boshladi. Kuryer yo‘lga chiqqanda yana xabar beramiz.` + link;
+      return `✅ Buyurtmangiz qabul qilindi\n${head}\n\nKafe tayyorlashni boshladi. ${o.pickup ? 'Tayyor bo‘lganda' : 'Kuryer yo‘lga chiqqanda'} yana xabar beramiz.` + link;
+    case 'TAYYOR':
+      return o.pickup ? `🛍 Buyurtmangiz tayyor! Olib ketishingiz mumkin\n${head}\n\nManzil: ${esc(shop(o))}\n` + (o.payment_status === 'PAID' ? 'To‘langan' : `To‘lov: <b>${som(o.total)}</b> • ${PAY[o.payment_method] || o.payment_method}`) + link : null;
     case 'ON_THE_WAY':
       return `🛵 Kuryer yo‘lda!\n${head}\n\n` +
         (o.courier_name ? `Kuryer: ${esc(o.courier_name)}${o.courier_phone ? ' • ' + esc(o.courier_phone) : ''}\n` : '') +
         (cash ? `Naqd tayyorlab qo‘ying: <b>${som(o.total)}</b>` : `To‘langan — kuryerga pul berilmaydi.`) + link;
     case 'YETKAZILDI':
-      return `🎉 Buyurtma yetkazildi. Yoqimli ishtaha!\n${head}\n\nKafeni baholab qo‘ying — boshqalarga yordam beradi.` + link;
+      return `🎉 Buyurtma ${o.pickup ? 'olib ketildi' : 'yetkazildi'}. Yoqimli ishtaha!\n${head}\n\nKafeni baholab qo‘ying — boshqalarga yordam beradi.` + link;
     case 'RAD_ETILDI':
+      if (o.pickup && o.missed) return `⚠️ Buyurtma olib ketilmadi va yopildi\n${head}` + link;
       return `❌ Kafe buyurtmani qabul qila olmadi\n${head}\n\n` +
         (paidOnline ? 'To‘lagan pulingiz qaytariladi.' : 'Boshqa kafedan buyurtma berib ko‘ring.') + link;
     case 'BEKOR':
@@ -89,8 +96,8 @@ function customerText(o: Payload, status: string): string | null {
 
 type Msg = { title: string; body: string; url: string; tag: string; urgent?: boolean };
 type Dev = { endpoint: string; p256dh: string; auth: string };
-const items = (o: Payload) => (o.items || '').slice(0, 120);
-const place = (o: Payload) => [o.district, o.mfy].filter(Boolean).join(', ');
+const items = (o: Payload) => (o.items || '').slice(0, 300);
+const place = (o: Payload) => o.pickup ? 'Olib ketish — mijoz o‘zi keladi' : [o.district, o.mfy].filter(Boolean).join(', ');
 
 /** Telefon ekranidagi qisqa matn */
 function pushMsg(event: string, o: Payload, status: string): Msg | null {
@@ -109,8 +116,10 @@ function pushMsg(event: string, o: Payload, status: string): Msg | null {
   switch (status) {
     case 'TASDIQLANDI': return { title: '✅ Buyurtmangiz qabul qilindi', body: `${o.store_name} tayyorlashni boshladi.`, url, tag };
     case 'ON_THE_WAY': return { title: '🛵 Kuryer yo‘lda!', body: (o.courier_name ? `${o.courier_name}${o.courier_phone ? ' • ' + o.courier_phone : ''}\n` : '') + (cash ? `Naqd tayyorlab qo‘ying: ${som(o.total)}` : 'To‘langan — kuryerga pul berilmaydi.'), url, tag, urgent: true };
-    case 'YETKAZILDI': return { title: '🎉 Yetkazildi. Yoqimli ishtaha!', body: `${o.store_name}ni baholab qo‘ying.`, url, tag };
-    case 'RAD_ETILDI': return { title: '❌ Kafe buyurtmani qabul qila olmadi', body: 'Boshqa kafedan buyurtma berib ko‘ring.', url, tag, urgent: true };
+    case 'TAYYOR': return o.pickup ? { title: '🛍 Buyurtmangiz tayyor!', body: `${o.store_name}: ${shop(o)}\nKelib olib ketishingiz mumkin.`, url, tag, urgent: true } : null;
+    case 'YETKAZILDI': return { title: o.pickup ? '🎉 Olib ketildi. Yoqimli ishtaha!' : '🎉 Yetkazildi. Yoqimli ishtaha!', body: `${o.store_name}ni baholab qo‘ying.`, url, tag };
+    case 'RAD_ETILDI': if (o.pickup && o.missed) return { title: `⚠️ Buyurtma ${n} olib ketilmadi`, body: `${o.store_name}: buyurtma yopildi.`, url, tag };
+      return { title: '❌ Kafe buyurtmani qabul qila olmadi', body: 'Boshqa kafedan buyurtma berib ko‘ring.', url, tag, urgent: true };
     case 'BEKOR': return { title: `⚠️ Buyurtma ${n} bekor qilindi`, body: o.store_name, url, tag, urgent: true };
   }
   return null;

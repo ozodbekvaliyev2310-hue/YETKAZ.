@@ -25,6 +25,7 @@ export function printTicket(o: Order, mm: Paper = getPaper()) {
   root.append(
     el('div', 'tk-store', o.store_name),
     el('div', 'tk-id', orderNo(o.id)),
+    ...(o.pickup ? [el('div', 'tk-b tk-c', 'OLIB KETISH')] : []),
     el('div', 'tk-c', dateTimeLabel(o.created_at)),
     el('hr', ''),
   );
@@ -37,15 +38,15 @@ export function printTicket(o: Order, mm: Paper = getPaper()) {
   root.append(el('hr', ''));
   const row = (a: string, b: string, big = false) => { const r = el('div', 'tk-row' + (big ? ' big' : '')); r.append(el('span', '', a), el('span', '', b)); root.append(r); };
   row('Taomlar', fmt(o.subtotal));
-  if (o.discount > 0) row('Chegirma', '-' + fmt(o.discount));
-  row('Yetkazish', o.delivery_fee ? fmt(o.delivery_fee) : 'Bepul');
+  if (o.discount > 0) row(o.bonus_pct ? 'Bonus ' + o.bonus_pct + '%' : 'Chegirma', '-' + fmt(o.discount));
+  if (!o.pickup) row('Yetkazish', o.delivery_fee ? fmt(o.delivery_fee) : 'Bepul');
   if (o.service_fee > 0) row('Xizmat haqi', fmt(o.service_fee));
   row('JAMI', fmt(o.total), true);
   root.append(
     el('div', 'tk-c', PAY_LABEL[o.payment_method] + ' • ' + PAY_STATUS_LABEL[o.payment_status]),
     el('hr', ''),
     el('div', 'tk-b', o.customer_name + ', ' + prettyPhone(o.customer_phone)),
-    el('div', '', [o.district, o.mfy, o.address].filter(Boolean).join(', ') + (o.landmark ? ' (' + o.landmark + ')' : '')),
+    el('div', '', o.pickup ? 'Mijoz o‘zi olib ketadi' : [o.district, o.mfy, o.address].filter(Boolean).join(', ') + (o.landmark ? ' (' + o.landmark + ')' : '')),
     el('div', 'tk-c tk-foot', 'YETKAZ'),
   );
   const page = document.createElement('style');
