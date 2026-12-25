@@ -757,11 +757,6 @@ main, .modal { overflow-wrap: break-word; }
 .sc-min { font-size: 12px; font-weight: 700; color: var(--muted); }
 
 /* v12 — kafe sahifasi: asosiy ma'lumotlar bir qatorda */
-.info-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-.info-strip > div { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); min-width: 0; }
-.info-strip span { font-size: 11.5px; font-weight: 600; color: var(--muted); }
-.info-strip strong { font-size: 14px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-@media (max-width: 640px) { .info-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .store-entry { display: flex; gap: 16px; align-items: center; padding: 14px; }
 .store-entry-img { flex-shrink: 0; width: 200px; aspect-ratio: 4 / 3; padding: 0; border: 0; border-radius: 12px; overflow: hidden; cursor: zoom-in; background: #EEF2EF; }
 .store-entry-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -1368,10 +1363,6 @@ body { overflow: visible; }
   .store-entry-img { width: 96px; }
   .store-entry-addr { font-size: 14.5px; line-height: 1.3; }
   .store-entry-acts { margin-top: 2px; }
-  .info-strip { gap: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
-  .info-strip > div { border: 0; background: none; border-radius: 0; padding: 9px 12px; }
-  .info-strip > div:nth-child(even) { border-left: 1px solid var(--line); }
-  .info-strip > div:nth-child(n+3) { border-top: 1px solid var(--line); }
 }
 
 /* Saqlangan manzillar */
@@ -1897,10 +1888,10 @@ body { overflow: visible; }
 .panel-switch { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 12px; background: var(--surface-alt); margin-top: 12px; }
 .panel-switch a { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 42px; border-radius: 9px; font-size: 13.5px; font-weight: 700; color: var(--ink-2); }
 .panel-switch a.on { background: var(--surface); color: var(--green-hover); box-shadow: 0 1px 4px rgba(23,33,28,0.12); }
-.first-dish, .own-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 14px 16px; }
+.first-dish { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 14px 16px; }
 .first-dish { margin-bottom: 14px; }
-.first-dish > div, .own-bar > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 200px; font-size: 13px; color: var(--ink-2); }
-.first-dish strong, .own-bar strong { font-size: 15px; color: var(--ink); }
+.first-dish > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 200px; font-size: 13px; color: var(--ink-2); }
+.first-dish strong { font-size: 15px; color: var(--ink); }
 
 /* Super Admin: do'konlar ro'yxati va egasiga eslatma (027) */
 .shop-row { padding: 14px; display: flex; flex-direction: column; gap: 12px; }
@@ -1922,3 +1913,34 @@ body { overflow: visible; }
 .own-note-acts { display: flex; flex-wrap: wrap; gap: 8px; }
 .own-note-acts .btn { flex: 1 1 140px; }
 .own-note .btn-telegram svg { color: inherit; }
+
+/* Do'kon sahifasi: restoran ko'rinishi va panel eshigi */
+.rs-top { overflow: hidden; }
+.rs-cover { height: 168px; }
+@media (min-width: 700px) { .rs-cover { height: 260px; } }
+.rs-id { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 0 16px 16px; margin-top: -42px; }
+.rs-logo { width: 84px; height: 84px; border-radius: 22px; border: 4px solid var(--surface); background: var(--green); color: #fff; object-fit: cover; display: inline-flex; align-items: center; justify-content: center; font-size: 26px; font-weight: 800; box-shadow: var(--shadow-md); }
+.rs-id h1 { font-size: 26px; font-weight: 800; letter-spacing: -0.02em; margin-top: 10px; overflow-wrap: anywhere; line-height: 1.2; }
+.rs-id p { font-size: 14px; color: var(--muted); margin-top: 2px; }
+.rs-state { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 10px; }
+.rs-state .badge { font-size: 13px; padding: 6px 12px; height: auto; white-space: normal; }
+.rs-facts { display: flex; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.rs-facts > div { flex: 1 1 0; min-width: 0; padding: 12px 6px; text-align: center; display: flex; flex-direction: column; gap: 2px; }
+.rs-facts > div + div { border-left: 1px solid var(--line); }
+.rs-facts strong { font-size: 15px; font-weight: 800; overflow-wrap: anywhere; line-height: 1.25; }
+.rs-facts span { font-size: 12px; color: var(--muted); }
+.rs-acts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 12px; }
+.rs-acts .btn { padding: 0 6px; font-size: 13.5px; gap: 6px; min-height: 46px; }
+.rs-addr { display: flex; flex-direction: column; gap: 3px; }
+.rs-addr strong { font-size: 17px; overflow-wrap: anywhere; }
+.rs-addr span { font-size: 14px; color: var(--muted); overflow-wrap: anywhere; }
+.rs-menu { font-size: 21px; font-weight: 800; letter-spacing: -0.02em; display: flex; align-items: baseline; gap: 8px; }
+.rs-menu span { font-size: 13.5px; font-weight: 600; color: var(--muted); letter-spacing: 0; }
+.door { width: 100%; display: flex; align-items: center; gap: 12px; padding: 14px; text-align: left; color: var(--ink); cursor: pointer; border: 1px solid var(--green-border); background: var(--green-soft); }
+.door > svg { flex: none; color: var(--green-hover); }
+.door-ic { flex: none; width: 42px; height: 42px; border-radius: 12px; background: var(--green); color: #fff; display: inline-flex; align-items: center; justify-content: center; }
+.door-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.door-txt strong { font-size: 16px; }
+.door-txt span { font-size: 13px; color: var(--ink-2); }
+.rs-acts .btn svg { flex: none; }
+@media (max-width: 350px) { .rs-acts { gap: 6px; padding: 10px; } .rs-acts .btn { font-size: 12px; gap: 4px; padding: 0 2px; } .rs-acts .btn svg { width: 15px; height: 15px; } }

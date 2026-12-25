@@ -13,6 +13,7 @@ import { storeArt, storeCover } from '@/lib/art';
 import { cachedStore, getPeek, keepStore, loadStore, type StoreBundle } from '@/lib/store-cache';
 import { clearGoing, takeGoing } from '@/components/StoreLink';
 import type { Product, Store } from '@/lib/types';
+import { StoreDoor } from '@/components/StoreDoor';
 import { FavButton, ProductCard, QrModal } from '@/components/Catalog';
 import { takeDraft, writeDraft } from '@/lib/resume';
 import { Empty, Img, Loader, Modal, ModalHead, SkProds } from '@/components/ui';
@@ -161,40 +162,51 @@ function StoreInner() {
   const mapLink = 'https://yandex.uz/maps/?text=' + encodeURIComponent([regionName, store.district, store.mfy, store.address].filter(Boolean).join(', '));
   const approx = locSaved === false; // manzil hali belgilanmagan (masalan QR orqali birinchi kirish)
 
+  const admin = profile?.role === 'super_admin'; // adminga eshik tepada turadi
+  const areaNames = (store.delivery_areas || []).map((a) => districts.find((d) => d.id === a.district_id)?.name).filter(Boolean).join(', ');
   const mine = !!profile && (store.owner_id === profile.id || (profile.store_id === store.id && (profile.role === 'seller' || profile.role === 'manager')));
 
   return (
     <div className="col g-5">
-      {mine && (
-        <div className="card own-bar">
-          <div><strong>Bu sizning do‘koningiz</strong><span>Mijozlar uni shunday ko‘radi.</span></div>
-          <Link href="/seller/" className="btn btn-primary">Do‘kon paneli</Link>
-        </div>
-      )}
-      <section className="card" style={{ overflow: 'hidden' }}>
-        <div className="media-cover">
+      {(mine || admin) && <StoreDoor store={store} mine={mine} />}
+      <section className="card rs-top">
+        <div className="media-cover rs-cover">
           <Link href="/" className="cover-back" aria-label="Orqaga"><TIcon name="chevron-left" size={22} sw={2.2} /></Link>
           <FavButton s={store} className="cover-fav" />
           <Img eager src={store.banner_url} alt={store.name} fallback={storeCover(store.name, store.category)} />
-          <div className="cover-scrim" />
-          <div className="between wrap" style={{ position: 'absolute', left: 22, right: 22, bottom: 20, color: '#FFFFFF', gap: 14 }}>
-            <div className="row g-3">
-              {store.logo_url
-                ? <Img src={store.logo_url} alt="" fallback={storeArt(store.name, store.category)} className="store-mono" style={{ width: 56, height: 56, objectFit: 'cover', padding: 0 }} />
-                : <span className="store-mono" style={{ width: 56, height: 56, fontSize: 16 }}>{monogram(store.name)}</span>}
-              <div>
-                <h1 style={{ fontSize: 26, fontWeight: 800 }}>{store.name}</h1>
-                <p style={{ fontSize: 13, color: 'rgba(255,255,255,0.86)' }}>{store.category} • {store.district}</p>
-              </div>
-            </div>
-            <div className="row g-2">
-              <span className={'badge ' + (open ? 'badge-solid' : 'badge-red')}>{open ? 'Ochiq' : 'Yopiq'}</span>
-              <span className="badge badge-white tabular">{ratingLabel(store)}</span>
-              <button type="button" className="btn btn-outline btn-sm" style={{ background: '#FFFFFF' }} onClick={() => setQr(true)}>QR kod</button>
-            </div>
+        </div>
+        <div className="rs-id">
+          {store.logo_url
+            ? <Img src={store.logo_url} alt="" fallback={storeArt(store.name, store.category)} className="rs-logo" />
+            : <span className="rs-logo">{monogram(store.name)}</span>}
+          <h1>{store.name}</h1>
+          <p>{[store.category, store.district].filter(Boolean).join(' • ')}</p>
+          <div className="rs-state">
+            <span className={'badge ' + (open ? 'badge-green' : 'badge-red')}>{open ? 'Ochiq • ' + todayHours(store) : nextOpenLabel(store)}</span>
+            {store.rating_count ? <span className="badge badge-amber tabular"><TIcon name="star" size={13} sw={2.2} />{ratingLabel(store)}</span> : null}
           </div>
         </div>
+        <div className="rs-facts">
+          <div><strong className="tabular">{quote.status === 'off' ? 'Yoqilmagan' : approx ? deliveryFrom(store) : quote.status === 'outside' ? (quote.mfyMiss ? 'Mahallangizga yo‘q' : 'Tumaningizga yo‘q') : quote.areaFee ? fmt(quote.areaFee) : 'Bepul'}</strong><span>Yetkazish</span>
+            {quote.status !== 'off' && store.free_from ? <em className="strip-note tabular">{freeLabel(store)}</em> : null}</div>
+          {store.prep_minutes ? <div><strong className="tabular">~{store.prep_minutes} daq</strong><span>Tayyorlash</span></div> : null}
+          <div><strong className="tabular">{store.min_order ? fmt(store.min_order) : 'Yo‘q'}</strong><span>Eng kam buyurtma</span></div>
+        </div>
+        <div className="rs-acts">
+          <a className="btn btn-outline" href={'tel:' + store.phone}><TIcon name="phone" size={18} sw={2} />Qo‘ng‘iroq</a>
+          <button type="button" className="btn btn-outline" onClick={() => setFront(true)}><TIcon name="map-pin" size={18} sw={2} />Manzil</button>
+          <button type="button" className="btn btn-outline" onClick={() => setQr(true)}><TIcon name="qrcode" size={18} sw={2} />QR kod</button>
+        </div>
       </section>
+
+      <Modal open={front} onClose={() => setFront(false)} wide>
+        <div className="col g-3">
+          <ModalHead title="Manzil" sub={store.name} onClose={() => setFront(false)} />
+          {store.storefront_url && <Img src={store.storefront_url} alt={store.name + ' kirishi'} fallback={storeArt(store.name, store.category)} className="store-entry-full" />}
+          <div className="rs-addr"><strong>{[store.mfy, store.address].filter(Boolean).join(', ') || store.district}</strong><span>{store.district}{store.landmark ? ' • Mo‘ljal: ' + store.landmark : ''}</span></div>
+          <a className="btn btn-primary" href={mapLink} target="_blank" rel="noopener noreferrer">Xaritada ochish</a>
+        </div>
+      </Modal>
 
       {promo && (
         <div className="promo-banner" role="note">
@@ -206,32 +218,8 @@ function StoreInner() {
         </div>
       )}
 
-      <section className="card store-entry" aria-label="Kafe kirishi va manzili">
-        {store.storefront_url && (
-          <button type="button" className="store-entry-img" onClick={() => setFront(true)} aria-label="Kafe kirishi suratini kattalashtirish">
-            <Img small src={store.storefront_url} alt={store.name + ' kirishi'} fallback={storeArt(store.name, store.category)} />
-          </button>
-        )}
-        <div className="store-entry-info">
-          <span className="store-entry-kicker"><TIcon name="map-pin" size={14} sw={2.2} />Kafe kirishi</span>
-          <strong className="store-entry-addr">{[store.mfy, store.address].filter(Boolean).join(', ') || store.district}</strong>
-          <span className="store-entry-sub">{store.district}{store.landmark ? ' • Mo‘ljal: ' + store.landmark : ''}</span>
-          <div className="store-entry-acts">
-            <a className="btn btn-soft btn-sm" href={mapLink} target="_blank" rel="noopener noreferrer">Xaritada</a>
-          </div>
-        </div>
-      </section>
-      {store.storefront_url && (
-        <Modal open={front} onClose={() => setFront(false)} wide>
-          <div className="col g-3">
-            <ModalHead title={store.name + ' — kirish'} sub={[store.district, store.mfy, store.address].filter(Boolean).join(', ') + (store.landmark ? ' • ' + store.landmark : '')} onClose={() => setFront(false)} />
-            <img src={store.storefront_url} alt={store.name + ' kirishi'} className="store-entry-full" />
-          </div>
-        </Modal>
-      )}
-
       {store.description && <p style={{ fontSize: 13.5, color: 'var(--muted)' }}>{store.description}</p>}
-      {!open && <div className="notice red">Kafe hozir yopiq — {nextOpenLabel(store).replace('Yopiq • ', '')}. Savatga qo‘shib qo‘yishingiz mumkin.</div>}
+      {!open && total > 0 && <div className="notice">Hozir yopiq. Taomlarni savatga solib qo‘yishingiz mumkin.</div>}
       {quote.status === 'off' && <div className="notice red">Bu do‘kon yetkazib berishni yoqmagan. Hozircha buyurtma berib bo‘lmaydi.</div>}
       {approx && quote.status !== 'off' && (
         <div className="notice between wrap g-2">
@@ -246,18 +234,12 @@ function StoreInner() {
         <div className="notice between wrap g-2">
           <span>{quote.mfyMiss
             ? <>Bu kafe {location.city}da faqat shu mahallalarga yetkazadi: {quote.mfys.join(', ')}.</>
-            : <>Bu kafe {location.city}ga yetkazib bermaydi. Yetkazadigan tumanlari pastda.</>}</span>
+            : <>Bu kafe {location.city}ga yetkazib bermaydi. {areaNames ? 'Yetkazadi: ' + areaNames + '.' : ''}</>}</span>
           <button type="button" className="btn btn-outline btn-sm" onClick={() => setLocOpen(true)}>Manzilni o‘zgartirish</button>
         </div>
       )}
 
-      <div className="info-strip">
-        <div><span>Yetkazish</span><strong className="tabular">{quote.status === 'off' ? 'Yoqilmagan' : approx ? deliveryFrom(store) : quote.status === 'outside' ? (quote.mfyMiss ? 'Mahallangizga yo‘q' : 'Tumaningizga yo‘q') : quote.areaFee ? fmt(quote.areaFee) : 'Bepul'}</strong>
-          {quote.status !== 'off' && store.free_from ? <em className="strip-note tabular">{freeLabel(store)}</em> : null}</div>
-        <div><span>Eng kam buyurtma</span><strong className="tabular">{store.min_order ? fmt(store.min_order) : 'Yo‘q'}</strong></div>
-        <div><span>Bugun</span><strong>{todayHours(store).replace('Bugun ', '')}</strong></div>
-        <div><span>Tayyorlash</span><strong className="tabular">{store.prep_minutes ? '~' + store.prep_minutes + ' daq' : '—'}</strong></div>
-      </div>
+      <h2 className="rs-menu">Menyu{total > 0 ? <span className="tabular">{total} ta</span> : null}</h2>
       {!(bundle && total === 0) && (
       <div className={layout ? 'lay-cats-bar' : 'sticky-cats'}>
         <div className="between wrap g-2">
@@ -268,7 +250,7 @@ function StoreInner() {
               </button>
             ))}
           </div>}
-          <input className="input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Menyudan qidirish..." style={{ maxWidth: 260, height: 38 }} />
+          <input className="input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Menyudan qidirish..." aria-label="Menyudan qidirish" style={{ height: 44 }} />
         </div>
       </div>
       )}
@@ -277,6 +259,7 @@ function StoreInner() {
       )}
       {!waiting && !err && end && list.length === 0 && <Empty>{q.trim() ? '“' + q.trim() + '” bo‘yicha taom topilmadi.' : total === 0 ? 'Menyu hali to‘ldirilmagan.' : 'Ushbu bo‘limda taom yo‘q.'}</Empty>}
       {bundle && <LoadMore onMore={() => (whole ? setShown((n) => n + PAGE) : loadPage(products.length === 0))} busy={!whole && busy} done={end} error={whole ? null : err} label="Yana taomlar" />}
+      {!mine && !admin && <StoreDoor store={store} mine={false} />}
       <QrModal store={store} open={qr} onClose={() => setQr(false)} />
     </div>
   );

@@ -564,3 +564,8 @@ Huquq tekshiruvi har qator uchun emas, so‘rov boshida bir marta bajariladi —
 - "Eslatma yuborish" bosilsa, xabar egasining paneli tepasida chiqadi va telefonida bildirishnoma yoqilgan bo'lsa, unga ham boradi. Tarif tugashiga 1 kun qolganda va tugaganda o'zi ham yuboradi (`remind_plans`, har 10 daqiqada).
 - `notify` funksiyasi maxfiy so'zni `notify_config.secret` dan o'qiydi: `CRON_SECRET` qo'yish shart emas. `plan-reminders` funksiyasi endi kerak emas.
 - "7" oynasi panel ochilguncha yopilmaydi; internet uzilsa "parol noto'g'ri" demaydi.
+
+## 39. Do'kon sahifasi va panel eshigi
+
+- Do'kon sahifasi: surat, logo o'rtada, holati, 3 ta asosiy ma'lumot, Qo'ng'iroq / Manzil / QR, keyin menyu. Kirish surati va xarita "Manzil" oynasida.
+- Har do'kon sahifasida "Do'kon paneli" (`src/components/StoreDoor.tsx`): egasi yoki xodimi raqam va paroli bilan kiradi, kirgan bo'lsa panel darhol ochiladi. Begona raqam bilan bu do'konning paneli ochilmaydi, o'ziniki ochiladi.
