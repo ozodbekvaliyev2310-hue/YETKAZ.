@@ -10,6 +10,7 @@ import { TIcon } from '@/components/Icons';
 import { OwnerSteps, ownerKey } from '@/components/OwnerFlow';
 import { PlatformPay } from '@/components/PlatformPay';
 import { removeImages, uploadToImages } from '@/lib/upload';
+import { wipeStore } from '@/lib/wipe';
 import { clearDraft, readDraft, writeDraft } from '@/lib/resume';
 import type { Store } from '@/lib/types';
 import { ErrorBox, Loader, Modal, ModalHead } from '@/components/ui';
@@ -21,7 +22,7 @@ import { needsPassword } from '@/components/panel/OwnerPassword';
 import { DeliveryEditor, LocationPicker, type DeliveryValue, type LocValue } from '@/components/StoreForm';
 
 function PricingInner() {
-  const { plans, session, profile, ready } = useApp();
+  const { plans, session, profile, ready, ask, toast } = useApp();
   const router = useRouter();
   const [myStore, setMyStore] = useState<Store | null | undefined>(undefined);
   const [wizPlan, setWizPlan] = useState<string | null>(null);
@@ -57,6 +58,20 @@ function PricingInner() {
     setWizPlan(planId);
   };
 
+  // Sayt admini o'zining yopilgan do'konini shu yerda o'chirib, darhol yangisini ochadi
+  const [wiping, setWiping] = useState(false);
+  const canRedo = myStore?.status === 'BLOCKED' && profile?.role === 'super_admin';
+  const restart = async (planId: string) => {
+    if (!myStore || wiping) return;
+    if (!(await ask('Yopilgan «' + myStore.name + '» butunlay o‘chiriladi va yangi do‘kon arizasi ochiladi. O‘chgan do‘konni qaytarib bo‘lmaydi.', 'O‘chirib, yangisini ochish'))) return;
+    setWiping(true);
+    const error = await wipeStore(myStore);
+    setWiping(false);
+    if (error) { toast(errText(error), 'error'); return; }
+    if (profile) clearDraft(draftKey(profile.id));
+    setMyStore(null); setWizPlan(planId);
+  };
+
   return (
     <div className="col g-6">
       <div style={{ textAlign: 'center', maxWidth: 580, margin: '0 auto' }} className="col g-2">
@@ -85,7 +100,7 @@ function PricingInner() {
           {myStore.status === 'APPROVED' && (myStore.plan_paid_until && new Date(myStore.plan_paid_until) > new Date()
             ? <>faol, tarif {dateLabel(myStore.plan_paid_until)} gacha to‘langan. <Link href="/seller/" style={{ textDecoration: 'underline' }}>Panelga o‘tish</Link></>
             : <>tasdiqlangan, lekin tarif to‘lanmagan — do‘kon mijozlarga ko‘rinmaydi. To‘lov: <a href={SUPPORT_TG_URL} target="_blank" rel="noopener noreferrer" className="warn-link">{SUPPORT_TG}</a></>)}
-          {myStore.status === 'BLOCKED' && 'bloklangan. Administrator bilan bog‘laning.'}
+          {myStore.status === 'BLOCKED' && (canRedo ? 'yopilgan. Pastdan tarif tanlasangiz, u o‘chiriladi va yangisi ochiladi.' : <>yopilgan. Ochish uchun adminga yozing: <a href={SUPPORT_TG_URL} target="_blank" rel="noopener noreferrer" className="warn-link">{SUPPORT_TG}</a></>)}
         </div>
       )}
       {myStore && (myStore.status === 'PENDING' || (myStore.status === 'APPROVED' && !(myStore.plan_paid_until && new Date(myStore.plan_paid_until) > new Date()))) && (() => {
@@ -139,8 +154,16 @@ function PricingInner() {
                 <a href={SUPPORT_TG_URL} target="_blank" rel="noopener noreferrer" className="btn btn-telegram" style={{ marginTop: 'auto' }}>
                   <TIcon name="brand-telegram" size={18} />Telegramda yozish
                 </a>
+              ) : canRedo ? (
+                <button type="button" className={'btn ' + (featured ? 'btn-primary' : 'btn-outline')} style={{ marginTop: 'auto' }} disabled={wiping} onClick={() => restart(pl.id)}>
+                  {wiping ? 'O‘chirilmoqda...' : 'Yangi do‘kon ochish'}
+                </button>
+              ) : myStore && myStore.status !== 'BLOCKED' && myStore.plan_id === pl.id ? (
+                <div className="plan-mine"><TIcon name={myStore.status === 'APPROVED' ? 'circle-check' : 'clock'} size={17} sw={2.2} />{myStore.status === 'APPROVED' ? 'Hozirgi tarifingiz' : 'Shu tarif tanlangan — ko‘rib chiqilmoqda'}</div>
               ) : myStore ? (
-                myStore.plan_id === pl.id && <div className="plan-mine"><TIcon name={myStore.status === 'APPROVED' ? 'circle-check' : 'clock'} size={17} sw={2.2} />{myStore.status === 'APPROVED' ? 'Hozirgi tarifingiz' : 'Shu tarif tanlangan — ko‘rib chiqilmoqda'}</div>
+                <a href={SUPPORT_TG_URL} target="_blank" rel="noopener noreferrer" className="btn btn-outline" style={{ marginTop: 'auto' }}>
+                  <TIcon name="brand-telegram" size={18} />{myStore.status === 'BLOCKED' ? 'Adminga yozish' : 'Shu tarifga o‘tish'}
+                </a>
               ) : (
                 <button type="button" className={'btn ' + (featured ? 'btn-primary' : 'btn-outline')} style={{ marginTop: 'auto' }}
                   onClick={() => start(pl.id)}>

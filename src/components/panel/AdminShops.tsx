@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useApp } from '@/lib/app';
 import { supabase, errText } from '@/lib/supabase';
-import { removeImages } from '@/lib/upload';
+import { wipeStore } from '@/lib/wipe';
 import { fetchAll } from '@/lib/all';
 import { agoLabel, expiryWhen, loginPhone, prettyPhone, svgFallback } from '@/lib/format';
 import type { Profile, Store } from '@/lib/types';
@@ -58,11 +58,9 @@ export function AdminShops() {
   const wipe = async (s: Row) => {
     if (!(await ask(s.name + ' butunlay o‘chirilsinmi? Mahsulotlari, panellari va egasining hisobi o‘chadi. Buni qaytarib bo‘lmaydi. Egasining raqami bo‘shaydi — yangi do‘kon ochsa bo‘ladi.', 'Butunlay o‘chirish'))) return;
     setBusy(s.id);
-    const { data: ps } = await supabase.from('products').select('image_url,extra_images').eq('store_id', s.id).limit(1000);
-    const { error } = await supabase.rpc('admin_delete_store', { p_store: s.id });
+    const error = await wipeStore(s);
     setBusy('');
     if (error) { toast(errText(error), 'error'); return; }
-    removeImages([s.logo_url, s.banner_url, s.storefront_url, ...((ps as { image_url: string | null; extra_images: string[] | null }[]) || []).flatMap((p) => [p.image_url, ...(p.extra_images || [])])]);
     toast(s.name + ' o‘chirildi'); load();
   };
 
