@@ -12,7 +12,6 @@ jobs:
       NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
       NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL }}
       NEXT_PUBLIC_ADMIN_EMAIL: ${{ vars.NEXT_PUBLIC_ADMIN_EMAIL }}
-      NEXT_PUBLIC_TELEGRAM_BOT_ID: ${{ vars.NEXT_PUBLIC_TELEGRAM_BOT_ID }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

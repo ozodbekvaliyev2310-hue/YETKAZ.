@@ -16,6 +16,7 @@ import { TIcon } from '../Icons';
 import { fetchAll } from '@/lib/all';
 import { CourierCard } from './CourierCard';
 import { NotifyToggle } from './NotifyToggle';
+import { TelegramReminders } from './TelegramReminders';
 import { PhoneInput } from '../PhoneInput';
 import { ResetPassword } from './ResetPassword';
 
@@ -324,6 +325,7 @@ function StoreApplications() {
         <h2 style={{ fontSize: 20, fontWeight: 800 }}>Arizalar <span className="tabular" style={{ color: 'var(--muted)' }}>({rows.length})</span></h2>
         <div className="row g-2"><NotifyToggle testTitle="YETKAZ admin" testUrl="/admin/?b=apps" /><button type="button" className="btn btn-outline btn-sm" onClick={load}>Yangilash</button></div>
       </div>
+      <TelegramReminders hideWhenLinked kind="super" />
       <div className="notice">Bepul sinovda to‘lov so‘ralmaydi: ko‘rib, tasdiqlang. “Oylik” arizada chek Telegramda ariza raqami bilan keladi (masalan <span className="app-code">#7676</span>). Raqamni qidirib, oching. Do‘kon egasining paneli o‘zi ochiladi.</div>
       {rows.length > 0 && (
         <input className="input" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Ariza raqami, kafe nomi yoki telefon — masalan 7676" aria-label="Arizani qidirish" />

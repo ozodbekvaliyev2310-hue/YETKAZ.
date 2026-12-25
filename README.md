@@ -29,7 +29,6 @@ yetkaz/
 │       ├── plan-reminders/     ← obuna tugashidan 1 kun oldin Telegram eslatma
 │       ├── daily-report/       ← kafe egasiga har kechki hisobot (Telegram)
 │       ├── notify/             ← yangi buyurtma (kafega), tayyor (kuryerga), holat (mijozga) Telegram xabari
-│       ├── telegram-auth/      ← Telegram orqali kirish va Telegramni ulash
 │       ├── payme/index.ts      ← Payme Merchant API
 │       └── click/index.ts      ← Click Prepare/Complete
 ├── src/
@@ -227,17 +226,12 @@ npm run ios       # faqat Mac + Xcode → Archive → App Store Connect
 
 ---
 
-## 10. Telegramni ulash (bir marta sozlanadi)
-1. Telegram’da **@BotFather** → `/newbot` → bot nomi va username (masalan `yetkaz_login_bot`). BotFather **token** beradi: `7123456789:AAH...`.
-2. Shu botga domen biriktiring: @BotFather → `/setdomain` → botni tanlang → `yetkaz.uz` (saytingiz domeni). Busiz Telegram oynasi ochilmaydi.
-3. Tokenni **faqat serverga** qo‘ying va funksiyani yoqing:
-   ```bash
-   supabase secrets set TELEGRAM_BOT_TOKEN=7123456789:AAH... SITE_URL=https://yetkaz.uz
-   supabase functions deploy telegram-auth --no-verify-jwt
-   ```
-4. Vercel → Environment Variables: `NEXT_PUBLIC_TELEGRAM_BOT_ID=7123456789` (tokenning `:` gacha qismi, bu maxfiy emas) → Redeploy.
+## 10. Telegram bot (034)
+1. Telegram’da **@BotFather** → `/newbot` → bot nomi va username (oxiri `bot`).
+2. Kalitni Supabase → Edge Functions → Secrets ga `TELEGRAM_BOT_TOKEN` nomi bilan qo‘ying. Boshqa joyga, chatga va kodga yozmang.
+3. Tamom: 5 daqiqa ichida bot o‘zi ulanadi (`yetkaz-bot` jadvali → `admin-bot` `setup`), saytda “Telegramni ulash” tugmalari chiqadi. `/setdomain`, Vercel sozlamasi va `CRON_SECRET` kerak emas.
 
-Qanday ishlaydi: kafe egasi, xodim, kuryer yoki admin Profil/panelda “Telegramni ulash”ni bosadi → Telegram oynasida tasdiqlaydi → server (`supabase/functions/telegram-auth`) imzoni bot tokeni bilan tekshiradi. Saytga kirish — faqat email va parol bilan.
+Ulash: panelda “Telegramni ulash” → Telegram → **Start**. Bitta Telegram bir nechta panelga, bitta panel 5 tagacha Telegramga ulanadi. Panel paroli almashsa, unga ulangan Telegramlar uziladi. Botda: `/holat`, `/stop`.
 
 ## 11. To‘lov usullari
 - **Naqd pul** — kuryerga.
@@ -261,7 +255,7 @@ Qanday ishlaydi: kafe egasi, xodim, kuryer yoki admin Profil/panelda “Telegram
 
 **Eslatma — tarif tugashidan 1 kun oldin:**
 - **Saytda:** kafe egasi va xodimlari paneli tepasida qizil yozuv: *“Obunani uzaytiring — tarif ertaga soat 20:21 da tugaydi. To‘lov: @ozodbekvaliyevv”* (3 kun qolganda sariq ogohlantirish).
-- **Telegramda:** panelda yoki Profil sahifasida **“Telegramni ulash”**ni bosgan har bir xodimga bot xabar yuboradi. Super Adminga (Telegram ulagan bo‘lsa) tugayotgan kafelar ro‘yxati keladi.
+- **Telegramda:** panelda yoki Profil sahifasida **“Telegramni ulash”**ni bosgan har bir xodimga bot xabar yuboradi. 
   Har bir muddat uchun bitta xabar; muddat uzaytirilsa, keyingi safar yana eslatadi.
 
 Yoqish: 27-bo‘lim (hammasi birga, bir marta).
@@ -468,7 +462,7 @@ Play Market / App Store ilovasi ichida telefon ekraniga xabar **hozircha ishlama
    ```bash
    supabase login
    supabase link --project-ref <LOYIHA-ID>
-   supabase secrets set CRON_SECRET=<maxfiy-so‘z> SITE_URL=https://yetkaz.uz TELEGRAM_BOT_TOKEN=<BotFather bergan token>
+   supabase secrets set TELEGRAM_BOT_TOKEN=<BotFather bergan token>
    supabase functions deploy
    ```
 3. SQL Editor’da:
@@ -621,3 +615,7 @@ Arizada va Kafe sozlamalarida har tuman qatorida “Mahallani tanlash” bor: bu
 - **Telegram @ozodbekvaliyevv** faqat: Tariflar, ariza holati, panel tarif eslatmasi, Yordamdagi “Kafe egasiga”, Shartlar, Maxfiylik, Hisobni o‘chirish.
 - **Do‘kon telefoni** (`stores.phone`): do‘kon sahifasi, savat, kuzatish, vizitka. Bo‘sh yoki chala qoldirib bo‘lmaydi.
 - Tartib: avval baza (033), keyin `notify`, keyin sayt.
+
+## 47. Telegramni bitta tugma bilan ulash (034)
+
+10-bo‘limga qarang. `tg_links` — kim qaysi Telegramga ulangan, `tg_codes` — bir martalik havolalar, `yetkaz-bot` (cron) — bot kaliti qo‘yilgach uni o‘zi ishga tushiradi.

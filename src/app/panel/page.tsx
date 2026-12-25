@@ -1,6 +1,7 @@
 'use client';
 
 import { NotifyToggle } from '@/components/panel/NotifyToggle';
+import { TelegramReminders } from '@/components/panel/TelegramReminders';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
@@ -56,6 +57,7 @@ export default function PanelHub() {
           ? <div className="notice red">Ariza rad etilgan yoki kafe bloklangan. Sababini so‘rang: <a className="warn-link" href={SUPPORT_TG_URL} target="_blank" rel="noopener noreferrer">{SUPPORT_TG}</a></div>
           : <><OwnerSteps store={store} free={due.amount === 0} /><p className="auth-note">Tasdiqlangan zahoti panel shu yerda o‘zi ochiladi. Boshqa telefondan ham raqamingiz va parolingiz bilan kirasiz.</p><p className="auth-note">Savolingiz bo‘lsa: <a className="warn-link" href={SUPPORT_TG_URL} target="_blank" rel="noopener noreferrer">{SUPPORT_TG}</a></p></>}
       </div>
+      {store.status === 'PENDING' && <TelegramReminders hideWhenLinked kind="wait" />}
       {store.status === 'PENDING' && <NotifyToggle wide testTitle="YETKAZ" testUrl="/panel/" />}
       {store.status === 'PENDING' && due.amount !== 0 && <PlatformPay amount={due.amount} planName={due.plan?.name} storeName={store.name} app={store} phone={store.phone} />}
     </div>

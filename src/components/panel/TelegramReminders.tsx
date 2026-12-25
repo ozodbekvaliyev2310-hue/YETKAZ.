@@ -1,64 +1,85 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useApp } from '@/lib/app';
-import { errText } from '@/lib/supabase';
-import { demoTelegramLinked, preloadTelegram, telegramConfigured, telegramLink, telegramUnlink } from '@/lib/telegram';
+import { errText, supabase } from '@/lib/supabase';
+import { telegramLinkUrl, telegramUnlink } from '@/lib/telegram';
 import { TIcon } from '../Icons';
 
+type Kind = 'plan' | 'orders' | 'admin' | 'courier' | 'customer' | 'super' | 'wait';
+/** [sarlavha, ulanmagan, ulangan] */
+const TEXT: Record<Kind, [string, string, string]> = {
+  plan: ['Tarif eslatmasi Telegramda', 'Tarif tugashidan 1 kun oldin Telegramga eslatma keladi.', 'Ulangan. Tarif tugashidan 1 kun oldin eslatma keladi.'],
+  orders: ['Yangi buyurtma Telegramda', 'Har yangi buyurtma Telegramga darhol keladi — panel yopiq bo‘lsa ham.', 'Ulangan. Har yangi buyurtma Telegramga darhol keladi.'],
+  admin: ['Kuryer arizalari Telegramda', 'Kuryer bo‘lmoqchi bo‘lgan odam ariza yuborsa, Telegramga xabar keladi.', 'Ulangan. Kuryer bo‘lmoqchi bo‘lgan odam ariza yuborsa, Telegramga xabar keladi.'],
+  courier: ['Yangi buyurtma Telegramda', 'Tayyor buyurtma chiqishi bilan Telegramga xabar keladi — panel yopiq bo‘lsa ham.', 'Ulangan. Tayyor buyurtma chiqsa Telegramga xabar keladi.'],
+  customer: ['Buyurtma holati Telegramda', 'Kafe qabul qilsa, kuryer yo‘lga chiqsa va yetkazilganda Telegramga xabar keladi — saytni ochib o‘tirmaysiz.', 'Ulangan. Kafe qabul qilsa, kuryer yo‘lga chiqsa va yetkazilganda Telegramga xabar keladi.'],
+  super: ['Arizalar Telegramda', 'Yangi do‘kon arizasi Telegramga keladi va shu yerning o‘zida tasdiqlaysiz.', 'Ulangan. Yangi do‘kon arizasi Telegramga keladi va shu yerning o‘zida tasdiqlaysiz.'],
+  wait: ['Javobni Telegramda oling', 'Arizangiz tasdiqlansa, Telegramga darhol xabar keladi.', 'Ulangan. Arizangiz tasdiqlansa, Telegramga xabar keladi.'],
+};
+
 /**
- * plan — kafe egasi: tarif eslatmasi va kunlik hisobot; orders — sotuvchi: yangi buyurtma; admin — kuryer arizasi.
- * hideWhenLinked — panel tepasida faqat ulanmaganlarga ko'rsatish uchun.
+ * Tugma → Telegram ochiladi → Start → ulandi. Saytga qaytganda karta o'zi yangilanadi.
+ * hideWhenLinked — panel tepasida faqat ulanmaganlarga ko'rsatish uchun; Profilda ikkinchi telefon ham ulanadi.
  */
-export function TelegramReminders({ hideWhenLinked = false, kind = 'plan' }: { hideWhenLinked?: boolean; kind?: 'plan' | 'orders' | 'admin' | 'courier' | 'customer' }) {
+export function TelegramReminders({ hideWhenLinked = false, kind = 'plan' }: { hideWhenLinked?: boolean; kind?: Kind }) {
   const { profile, refreshProfile, toast } = useApp();
+  const [url, setUrl] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [demoLinked, setDemoLinked] = useState(false);
+  const until = useRef(0); // tugma bosilgach shu vaqtgacha "ulandimi" deb qaraladi
+  const id = profile?.id;
+  const linked = !!profile?.telegram_id;
+  const off = hideWhenLinked && linked;
 
-  useEffect(() => { setDemoLinked(demoTelegramLinked()); preloadTelegram().catch(() => undefined); }, []);
+  // Kod oldindan olinadi: tugma oddiy havola bo'lib turadi, iPhone uni bloklamaydi
+  const load = useCallback(() => { telegramLinkUrl().then(setUrl).catch(() => undefined); }, []);
+  useEffect(() => {
+    if (!id || off) return;
+    load();
+    const t = setInterval(load, 15 * 60000);
+    return () => clearInterval(t);
+  }, [id, off, linked, load]);
+  useEffect(() => {
+    if (!id || off) return;
+    const look = () => {
+      if (document.hidden || Date.now() > until.current) return;
+      if (linked) { load(); return; } // ikkinchi telefon: kod ishlatilgan bo'lishi mumkin
+      // faqat belgi so'raladi: profil har safar yangilansa panel qayta yuklanib turadi
+      supabase.from('profiles').select('telegram_id').eq('id', id).maybeSingle().then(({ data }) => { if (data?.telegram_id) refreshProfile().catch(() => undefined); });
+    };
+    const t = setInterval(look, 3000);
+    document.addEventListener('visibilitychange', look);
+    window.addEventListener('focus', look);
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', look); window.removeEventListener('focus', look); };
+  }, [id, off, linked, load, refreshProfile]);
+  const was = useRef<boolean | null>(null);
+  useEffect(() => {
+    if (!id) return;
+    if (was.current === false && linked && until.current) { until.current = 0; toast('Telegram ulandi'); }
+    was.current = linked;
+  }, [id, linked, toast]);
 
-  if (!telegramConfigured || !profile) return null;
-  const tgBorn = /^tg\d+@telegram\.yetkaz\.app$/.test(profile.email || '');
-  const linked = !!profile.telegram_id || demoLinked;
-  if (hideWhenLinked && linked) return null;
+  if (!profile || off || (!url && !linked)) return null;
 
-  const link = async () => {
-    setBusy(true);
-    try {
-      const r = await telegramLink();
-      if (r.status === 'ok') {
-        setDemoLinked(demoTelegramLinked());
-        await refreshProfile();
-        toast(r.sent ? 'Telegram ulandi — botdan tasdiq xabari keldi' : 'Telegram ulandi. Xabar kelishi uchun botga /start yozing');
-      }
-    } catch (e) { toast(errText(e), 'error'); }
-    setBusy(false);
-  };
   const unlink = async () => {
     setBusy(true);
-    try { await telegramUnlink(); setDemoLinked(false); await refreshProfile(); toast('Telegram xabarlari o‘chirildi'); }
+    try { await telegramUnlink(); await refreshProfile(); toast('Telegram xabarlari o‘chirildi'); }
     catch (e) { toast(errText(e), 'error'); }
     setBusy(false);
   };
+  const [title, before, after] = TEXT[kind];
 
   return (
     <div className={'card tg-remind' + (linked ? ' on' : '')}>
       <span className="tg-remind-ic"><TIcon name="brand-telegram" size={22} sw={1.9} /></span>
       <div className="col g-1" style={{ minWidth: 0, flex: 1 }}>
-        <strong>{kind === 'courier' ? 'Yangi buyurtma Telegramda' : kind === 'customer' ? 'Buyurtma holati Telegramda' : kind === 'orders' ? 'Yangi buyurtma Telegramda' : kind === 'admin' ? 'Kuryer arizalari Telegramda' : 'Tarif eslatmasi Telegramda'}</strong>
-        <span>{kind === 'customer'
-          ? (linked ? 'Ulangan. Kafe qabul qilsa, kuryer yo‘lga chiqsa va yetkazilganda Telegramga xabar keladi.' : 'Kafe qabul qilsa, kuryer yo‘lga chiqsa va yetkazilganda Telegramga xabar keladi — saytni ochib o‘tirmaysiz.')
-          : kind === 'courier'
-          ? (linked ? 'Ulangan. Hududingizda tayyor buyurtma chiqsa Telegramga xabar keladi.' : 'Hududingizda tayyor buyurtma chiqishi bilan Telegramga xabar keladi — panel yopiq bo‘lsa ham.')
-          : kind === 'orders'
-          ? (linked ? 'Ulangan. Har yangi buyurtma Telegramga darhol keladi.' : 'Har yangi buyurtma Telegramga darhol keladi — panel yopiq bo‘lsa ham.')
-          : kind === 'admin'
-          ? (linked ? 'Ulangan. Kuryer bo‘lmoqchi bo‘lgan odam ariza yuborsa, Telegramga xabar keladi.' : 'Kuryer bo‘lmoqchi bo‘lgan odam ariza yuborsa, Telegramga xabar keladi.')
-          : (linked ? 'Ulangan. Tarif tugashidan 1 kun oldin eslatma keladi.' : 'Tarif tugashidan 1 kun oldin Telegramga eslatma keladi.')}</span>
+        <strong>{title}</strong>
+        <span>{linked ? after : before + ' Telegram ochilgach Start ni bosing.'}</span>
+        {linked && url && <a className="warn-link" href={url} target="_blank" rel="noopener noreferrer" onClick={() => { until.current = Date.now() + 120000; }}>Yana bir telefon ulash</a>}
       </div>
       {linked
-        ? (!tgBorn && <button type="button" className="btn btn-outline btn-sm" disabled={busy} onClick={unlink}>O‘chirish</button>)
-        : <button type="button" className="btn btn-telegram btn-sm" disabled={busy} onClick={link}>{busy ? 'Ulanmoqda...' : 'Telegramni ulash'}</button>}
+        ? <button type="button" className="btn btn-outline btn-sm" disabled={busy} onClick={unlink}>O‘chirish</button>
+        : <a className="btn btn-telegram btn-sm" href={url!} target="_blank" rel="noopener noreferrer" onClick={() => { until.current = Date.now() + 300000; }}>Telegramni ulash</a>}
     </div>
   );
 }

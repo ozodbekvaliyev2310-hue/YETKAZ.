@@ -102,7 +102,7 @@ function ProfileInner() {
         : <div><label className="field-label" htmlFor="pf-phone">Telefon</label><PhoneInput id="pf-phone" value={phone} onChange={setPhone} /></div>}
       <AddressFields stacked regionId={addr.regionId} district={addr.district} mfy={addr.mfy} onChange={(v) => setAddr({ regionId: v.regionId, district: v.district, mfy: v.mfy })} />
       <button type="button" className="btn btn-primary" disabled={busy} onClick={save}>Saqlash</button>
-      {(profile.role === 'seller' || profile.role === 'super_admin') && <TelegramReminders />}
+      {(profile.role === 'seller' || profile.role === 'super_admin') && <TelegramReminders kind={profile.role === 'seller' ? 'plan' : 'super'} />}
       {profile.role === 'manager' && <TelegramReminders kind={profile.panel === 'admin' ? 'admin' : 'orders'} />}
       {profile.role === 'courier' && <TelegramReminders kind="courier" />}
       {profile.role === 'customer' && <TelegramReminders kind="customer" />}

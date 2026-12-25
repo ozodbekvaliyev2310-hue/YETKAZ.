@@ -1,7 +1,7 @@
 // =====================================================================
 // YETKAZ — kafe egasiga kunlik hisobot (Telegram)
 // Deploy:  supabase functions deploy daily-report --no-verify-jwt
-// Secret:  CRON_SECRET, TELEGRAM_BOT_TOKEN, SITE_URL (plan-reminders bilan bir xil — yangisi kerak emas)
+// Secret:  faqat TELEGRAM_BOT_TOKEN (maxfiy so'z notify_config.secret dan o'qiladi)
 // Har kech 23:50 da (Toshkent) Supabase Cron chaqiradi — README 16-bo'lim.
 // Qo'lda sinash: body {"day":"2026-12-22"} — o'sha kun uchun (har kafega kuniga bitta xabar).
 // =====================================================================
@@ -9,8 +9,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import { timingSafeEqual } from 'node:crypto';
 
 const BOT_TOKEN = Deno.env.get('TELEGRAM_BOT_TOKEN') ?? '';
-const CRON_SECRET = Deno.env.get('CRON_SECRET') ?? '';
-const SITE_URL = (Deno.env.get('SITE_URL') ?? '').replace(/\/$/, '');
+const SITE_URL = (Deno.env.get('SITE_URL') || 'https://yetkaz-delta.vercel.app').replace(/\/$/, '');
 
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
   auth: { persistSession: false, autoRefreshToken: false },
@@ -24,10 +23,11 @@ type Row = {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json; charset=utf-8' } });
 
-function sameSecret(given: string): boolean {
+async function allowed(given: string): Promise<boolean> {
+  const { data } = await db.from('notify_config').select('secret').eq('id', 1).maybeSingle();
   const a = new TextEncoder().encode(given);
-  const b = new TextEncoder().encode(CRON_SECRET);
-  return a.length === b.length && timingSafeEqual(a, b);
+  const b = new TextEncoder().encode((data as { secret?: string } | null)?.secret ?? '');
+  return b.length > 0 && a.length === b.length && timingSafeEqual(a, b);
 }
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -58,13 +58,13 @@ export function reportText(r: Row, day: string): string {
     (trend ? trend + '\n' : '') +
     (r.top_name ? `🏆 Eng ko‘p sotilgan: ${esc(r.top_name)} — ${r.top_qty} ta\n` : '') +
     `\n<i>Savdo — yetkazilgan buyurtmalardagi taomlar (chegirmadan keyin), yetkazish va xizmat haqisiz.</i>` +
-    (SITE_URL ? `\nBatafsil: ${SITE_URL}/seller/` : '');
+    `\nBatafsil: ${SITE_URL}/seller/`;
 }
 
 Deno.serve(async (req) => {
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
-  if (!CRON_SECRET || !sameSecret(req.headers.get('x-cron-secret') ?? '')) return json({ error: 'Ruxsat yo‘q' }, 401);
-  if (!BOT_TOKEN) return json({ error: 'TELEGRAM_BOT_TOKEN qo‘yilmagan' }, 503);
+  if (!(await allowed(req.headers.get('x-cron-secret') ?? ''))) return json({ error: 'Ruxsat yo‘q' }, 401);
+  if (!BOT_TOKEN) return json({ sent: 0, skipped: 'TELEGRAM_BOT_TOKEN hali qo‘yilmagan' });
 
   let day = tashkentToday();
   try {
@@ -88,6 +88,7 @@ Deno.serve(async (req) => {
           body: JSON.stringify({ chat_id: chat, text, parse_mode: 'HTML', disable_web_page_preview: true }),
         });
         if (res.ok) sent++;
+        else if (res.status === 403) await db.rpc('bot_unlink_chat', { p_chat: chat });
       } catch { /* */ }
     }
     // Bir kunga bitta urinish: bot bloklangan bo'lsa ham qayta-qayta yuborilmaydi
