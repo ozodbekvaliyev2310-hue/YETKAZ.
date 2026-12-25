@@ -17,7 +17,7 @@ import { panelPath } from './panel/PanelShell';
  * Har do'kon sahifasidagi "Do'kon paneli" eshigi: 4 ta paneldan biri tanlanadi va paroli yoziladi.
  * Telefonda boshqa hisob (masalan admin) ochiq bo'lsa ham kirsa bo'ladi. Havolada ?panel=kuryer bo'lsa — o'sha panel darhol so'raladi.
  */
-export function StoreDoor({ store }: { store: { id: string; slug: string; name: string; phone?: string; owner_id?: string } }) {
+export function StoreDoor({ store, mini }: { mini?: boolean; store: { id: string; slug: string; name: string; phone?: string; owner_id?: string } }) {
   const { profile, refreshProfile, toast } = useApp();
   const router = useRouter();
   const path = usePathname();
@@ -66,11 +66,15 @@ export function StoreDoor({ store }: { store: { id: string; slug: string; name: 
   const info = pick ? panelInfo(pick) : null;
   return (
     <>
+      {mini ? (
+        <button type="button" className="door-mini" onClick={() => show(null)} aria-label="Do‘kon paneli"><TIcon name="lock" size={15} sw={2.2} />Panel</button>
+      ) : (
       <button type="button" className="card door" onClick={() => show(null)}>
         <span className="door-ic"><TIcon name="building-store" size={21} sw={1.9} /></span>
         <span className="door-txt"><strong>Do‘kon paneli</strong><span>Sotuvchi, kuryer, admin va PRO</span></span>
         <TIcon name="chevron-right" size={20} sw={2.2} />
       </button>
+      )}
       <Modal open={open} onClose={() => { if (!going) setOpen(false); }}>
         {!info ? (
           <div className="col g-3">

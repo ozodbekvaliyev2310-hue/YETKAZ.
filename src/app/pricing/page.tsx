@@ -307,13 +307,12 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
   );
   else if (step === 3) body = (
     <div className="col g-4">
-      <div className="grid-2">
-        <ImagePicker label="Kafe kirish surati *" hint="Kirish eshigi va peshtaxta, kafe nomi ko‘rinsin. Do‘kon sahifasida hamma ko‘radi — kuryer va mijoz shu bilan topadi." ratio="4 / 3" value={f.storefront} fallback={svgFallback('Kirish surati')}
-          upload={(file) => track(uploadToImages(appFolder, file, 'storefront'))} onChange={(storefront) => set({ storefront })} />
-        <ImagePicker label="Muqova surati *" hint="Eng chiroyli taomingiz yoki zal — menyu tepasida turadi" ratio="4 / 3" value={f.banner} fallback={svgFallback('Muqova')}
-          upload={(file) => track(uploadToImages(appFolder, file, 'banner'))} onChange={(banner) => set({ banner })} />
-      </div>
-      <div className="logo-pick" style={{ maxWidth: 220 }}><ImagePicker label="Logo (ixtiyoriy)" hint="Kvadrat, 1:1" ratio="1 / 1" value={f.logo} fallback={svgFallback(f.name || 'Logo')}
+      <p className="hint">Rasmni tanlaganda joylash oynasi ochiladi: suring, kattalashtiring, “Tayyor”ni bosing. Ramkada ko‘ringani saytda chiqadi.</p>
+      <ImagePicker label="Muqova surati *" hint="Eng chiroyli taomingiz yoki zal — sahifa tepasida turadi" tip="Pastki o‘rtasida logo turadi — muhim narsa tepada qolsin." ratio="16 / 7" value={f.banner} fallback={svgFallback('Muqova')}
+        upload={(file) => track(uploadToImages(appFolder, file, 'banner'))} onChange={(banner) => set({ banner })} />
+      <ImagePicker label="Kafe kirish surati *" hint="Kirish eshigi va peshtaxta. Kuryer va mijoz shu bilan topadi." ratio="4 / 3" value={f.storefront} fallback={svgFallback('Kirish surati')}
+        upload={(file) => track(uploadToImages(appFolder, file, 'storefront'))} onChange={(storefront) => set({ storefront })} />
+      <div className="logo-pick" style={{ maxWidth: 220 }}><ImagePicker label="Logo (ixtiyoriy)" hint="Kvadrat" ratio="1 / 1" value={f.logo} fallback={svgFallback(f.name || 'Logo')}
         upload={(file) => track(uploadToImages(appFolder, file, 'logo'))} onChange={(logo) => set({ logo })} /></div>
     </div>
   );

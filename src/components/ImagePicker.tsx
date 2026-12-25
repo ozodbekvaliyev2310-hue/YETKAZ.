@@ -4,25 +4,31 @@ import { useRef, useState } from 'react';
 import { useApp } from '@/lib/app';
 import { errText } from '@/lib/supabase';
 import { Img } from './ui';
+import { usePhotoEditor } from './PhotoEditor';
 import { TIcon } from './Icons';
 
 /**
  * Rasm tanlash: bosish yoki sudrab tashlash. Rasm avtomatik kesiladi va siqiladi (lib/image.ts),
- * so'ng yuklanadi. ratio — ko'rinish nisbati (mahsulot 1/1, banner 16/7).
+ * so'ng yuklanadi. Yuklashdan oldin joylash oynasi ochiladi (PhotoEditor). ratio — ko'rinish nisbati (mahsulot 1/1, banner 16/7).
  */
-export function ImagePicker({ value, fallback, ratio, upload, onChange, label, hint }: {
-  value: string | null; fallback: string; ratio: string; label: string; hint: string;
+export function ImagePicker({ value, fallback, ratio, upload, onChange, label, hint, tip }: {
+  value: string | null; fallback: string; ratio: string; label: string; hint: string; tip?: string;
   upload: (f: File) => Promise<string>; onChange: (url: string | null) => void;
 }) {
   const { toast } = useApp();
   const [busy, setBusy] = useState(false);
+  const { edit, editor } = usePhotoEditor();
   const [drag, setDrag] = useState(false);
   const input = useRef<HTMLInputElement>(null);
 
   const take = async (file?: File | null) => {
     if (!file || busy) return;
-    setBusy(true);
-    try { onChange(await upload(file)); toast('Rasm yuklandi'); }
+    try {
+      const [a, b] = ratio.split('/').map(Number);
+      const ready = await edit(file, a / b, label.replace(/ ?\*| ?\(.*\)/g, ''), tip);
+      if (!ready) return;
+      setBusy(true); onChange(await upload(ready)); toast('Rasm yuklandi');
+    }
     catch (e) { toast(errText(e), 'error'); }
     finally { setBusy(false); if (input.current) input.current.value = ''; }
   };
@@ -48,6 +54,7 @@ export function ImagePicker({ value, fallback, ratio, upload, onChange, label, h
         </div>
         <input ref={input} type="file" accept="image/*" hidden onChange={(e) => take(e.target.files?.[0])} />
       </div>
+      {editor}
       <div className="between" style={{ fontSize: 11.5, color: 'var(--muted)' }}>
         <span>{hint}</span>
         {value && !busy && <button type="button" style={{ color: 'var(--red)', fontWeight: 700 }} onClick={() => onChange(null)}>Olib tashlash</button>}

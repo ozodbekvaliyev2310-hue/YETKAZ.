@@ -1916,8 +1916,7 @@ body { overflow: visible; }
 
 /* Do'kon sahifasi: restoran ko'rinishi va panel eshigi */
 .rs-top { overflow: hidden; }
-.rs-cover { height: 168px; }
-@media (min-width: 700px) { .rs-cover { height: 260px; } }
+.rs-cover { height: auto; aspect-ratio: 16 / 7; max-height: 380px; }
 .rs-id { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 0 16px 16px; margin-top: -42px; }
 .rs-logo { width: 84px; height: 84px; border-radius: 22px; border: 4px solid var(--surface); background: var(--green); color: #fff; object-fit: cover; display: inline-flex; align-items: center; justify-content: center; font-size: 26px; font-weight: 800; box-shadow: var(--shadow-md); }
 .rs-id h1 { font-size: 26px; font-weight: 800; letter-spacing: -0.02em; margin-top: 10px; overflow-wrap: anywhere; line-height: 1.2; }
@@ -1977,3 +1976,22 @@ body { overflow: visible; }
 .pro-rev small { color: var(--muted); }
 .pro-rev p { margin: 6px 0 0; font-size: 14px; overflow-wrap: anywhere; }
 .pro-stars { display: inline-flex; align-items: center; gap: 4px; font-weight: 800; color: #8A4B04; }
+
+/* Do'kon sahifasi burchagidagi panel tugmasi */
+.door-mini { position: absolute; right: 12px; top: 52px; display: inline-flex; align-items: center; gap: 5px; min-height: 44px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink-2); font-size: 13px; font-weight: 700; cursor: pointer; }
+.door-mini svg { flex: none; color: var(--green-hover); }
+/* Rasmni joylash oynasi */
+.pe-back { position: fixed; inset: 0; z-index: 140; background: rgba(12, 18, 15, 0.82); display: flex; align-items: center; justify-content: center; padding: 14px; overscroll-behavior: contain; }
+.pe { width: 100%; max-width: 560px; max-height: 100%; overflow-y: auto; background: var(--surface); border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.pe-head { display: flex; flex-direction: column; gap: 2px; }
+.pe-head strong { font-size: 18px; }
+.pe-head span { font-size: 13.5px; color: var(--muted); }
+.pe-frame { position: relative; width: 100%; margin: 0 auto; flex: none; overflow: hidden; border-radius: 14px; background: #fff; box-shadow: 0 0 0 2px var(--green); touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.pe-frame:active { cursor: grabbing; }
+.pe-frame img { position: absolute; max-width: none; pointer-events: none; }
+.pe-grid { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(to right, transparent 33.2%, rgba(255,255,255,0.45) 33.2% 33.5%, transparent 33.5% 66.5%, rgba(255,255,255,0.45) 66.5% 66.8%, transparent 66.8%), linear-gradient(transparent 33.2%, rgba(255,255,255,0.45) 33.2% 33.6%, transparent 33.6% 66.4%, rgba(255,255,255,0.45) 66.4% 66.8%, transparent 66.8%); }
+.pe-tools { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px 44px; align-items: center; gap: 8px; }
+.pe-tools button { width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.pe-tools input { width: 100%; height: 44px; accent-color: var(--green); }
+.pe-acts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.pe .op-err:empty { display: none; }

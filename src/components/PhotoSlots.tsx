@@ -5,6 +5,7 @@ import { useApp } from '@/lib/app';
 import { errText } from '@/lib/supabase';
 import { MAX_PHOTOS } from '@/lib/prep';
 import { Img } from './ui';
+import { usePhotoEditor } from './PhotoEditor';
 import { TIcon } from './Icons';
 
 /**
@@ -17,6 +18,7 @@ export function PhotoSlots({ value, upload, onChange, onBusy }: {
   const { toast } = useApp();
   const [busy, setBusy] = useState(0); // hali yuklanayotganlari
   const [swap, setSwap] = useState<string | null>(null); // almashtirilayotgan rasm
+  const { edit, editor } = usePhotoEditor();
   const input = useRef<HTMLInputElement>(null);
   const target = useRef<string | null>(null);
 
@@ -34,9 +36,16 @@ export function PhotoSlots({ value, upload, onChange, onBusy }: {
     const files = all.slice(0, old ? 1 : MAX_PHOTOS - value.length);
     if (all.length > files.length) toast('Bitta taomga 3 tagacha rasm. ' + (all.length - files.length) + ' tasi qo‘shilmadi', 'info');
     if (!files.length) return;
-    setBusy(files.length); setSwap(old); onBusy(true);
+    // Avval hammasi joylab olinadi, keyin birdan yuklanadi
+    const ready: File[] = [];
+    for (let i = 0; i < files.length; i++) {
+      try { const r = await edit(files[i], 1, files.length > 1 ? 'Rasm ' + (i + 1) + ' / ' + files.length : 'Mahsulot rasmi'); if (r) ready.push(r); } catch (e) { toast(errText(e), 'error'); }
+    }
+    if (input.current) input.current.value = '';
+    if (!ready.length) return;
+    setBusy(ready.length); setSwap(old); onBusy(true);
     let done = 0;
-    for (const f of files) {
+    for (const f of ready) {
       try {
         const u = await upload(f);
         if (u === null) return;
@@ -79,6 +88,7 @@ export function PhotoSlots({ value, upload, onChange, onBusy }: {
           );
         })}
       </div>
+      {editor}
       <input ref={input} type="file" accept="image/*" multiple hidden onChange={(e) => take(e.target.files)} />
       <span className="hint">Rasmni bossangiz almashtiriladi. Birdan 3 ta tanlasangiz ham bo‘ladi.</span>
     </div>

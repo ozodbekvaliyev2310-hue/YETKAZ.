@@ -576,3 +576,9 @@ Huquq tekshiruvi har qator uchun emas, so‘rov boshida bir marta bajariladi —
 - Parollarni do'kon ochayotgan odam arizaning 5-bosqichida qo'yadi. Keyin PRO → "Parollar"da almashtiradi; Admin faqat sotuvchi va kuryernikini.
 - Kirish: do'kon sahifasi → "Do'kon paneli" → panel → parol. PRO da raqam ham so'raladi. Tarifi tugagan do'konda ham ishlaydi.
 - Panel hisoblari `auth.users` da `<panel>.<do'kon id>@panel.yetkaz.invalid`; chegaralarni server tekshiradi (`my_boss_store`, `store_pro`).
+
+## 41. Rasmni joylash, burchakdagi panel tugmasi, do'konni o'chirish (029)
+
+- Har rasm yuklashdan oldin joylash oynasi (`PhotoEditor.tsx`): surish, kattalashtirish, burish. Ramkada ko'ringani aynan saqlanadi. Muqova hamma joyda 16:7.
+- Do'kon sahifasida panel eshigi — logo yonidagi kichik "Panel" tugmasi.
+- 7 → Do'konlar → Yopilgan → "Butunlay o'chirish": buyurtmasi yo'q do'kon, panellari, rasmlari va egasining hisobi o'chadi, raqami bo'shaydi. Buyurtmasi bor do'kon o'chmaydi.

@@ -14,6 +14,7 @@ import { DeleteAccount } from '@/components/DeleteAccount';
 import { PhoneInput } from '@/components/PhoneInput';
 import { AddressFields } from '@/components/AddressFields';
 import { IconUser } from '@/components/Icons';
+import { usePhotoEditor } from '@/components/PhotoEditor';
 import { uploadAvatar } from '@/lib/upload';
 import { TelegramReminders } from '@/components/panel/TelegramReminders';
 
@@ -26,6 +27,7 @@ function ProfileInner() {
   const taklif = params.get('taklif') || '';
   const { ready, session, profile, refreshProfile, signOut, toast } = useApp();
   const router = useRouter();
+  const { edit, editor } = usePhotoEditor();
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [pass, setPass] = useState('');
@@ -74,6 +76,7 @@ function ProfileInner() {
         <span className="badge badge-green">{ROLE_LABEL[profile.role]}</span>
       </div>
       {profile.role === 'customer' && taklif && <InviteBox initial={taklif} open />}
+      {editor}
       <div className="row g-3">
         <div style={{ width: 72, height: 72, borderRadius: '50%', overflow: 'hidden', flexShrink: 0, background: 'var(--green-soft)', color: 'var(--green)', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '2px solid var(--green-border)' }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -84,10 +87,10 @@ function ProfileInner() {
           <label className="btn btn-outline btn-sm" style={{ cursor: 'pointer', width: 'fit-content' }}>
             {profile.avatar_url ? 'Rasmni almashtirish' : 'Rasm qo‘yish'}
             <input type="file" accept="image/*" hidden onChange={async (e) => {
-              const f = e.target.files?.[0]; if (!f) return;
-              try { toast('Yuklanmoqda...', 'info'); await uploadAvatar(profile.id, f, profile.avatar_url); await refreshProfile(); toast('Rasm saqlandi'); }
+              const el = e.target; const raw = el.files?.[0]; if (!raw) return;
+              try { const f = await edit(raw, 1, 'Profil rasmi'); el.value = ''; if (!f) return; toast('Yuklanmoqda...', 'info'); await uploadAvatar(profile.id, f, profile.avatar_url); await refreshProfile(); toast('Rasm saqlandi'); }
               catch (err) { toast(errText(err), 'error'); }
-              e.target.value = '';
+              el.value = '';
             }} />
           </label>
         </div>

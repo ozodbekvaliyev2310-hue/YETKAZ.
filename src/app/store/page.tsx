@@ -13,7 +13,6 @@ import { storeArt, storeCover } from '@/lib/art';
 import { cachedStore, getPeek, keepStore, loadStore, type StoreBundle } from '@/lib/store-cache';
 import { clearGoing, takeGoing } from '@/components/StoreLink';
 import type { Product, Store } from '@/lib/types';
-import { panelHere } from '@/lib/panels';
 import { StoreDoor } from '@/components/StoreDoor';
 import { FavButton, ProductCard, QrModal } from '@/components/Catalog';
 import { takeDraft, writeDraft } from '@/lib/resume';
@@ -37,7 +36,7 @@ function StoreInner() {
   const slug = param || takeGoing();
   // Kartadan bosilganda sahifa darhol ochiladi, manzil shu yerda to'g'rilanadi (yangilash va ulashish uchun)
   useEffect(() => { if (param) clearGoing(); else if (slug) window.history.replaceState(null, '', '/store/?slug=' + encodeURIComponent(slug)); }, [param, slug]);
-  const { location, locSaved, adoptArea, districts, regions, setLocOpen, profile } = useApp();
+  const { location, locSaved, adoptArea, districts, regions, setLocOpen } = useApp();
   const [loadErr, setLoadErr] = useState<string | null>(null);
   const [tryNo, setTryNo] = useState(0);
   const [bundle, setBundle] = useState<StoreBundle | null | undefined>(undefined);
@@ -171,13 +170,10 @@ function StoreInner() {
   const mapLink = 'https://yandex.uz/maps/?text=' + encodeURIComponent([regionName, store.district, store.mfy, store.address].filter(Boolean).join(', '));
   const approx = locSaved === false; // manzil hali belgilanmagan (masalan QR orqali birinchi kirish)
 
-  const admin = profile?.role === 'super_admin'; // adminga eshik tepada turadi
   const areaNames = (store.delivery_areas || []).map((a) => districts.find((d) => d.id === a.district_id)?.name).filter(Boolean).join(', ');
-  const mine = !!panelHere(profile, store);
 
   return (
     <div className="col g-5">
-      {(mine || admin) && <StoreDoor store={store} />}
       <section className="card rs-top">
         <div className="media-cover rs-cover">
           <Link href="/" className="cover-back" aria-label="Orqaga"><TIcon name="chevron-left" size={22} sw={2.2} /></Link>
@@ -185,6 +181,7 @@ function StoreInner() {
           <Img eager src={store.banner_url} alt={store.name} fallback={storeCover(store.name, store.category)} />
         </div>
         <div className="rs-id">
+          <StoreDoor mini store={store} />
           {store.logo_url
             ? <Img src={store.logo_url} alt="" fallback={storeArt(store.name, store.category)} className="rs-logo" />
             : <span className="rs-logo">{monogram(store.name)}</span>}
@@ -268,7 +265,6 @@ function StoreInner() {
       )}
       {!waiting && !err && end && list.length === 0 && <Empty>{q.trim() ? '“' + q.trim() + '” bo‘yicha taom topilmadi.' : total === 0 ? 'Menyu hali to‘ldirilmagan.' : 'Ushbu bo‘limda taom yo‘q.'}</Empty>}
       {bundle && <LoadMore onMore={() => (whole ? setShown((n) => n + PAGE) : loadPage(products.length === 0))} busy={!whole && busy} done={end} error={whole ? null : err} label="Yana taomlar" />}
-      {!mine && !admin && <StoreDoor store={store} />}
       <QrModal store={store} open={qr} onClose={() => setQr(false)} />
     </div>
   );

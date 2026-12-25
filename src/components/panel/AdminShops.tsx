@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useApp } from '@/lib/app';
 import { supabase, errText } from '@/lib/supabase';
+import { removeImages } from '@/lib/upload';
 import { fetchAll } from '@/lib/all';
 import { agoLabel, expiryWhen, loginPhone, prettyPhone, svgFallback } from '@/lib/format';
 import type { Profile, Store } from '@/lib/types';
@@ -54,6 +55,17 @@ export function AdminShops() {
     toast(status === 'BLOCKED' ? s.name + ' yopildi' : s.name + ' ochildi'); load();
   };
 
+  const wipe = async (s: Row) => {
+    if (!(await ask(s.name + ' butunlay o‘chirilsinmi? Mahsulotlari, panellari va egasining hisobi o‘chadi. Buni qaytarib bo‘lmaydi. Egasining raqami bo‘shaydi — yangi do‘kon ochsa bo‘ladi.', 'Butunlay o‘chirish'))) return;
+    setBusy(s.id);
+    const { data: ps } = await supabase.from('products').select('image_url,extra_images').eq('store_id', s.id).limit(1000);
+    const { error } = await supabase.rpc('admin_delete_store', { p_store: s.id });
+    setBusy('');
+    if (error) { toast(errText(error), 'error'); return; }
+    removeImages([s.logo_url, s.banner_url, s.storefront_url, ...((ps as { image_url: string | null; extra_images: string[] | null }[]) || []).flatMap((p) => [p.image_url, ...(p.extra_images || [])])]);
+    toast(s.name + ' o‘chirildi'); load();
+  };
+
   if (!rows) return failed ? <div className="card col g-3" style={{ padding: 20, textAlign: 'center' }}><strong>Do‘konlar yuklanmadi</strong><button type="button" className="btn btn-primary" onClick={load}>Qayta urinish</button></div> : <Loader kind="list" />;
   const groups: Record<Tab, Row[]> = { soon: rows.filter(isSoon), on: rows.filter((s) => s.status === 'APPROVED'), off: rows.filter((s) => s.status === 'BLOCKED') };
   const cur: Tab = tab || (groups.soon.length ? 'soon' : 'on');
@@ -89,6 +101,7 @@ export function AdminShops() {
               {s.status === 'APPROVED' && <button type="button" className="btn btn-primary" disabled={busy === s.id} onClick={() => remind(s)}><TIcon name="bell" size={17} sw={2} />{busy === s.id ? 'Yuborilmoqda...' : 'Eslatma yuborish'}</button>}
               {s.status === 'APPROVED' && <button type="button" className="btn btn-outline" onClick={() => setAct(s)}>To‘lov qildi — uzaytirish</button>}
               {s.status === 'BLOCKED' && <button type="button" className="btn btn-primary" onClick={() => setStatus(s, 'APPROVED')}>Qayta ochish</button>}
+              {s.status === 'BLOCKED' && <button type="button" className="btn btn-danger-soft" disabled={busy === s.id} onClick={() => wipe(s)}><TIcon name="trash" size={17} sw={2} />{busy === s.id ? 'O‘chirilmoqda...' : 'Butunlay o‘chirish'}</button>}
               <a className="btn btn-outline" href={'tel:' + phone} aria-label={'Qo‘ng‘iroq: ' + prettyPhone(phone)}><TIcon name="phone" size={17} sw={2} />Qo‘ng‘iroq</a>
               {s.status === 'APPROVED' && <button type="button" className="btn btn-danger-soft" onClick={() => setStatus(s, 'BLOCKED')}>Yopish</button>}
             </div>
