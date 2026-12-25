@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { OrderThumbs } from '@/components/OrderItems';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { useApp } from '@/lib/app';
@@ -98,7 +99,7 @@ export default function OrdersPage() {
                   </div>
                   <span className={'badge ' + (o.status === 'BEKOR' || o.status === 'RAD_ETILDI' ? 'badge-red' : o.status === 'AWAITING_PAYMENT' ? 'badge-amber' : 'badge-green')}>{trackState(o.status, o.courier_name).title}</span>
                 </div>
-                <div style={{ fontSize: 13, color: 'var(--muted)' }}>{(o.order_items || []).map((i) => i.name + ' × ' + i.qty).join(', ')}</div>
+                <div className="ord-what"><OrderThumbs items={o.order_items} /><span>{(o.order_items || []).map((i) => i.name + ' × ' + i.qty).join(', ')}</span></div>
                 <div className="between">
                   <strong className="tabular">{fmt(o.total)}</strong>
                   <span style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--green-hover)' }}>{isFinalStatus(o.status) ? 'Batafsil →' : 'Kuzatish →'}</span>

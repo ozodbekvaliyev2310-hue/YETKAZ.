@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
+import { armSound } from '@/lib/sound';
 import { useApp } from '@/lib/app';
 import { supabase, errText } from '@/lib/supabase';
 import { fmt, normalizePhone, phoneEmail } from '@/lib/format';
@@ -147,7 +148,7 @@ function AdminGate({ open, onClose }: { open: boolean; onClose: () => void }) {
     setGoing(true);
     if (window.location.pathname === '/admin/') router.replace('/admin/?b=apps'); else router.push('/admin/?b=apps');
   }, [router]);
-  useEffect(() => { if (open) router.prefetch('/admin/'); }, [open, router]); // parol yozilayotganda panel oldindan yuklanadi
+  useEffect(() => { if (open) { router.prefetch('/admin/'); armSound(); } }, [open, router]); // parol yozilayotganda panel oldindan yuklanadi
   useEffect(() => {
     if (!going) return;
     if (path?.startsWith('/admin')) { setGoing(false); setBusy(false); onClose(); return; }

@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import { AppProvider } from '@/lib/app';
 import { FloatCart, Footer, Header, LocationModal, MobileNav } from '@/components/Chrome';
+import { OrderBell } from '@/components/OrderBell';
 import { Resume } from '@/components/Resume';
 import { earlyScript } from '@/lib/early';
 import { RESUME_SCRIPT } from '@/lib/resume-script';
@@ -46,6 +47,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <AppProvider>
           <Resume />
           <Toasts />
+          <OrderBell />
           <Header />
           <main className="main">
             <div className="container"><RouteFade>{children}</RouteFade></div>

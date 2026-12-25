@@ -14,6 +14,7 @@ import { SUPPORT_TG, SUPPORT_TG_URL, expiryWhen, nextOpenLabel, storeOpenNow } f
 import { PanelPasswords } from '@/components/panel/PanelPasswords';
 import { ProBoard } from '@/components/panel/ProBoard';
 import { panelHere, panelInfo } from '@/lib/panels';
+import { NEW_COUNT, OPEN_ORDERS } from '@/components/OrderBell';
 import { OwnerNotice } from '@/components/panel/OwnerNotice';
 import { TelegramReminders } from '@/components/panel/TelegramReminders';
 import { OwnerPassword, needsPassword } from '@/components/panel/OwnerPassword';
@@ -84,6 +85,12 @@ export default function SellerPage() {
   // Bildirishnomadan kelsa — Jamoa bo'limi ochiladi
   useEffect(() => { if (new URLSearchParams(window.location.search).get('b') === 'staff') setSection('staff'); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [newCount, setNewCount] = useState(0);
+  // Yangi buyurtmalar soni qaysi bo'limda tursa ham to'g'ri (umumiy qo'ng'iroqdan keladi)
+  useEffect(() => {
+    const n = (e: Event) => setNewCount(Number((e as CustomEvent).detail) || 0), o = () => setSection('orders');
+    window.addEventListener(NEW_COUNT, n); window.addEventListener(OPEN_ORDERS, o);
+    return () => { window.removeEventListener(NEW_COUNT, n); window.removeEventListener(OPEN_ORDERS, o); };
+  }, [setSection]);
   const [noPass, setNoPass] = useState(0); // paroli hali qo'yilmagan panellar
   const [apps, setApps] = useState(0); // kuryer bo'lmoqchi bo'lganlar
   const [bump, setBump] = useState(0);
@@ -139,10 +146,9 @@ export default function SellerPage() {
       {store.status === 'PENDING' && <div className="notice">Do‘kon hali tasdiqlanmagan. Tasdiqlangach buyurtmalar shu yerga tushadi.</div>}
       {(soon || section === 'store') && section !== 'orders' && <TelegramReminders hideWhenLinked={section !== 'store'} />}
       {section === 'orders' && isOwner && <FirstDish store={store} onGo={() => setSection('products')} />}
-      {section === 'orders' && boss && <TodayCard store={store} />}
       {section === 'orders' && <OrdersBoard store={store} onNewCount={setNewCount} />}
       {/* Yordamchi kartalar buyurtmalardan keyin — ish paytida birinchi bo'lib buyurtma ko'rinadi */}
-      {section === 'orders' && <div className="after-orders"><TelegramReminders hideWhenLinked />{isOwner && store.status === 'APPROVED' && !!paid && left > 0 && <QrWelcome store={store} />}</div>}
+      {section === 'orders' && <div className="after-orders">{boss && <TodayCard store={store} />}<TelegramReminders hideWhenLinked />{isOwner && store.status === 'APPROVED' && !!paid && left > 0 && <QrWelcome store={store} />}</div>}
       {section === 'products' && <ProductsAdmin store={store} plan={plan} />}
       {section === 'staff' && boss && <StaffAdmin store={store} onChange={() => setBump((n) => n + 1)} />}
       {section === 'panels' && boss && <PanelPasswords store={store} isOwner={isOwner} onChange={() => setBump((n) => n + 1)} />}

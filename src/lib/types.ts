@@ -131,7 +131,7 @@ export interface Product {
   created_at: string;
 }
 
-export interface OrderItem { id: number; order_id: number; product_id: string | null; name: string; price: number; qty: number }
+export interface OrderItem { id: number; order_id: number; product_id: string | null; name: string; price: number; qty: number; image_url?: string | null }
 export interface OrderEvent { id: number; order_id: number; status: OrderStatus; note: string | null; created_at: string }
 
 export interface Order {

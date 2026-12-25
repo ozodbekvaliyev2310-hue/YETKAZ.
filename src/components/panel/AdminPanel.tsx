@@ -1,5 +1,6 @@
 'use client';
 
+import { OrderThumbs } from '@/components/OrderItems';
 import { useCallback, useEffect, useState } from 'react';
 import { useApp } from '@/lib/app';
 import { supabase, errText } from '@/lib/supabase';
@@ -492,7 +493,7 @@ export function AdminOrders({ canEdit }: { canEdit: boolean }) {
   const [counts, setCounts] = useState<{ new: number; work: number; done: number; unpaid: number; refund: number; today: number } | null>(null);
 
   const load = useCallback(async () => {
-    let query = supabase.from('orders').select('*');
+    let query = supabase.from('orders').select('*, order_items(*)');
     if (f === 'refund') query = query.eq('payment_status', 'REFUND_NEEDED');
     if (f === 'active') query = query.in('status', ['YANGI', 'TASDIQLANDI', 'TAYYORLANMOQDA', 'TAYYOR', 'ON_THE_WAY']);
     if (f === 'unpaid') query = query.eq('status', 'AWAITING_PAYMENT');
@@ -546,7 +547,7 @@ export function AdminOrders({ canEdit }: { canEdit: boolean }) {
             <tbody>
               {rows.map((o) => (
                 <tr key={o.id}>
-                  <td className="td-main"><strong>{orderNo(o.id)}</strong></td><td data-l="Do‘kon">{o.store_name}</td>
+                  <td className="td-main"><div className="ord-what"><OrderThumbs items={o.order_items} /><span><strong>{orderNo(o.id)}</strong><small>{(o.order_items || []).map((i) => i.name + ' × ' + i.qty).join(', ')}</small></span></div></td><td data-l="Do‘kon">{o.store_name}</td>
                   <td data-l="Mijoz"><div>{o.customer_name}<div><a className="ord-tel tabular" href={'tel:' + o.customer_phone}>{prettyPhone(o.customer_phone)}</a></div></div></td>
                   <td data-l="Holat"><span className={'badge ' + (o.status === 'BEKOR' || o.status === 'RAD_ETILDI' ? 'badge-red' : o.status === 'AWAITING_PAYMENT' ? 'badge-amber' : 'badge-green')}>{STATUS_LABEL[o.status]}</span></td>
                   <td data-l="To‘lov"><div>{PAY_LABEL[o.payment_method]}<div style={{ fontSize: 11, color: o.payment_status === 'REFUND_NEEDED' ? 'var(--red)' : 'var(--muted)' }}>{PAY_STATUS_LABEL[o.payment_status]}</div></div></td>

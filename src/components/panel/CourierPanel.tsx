@@ -1,6 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { OrderItems } from '@/components/OrderItems';
+import { useCallback, useEffect, useState } from 'react';
 import { useApp } from '@/lib/app';
 import { supabase, errText } from '@/lib/supabase';
 import { orderNo, PAY_LABEL, STATUS_LABEL, dateTimeLabel, fmt, prettyPhone } from '@/lib/format';
@@ -9,7 +10,7 @@ import { Empty, Loader } from '../ui';
 import { TIcon } from '../Icons';
 import { TelegramReminders } from './TelegramReminders';
 import { NotifyToggle } from './NotifyToggle';
-import { showNotify } from '@/lib/notify';
+import { SoundButton } from '../OrderBell';
 
 type Tab = 'free' | 'mine' | 'history';
 type StoreInfo = Pick<Store, 'id' | 'name' | 'region_id' | 'district' | 'mfy' | 'address' | 'phone' | 'landmark' | 'storefront_url'>;
@@ -18,13 +19,12 @@ type StoreInfo = Pick<Store, 'id' | 'name' | 'region_id' | 'district' | 'mfy' | 
 export const navLink = (...parts: (string | null | undefined)[]) => 'https://yandex.uz/maps/?text=' + encodeURIComponent(parts.filter(Boolean).join(', '));
 
 export function CourierPanel({ me }: { me: Profile }) {
-  const { toast, chime, sound, setSound, regions, ask } = useApp();
+  const { toast, regions, ask } = useApp();
   const [tab, setTab] = useState<Tab>('free');
   const [free, setFree] = useState<Order[] | null>(null);
   const [mine, setMine] = useState<Order[]>([]);
   const [history, setHistory] = useState<Order[]>([]);
   const [stores, setStores] = useState<Record<string, StoreInfo>>({});
-  const known = useRef<Set<number> | null>(null);
 
   const load = useCallback(async () => {
     const [a, b, c] = await Promise.all([
@@ -34,14 +34,6 @@ export function CourierPanel({ me }: { me: Profile }) {
     ]);
     if (a.error) { toast(errText(a.error), 'error'); return; }
     const f = (a.data as Order[]) || [], m = (b.data as Order[]) || [];
-    if (known.current) {
-      const fresh = f.filter((o) => !known.current!.has(o.id));
-      if (fresh.length) {
-        chime(); toast('Yangi tayyor buyurtma: ' + fresh.map((o) => orderNo(o.id)).join(', '));
-        showNotify('🛵 Yangi buyurtma ' + orderNo(fresh[0].id), fresh[0].store_name + ' → ' + [fresh[0].district, fresh[0].mfy].filter(Boolean).join(', '), '/courier/');
-      }
-    }
-    known.current = new Set([...(known.current || []), ...f.map((o) => o.id)]);
     setFree(f); setMine(m); setHistory((c.data as Order[]) || []);
     const ids = Array.from(new Set([...f, ...m].map((o) => o.store_id)));
     if (ids.length) {
@@ -50,7 +42,7 @@ export function CourierPanel({ me }: { me: Profile }) {
       (data as StoreInfo[] | null)?.forEach((s) => { map[s.id] = s; });
       setStores(map);
     }
-  }, [me.id, toast, chime]);
+  }, [me.id, toast]);
 
   useEffect(() => { load(); }, [load]);
   useEffect(() => {
@@ -88,6 +80,7 @@ export function CourierPanel({ me }: { me: Profile }) {
           <span className="badge badge-green">{STATUS_LABEL[o.status]}</span>
         </div>
         <span className="kr-meta">{dateTimeLabel(o.created_at)}{items ? ' • ' + items + ' dona' : ''}</span>
+        <OrderItems items={o.order_items} compact prices={false} />
 
         <div className="kr-route">
           <div className="kr-stop">
@@ -143,12 +136,9 @@ export function CourierPanel({ me }: { me: Profile }) {
     <div className="col g-3">
       <div className="kr-top">
         <span className="badge badge-green"><TIcon name="map-pin" size={13} sw={2.2} />{(myRegion || '').replace(/ viloyati$/, '')}</span>
-        <button type="button" className={'kr-pill' + (sound ? ' on' : '')} aria-pressed={sound} onClick={() => setSound(!sound)} title="Yangi buyurtmada ovozli signal">
-          <TIcon name="bell" size={14} sw={2} />Signal
-        </button>
+        <SoundButton tune="ready" />
         <NotifyToggle testTitle="🛵 YETKAZ kuryer" testUrl="/courier/" />
       </div>
-      <span className="kr-hint">Signal yoniq bo‘lsa, yangi tayyor buyurtmada ovoz chiqadi. “Yo‘l” manzilni xaritada ochadi.</span>
       <TelegramReminders hideWhenLinked kind="courier" />
 
       <div className="kr-tabs" role="tablist" aria-label="Yetkazishlar">

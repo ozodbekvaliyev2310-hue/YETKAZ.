@@ -5,6 +5,7 @@ import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useApp } from '@/lib/app';
 import { supabase, errText } from '@/lib/supabase';
+import { armSound } from '@/lib/sound';
 import { orderNo, isFinalStatus, siteUrl, trackState } from '@/lib/format';
 import type { Order } from '@/lib/types';
 import { Empty, ErrorBox, Loader } from '@/components/ui';
@@ -16,7 +17,7 @@ import { RateModal, TrackingCard, fromTrack, type CourierLoc } from '@/component
 function TrackInner() {
   const params = useSearchParams();
   const token = params.get('t') || '';
-  const { toast, saveOrder, savedOrders, ask, profile } = useApp();
+  const { toast, saveOrder, savedOrders, ask, profile, chime } = useApp();
   const [order, setOrder] = useState<Order | null | undefined>(undefined);
   const [courier, setCourier] = useState<CourierLoc | null>(null);
   const [rate, setRate] = useState(false);
@@ -45,9 +46,10 @@ function TrackInner() {
   const lastStatus = useRef<string | null>(null);
   useEffect(() => {
     if (!order) return;
-    if (lastStatus.current && lastStatus.current !== order.status) { const s = trackState(order.status, order.courier_name); toast(s.title + (s.sub ? ' — ' + s.sub : ''), 'info'); if (document.hidden) showNotify(s.title, s.sub || order.store_name, '/track/?t=' + token); }
+    if (lastStatus.current && lastStatus.current !== order.status) { const s = trackState(order.status, order.courier_name); chime(order.status === 'YETKAZILDI' ? 'ok' : 'soft'); toast(s.title + (s.sub ? ' — ' + s.sub : ''), 'info'); if (document.hidden) showNotify(s.title, s.sub || order.store_name, '/track/?t=' + token); }
     lastStatus.current = order.status;
-  }, [order, toast, token]);
+  }, [order, toast, token, chime]);
+  useEffect(() => { armSound(); }, []);
 
   // Holat har 6 soniyada, sahifaga qaytilganda esa darhol yangilanadi
   const final = order ? isFinalStatus(order.status) : true;

@@ -582,3 +582,8 @@ Huquq tekshiruvi har qator uchun emas, so‘rov boshida bir marta bajariladi —
 - Har rasm yuklashdan oldin joylash oynasi (`PhotoEditor.tsx`): surish, kattalashtirish, burish. Ramkada ko'ringani aynan saqlanadi. Muqova hamma joyda 16:7.
 - Do'kon sahifasida panel eshigi — logo yonidagi kichik "Panel" tugmasi.
 - 7 → Do'konlar → Yopilgan → "Butunlay o'chirish": buyurtmasi yo'q do'kon, panellari, rasmlari va egasining hisobi o'chadi, raqami bo'shaydi. Buyurtmasi bor do'kon o'chmaydi.
+
+## 42. Buyurtma rasmi va ovozi (030)
+- `order_items.image_url` — mahsulot rasmi buyurtma bilan saqlanadi; mahsulot rasmi almashsa, buyurtmada ham yangilanadi.
+- `src/lib/sound.ts` — bitta audio, birinchi tegishda ochiladi (iPhone qoidasi); ungacha kelgan signal navbatda turadi.
+- `src/components/OrderBell.tsx` — xodim saytning qaysi sahifasida bo'lmasin: ovoz + tepada karta, ochilmaguncha 15 soniyada takror (5 daqiqagacha).

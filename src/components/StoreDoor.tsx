@@ -4,6 +4,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
+import { armSound } from '@/lib/sound';
 import { useApp } from '@/lib/app';
 import { errText, supabase } from '@/lib/supabase';
 import { normalizePhone, phoneEmail, prettyPhone, supportTgLink } from '@/lib/format';
@@ -34,6 +35,7 @@ export function StoreDoor({ store, mini }: { mini?: boolean; store: { id: string
   const [going, setGoing] = useState(''); // qaysi panelga o'tilyapti: ochilguncha oyna turadi
 
   const show = (k: PanelKey | null) => { setPick(k); setPass(''); setErr(''); setPhone(store.phone ? prettyPhone(store.phone) : '+998 '); setOpen(true); router.prefetch(k === 'kuryer' ? '/courier/' : '/seller/'); };
+  useEffect(() => { if (open) armSound(); }, [open]); // kirish bosilishi bilan buyurtma ovozi tayyor turadi
   useEffect(() => { if (want) show(isPanel(want) ? want : null); }, [want, store.id]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!going || path !== '/store/') return;

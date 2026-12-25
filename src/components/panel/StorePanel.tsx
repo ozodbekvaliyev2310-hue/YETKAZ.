@@ -1,5 +1,6 @@
 'use client';
 
+import { OrderItems } from '@/components/OrderItems';
 import { clearDraft, takeDraft, writeDraft } from '@/lib/resume';
 import { orderNo, orderNoText } from '@/lib/format';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -21,7 +22,7 @@ import { PrepPick } from '../PrepPick';
 import { PREP_CHOICES, PREP_ERR, photosOf, prepLabel, prepOf, readPrep } from '@/lib/prep';
 import { guessSection, productArt, storeArt } from '@/lib/art';
 import { NotifyToggle } from './NotifyToggle';
-import { showNotify } from '@/lib/notify';
+import { SoundButton } from '../OrderBell';
 import { getPaper, printTicket, setPaper, type Paper } from '@/lib/ticket';
 import { TIcon } from '../Icons';
 import { QuickMenu } from './QuickMenu';
@@ -47,7 +48,7 @@ const PAGE = 30;
 type Counts = { new: number; work: number; done: number; today: number };
 
 export function OrdersBoard({ store, onNewCount }: { store: Store; onNewCount?: (n: number) => void }) {
-  const { toast, chime, sound, setSound, ask } = useApp();
+  const { toast, ask } = useApp();
   const [needCall, setNeedCall] = useState<number[]>([]); // yangi raqam: avval gaplashish kerak (baza hisoblaydi)
   const [orders, setOrders] = useState<Order[] | null>(null);
   const [counts, setCounts] = useState<Counts>({ new: 0, work: 0, done: 0, today: 0 });
@@ -57,7 +58,6 @@ export function OrdersBoard({ store, onNewCount }: { store: Store; onNewCount?: 
   const [rejectFor, setRejectFor] = useState<Order | null>(null);
   const [reason, setReason] = useState('');
   const [busyId, setBusyId] = useState<number | null>(null);
-  const lastNew = useRef<number | null>(null);
   const [paper, setPaperState] = useState<Paper>(80);
   useEffect(() => { setPaperState(getPaper()); }, []);
 
@@ -68,12 +68,7 @@ export function OrdersBoard({ store, onNewCount }: { store: Store; onNewCount?: 
     const c = data as Counts;
     setCounts(c);
     onNewCount?.(c.new);
-    if (lastNew.current !== null && c.new > lastNew.current) {
-      chime(); toast('Yangi buyurtma keldi!');
-      showNotify('🔔 Yangi buyurtma — ' + store.name, (c.new - lastNew.current) + ' ta yangi buyurtma. Tasdiqlang — mijoz kutyapti.', '/seller/');
-    }
-    lastNew.current = c.new;
-  }, [store.id, store.name, chime, toast, onNewCount]);
+  }, [store.id, onNewCount]);
 
   const load = useCallback(async () => {
     let query = supabase.from('orders').select('*, order_items(*)').eq('store_id', store.id).in('status', GROUPS[filter]);
@@ -146,68 +141,59 @@ export function OrdersBoard({ store, onNewCount }: { store: Store; onNewCount?: 
       </div>
       <div className="toolbar">
         <input className="input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Qidirish: #100 001, telefon yoki ism" />
-        <label className="check-row"><input type="checkbox" checked={sound} onChange={(e) => setSound(e.target.checked)} /> Ovozli signal</label>
-        <button type="button" className="btn btn-soft btn-sm" onClick={() => { chime(); toast('Ovozli signal sinovi', 'info'); }}>Signalni sinash</button>
+        <SoundButton tune="order" />
         <NotifyToggle testTitle={'🔔 ' + store.name} testUrl="/seller/" />
-        <button type="button" className="btn btn-outline btn-sm" onClick={refresh}>Yangilash</button>
-        <label className="paper-sel">Chek qog‘ozi
-          <select className="select" value={paper} onChange={(e) => { const v: Paper = e.target.value === '58' ? 58 : 80; setPaper(v); setPaperState(v); }}>
-            <option value="80">80 mm</option><option value="58">58 mm</option>
-          </select>
-        </label>
       </div>
       {orders === null ? <Loader kind="list" /> : !orders.length ? <Empty>{q ? 'Qidiruv bo‘yicha buyurtma topilmadi.' : 'Bu bo‘limda buyurtma yo‘q.'}</Empty> : orders.map((o) => (
-        <div key={o.id} className="card col g-3" style={{ padding: 16, borderColor: o.status === 'YANGI' ? 'var(--green)' : 'var(--line)', opacity: busyId === o.id ? 0.6 : 1 }}>
-          <div className="between wrap">
-            <div>
-              <strong style={{ fontSize: 15 }}>{orderNo(o.id)} — {o.customer_name}</strong>
-              <div style={{ fontSize: 12.5, color: 'var(--muted)' }}>{dateTimeLabel(o.created_at)} • {prettyPhone(o.customer_phone)}{o.mfy ? ' • ' + o.mfy : ''}</div>
-            </div>
-            <div className="row g-2 wrap">
-              <span className={'badge ' + (o.payment_status === 'PAID' ? 'badge-green' : 'badge-amber')}>{PAY_LABEL[o.payment_method]} • {PAY_STATUS_LABEL[o.payment_status]}</span>
-              <span className={'badge ' + (o.status === 'BEKOR' || o.status === 'RAD_ETILDI' ? 'badge-red' : 'badge-green')}>{STATUS_LABEL[o.status]}</span>
-            </div>
+        <article key={o.id} className={'card oc' + (o.status === 'YANGI' ? ' new' : '')} style={busyId === o.id ? { opacity: 0.6 } : undefined}>
+          <header className="oc-head">
+            <div><strong>{orderNo(o.id)}</strong><span>{dateTimeLabel(o.created_at)}</span></div>
+            <span className={'badge ' + (o.status === 'BEKOR' || o.status === 'RAD_ETILDI' ? 'badge-red' : 'badge-green')}>{STATUS_LABEL[o.status]}</span>
+          </header>
+
+          <OrderItems items={o.order_items} />
+          {o.comment && <div className="notice">Izoh: <strong>{o.comment}</strong></div>}
+
+          <div className="oc-who">
+            <div><TIcon name="users" size={18} sw={2} /><span><strong>{o.customer_name}</strong><a className="tabular" href={'tel:' + o.customer_phone}>{prettyPhone(o.customer_phone)}</a></span></div>
+            <div><TIcon name="map-pin" size={18} sw={2} /><span><strong>{[o.district, o.mfy, o.address].filter(Boolean).join(', ')}</strong>{o.landmark ? <small>Mo‘ljal: {o.landmark}</small> : null}</span></div>
+            {o.courier_name ? <div><TIcon name="motorbike" size={18} sw={2} /><span><strong>{o.courier_name}</strong><small>Kuryer</small></span></div> : null}
+            {o.call_checked_at && <div><TIcon name="phone" size={18} sw={2} /><span><strong>{o.call_checked_name || 'Xodim'}</strong><small>Mijoz bilan gaplashdi • {dateTimeLabel(o.call_checked_at)}</small></span></div>}
           </div>
-          <div className="col g-1" style={{ fontSize: 13 }}>
-            {(o.order_items || []).map((it) => (
-              <div key={it.id} className="between"><span>{it.name} × <strong>{it.qty}</strong></span><span className="tabular">{fmt(it.price * it.qty)}</span></div>
-            ))}
+
+          <div className="oc-sum">
+            {o.discount > 0 && <span>Chegirma<b className="tabular">-{fmt(o.discount)}</b></span>}
+            <span>Yetkazish<b className="tabular">{o.delivery_fee ? fmt(o.delivery_fee) : 'Bepul'}</b></span>
+            {o.service_fee > 0 && <span>Xizmat haqi<b className="tabular">{fmt(o.service_fee)}</b></span>}
+            <span className="oc-total">Jami<b className="tabular">{fmt(o.total)}</b></span>
+            <em className={o.payment_status === 'PAID' ? 'ok' : ''}>{PAY_LABEL[o.payment_method]} • {PAY_STATUS_LABEL[o.payment_status]}</em>
           </div>
-          <div style={{ fontSize: 12.5, color: 'var(--muted)' }}>
-            Manzil: <strong style={{ color: 'var(--ink)' }}>{[o.district, o.mfy, o.address].filter(Boolean).join(', ')}</strong>{o.landmark ? ' • ' + o.landmark : ''}{o.comment ? ' • Izoh: ' + o.comment : ''}
-            {o.courier_name ? <> • Kuryer: <strong style={{ color: 'var(--ink)' }}>{o.courier_name}</strong></> : null}
-          </div>
-          {isNew(o) && (
-            <div className="notice col g-1">
-              <strong>Yangi raqam: avval gaplashing</strong>
-              <span>Kelgan raqam buyurtmadagi raqam bilan bir xilmi, qarang: <strong className="tabular nowrap">{prettyPhone(o.customer_phone)}</strong></span>
-            </div>
-          )}
-          {o.call_checked_at && <div style={{ fontSize: 12.5, color: 'var(--muted)' }}>Gaplashdi: <strong style={{ color: 'var(--ink)' }}>{o.call_checked_name || 'Xodim'}</strong> • {dateTimeLabel(o.call_checked_at)}</div>}
           {o.reject_reason && <div className="notice red">Sabab: {o.reject_reason}</div>}
-          <div className="between wrap" style={{ paddingTop: 10, borderTop: '1px solid var(--line)' }}>
-            <strong className="tabular">{fmt(o.total)}</strong>
-            <div className="row g-2 wrap">
-              {isNew(o) && <a className="btn btn-soft btn-sm" href={'tel:' + o.customer_phone}><TIcon name="phone" size={16} sw={2} />Qo‘ng‘iroq</a>}
-              {isNew(o) && <button type="button" className="btn btn-primary btn-sm" disabled={busyId === o.id} onClick={() => confirmCall(o)}>Gaplashdim, tasdiqlash</button>}
-              {o.status === 'YANGI' && !isNew(o) && <button type="button" className="btn btn-primary btn-sm" disabled={busyId === o.id} onClick={() => setStatus(o, 'TASDIQLANDI')}>Tasdiqlash</button>}
-              {o.status === 'TASDIQLANDI' && <button type="button" className="btn btn-ink btn-sm" disabled={busyId === o.id} onClick={() => setStatus(o, 'TAYYORLANMOQDA')}>Tayyorlashni boshlash</button>}
-              {o.status === 'TAYYORLANMOQDA' && <button type="button" className="btn btn-soft btn-sm" disabled={busyId === o.id} onClick={() => setStatus(o, 'TAYYOR')}>Tayyor — kuryerga</button>}
-              {['YANGI', 'TASDIQLANDI', 'TAYYORLANMOQDA'].includes(o.status) && (
-                <button type="button" className="btn btn-danger-soft btn-sm" onClick={() => { setReason(''); setRejectFor(o); }}>Rad etish</button>
-              )}
-              {GROUPS.done.includes(o.status) || o.status === 'AWAITING_PAYMENT' || o.payment_status !== 'PENDING' ? null : (
-                <button type="button" className="btn btn-danger-soft btn-sm" disabled={busyId === o.id} onClick={() => markFake(o)}>Soxta buyurtma</button>
-              )}
-              <button type="button" className="btn btn-outline btn-sm" onClick={() => printTicket(o, paper)}><TIcon name="printer" size={16} sw={2} />Chek</button>
-              {!isNew(o) && <a className="btn btn-outline btn-sm" href={'tel:' + o.customer_phone}>Qo‘ng‘iroq</a>}
-            </div>
+          {isNew(o) && <p className="oc-tip">Yangi mijoz: avval qo‘ng‘iroq qilib, buyurtmani so‘rang.</p>}
+
+          <div className="oc-main">
+            <a className="btn btn-soft" href={'tel:' + o.customer_phone}><TIcon name="phone" size={18} sw={2} />Qo‘ng‘iroq</a>
+            {isNew(o) && <button type="button" className="btn btn-primary" disabled={busyId === o.id} onClick={() => confirmCall(o)}>Gaplashdim, tasdiqlash</button>}
+            {o.status === 'YANGI' && !isNew(o) && <button type="button" className="btn btn-primary" disabled={busyId === o.id} onClick={() => setStatus(o, 'TASDIQLANDI')}>Tasdiqlash</button>}
+            {o.status === 'TASDIQLANDI' && <button type="button" className="btn btn-primary" disabled={busyId === o.id} onClick={() => setStatus(o, 'TAYYORLANMOQDA')}>Tayyorlashni boshlash</button>}
+            {o.status === 'TAYYORLANMOQDA' && <button type="button" className="btn btn-primary" disabled={busyId === o.id} onClick={() => setStatus(o, 'TAYYOR')}>Tayyor — kuryerga</button>}
           </div>
-        </div>
+          <div className="oc-more">
+            <button type="button" onClick={() => printTicket(o, paper)}>Chek</button>
+            {['YANGI', 'TASDIQLANDI', 'TAYYORLANMOQDA'].includes(o.status) && <button type="button" className="red" onClick={() => { setReason(''); setRejectFor(o); }}>Rad etish</button>}
+            {GROUPS.done.includes(o.status) || o.status === 'AWAITING_PAYMENT' || o.payment_status !== 'PENDING' ? null : <button type="button" className="red" disabled={busyId === o.id} onClick={() => markFake(o)}>Soxta buyurtma</button>}
+          </div>
+        </article>
       ))}
       {orders && orders.length >= limit && (
         <div className="load-more"><button type="button" className="btn btn-outline" onClick={() => setLimit((l) => l + PAGE)}>Yana {PAGE} ta ko‘rsatish</button></div>
       )}
+
+      <label className="paper-sel">Chek qog‘ozi
+        <select className="select" value={paper} onChange={(e) => { const v: Paper = e.target.value === '58' ? 58 : 80; setPaper(v); setPaperState(v); }}>
+          <option value="80">80 mm</option><option value="58">58 mm</option>
+        </select>
+      </label>
 
       <Modal open={!!rejectFor} onClose={() => setRejectFor(null)}>
         <div className="col g-3">

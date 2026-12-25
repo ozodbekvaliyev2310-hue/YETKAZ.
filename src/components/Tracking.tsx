@@ -1,5 +1,6 @@
 'use client';
 
+import { OrderItems } from '@/components/OrderItems';
 import { useEffect, useState } from 'react';
 import { PAY_LABEL, TRACK_STEPS, fmt, isFinalStatus, paymentUrl, prettyPhone, tashkentHHMM, trackState } from '@/lib/format';
 import type { Order, OrderStatus } from '@/lib/types';
@@ -126,9 +127,7 @@ export function TrackingCard({ o, onCancel, onRate }: { o: Order; courierLoc?: C
 
           <div className="col g-1" style={{ fontSize: 13, color: 'var(--muted)', }}>
             <strong style={{ fontSize: 15, color: 'var(--ink)' }}>{o.store_name}</strong>
-            {(o.order_items || []).map((it) => (
-              <div key={it.id} className="between"><span>{it.name} × {it.qty}</span><span className="tabular">{fmt(it.price * it.qty)}</span></div>
-            ))}
+            <OrderItems items={o.order_items} compact />
             {o.discount > 0 && <div className="between" style={{ color: 'var(--green)' }}><span>Chegirma{o.promo_code ? ' (' + o.promo_code + ')' : ''}</span><span className="tabular">-{fmt(o.discount)}</span></div>}
             <div className="between"><span>Yetkazib berish</span><span className="tabular">{o.delivery_fee ? fmt(o.delivery_fee) : 'Bepul'}</span></div>
             {o.service_fee > 0 && <div className="between"><span>Xizmat haqi</span><span className="tabular">{fmt(o.service_fee)}</span></div>}

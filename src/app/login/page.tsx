@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { armSound } from '@/lib/sound';
 import { useApp } from '@/lib/app';
 import { supabase, errText, supabaseConfigured } from '@/lib/supabase';
 import { normalizePhone, phoneEmail, prettyPhone, supportTgLink } from '@/lib/format';
@@ -41,6 +42,7 @@ function LoginInner() {
   const [kind, setKind] = useState<Kind>(invite ? 'staff' : params.get('kuryer') ? 'courier' : back?.kind || 'owner');
   const [name, setName] = useState(back?.name || '');
   const [phone, setPhone] = useState(back?.phone || '+998 ');
+  useEffect(() => { armSound(); }, []); // kirish bosilishi bilan buyurtma ovozi tayyor turadi
   useEffect(() => { writeDraft('kirish', { mode, kind, name, phone }); }, [mode, kind, name, phone]);
   const [forgot, setForgot] = useState(false);
   const [password, setPassword] = useState('');

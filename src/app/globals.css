@@ -1177,12 +1177,8 @@ body { overflow: visible; }
 /* ---------- v21: Kuryer paneli ---------- */
 .kr-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .kr-top .badge { display: inline-flex; align-items: center; gap: 4px; }
-.kr-pill { height: 32px; padding: 0 12px; border-radius: var(--r-pill); border: 1px solid var(--line-strong); background: var(--surface); font-size: 12.5px; font-weight: 650; color: var(--ink-2); display: inline-flex; align-items: center; gap: 7px; cursor: pointer; }
-.kr-pill.on { border-color: var(--green); background: var(--green-soft); color: var(--green-hover); }
 .kr-led { width: 8px; height: 8px; border-radius: 50%; background: var(--line-strong); }
-.kr-pill.on .kr-led { background: var(--green); box-shadow: 0 0 0 3px rgba(17, 155, 85, .18); }
 .kr-sound { margin-left: auto; font-size: 13px; font-weight: 650; }
-.kr-hint { font-size: 12px; color: var(--muted); margin-top: -4px; }
 .kr-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: var(--r-md); background: var(--surface-alt); border: 1px solid var(--line); }
 .kr-tabs button { height: 40px; border: 0; border-radius: 10px; background: transparent; font-size: 13.5px; font-weight: 700; color: var(--ink-2); display: inline-flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; }
 .kr-tabs button.on { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-sm); border: 1px solid var(--line); }
@@ -1217,9 +1213,7 @@ body { overflow: visible; }
 .kr-hrow .kr-bad { color: var(--red); font-weight: 650; }
 .kr-top { gap: 6px; }
 .kr-top .badge { height: 32px; padding: 0 11px; }
-.kr-pill svg { flex: none; }
-@media (max-width: 360px) { .kr-pill, .kr-top .badge { font-size: 12px; padding: 0 9px; } }
-.kr-top + .kr-hint + .tg-remind { margin-bottom: 0; }
+@media (max-width: 360px) { .kr-top .badge { font-size: 12px; padding: 0 9px; } }
 .track-wrap { max-width: 640px; margin: 0 auto; }
 
 /* ---------- v22: Platforma to'lovi, arizalar paneli, parol, bildirishnoma ---------- */
@@ -1994,3 +1988,52 @@ body { overflow: visible; }
 .pe-tools input { width: 100%; height: 44px; accent-color: var(--green); }
 .pe-acts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .pe .op-err:empty { display: none; }
+
+/* ===== 030: buyurtma kartasi, mahsulot rasmlari, qo'ng'iroq ===== */
+.oi { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.oi li { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.oi-img { width: 72px; height: 72px; border-radius: 14px; object-fit: cover; flex: none; background: var(--green-soft); }
+.oi-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.oi-t strong { font-size: 17px; font-weight: 750; line-height: 1.25; overflow-wrap: anywhere; color: var(--ink); }
+.oi-t span { font-size: 14px; color: var(--muted); }
+.oi-sum { font-size: 15px; flex: none; color: var(--ink); white-space: nowrap; }
+.oi-qty { flex: none; font-size: 15px; font-weight: 800; color: var(--green-hover); background: var(--green-soft); border-radius: 10px; padding: 6px 10px; }
+.oi-sm .oi-img { width: 52px; height: 52px; border-radius: 12px; }
+.oi-sm .oi-t strong { font-size: 15px; } .oi-sm .oi-t span { font-size: 13px; } .oi-sm .oi-sum { font-size: 14px; }
+.oi-th { display: inline-flex; flex: none; align-items: center; }
+.oi-th img { width: 44px; height: 44px; border-radius: 12px; object-fit: cover; border: 2px solid var(--surface); background: var(--green-soft); }
+.oi-th img + img, .oi-th i { margin-left: -14px; }
+.oi-th i { font-style: normal; font-size: 12.5px; font-weight: 800; height: 44px; min-width: 44px; border-radius: 12px; border: 2px solid var(--surface); background: var(--green-soft); color: var(--green-hover); display: inline-flex; align-items: center; justify-content: center; }
+.ord-what { display: flex; align-items: center; gap: 10px; min-width: 0; font-size: 13.5px; color: var(--muted); }
+.ord-what > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+.ord-what small { display: block; font-size: 12.5px; font-weight: 500; color: var(--muted); }
+.oc { padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+.oc.new { border-color: var(--green); box-shadow: 0 0 0 1px var(--green) inset; }
+.oc-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.oc-head strong { font-size: 19px; font-weight: 800; display: block; letter-spacing: -0.01em; }
+.oc-head div span { font-size: 13px; color: var(--muted); }
+.oc-who { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 14px; background: var(--bg); }
+.oc-who > div { display: flex; gap: 10px; align-items: flex-start; }
+.oc-who svg { flex: none; color: var(--green); margin-top: 1px; }
+.oc-who span { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.oc-who strong { font-size: 14.5px; font-weight: 700; overflow-wrap: anywhere; }
+.oc-who a { font-size: 14.5px; font-weight: 700; color: var(--green-hover); } .oc-who small { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+.oc-sum { display: flex; flex-direction: column; gap: 5px; font-size: 14px; color: var(--muted); }
+.oc-sum span { display: flex; justify-content: space-between; } .oc-sum b { color: var(--ink); font-weight: 650; }
+.oc-sum .oc-total { font-size: 19px; font-weight: 800; color: var(--ink); } .oc-sum .oc-total b { font-weight: 800; }
+.oc-sum em { font-style: normal; font-size: 13.5px; font-weight: 700; color: var(--amber-ink, #8a4b08); } .oc-sum em.ok { color: var(--green-hover); }
+.oc-tip { font-size: 13.5px; font-weight: 600; color: var(--muted); }
+.oc-main { display: flex; flex-wrap: wrap; gap: 8px; } .oc-main .btn { min-height: 50px; font-size: 15px; flex: 0 1 auto; } .oc-main .btn-primary { flex: 1 1 180px; }
+.oc-more { display: flex; flex-wrap: wrap; gap: 4px 18px; border-top: 1px solid var(--line); padding-top: 6px; }
+.oc-more button { border: 0; background: none; min-height: 44px; padding: 0 2px; font: inherit; font-size: 14px; font-weight: 650; color: var(--ink-2); cursor: pointer; } .oc-more .red { color: var(--red); }
+@media (min-width: 900px) { .oc-main .btn-primary { flex: 0 1 260px; } }
+.bell { position: fixed; z-index: 70; left: 12px; right: 12px; top: calc(66px + env(safe-area-inset-top)); max-width: 520px; margin: 0 auto; display: flex; align-items: center; gap: 10px; padding: 10px; background: var(--surface); border: 2px solid var(--green); border-radius: 18px; box-shadow: 0 14px 40px rgba(16, 40, 28, 0.22); animation: bell-in 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2); }
+.bell .oi-th img { width: 52px; height: 52px; } .bell-ic { width: 48px; height: 48px; flex: none; border-radius: 12px; background: var(--green-soft); color: var(--green); display: inline-flex; align-items: center; justify-content: center; }
+.bell-t { flex: 1; min-width: 0; border: 0; background: none; text-align: left; font: inherit; color: var(--ink); padding: 0; cursor: pointer; display: flex; flex-direction: column; gap: 2px; }
+.bell-t strong { font-size: 15px; font-weight: 800; } .bell-t span { font-size: 13px; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } .bell-t b { color: var(--ink); }
+.bell .btn { flex: none; min-height: 44px; } .bell-x { flex: none; width: 36px; height: 44px; border: 0; background: none; color: var(--muted); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+@keyframes bell-in { from { transform: translateY(-24px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .bell { animation: none; } }
+@media print { .bell { display: none; } }
+.ios-steps { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 10px; font-size: 15.5px; line-height: 1.45; }
+@media (max-width: 360px) { .oi li { gap: 8px; } .oi-img { width: 54px; height: 54px; } .oi-t strong { font-size: 15px; } .oi-t span, .oi-sum { font-size: 13px; } .oc { padding: 12px; } .kpi span { font-size: 10px; } .bell .oi-th { display: none; } }

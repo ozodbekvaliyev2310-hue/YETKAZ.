@@ -1,6 +1,7 @@
 'use client';
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { playTune, type Tune } from './sound';
 import type { Session } from '@supabase/supabase-js';
 import { errText, supabase } from './supabase';
 import { fastRpc } from './fast';
@@ -77,7 +78,7 @@ interface AppCtx {
   dismissToast: (id: number) => void;
   sound: boolean;
   setSound: (v: boolean) => void;
-  chime: () => void;
+  chime: (tune?: Tune) => void;
   savedOrders: SavedOrder[];
   saveOrder: (o: { id: number; token: string }) => void;
   guest: GuestInfo;
@@ -332,23 +333,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
   const setGuest = useCallback((g: GuestInfo) => { setGuestState(g); writeLS(GUEST_KEY, g); }, []);
 
-  const chime = useCallback(() => {
-    if (!sound) return;
-    try {
-      const W = window as unknown as { AudioContext?: typeof AudioContext; webkitAudioContext?: typeof AudioContext };
-      const C = W.AudioContext || W.webkitAudioContext;
-      if (!C) return;
-      const ctx = new C(), osc = ctx.createOscillator(), g = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(660, ctx.currentTime);
-      osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.14);
-      g.gain.setValueAtTime(0.12, ctx.currentTime);
-      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.3);
-      osc.connect(g); g.connect(ctx.destination);
-      osc.start(); osc.stop(ctx.currentTime + 0.3);
-      setTimeout(() => ctx.close().catch(() => undefined), 500);
-    } catch { /* ovoz o'chiq */ }
-  }, [sound]);
+  const chime = useCallback((tune: Tune = 'order') => { if (sound) playTune(tune); }, [sound]);
 
   const value = useMemo<AppCtx>(() => ({
     ready, session, profile, refreshProfile, signOut, settings, regions, districts, plans,

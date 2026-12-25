@@ -1,5 +1,6 @@
 'use client';
 
+import { armSound } from '@/lib/sound';
 import { orderNo } from '@/lib/format';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -60,7 +61,7 @@ export default function CartPage() {
 
   useEffect(() => {
     if (profile) {
-      setName((v) => v || profile.full_name);
+      if (!profile.panel) setName((v) => v || profile.full_name); // panel hisobining nomi ("Sotuvchi") mijoz ismi emas
       setPhone((v) => v || profile.phone);
       if (!location.mfy && profile.home_mfy && profile.home_region === location.regionId && profile.home_district === location.city) {
         setLocation({ ...location, mfy: profile.home_mfy });
@@ -172,6 +173,7 @@ export default function CartPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  useEffect(() => { armSound(); }, []);
   const placeOrder = async () => {
     setErr(''); setBlockedPhone('');
     if (!store) return;
@@ -203,7 +205,7 @@ export default function CartPage() {
     setGuest({ name: name.trim(), phone: ph });
     clearCart(); clearDraft('savat');
     if (pay === 'CASH' || pay === 'TRANSFER') {
-      toast('Buyurtma ' + orderNo(res.id) + ' kafega yuborildi');
+      app.chime('ok'); toast('Buyurtma ' + orderNo(res.id) + ' kafega yuborildi');
       router.push('/track/?t=' + res.token);
       return;
     }
