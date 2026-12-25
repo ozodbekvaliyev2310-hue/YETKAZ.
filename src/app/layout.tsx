@@ -9,10 +9,10 @@ import { RESUME_SCRIPT } from '@/lib/resume-script';
 import { RESCUE_SCRIPT } from '@/lib/rescue-script';
 import { ConfirmHost, RouteFade, Toasts } from '@/components/ui';
 
-const SITE = (process.env.NEXT_PUBLIC_SITE_URL || 'https://yetkaz.uz').replace(/\/$/, '');
+const SITE = (process.env.NEXT_PUBLIC_SITE_URL || 'https://yetkaz-delta.vercel.app').replace(/\/$/, '');
 const SB = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
 const EARLY = earlyScript(SB, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '');
-const DESC = 'Kafe va oshxonalardan tezkor yetkazib berish. Ro‘yxatdan o‘tmasdan buyurtma bering, kuryerni jonli kuzating. O‘zbekistonning 14 ta hududi.';
+const DESC = 'Kafe va oshxonalardan tezkor yetkazib berish. Ro‘yxatdan o‘tmasdan buyurtma bering, holatini kuzatib boring.';
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE),

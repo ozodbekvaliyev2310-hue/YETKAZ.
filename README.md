@@ -587,3 +587,8 @@ Huquq tekshiruvi har qator uchun emas, so‘rov boshida bir marta bajariladi —
 - `order_items.image_url` — mahsulot rasmi buyurtma bilan saqlanadi; mahsulot rasmi almashsa, buyurtmada ham yangilanadi.
 - `src/lib/sound.ts` — bitta audio, birinchi tegishda ochiladi (iPhone qoidasi); ungacha kelgan signal navbatda turadi.
 - `src/components/OrderBell.tsx` — xodim saytning qaysi sahifasida bo'lmasin: ovoz + tepada karta, ochilmaguncha 15 soniyada takror (5 daqiqagacha).
+
+## 43. Ommaga tayyorlik
+- Admin kirishi mijozga ko'rinmaydi: logoni 3 soniya ichida 5 marta bosing (`Chrome.tsx`, `logoTap`).
+- `/yordam/` — savol-javob va aloqa; xizmat haqi matni (`FeeNote`) admin sozlamasidan olinadi.
+- Domen olinganda: Vercel → Settings → Domains, keyin `NEXT_PUBLIC_SITE_URL` ni yangi manzilga o'zgartiring. yetkaz.uz boshqa odamniki.

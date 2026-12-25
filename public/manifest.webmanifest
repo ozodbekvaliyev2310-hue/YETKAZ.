@@ -32,7 +32,7 @@
       "purpose": "any"
     }
   ],
-  "description": "Kafe va oshxonalardan tezkor yetkazib berish. Ro‘yxatdan o‘tmasdan buyurtma bering, kuryerni jonli kuzating.",
+  "description": "Kafe va oshxonalardan tezkor yetkazib berish. Ro‘yxatdan o‘tmasdan buyurtma bering, holatini kuzatib boring.",
   "scope": "/",
   "orientation": "portrait",
   "categories": [

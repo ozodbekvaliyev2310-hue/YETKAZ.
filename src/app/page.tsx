@@ -35,7 +35,7 @@ function readKept(): { key: string; at: number; data: HomeData; sales: SaleProdu
 }
 
 export default function HomePage() {
-  const { location, locSaved, search, setSearch, setLocOpen, favorites, favOnly, setFavOnly } = useApp();
+  const { plans, location, locSaved, search, setSearch, setLocOpen, favorites, favOnly, setFavOnly } = useApp();
   const [first] = useState(() => (memo && Date.now() - memo.at < MEMO_MS ? memo : null));
   const [sort, setSort] = useState<Sort>(first?.sort || 'near');
   // Sayt qayta ochilganda: saralash va qidiruv ham joyida (birinchi yuklashdan oldin ishlaydi)
@@ -149,6 +149,7 @@ export default function HomePage() {
 
   const stores = data?.items || [];
   const total = data?.total || 0;
+  const trial = plans.find((p) => p.is_trial);
   const anyStore = (data?.cats || []).length > 0;
 
   return (
@@ -216,8 +217,7 @@ export default function HomePage() {
             <strong>Bu hududda kafelar endi ulanmoqda</strong>
             <p>YETKAZ yangi ishga tushdi. Birinchi kafelar tez orada shu yerda paydo bo‘ladi.</p>
             <div className="row g-2 wrap" style={{ justifyContent: 'center' }}>
-              <Link href="/pricing/" className="btn btn-primary">Kafemni qo‘shish</Link>
-              <button type="button" className="btn btn-outline" onClick={() => setLocOpen(true)}>Boshqa hudud</button>
+              <button type="button" className="btn btn-outline" onClick={() => setLocOpen(true)}>Boshqa hududni ko‘rish</button>
             </div>
           </div>
         )}
@@ -236,6 +236,23 @@ export default function HomePage() {
         </section>
       )}
 
+      {/* Birinchi marta kirgan odam uchun: qanday ishlashi va kafe egasiga taklif */}
+      {has && !q && !favOnly && stores.length >= total && (
+        <>
+          <section className="col g-3" aria-label="Qanday ishlaydi">
+            <h2 className="how-h">Qanday ishlaydi</h2>
+            <ol className="card how">
+              <li><span><TIcon name="building-store" size={22} sw={2} /></span><div><strong>Kafeni tanlang</strong><small>Menyudan taomlarni savatga qo‘shing</small></div></li>
+              <li><span><TIcon name="map-pin" size={22} sw={2} /></span><div><strong>Manzilingizni yozing</strong><small>Ro‘yxatdan o‘tish shart emas</small></div></li>
+              <li><span><TIcon name="motorbike" size={22} sw={2} /></span><div><strong>Eshigingizda kutib oling</strong><small>Naqd to‘lasangiz ham bo‘ladi</small></div></li>
+            </ol>
+          </section>
+          <section className="card partner">
+            <div><strong>Kafe yoki oshxonangiz bormi?</strong><span>{trial && !trial.price ? 'Menyuni qo‘ying va buyurtma oling: ' + trial.period_days + ' kun bepul.' : 'Menyuni qo‘ying va onlayn buyurtma oling.'}</span></div>
+            <Link href="/pricing/" className="btn btn-primary">Kafemni qo‘shish</Link>
+          </section>
+        </>
+      )}
     </div>
   );
 }

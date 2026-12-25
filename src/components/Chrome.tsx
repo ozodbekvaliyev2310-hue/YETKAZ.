@@ -29,6 +29,15 @@ function routeKey(path: string): string {
   return k;
 }
 
+/** Admin kirishi mijozga ko'rinmaydi: logoni 3 soniya ichida 5 marta bosganda ochiladi */
+const GATE = 'yetkaz:admin-kirish';
+let taps: number[] = [];
+function logoTap() {
+  const now = Date.now();
+  taps = [...taps.filter((t) => now - t < 3000), now];
+  if (taps.length >= 5) { taps = []; window.dispatchEvent(new Event(GATE)); }
+}
+
 export function Header() {
   const { cart, location, setLocOpen, search, setSearch, profile, session, regions, favorites, favOnly, setFavOnly } = useApp();
   const regionName = regions.find((r) => r.id === location.regionId)?.name || '';
@@ -51,7 +60,7 @@ export function Header() {
       <NetBanner />
       <div className="container header-inner">
         <div className="row g-3" style={{ minWidth: 0 }}>
-          <Link href="/" className="brand-btn" onClick={() => setFavOnly(false)} aria-label="YETKAZ bosh sahifa">
+          <Link href="/" className="brand-btn" onClick={() => { setFavOnly(false); logoTap(); }} aria-label="YETKAZ bosh sahifa">
             <span className="brand-mark"><IconSend /></span>
             <span className="brand-word">YETKAZ</span>
           </Link>
@@ -212,6 +221,7 @@ function AdminGate({ open, onClose }: { open: boolean; onClose: () => void }) {
 
 export function Footer() {
   const [gate, setGate] = useState(false);
+  useEffect(() => { const f = () => setGate(true); window.addEventListener(GATE, f); return () => window.removeEventListener(GATE, f); }, []);
   // Buyurtma berish bosqichlarida pastki qism chalg'itmasin (pastda to'lov tugmasi turadi)
   const path = usePathname();
   if (path?.startsWith('/cart')) return null;
@@ -221,19 +231,18 @@ export function Footer() {
       <div className="container between wrap g-4">
         <div className="col g-1">
           <div className="row g-2">
-            <span className="brand-mark" style={{ width: 28, height: 28, borderRadius: 8, boxShadow: 'none' }}><IconSend size={14} sw={2.2} /></span>
+            <span className="brand-mark foot-logo" onClick={logoTap} style={{ width: 28, height: 28, borderRadius: 8, boxShadow: 'none' }}><IconSend size={14} sw={2.2} /></span>
             <strong style={{ fontSize: 15 }}>YETKAZ</strong>
-            <span className="badge badge-green">14 ta hudud • O‘zbekiston</span>
           </div>
           <span style={{ fontSize: 12.5, color: 'var(--muted)' }}>© {new Date().getFullYear()} YETKAZ — Har bir do‘kon — bitta platformada.</span>
-          <span className="foot-partner">Hamkorlik uchun:{' '}
-            <button type="button" className="foot-seven" onClick={() => setGate(true)} aria-label="Admin panel">7</button>{' '}
+          <span className="foot-partner">Yordam va hamkorlik:{' '}
             <a href="https://t.me/ozodbekvaliyevv" target="_blank" rel="noopener noreferrer">Telegram @ozodbekvaliyevv</a></span>
         </div>
         <div className="row g-4 wrap" style={{ fontSize: 13, fontWeight: 600, color: 'var(--muted)' }}>
           <Link href="/">Bosh sahifa</Link>
           <Link href="/orders/">Buyurtmalar</Link>
           <Link href="/pricing/">Tariflar</Link>
+          <Link href="/yordam/" prefetch={false}>Yordam</Link>
           <Link href="/shartlar/" prefetch={false}>Shartlar</Link>
           <Link href="/maxfiylik/" prefetch={false}>Maxfiylik</Link>
           <CourierJoin />
