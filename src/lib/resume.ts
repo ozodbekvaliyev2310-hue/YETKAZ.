@@ -17,11 +17,11 @@ const OWN = /^\/([a-z-]+\/)?(\?|$)/;
 export function readResume(): ResumePoint | null {
   try {
     const r = JSON.parse(localStorage.getItem(PATH_KEY) || 'null') as ResumePoint | null;
-    return r && OWN.test(r.path) && Date.now() - r.at < RESUME_HOURS * HOUR ? r : null;
+    return r && OWN.test(r.path) && Date.now() - r.at < RESUME_HOURS * HOUR ? { ...r, path: r.path.replace(/&panel=[^&]*/, '') } : null;
   } catch { return null; }
 }
 export function saveResume(path: string, y: number) {
-  try { localStorage.setItem(PATH_KEY, JSON.stringify({ path: path.replace('/admin/?b=apps', '/admin/'), y: Math.max(0, Math.round(y)), at: Date.now() })); } catch { /* xotira yopiq */ }
+  try { localStorage.setItem(PATH_KEY, JSON.stringify({ path: path.replace('/admin/?b=apps', '/admin/').replace(/([?&])panel=[^&]*&?/, '$1').replace(/[?&]$/, ''), y: Math.max(0, Math.round(y)), at: Date.now() })); } catch { /* xotira yopiq */ }
 }
 
 /** Ko'rinish (demo) rejimi uchun: RESUME_SCRIPT bilan bir xil qoida */

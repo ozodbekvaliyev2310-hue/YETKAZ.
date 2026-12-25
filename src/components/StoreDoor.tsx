@@ -2,6 +2,7 @@
 
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { useApp } from '@/lib/app';
 import { errText, supabase } from '@/lib/supabase';
@@ -75,6 +76,7 @@ export function StoreDoor({ store, mini }: { mini?: boolean; store: { id: string
         <TIcon name="chevron-right" size={20} sw={2.2} />
       </button>
       )}
+      {open && createPortal(
       <Modal open={open} onClose={() => { if (!going) setOpen(false); }}>
         {!info ? (
           <div className="col g-3">
@@ -104,7 +106,7 @@ export function StoreDoor({ store, mini }: { mini?: boolean; store: { id: string
             </div>
           </form>
         )}
-      </Modal>
+      </Modal>, document.body)}
     </>
   );
 }
