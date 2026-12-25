@@ -46,6 +46,7 @@ create trigger stores_notify_event after insert or update of status on stores
   for each row execute function notify_store_event();
 
 -- Bot xabari uchun ariza ma'lumoti va kimga yuborish
+drop function if exists store_app_payload(uuid); -- 034 ustunini o'zgartirgan: qayta o'rnatishda xato bermasin
 create or replace function store_app_payload(p_store uuid)
 returns table(id uuid, name text, category text, status store_status, plan_name text, amount int, is_trial boolean, period_days int,
               phone text, owner_name text, address text, plan_paid_until timestamptz, created_at timestamptz,
