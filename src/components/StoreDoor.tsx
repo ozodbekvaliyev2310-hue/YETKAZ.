@@ -7,7 +7,7 @@ import Link from 'next/link';
 import { armSound } from '@/lib/sound';
 import { useApp } from '@/lib/app';
 import { errText, supabase } from '@/lib/supabase';
-import { normalizePhone, phoneEmail, prettyPhone, supportTgLink } from '@/lib/format';
+import { normalizePhone, phoneEmail, prettyPhone } from '@/lib/format';
 import { isWrong, signInPass } from '@/lib/sign-in';
 import { PANELS, isPanel, lastPanel, panelEmail, panelHere, panelInfo, type PanelKey } from '@/lib/panels';
 import { TIcon } from './Icons';
@@ -56,7 +56,7 @@ export function StoreDoor({ store, mini }: { mini?: boolean; store: { id: string
     const { data, error, note } = await signInPass(email, pass);
     if (error || !data.session) {
       setBusy(false);
-      setErr(note ? note : !isWrong(error) ? errText(error) : pick === 'pro' ? 'Raqam yoki parol noto‘g‘ri' : 'Parol noto‘g‘ri yoki hali qo‘yilmagan. Uni do‘kon egasi PRO panelda, “Parollar”da qo‘yadi.');
+      setErr(note ? note : !isWrong(error) ? errText(error) : pick === 'pro' ? 'Raqam yoki parol noto‘g‘ri' : 'Parol noto‘g‘ri yoki hali qo‘yilmagan. ' + (pick === 'admin' ? 'Uni do‘kon egasi o‘z profilida qo‘yadi.' : 'Uni Admin paneli “Parollar”da qo‘yadi.'));
       return;
     }
     const { data: p } = await supabase.from('profiles').select('role,store_id').eq('id', data.session.user.id).maybeSingle();
@@ -104,7 +104,7 @@ export function StoreDoor({ store, mini }: { mini?: boolean; store: { id: string
             <button type="submit" className="btn btn-primary btn-lg" disabled={busy || !!going}>{going ? 'Panel ochilmoqda...' : busy ? 'Tekshirilmoqda...' : 'Panelni ochish'}</button>
             <div className="door-foot">
               <button type="button" className="auth-link" disabled={busy || !!going} onClick={() => setPick(null)}>Boshqa panel</button>
-              {pick === 'pro' ? <a className="auth-link" href={supportTgLink('Assalomu alaykum! «' + store.name + '» PRO parolini unutdim.')} target="_blank" rel="noopener noreferrer">Parolni unutdim</a>
+              {pick === 'pro' ? <Link className="auth-link" href="/yordam/#kafe">Parolni unutdim</Link>
                 : <Link className="auth-link" href="/login/">O‘z raqamim bilan kirish</Link>}
             </div>
           </form>

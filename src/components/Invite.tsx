@@ -32,7 +32,7 @@ export function InviteField({ code, onCode, onInfo }: { code: string; onCode: (c
       <input id="inv-code" className="input inv-code" value={prettyCode(code)} onChange={(e) => onCode(cleanCode(e.target.value))} autoCapitalize="characters" autoComplete="off" spellCheck={false} placeholder="XXXX-XXXX" />
       <div aria-live="polite" className={'inv-note' + (info ? ' ok' : state && state !== 'busy' ? ' bad' : '')}>
         {info ? <>«{info.store}» — {INVITE_ROLE[info.role]} bo‘lib ishlaysiz</>
-          : state === 'busy' ? 'Tekshirilmoqda...' : state === 'bad' ? 'Bunday kod yo‘q yoki muddati tugagan. Kafe egasidan yangisini so‘rang' : state || 'Kodni kafe egasi beradi'}
+          : state === 'busy' ? 'Tekshirilmoqda...' : state === 'bad' ? 'Bunday kod yo‘q yoki muddati tugagan. Kafe adminidan yangisini so‘rang' : state || 'Kodni kafe admini beradi'}
       </div>
     </div>
   );

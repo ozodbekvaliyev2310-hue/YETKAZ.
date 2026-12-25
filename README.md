@@ -603,3 +603,21 @@ Arizada va Kafe sozlamalarida har tuman qatorida “Mahallani tanlash” bor: bu
 - **Olib ketish:** Kafe sozlamalari → Olib ketish. Buyurtmada `pickup = true`. Bazadagi holat o‘sha-o‘sha: `YETKAZILDI` panelda va mijozda “Olib ketildi” deb ko‘rinadi. Kuryerga na buyurtma, na xabar boradi.
 - **Bonus:** Kafe sozlamalari → Doimiy mijozga bonus. Sanoq `loyalty_count` (tashqariga yopiq). Mijoz ekrani `loyalty_status` dan oladi: raqam bo‘yicha javob bermaydi, faqat shu telefondagi tugagan buyurtmalar kaliti bo‘yicha sanaydi.
 - Tartib: avval baza (032), keyin `notify` funksiyasi, keyin sayt.
+
+## 46. Panellar ajratildi, QR vizitka, do‘kon raqami (033)
+
+| Ish | PRO (egasi) | Admin | Sotuvchi | Kuryer |
+|---|---|---|---|---|
+| Oxirgi 7 kun tushumi, karta raqami | ✅ | | | |
+| Sozlamalar, jamoa, promokod, mijozlar, izohlar, qora ro‘yxat | | ✅ | | |
+| Admin, Sotuvchi, Kuryer paroli | faqat Admin parolini tiklaydi (Profil) | ✅ | | |
+| Buyurtmani qabul qilish, holat, “Kelmadi”, “Rad etish”, soxta deb belgilash | | faqat ko‘radi | ✅ | |
+| Taom, narx, rasm, “Tugadi”, ombor jurnali | | | ✅ | |
+| Yetkazish | | | | ✅ |
+
+- **Bazada:** `is_store_seller` (sotuvchi va kod bilan qo‘shilgan menejer), `my_boss_store` (faqat Admin paneli), `store_pro` (faqat egasi, faqat 7 kun). Eski buyurtmalar o‘chirilmaydi, faqat PRO’da ko‘rinmaydi. `store_stats` va `store_today` olib tashlandi.
+- **Xabarlar:** yangi buyurtma — faqat sotuvchilarga; kuryer arizasi — Admin paneliga; tarif va ariza javobi — egasiga.
+- **Vizitka:** `qrCard` (Catalog.tsx): 96×56 mm (90×50 + 3 mm zaxira), 300 dpi PNG. Bepul sinov arizasida rozilik majburiy, vaqti `stores.card_agreed_at` da.
+- **Telegram @ozodbekvaliyevv** faqat: Tariflar, ariza holati, panel tarif eslatmasi, Yordamdagi “Kafe egasiga”, Shartlar, Maxfiylik, Hisobni o‘chirish.
+- **Do‘kon telefoni** (`stores.phone`): do‘kon sahifasi, savat, kuzatish, vizitka. Bo‘sh yoki chala qoldirib bo‘lmaydi.
+- Tartib: avval baza (033), keyin `notify`, keyin sayt.

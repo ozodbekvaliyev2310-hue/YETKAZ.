@@ -55,7 +55,7 @@ export function OwnerPassword({ storeName }: { storeName?: string }) {
           <button type="submit" className="btn btn-primary btn-lg" disabled={busy}>{busy ? 'Saqlanmoqda...' : 'Parolni saqlash va panelni ochish'}</button>
         </form>
       </div>
-      <PanelGuide role={profile.role} />
+      <PanelGuide role={profile.role} keys={profile.role === 'seller' ? ['stats'] : profile.role === 'manager' ? ['orders', 'products', 'inventory'] : undefined} />
     </div>
   );
 }

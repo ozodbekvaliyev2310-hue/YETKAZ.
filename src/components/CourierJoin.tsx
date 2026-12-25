@@ -87,7 +87,7 @@ function Inner({ onClose }: { onClose: () => void }) {
     if (error) { setErr(errText(error)); return; }
     write(TOKEN_KEY, String(data)); clearDraft('kuryer');
     setAgain(false); setSt({ status: 'NEW', claimed: false }); load();
-    toast('Ariza «' + picked.name + '» egasiga yuborildi');
+    toast('Ariza «' + picked.name + '»ga yuborildi');
   };
 
   const start = async () => {
@@ -121,7 +121,7 @@ function Inner({ onClose }: { onClose: () => void }) {
           <span className={'cj-ic' + (no ? ' no' : '')}><TIcon name={ok ? 'circle-check' : no ? 'x' : 'clock'} size={28} sw={2} /></span>
           <strong>{ok ? 'Qabul qilindingiz!' : no ? 'Bu safar qabul qilinmadi' : 'Arizangiz ko‘rib chiqilmoqda'}</strong>
           <p>{ok ? (session ? (st.store ? '«' + st.store.name + '» sizni kuryer qilib oldi. ' : '') + 'Panelni oching — buyurtmalar shu yerda chiqadi.' : (st.store ? '«' + st.store.name + '» sizni kuryer qilib oldi. ' : '') + 'Hisob ochib, parol qo‘ying — panelingiz ochiladi.')
-            : no ? 'Boshqa do‘konni tanlab, qayta yuborishingiz mumkin.' : (st.store ? 'Arizangiz «' + st.store.name + '» egasida. ' : '') + 'U sizga qo‘ng‘iroq qiladi. Javobni shu yerda ham ko‘rasiz.'}</p>
+            : no ? 'Boshqa do‘konni tanlab, qayta yuborishingiz mumkin.' : (st.store ? 'Arizangiz «' + st.store.name + '»da. ' : '') + 'U sizga qo‘ng‘iroq qiladi. Javobni shu yerda ham ko‘rasiz.'}</p>
         </div>
         {err && <div className="notice red" role="alert">{err}</div>}
         {ok ? <button type="button" className="btn btn-primary" disabled={busy} onClick={start}>{session ? 'Kuryer panelini ochish' : 'Hisob ochish va boshlash'}</button>
@@ -140,7 +140,7 @@ function Inner({ onClose }: { onClose: () => void }) {
   const ds = districts.filter((d) => d.region_id === f.region);
   return (
     <form className="col g-4" onSubmit={send} noValidate>
-      <ModalHead title="Kuryer bo‘lib ishlash" sub="Do‘konni tanlang — arizangizni uning egasi o‘zi ko‘rib chiqadi" onClose={onClose} />
+      <ModalHead title="Kuryer bo‘lib ishlash" sub="Do‘konni tanlang — arizangizni do‘konning o‘zi ko‘rib chiqadi" onClose={onClose} />
       <div><label className="field-label" htmlFor="cj-name">Ism va familiya</label><input id="cj-name" className="input" value={f.name} maxLength={80} autoComplete="name" onChange={(e) => set({ name: e.target.value })} placeholder="Masalan: Botir Aliyev" /></div>
       <div className="cj-2">
         <div><label className="field-label" htmlFor="cj-phone">Telefon</label><PhoneInput id="cj-phone" value={f.phone} onChange={(phone) => set({ phone })} /></div>

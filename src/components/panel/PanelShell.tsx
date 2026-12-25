@@ -11,7 +11,7 @@ import { IconUser, TIcon } from '../Icons';
 
 export const ROLE_THEME: Record<Role, { color: string; icon: string; title: string; path: string }> = {
   customer: { color: '#119B55', icon: 'users', title: 'Mijoz', path: '/orders/' },
-  seller: { color: '#119B55', icon: 'building-store', title: 'Sotuvchi paneli', path: '/seller/' },
+  seller: { color: '#119B55', icon: 'building-store', title: 'PRO paneli', path: '/seller/' },
   manager: { color: '#0F8C82', icon: 'list-check', title: 'Menejer paneli', path: '/seller/' },
   courier: { color: '#2563C9', icon: 'motorbike', title: 'Kuryer ilovasi', path: '/courier/' },
   pro_admin: { color: '#B07A0A', icon: 'chart-bar', title: 'Pro Admin paneli', path: '/admin/' },
@@ -60,8 +60,8 @@ export const adminWithStore = (p: Profile | null | undefined) => p?.role === 'su
 
 export interface NavItem { key: string; label: string; icon: string; badge?: number }
 
-export function PanelShell({ role, title, icon, subtitle, nav, section, onSection, warn, hero, noGuide, children }: {
-  role: Role; title?: string; icon?: string; subtitle?: string; nav: NavItem[]; section: string; onSection: (k: string) => void; warn?: ReactNode; hero?: ReactNode; noGuide?: boolean; children: ReactNode;
+export function PanelShell({ role, title, icon, subtitle, nav, section, onSection, warn, hero, noGuide, viewOrders, children }: {
+  role: Role; title?: string; icon?: string; subtitle?: string; nav: NavItem[]; section: string; onSection: (k: string) => void; warn?: ReactNode; hero?: ReactNode; noGuide?: boolean; viewOrders?: boolean; children: ReactNode;
 }) {
   const th = ROLE_THEME[role];
   const { profile } = useApp();
@@ -98,7 +98,7 @@ export function PanelShell({ role, title, icon, subtitle, nav, section, onSectio
         {hero}
         {warn && <div className="notice red panel-warn" role="alert" style={{ marginBottom: 16 }}>{warn}</div>}
         {children}
-        {!noGuide && <PanelGuide role={role} keys={nav.map((n) => n.key)} onPick={onSection} />}
+        {!noGuide && <PanelGuide role={role} keys={nav.map((n) => n.key)} view={viewOrders} onPick={onSection} />}
       </div>
     </div>
   );

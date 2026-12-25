@@ -27,7 +27,7 @@ export function OrderBell() {
   const path = usePathname();
   const router = useRouter();
   const courier = profile?.role === 'courier';
-  const store = profile && ['seller', 'manager', 'super_admin'].includes(profile.role) ? profile.store_id : null;
+  const store = profile?.role === 'manager' && profile.panel !== 'admin' ? profile.store_id : null; // faqat sotuvchi (033)
   const boss = profile?.role === 'super_admin';
   const me = courier || store || boss ? profile?.id : undefined;
   const [show, setShow] = useState<Row | null>(null);

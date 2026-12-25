@@ -295,7 +295,10 @@ export default function CartPage() {
 
           <div className="card co-card col g-3">
             <div className="between">
-              <Link href={'/store/?slug=' + encodeURIComponent(store.slug)} className="co-store">{store.name}</Link>
+              <div className="col co-shop">
+                <Link href={'/store/?slug=' + encodeURIComponent(store.slug)} className="co-store">{store.name}</Link>
+                {store.phone && <a className="rs-tel tabular" href={'tel:' + store.phone} aria-label={'Kafega qo‘ng‘iroq: ' + prettyPhone(store.phone)}><TIcon name="phone" size={15} sw={2.2} />{prettyPhone(store.phone)}</a>}
+              </div>
               <span className="badge badge-green tabular">{cart.length} tur</span>
             </div>
             {!open && <div className="notice red">Kafe hozir yopiq — {nextOpenLabel(store).replace('Yopiq • ', '')}. Bugungi ish vaqti: {todayHours(store)}</div>}

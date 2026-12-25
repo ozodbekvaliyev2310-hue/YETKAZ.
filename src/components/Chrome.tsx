@@ -235,8 +235,7 @@ export function Footer() {
             <strong style={{ fontSize: 15 }}>YETKAZ</strong>
           </div>
           <span style={{ fontSize: 12.5, color: 'var(--muted)' }}>© {new Date().getFullYear()} YETKAZ — Har bir do‘kon — bitta platformada.</span>
-          <span className="foot-partner">Yordam va hamkorlik:{' '}
-            <a href="https://t.me/ozodbekvaliyevv" target="_blank" rel="noopener noreferrer">Telegram @ozodbekvaliyevv</a></span>
+          <span className="foot-partner"><Link href="/pricing/">Do‘kon ochish</Link></span>
         </div>
         <div className="row g-4 wrap" style={{ fontSize: 13, fontWeight: 600, color: 'var(--muted)' }}>
           <Link href="/">Bosh sahifa</Link>

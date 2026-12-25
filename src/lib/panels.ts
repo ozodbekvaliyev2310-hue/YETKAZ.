@@ -3,10 +3,10 @@ import type { Profile, Store } from './types';
 /** Har do'kondagi 4 ta panel (028). PRO — do'kon egasi: raqami va paroli bilan; qolganlariga faqat parol yoziladi */
 export type PanelKey = 'pro' | 'admin' | 'sotuvchi' | 'kuryer';
 export const PANELS: { key: PanelKey; title: string; text: string; icon: string }[] = [
-  { key: 'sotuvchi', title: 'Sotuvchi', text: 'Buyurtmalar va mahsulotlar', icon: 'building-store' },
+  { key: 'sotuvchi', title: 'Sotuvchi', text: 'Buyurtmalar va taomlar', icon: 'building-store' },
   { key: 'kuryer', title: 'Kuryer', text: 'Yetkaziladigan buyurtmalar', icon: 'motorbike' },
-  { key: 'admin', title: 'Admin', text: 'Ish vaqti, jamoa va parollar', icon: 'shield-check' },
-  { key: 'pro', title: 'PRO', text: 'Egasi: tushum, izohlar, hammasi', icon: 'chart-bar' },
+  { key: 'admin', title: 'Admin', text: 'Sozlama, jamoa, mijozlar, parollar', icon: 'shield-check' },
+  { key: 'pro', title: 'PRO', text: 'Egasi: 7 kunlik tushum va karta', icon: 'chart-bar' },
 ];
 export const panelInfo = (k: PanelKey) => PANELS.find((p) => p.key === k) as (typeof PANELS)[number];
 export const isPanel = (k: string | null): k is PanelKey => PANELS.some((p) => p.key === k);

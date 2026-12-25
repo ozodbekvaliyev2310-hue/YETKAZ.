@@ -1124,6 +1124,7 @@ end $$;
 drop function if exists register_store(text, text, text, text, text, text, text, text, double precision, double precision, time, time, numeric);
 drop function if exists register_store(text, text, text, text, text, text, text, text, text, double precision, double precision, jsonb, jsonb, int, int, text, text, text, text);
 drop function if exists register_store(text, text, text, text, text, text, text, text, text, double precision, double precision, jsonb, int, int, jsonb, int, int, text, text, text, text);
+drop function if exists register_store(text, text, text, text, text, text, text, text, text, double precision, double precision, jsonb, int, int, jsonb, int, int, text, text, text, text, text, boolean, boolean); -- 033 imzosi: qayta o'rnatishda ikkitasi bo'lib qolmasin
 create or replace function register_store(
   p_name text, p_category text, p_description text, p_plan text, p_region text, p_district text,
   p_address text, p_landmark text, p_phone text, p_lat double precision, p_lng double precision,

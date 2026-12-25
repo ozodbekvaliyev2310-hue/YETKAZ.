@@ -16,6 +16,7 @@ import { AddressFields } from '@/components/AddressFields';
 import { IconUser } from '@/components/Icons';
 import { usePhotoEditor } from '@/components/PhotoEditor';
 import { uploadAvatar } from '@/lib/upload';
+import { AdminPass } from '@/components/panel/AdminPass';
 import { TelegramReminders } from '@/components/panel/TelegramReminders';
 
 export default function ProfilePage() {
@@ -101,15 +102,17 @@ function ProfileInner() {
         : <div><label className="field-label" htmlFor="pf-phone">Telefon</label><PhoneInput id="pf-phone" value={phone} onChange={setPhone} /></div>}
       <AddressFields stacked regionId={addr.regionId} district={addr.district} mfy={addr.mfy} onChange={(v) => setAddr({ regionId: v.regionId, district: v.district, mfy: v.mfy })} />
       <button type="button" className="btn btn-primary" disabled={busy} onClick={save}>Saqlash</button>
-      {(profile.role === 'seller' || profile.role === 'manager' || profile.role === 'super_admin') && <TelegramReminders />}
+      {(profile.role === 'seller' || profile.role === 'super_admin') && <TelegramReminders />}
+      {profile.role === 'manager' && <TelegramReminders kind={profile.panel === 'admin' ? 'admin' : 'orders'} />}
       {profile.role === 'courier' && <TelegramReminders kind="courier" />}
       {profile.role === 'customer' && <TelegramReminders kind="customer" />}
-      {profile.panel ? <p className="hint">Bu panelning parolini do‘kon egasi (PRO) “Parollar” bo‘limida almashtiradi.</p> : (
+      {profile.panel ? <p className="hint">Bu panelning parolini Admin paneli “Parollar” bo‘limida almashtiradi.</p> : (
       <div style={{ borderTop: '1px solid var(--line)', paddingTop: 14 }} className="col g-2">
         <PasswordInput id="pf-pass" label="Yangi parol" value={pass} onChange={(v) => { setPass(v); setPassErr(''); }} error={passErr} fresh hint="Kamida 8 belgi: harf va raqam" />
         <button type="button" className="btn btn-outline" disabled={!pass || busy} onClick={changePass}>Parolni almashtirish</button>
       </div>
       )}
+      {(profile.role === 'seller' || profile.role === 'super_admin') && <AdminPass ownerId={profile.id} />}
       {profile.role === 'customer' && !taklif && <InviteBox />}
       <div className="grid-2">
         <Link href="/orders/" className="btn btn-soft">Buyurtmalarim</Link>

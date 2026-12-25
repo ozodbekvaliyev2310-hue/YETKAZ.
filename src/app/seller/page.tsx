@@ -8,21 +8,21 @@ import type { Store } from '@/lib/types';
 import { AccessDenied, PanelLoading, PanelShell, usePanelAccess, type NavItem } from '@/components/panel/PanelShell';
 import Link from 'next/link';
 import { Img } from '@/components/ui';
-import { QrModal, QrWelcome } from '@/components/Catalog';
+import { CardButton, QrModal, QrWelcome } from '@/components/Catalog';
 import { storeCover } from '@/lib/art';
-import { planDue, SUPPORT_TG, SUPPORT_TG_URL, expiryWhen, nextOpenLabel, storeOpenNow } from '@/lib/format';
+import { dateLabel, planDue, planPrice, SUPPORT_TG, SUPPORT_TG_URL, expiryWhen, nextOpenLabel, storeOpenNow } from '@/lib/format';
 import { PanelPasswords } from '@/components/panel/PanelPasswords';
-import { ProBoard } from '@/components/panel/ProBoard';
-import { panelHere, panelInfo } from '@/lib/panels';
+import { ProBoard, Reviews } from '@/components/panel/ProBoard';
+import { doorPath, panelHere, panelInfo } from '@/lib/panels';
 import { NEW_COUNT, OPEN_ORDERS } from '@/components/OrderBell';
 import { PlatformPay } from '@/components/PlatformPay';
 import { OwnerNotice } from '@/components/panel/OwnerNotice';
 import { TelegramReminders } from '@/components/panel/TelegramReminders';
 import { OwnerPassword, needsPassword } from '@/components/panel/OwnerPassword';
-import { CustomersList, InventoryLog, OrdersBoard, ProductsAdmin, PromosAdmin, StaffAdmin, StoreSettings, StoreStats, TodayCard } from '@/components/panel/StorePanel';
+import { CustomersList, InventoryLog, OrdersBoard, PayoutSettings, ProductsAdmin, PromosAdmin, StaffAdmin, StoreSettings } from '@/components/panel/StorePanel';
 
-/** Panel tepasidagi aniq "qaysi kafedasiz" kartasi: surat, nom, holat, tezkor yopish/ochish */
-function StoreHero({ store, isOwner, planName, onChanged }: { store: Store; isOwner: boolean; planName?: string; onChanged: () => void }) {
+/** Panel tepasidagi aniq "qaysi kafedasiz" kartasi: surat, nom, holat, tezkor yopish/ochish (faqat Admin) */
+function StoreHero({ store, boss, planName, onChanged }: { store: Store; boss: boolean; planName?: string; onChanged: () => void }) {
   const { toast } = useApp();
   const [busy, setBusy] = useState(false);
   const [qr, setQr] = useState(false);
@@ -49,7 +49,8 @@ function StoreHero({ store, isOwner, planName, onChanged }: { store: Store; isOw
       <div className="store-hero-actions">
         <Link href={'/store/?slug=' + encodeURIComponent(store.slug)} className="btn btn-outline btn-sm">Mijoz ko‘rinishi</Link>
         <button type="button" className="btn btn-outline btn-sm" onClick={() => setQr(true)}>QR kod</button>
-        {isOwner && (
+        {boss && <CardButton store={store} />}
+        {boss && (
           <button type="button" className={'btn btn-sm ' + (store.is_open ? 'btn-outline' : 'btn-primary')} disabled={busy} onClick={toggle}>
             {store.is_open ? 'Vaqtincha yopish' : 'Qabulni yoqish'}
           </button>
@@ -60,8 +61,8 @@ function StoreHero({ store, isOwner, planName, onChanged }: { store: Store; isOw
   );
 }
 
-/** Menyu bo'sh: yangi egasi panelga kirganda nima qilishni darrov ko'radi */
-function FirstDish({ store, onGo }: { store: Store; onGo: () => void }) {
+/** Menyu bo'sh: sotuvchi darrov taom qo'shadi, egasi esa Sotuvchi paneliga yo'l oladi */
+function FirstDish({ store, onGo }: { store: Store; onGo?: () => void }) {
   const [empty, setEmpty] = useState(false);
   useEffect(() => {
     let on = true;
@@ -71,16 +72,19 @@ function FirstDish({ store, onGo }: { store: Store; onGo: () => void }) {
   if (!empty) return null;
   return (
     <div className="card first-dish">
-      <div><strong>Menyu hali bo‘sh</strong><span>Birinchi mahsulotni qo‘shing — mijozlar shundan keyin buyurtma beradi.</span></div>
-      <button type="button" className="btn btn-primary" onClick={onGo}>Mahsulot qo‘shish</button>
+      <div><strong>Menyu hali bo‘sh</strong><span>{onGo ? 'Birinchi mahsulotni qo‘shing — mijozlar shundan keyin buyurtma beradi.' : 'Taomlarni Sotuvchi panelida qo‘shasiz. Ochish uchun uning parolini yozasiz.'}</span></div>
+      {onGo ? <button type="button" className="btn btn-primary" onClick={onGo}>Mahsulot qo‘shish</button>
+        : <Link href={doorPath(store.slug, 'sotuvchi')} className="btn btn-primary">Sotuvchi paneli</Link>}
     </div>
   );
 }
 
 export default function SellerPage() {
   const { status, profile } = usePanelAccess(['seller', 'manager', 'super_admin'], '/seller/');
-  const isOwner = profile?.role === 'seller' || profile?.role === 'super_admin'; // PRO
-  const boss = isOwner || profile?.panel === 'admin'; // ish vaqti, jamoa va parollar
+  // Uch panel uch xil ish qiladi (033; baza ham tekshiradi): PRO — tushum va karta, Admin — boshqaruv, Sotuvchi — buyurtma va taomlar
+  const isOwner = profile?.role === 'seller' || profile?.role === 'super_admin';
+  const boss = profile?.panel === 'admin';
+  const sells = !!profile && !isOwner && !boss;
   const { plans } = useApp();
   const [store, setStore] = useState<Store | null | undefined>(undefined);
   const [picked, setSection] = useSection('seller', 'orders');
@@ -100,9 +104,9 @@ export default function SellerPage() {
   useEffect(() => {
     if (!ownStore) return;
     const f = () => { if (!document.hidden) supabase.from('courier_applications').select('id').eq('store_id', ownStore).eq('status', 'NEW').limit(100).then(({ data }) => setApps((data || []).length)); };
-    supabase.from('profiles').select('panel').eq('store_id', ownStore).not('panel', 'is', null).then(({ data, error }) => { if (!error) { const has = ((data as { panel: string }[]) || []).map((p) => p.panel); setNoPass((isOwner ? ['admin', 'sotuvchi', 'kuryer'] : ['sotuvchi', 'kuryer']).filter((k) => !has.includes(k)).length); } });
+    supabase.from('profiles').select('panel').eq('store_id', ownStore).not('panel', 'is', null).then(({ data, error }) => { if (!error) { const has = ((data as { panel: string }[]) || []).map((p) => p.panel); setNoPass(['sotuvchi', 'kuryer'].filter((k) => !has.includes(k)).length); } });
     f(); const t = setInterval(f, 60000); return () => clearInterval(t);
-  }, [ownStore, picked, bump, isOwner]);
+  }, [ownStore, picked, bump]);
 
   const loadStore = useCallback(async () => {
     if (!profile) return;
@@ -119,16 +123,21 @@ export default function SellerPage() {
   if (store === undefined) return <PanelLoading />;
   if (!store) return <div className="notice red">Sizga do‘kon biriktirilmagan. Administrator bilan bog‘laning.</div>;
 
-  const nav: NavItem[] = [
-    { key: 'orders', label: 'Buyurtmalar', icon: 'receipt', badge: newCount },
-    ...(profile.panel === 'admin' ? [] : [{ key: 'products', label: 'Mahsulotlar', icon: 'package' }]),
-    ...(isOwner ? [{ key: 'stats', label: 'Tushum', icon: 'chart-bar' }] : []),
-    ...(boss ? [{ key: 'staff', label: 'Jamoa', icon: 'users', badge: apps }, { key: 'panels', label: 'Parollar', icon: 'lock', badge: noPass }, { key: 'store', label: 'Kafe sozlamalari', icon: 'settings' }] : []),
-    ...(isOwner ? [{ key: 'promos', label: 'Promokodlar', icon: 'discount' }, { key: 'customers', label: 'Mijozlar', icon: 'address-book' }] : []),
-    ...(profile.panel === 'admin' ? [] : [{ key: 'inventory', label: 'Ombor jurnali', icon: 'list-check' }]),
-  ];
+  const nav: NavItem[] = isOwner ? [{ key: 'stats', label: 'Tushum', icon: 'chart-bar' }]
+    : boss ? [
+      { key: 'orders', label: 'Buyurtmalar', icon: 'receipt', badge: newCount },
+      { key: 'staff', label: 'Jamoa', icon: 'users', badge: apps },
+      { key: 'panels', label: 'Parollar', icon: 'lock', badge: noPass },
+      { key: 'store', label: 'Kafe sozlamalari', icon: 'settings' },
+      { key: 'promos', label: 'Promokodlar', icon: 'discount' },
+      { key: 'customers', label: 'Mijozlar', icon: 'address-book' },
+    ] : [
+      { key: 'orders', label: 'Buyurtmalar', icon: 'receipt', badge: newCount },
+      { key: 'products', label: 'Mahsulotlar', icon: 'package' },
+      { key: 'inventory', label: 'Ombor jurnali', icon: 'list-check' },
+    ];
   const here = panelInfo(panelHere(profile, store) || 'sotuvchi');
-  const section = nav.some((n) => n.key === picked) ? picked : 'orders';
+  const section = nav.some((n) => n.key === picked) ? picked : nav[0].key;
   const plan = plans.find((p) => p.id === store.plan_id);
   const due = planDue(store, plans);
   const paid = store.plan_paid_until ? new Date(store.plan_paid_until) : null;
@@ -138,28 +147,39 @@ export default function SellerPage() {
     : !paid || left <= 0 ? <>{plan?.is_trial ? 'Sinov muddati' : 'Tarif muddati'} tugagan — do‘kon mijozlarga ko‘rinmaydi. Mahsulot va buyurtmalaringiz joyida. To‘lov: {pay}</>
       : left <= 864e5 ? <><strong>Obunani uzaytiring</strong> — tarif {expiryWhen(store.plan_paid_until as string)} da tugaydi. To‘lov: {pay}</>
         : left <= 3 * 864e5 ? <>Tarif {expiryWhen(store.plan_paid_until as string)} da tugaydi. Uzaytirish: {pay}</> : null;
-  const soon = !!paid && left > 0 && left <= 3 * 864e5;
 
   if (needsPassword(profile) && (!isOwner || store.status === 'APPROVED')) return <OwnerPassword storeName={store.name} />;
 
   return (
-    <PanelShell role={isOwner ? 'seller' : profile.role} title={here.title + ' paneli'} icon={here.icon} subtitle={store.name} nav={nav} section={section} onSection={setSection} warn={warn}
-      hero={(section === 'orders' || section === 'store') && <StoreHero store={store} isOwner={boss} planName={plan?.name} onChanged={loadStore} />}>
-      {isOwner && <OwnerNotice storeId={store.id} />}
-      {isOwner && store.status === 'APPROVED' && left <= 864e5 && due.amount !== 0 && <PlatformPay amount={due.amount} planName={due.plan?.name} storeName={store.name} app={store} phone={store.phone} renew />}
-      {store.status === 'PENDING' && <div className="notice">Do‘kon hali tasdiqlanmagan. Tasdiqlangach buyurtmalar shu yerga tushadi.</div>}
-      {(soon || section === 'store') && section !== 'orders' && <TelegramReminders hideWhenLinked={section !== 'store'} />}
-      {section === 'orders' && isOwner && <FirstDish store={store} onGo={() => setSection('products')} />}
-      {section === 'orders' && <OrdersBoard store={store} onNewCount={setNewCount} />}
+    <PanelShell role={isOwner ? 'seller' : profile.role} title={here.title + ' paneli'} icon={here.icon} subtitle={store.name} nav={nav} section={section} onSection={setSection} warn={warn} viewOrders={boss} noGuide={isOwner}
+      hero={(section === 'orders' || section === 'store') && <StoreHero store={store} boss={boss} planName={plan?.name} onChanged={loadStore} />}>
+      {isOwner && (
+        <div className="col g-4">
+          <OwnerNotice storeId={store.id} />
+          {store.status === 'APPROVED' && left <= 864e5 && due.amount !== 0 && <PlatformPay amount={due.amount} planName={due.plan?.name} storeName={store.name} app={store} phone={store.phone} renew />}
+          {store.status === 'PENDING' && <div className="notice">Do‘kon hali tasdiqlanmagan. Tasdiqlangach panellar to‘liq ishlaydi.</div>}
+          {store.status === 'APPROVED' && <FirstDish store={store} />}
+          <ProBoard />
+          <PayoutSettings storeId={store.id} />
+          <div className="card col g-1" style={{ padding: 15, fontSize: 13.5 }}>
+            <div>Tarif: <strong>{plan?.name || store.plan_id}</strong>{plan ? ' — ' + planPrice(plan, store.custom_price).amount + ' ' + planPrice(plan, store.custom_price).per : ''}</div>
+            <div>To‘langan muddat: <strong>{paid ? dateLabel(paid) : 'to‘lanmagan'}</strong></div>
+          </div>
+          <TelegramReminders hideWhenLinked />
+          <Link href={doorPath(store.slug)} className="btn btn-outline">Boshqa panelga o‘tish</Link>
+        </div>
+      )}
+      {!isOwner && store.status === 'PENDING' && <div className="notice">Do‘kon hali tasdiqlanmagan. Tasdiqlangach buyurtmalar shu yerga tushadi.</div>}
+      {section === 'orders' && sells && <FirstDish store={store} onGo={() => setSection('products')} />}
+      {section === 'orders' && <OrdersBoard store={store} onNewCount={setNewCount} view={!sells} />}
       {/* Yordamchi kartalar buyurtmalardan keyin — ish paytida birinchi bo'lib buyurtma ko'rinadi */}
-      {section === 'orders' && <div className="after-orders">{boss && <TodayCard store={store} />}<TelegramReminders hideWhenLinked />{isOwner && store.status === 'APPROVED' && !!paid && left > 0 && <QrWelcome store={store} />}</div>}
+      {section === 'orders' && <div className="after-orders"><TelegramReminders hideWhenLinked kind={boss ? 'admin' : 'orders'} />{boss && store.status === 'APPROVED' && !!paid && left > 0 && <QrWelcome store={store} />}</div>}
       {section === 'products' && <ProductsAdmin store={store} plan={plan} />}
-      {section === 'staff' && boss && <StaffAdmin store={store} onChange={() => setBump((n) => n + 1)} />}
-      {section === 'panels' && boss && <PanelPasswords store={store} isOwner={isOwner} onChange={() => setBump((n) => n + 1)} />}
-      {section === 'promos' && isOwner && <PromosAdmin store={store} />}
-      {section === 'store' && boss && <StoreSettings key={store.id + store.name} store={store} payout={isOwner} onSaved={loadStore} />}
-      {section === 'customers' && isOwner && <CustomersList />}
-      {section === 'stats' && isOwner && <div className="col g-5"><ProBoard /><StoreStats store={store} plan={plan} /></div>}
+      {section === 'staff' && <StaffAdmin store={store} onChange={() => setBump((n) => n + 1)} />}
+      {section === 'panels' && <PanelPasswords store={store} onChange={() => setBump((n) => n + 1)} />}
+      {section === 'promos' && <PromosAdmin store={store} />}
+      {section === 'store' && <StoreSettings key={store.id + store.name} store={store} onSaved={loadStore} />}
+      {section === 'customers' && <div className="col g-5"><CustomersList /><Reviews /></div>}
       {section === 'inventory' && <InventoryLog store={store} />}
     </PanelShell>
   );

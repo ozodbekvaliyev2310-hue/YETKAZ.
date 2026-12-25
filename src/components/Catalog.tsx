@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useApp } from '@/lib/app';
-import { deliveryQuote, districtIdOf, fmt, freeLabel, monogram, nextOpenLabel, siteUrl, storeOpenNow } from '@/lib/format';
+import { deliveryQuote, districtIdOf, fmt, freeLabel, monogram, nextOpenLabel, prettyPhone, siteUrl, storeOpenNow } from '@/lib/format';
 import { activePromo } from '@/lib/promo';
 import { TIcon } from './Icons';
 import { StoreLink } from './StoreLink';
@@ -172,7 +172,7 @@ export function storeLink(slug: string): string {
   return siteUrl() + '/store/?slug=' + encodeURIComponent(slug);
 }
 
-type QrStore = Pick<Store, 'slug' | 'name'> & Partial<Pick<Store, 'category' | 'logo_url'>>;
+type QrStore = Pick<Store, 'slug' | 'name'> & Partial<Pick<Store, 'category' | 'logo_url' | 'phone'>>;
 
 const POSTER_FONT = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
 
@@ -331,13 +331,83 @@ async function qrPoster(store: QrStore, link: string): Promise<string> {
   return c.toDataURL('image/png');
 }
 
+/** Bosmaxona vizitkasi: 90×50 mm, har chetidan 3 mm zaxira (96×56 mm), 300 dpi = 1134×661 px. QR — shu do'kon sahifasi */
+export const CARD_MM = { w: 90, h: 50, bleed: 3, dpi: 300 };
+async function qrCard(store: QrStore, link: string): Promise<Blob> {
+  const px = (mm: number) => (mm * CARD_MM.dpi) / 25.4;
+  const W = Math.round(px(CARD_MM.w + CARD_MM.bleed * 2)), H = Math.round(px(CARD_MM.h + CARD_MM.bleed * 2));
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const x = c.getContext('2d');
+  if (!x) throw new Error('canvas');
+  try { await document.fonts?.ready; } catch { /* shrift kutilmasa ham chiziladi */ }
+  x.fillStyle = '#0B6B3A'; x.fillRect(0, 0, W, H);
+
+  // o'ng: oq ramkada QR. Kesish chizig'idan 4 mm ichkarida
+  const safe = px(CARD_MM.bleed + 4), box = Math.round(px(35)), pad = Math.round(px(2.5));
+  const bx = Math.round(W - safe - box), by = Math.round((H - box) / 2);
+  x.fillStyle = '#FFFFFF'; rrect(x, bx, by, box, box, px(2.5)); x.fill();
+  const qr = document.createElement('canvas');
+  await (await qrLib()).toCanvas(qr, link, { width: (box - pad * 2) * 3, margin: 0, errorCorrectionLevel: 'M', color: { dark: '#000000', light: '#FFFFFF' } });
+  x.drawImage(qr, bx + pad, by + pad, box - pad * 2, box - pad * 2);
+
+  // chap: nom, matn, telefon, YETKAZ. Nom uzun bo'lsa kichrayadi va 3 qatorgacha bo'linadi
+  const maxW = bx - safe - px(3), top = safe, bottom = H - safe;
+  const font = (w: number, mm: number) => { x.font = `${w} ${px(mm)}px ${POSTER_FONT}`; };
+  const wrap = (t: string) => {
+    const out: string[] = [];
+    for (const w of t.trim().split(/\s+/)) {
+      const last = out[out.length - 1];
+      if (last !== undefined && x.measureText(last + ' ' + w).width <= maxW) out[out.length - 1] = last + ' ' + w; else out.push(w);
+    }
+    return out;
+  };
+  const fit = (t: string, weight: number, from: number, to: number, rows: number) => {
+    for (let mm = from; mm >= to; mm -= 0.2) { font(weight, mm); const l = wrap(t); if (l.length <= rows && l.every((r) => x.measureText(r).width <= maxW)) return { l, mm }; }
+    font(weight, to); // juda uzun bitta so'z: harfma-harf bo'linadi, hech narsa kesilmaydi
+    const l: string[] = [];
+    for (const r of wrap(t)) { let cur = ''; for (const ch of r) { if (x.measureText(cur + ch).width > maxW && cur) { l.push(cur); cur = ch; } else cur += ch; } l.push(cur); }
+    return { l, mm: to };
+  };
+  x.textAlign = 'left'; x.textBaseline = 'alphabetic'; x.fillStyle = '#FFFFFF';
+  const name = fit(store.name, 800, 5.4, 2.6, 3);
+  font(800, name.mm);
+  let y = top + px(name.mm * 0.78);
+  name.l.forEach((r) => { x.fillText(r, safe, y); y += px(name.mm * 1.14); });
+  const brandY = bottom, phoneY = brandY - px(5.6);
+  const say = fit('Keyingi zakazni telefon qilmasdan bering', 600, 3.6, 2.5, 3);
+  font(600, say.mm); x.fillStyle = 'rgba(255,255,255,0.92)';
+  const free0 = y - px(name.mm * 1.14) + px(name.mm * 0.3), free1 = phoneY - px(4.4), hText = px(say.mm * (0.78 + 1.25 * (say.l.length - 1)));
+  let sy = free0 + Math.max(px(1), (free1 - free0 - hText) / 2) + px(say.mm * 0.78);
+  say.l.forEach((r) => { x.fillText(r, safe, sy); sy += px(say.mm * 1.25); });
+  x.fillStyle = '#FFFFFF';
+  if (store.phone) { const t = prettyPhone(store.phone); const p = fit(t, 800, 4.2, 2.6, 1); font(800, p.mm); x.fillText(t, safe, phoneY); }
+  font(800, 2.9);
+  let gx = safe; for (const ch of 'YETKAZ') { x.fillText(ch, gx, brandY); gx += x.measureText(ch).width + px(0.7); }
+
+  const raw = await new Promise<Blob>((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error('png'))), 'image/png'));
+  return withDpi(raw, CARD_MM.dpi);
+}
+
+/** PNG ichiga o'lchamini (dpi) yozadi: bosmaxona dasturi uni aynan 96×56 mm qilib ochadi */
+async function withDpi(b: Blob, dpi: number): Promise<Blob> {
+  const src = new Uint8Array(await b.arrayBuffer());
+  const body = new Uint8Array(13), v = new DataView(body.buffer), ppm = Math.round(dpi / 0.0254);
+  body.set([0x70, 0x48, 0x59, 0x73]); v.setUint32(4, ppm); v.setUint32(8, ppm); body[12] = 1; // pHYs
+  let crc = 0xffffffff;
+  for (const n of body) { crc ^= n; for (let k = 0; k < 8; k++) crc = crc & 1 ? (crc >>> 1) ^ 0xedb88320 : crc >>> 1; }
+  const chunk = new Uint8Array(21), w = new DataView(chunk.buffer);
+  w.setUint32(0, 9); chunk.set(body, 4); w.setUint32(17, (crc ^ 0xffffffff) >>> 0);
+  return new Blob([src.slice(0, 33), chunk, src.slice(33)], { type: 'image/png' }); // 33 — imzo va IHDR dan keyin
+}
+
 /** QR amallari: yuklab olish (SVG / PNG / stol kartasi), havoladan nusxa, Telegramda ulashish — QR oyna va "do'kon ochildi" kartasi uchun bitta joyda */
 export function useQrActions(store: QrStore) {
   const { toast } = useApp();
   const link = storeLink(store.slug);
   const local = /^https?:\/\/(localhost|127\.|0\.0\.0\.0|\[::1\])/.test(link);
   const save = (href: string, file: string) => { const a = document.createElement('a'); a.href = href; a.download = file; document.body.appendChild(a); a.click(); a.remove(); };
-  const download = async (format: 'svg' | 'png' | 'poster') => {
+  const download = async (format: 'svg' | 'png' | 'poster' | 'card') => {
     try {
       if (format === 'svg') {
         const s = await (await qrLib()).toString(link, { type: 'svg', margin: 2, width: 512, errorCorrectionLevel: 'M' });
@@ -346,10 +416,14 @@ export function useQrActions(store: QrStore) {
         setTimeout(() => URL.revokeObjectURL(url), 1000);
       } else if (format === 'png') {
         save(await (await qrLib()).toDataURL(link, { margin: 2, width: 1024, errorCorrectionLevel: 'M' }), store.slug + '-qr.png');
+      } else if (format === 'card') {
+        const url = URL.createObjectURL(await qrCard(store, link));
+        save(url, store.slug + '-vizitka-90x50.png');
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
       } else {
         save(await qrPoster(store, link), store.slug + '-stol-kartasi.png');
       }
-      toast(format === 'poster' ? 'Chop etish kartasi yuklab olindi' : 'QR ' + format.toUpperCase() + ' yuklab olindi');
+      toast(format === 'card' ? 'QR vizitka yuklab olindi. Bosmaxonaga shu faylni bering' : format === 'poster' ? 'Chop etish kartasi yuklab olindi' : 'QR ' + format.toUpperCase() + ' yuklab olindi');
     } catch { toast('Yuklab bo‘lmadi', 'error'); }
   };
   const copy = () => {
@@ -374,6 +448,12 @@ function useQrSvg(link: string, enabled = true) {
     return () => { on = false; };
   }, [link, enabled]);
   return svg;
+}
+
+/** Admin paneldagi tugma: bosmaxona vizitkasini yuklab beradi */
+export function CardButton({ store }: { store: QrStore }) {
+  const { download } = useQrActions(store);
+  return <button type="button" className="btn btn-soft btn-sm" onClick={() => download('card')}>QR vizitka yuklab olish</button>;
 }
 
 const welcomeKey = (id: string) => 'yetkaz:qr-welcome:' + id;
@@ -402,7 +482,8 @@ export function QrWelcome({ store }: { store: QrStore & Pick<Store, 'id'> }) {
         </ol>
         {local && <div className="notice red">Bu sinov manzili. Serverga qo‘yganda .env da NEXT_PUBLIC_SITE_URL ni haqiqiy domen qiling — QR o‘sha manzilga ishlaydi.</div>}
         <div className="qr-welcome-actions">
-          <button type="button" className="btn btn-primary btn-sm" onClick={() => download('poster')}>Stol kartasi (PNG)</button>
+          <button type="button" className="btn btn-primary btn-sm" onClick={() => download('card')}>QR vizitka yuklab olish</button>
+          <button type="button" className="btn btn-outline btn-sm" onClick={() => download('poster')}>Stol kartasi (PNG)</button>
           <button type="button" className="btn btn-outline btn-sm" onClick={() => download('png')}>PNG</button>
           <button type="button" className="btn btn-outline btn-sm" onClick={() => download('svg')}>SVG</button>
           <button type="button" className="btn btn-soft btn-sm" onClick={copy}>Havoladan nusxa</button>
@@ -424,7 +505,9 @@ export function QrModal({ store, open, onClose }: { store: QrStore; open: boolea
         <div className="qr-box" dangerouslySetInnerHTML={{ __html: svg }} />
         <div style={{ fontSize: 12, fontFamily: 'monospace', color: 'var(--muted)', wordBreak: 'break-all' }}>{link}</div>
         {local && <div className="notice red" style={{ width: '100%', textAlign: 'left' }}>Bu sinov manzili. Serverga qo‘yganda .env da NEXT_PUBLIC_SITE_URL ni haqiqiy domen qiling — QR o‘sha manzilga ishlaydi.</div>}
-        <button type="button" className="btn btn-primary" style={{ width: '100%' }} onClick={() => download('poster')}>Stol uchun chop etish kartasi (PNG)</button>
+        <button type="button" className="btn btn-primary" style={{ width: '100%' }} onClick={() => download('card')}>QR vizitka yuklab olish</button>
+        <p className="hint" style={{ marginTop: -8 }}>90×50 mm, 300 dpi, chetida 3 mm zaxira. Bosmaxonaga tayyor</p>
+        <button type="button" className="btn btn-outline" style={{ width: '100%' }} onClick={() => download('poster')}>Stol uchun chop etish kartasi (PNG)</button>
         <div className="grid-3" style={{ width: '100%', gap: 8 }}>
           <button type="button" className="btn btn-soft btn-sm" onClick={copy}>Havoladan nusxa</button>
           <button type="button" className="btn btn-outline btn-sm" onClick={() => download('svg')}>SVG</button>

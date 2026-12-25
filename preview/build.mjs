@@ -112,17 +112,19 @@ function slimTar(tar, wal, used) {
   await snap.exec(rd('supabase/migrations/026_parol_oldin.sql'));
   await snap.exec(rd('supabase/migrations/027_oddiy_admin.sql'));
   // Ko'rinish rejimida Supabase Auth yo'q: parol oddiy sha256 (bu bo'lak haqiqiy saytga kirmaydi)
-  await snap.exec(rd('supabase/migrations/028_panel_parollari.sql')
+  const local = (f) => rd(f)
     .replace("extensions.crypt(p_password, r.h) = r.h", "encode(sha256(p_password::bytea), 'hex') = r.h").replace('u.encrypted_password as h', 'u.password_hash as h').replace('select u.encrypted_password into h', 'select u.password_hash into h').replace('extensions.crypt(v[i], h) = h', "encode(sha256(v[i]::bytea), 'hex') = h")
     .replace(/insert into auth\.users\(instance_id[\s\S]*?now\(\), now\(\)\);\n    update profiles/, "insert into auth.users(id, email, password_hash, raw_user_meta_data) values (v_id, v_mail, encode(sha256(p_password::bytea), 'hex'), jsonb_build_object('full_name', v_name, 'own_password', '1'));\n    update profiles")
     .replace(/encrypted_password = extensions\.crypt\(p_password, extensions\.gen_salt\('bf', 10\)\), updated_at = now\(\)/, "password_hash = encode(sha256(p_password::bytea), 'hex')")
     .replace(/    delete from auth\.sessions where user_id = v_id;\n/, '')
     .replace(/update auth\.users set encrypted_password = extensions\.crypt\(v_code.*?;/, "update auth.users set password_hash = encode(sha256(v_code::bytea), 'hex') where id = p.id;").replace('  delete from auth.sessions where user_id = p.id;\n', '')
-    .replace('    delete from auth.sessions where user_id = me.id;\n', '').replace('    delete from auth.identities where user_id = me.id;\n', '').replace("encrypted_password = ''", 'password_hash = null'));
+    .replace('    delete from auth.sessions where user_id = me.id;\n', '').replace('    delete from auth.identities where user_id = me.id;\n', '').replace("encrypted_password = ''", 'password_hash = null');
+  await snap.exec(local('supabase/migrations/028_panel_parollari.sql'));
   await snap.exec(rd('supabase/migrations/029_dokonni_ochirish.sql'));
   await snap.exec(rd('supabase/migrations/030_buyurtma_rasmi.sql'));
   await snap.exec(rd('supabase/migrations/031_bepul_sinov.sql'));
   await snap.exec(rd('supabase/migrations/032_porsiya_olib_ketish_bonus.sql'));
+  await snap.exec(local('supabase/migrations/033_panellar_vizitka_raqam.sql'));
   const seed = rd(process.env.PREVIEW_SEED === 'full' ? 'preview/demo-seed.sql' : 'preview/demo-seed-empty.sql');
   await snap.exec('update settings set order_gap_seconds = 0'); // namuna buyurtmalari ketma-ket yoziladi
   await snap.exec('alter table stores disable trigger stores_password_trg'); // namuna egalari parolsiz yoziladi

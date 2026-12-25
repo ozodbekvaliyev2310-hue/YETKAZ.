@@ -149,7 +149,8 @@ function StoreReview({ s, regionName, onClose, onApprove, canEdit }: { s: StoreR
         </div>
         <div className="review">
           <div><span>Egasi</span><strong>{s.owner?.full_name} • {ownerPhone(s)}</strong></div>
-          <div><span>Telefon</span><strong className="tabular">{prettyPhone(s.phone)}</strong></div>
+          <div><span>Do‘kon telefoni</span><strong className="tabular">{prettyPhone(s.phone)}</strong></div>
+          {s.card_agreed_at && <div><span>QR vizitka sharti</span><strong>Rozi bo‘lgan: {dateTimeLabel(s.card_agreed_at)}</strong></div>}
           <div><span>Manzil</span><strong>{regionName}, {s.district}{s.mfy ? ', ' + s.mfy : ''}, {s.address}{s.landmark ? ' (' + s.landmark + ')' : ''}</strong></div>
           <div><span>Xaritada</span><strong><a href={map} target="_blank" rel="noreferrer" style={{ color: 'var(--green)', textDecoration: 'underline' }}>Manzilni Yandex xaritada qidirish</a></strong></div>
           <div><span>Ish jadvali</span><strong>{s.schedule.map((d, i) => WEEKDAYS_SHORT[i] + ' ' + dayLabel(d)).join(' • ')}</strong></div>
@@ -275,7 +276,7 @@ function CourierApplications({ onChange }: { onChange: () => void }) {
         <select className="select" value={region} onChange={(e) => setRegion(e.target.value)} aria-label="Hudud"><option value="">Hamma hudud</option>{regions.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select>
         <select className="select" value={transport} onChange={(e) => setTransport(e.target.value)} aria-label="Transport"><option value="">Hamma transport</option>{Object.entries(COURIER_TRANSPORT).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
       </div>
-      <p className="hint">Kuryerni har bir do‘kon egasi o‘zi tanlaydi (Jamoa bo‘limida). Bu yerda siz kuzatasiz.</p>
+      <p className="hint">Kuryerni har bir do‘kon o‘zi tanlaydi (Admin paneli, Jamoa bo‘limi). Bu yerda siz kuzatasiz.</p>
       {shownNeed.length > 0 && <div className="notice">Kuryer kerak: {shownNeed.map((s) => s.name + ' (' + s.district + ')').join(', ')}</div>}
       {!rows ? <Loader kind="list" /> : !rows.length ? <Empty>{st === 'NEW' ? 'Yangi kuryer arizasi yo‘q.' : 'Bu bo‘limda ariza yo‘q.'}</Empty> : rows.map((a) => (
         <CourierCard key={a.id} a={a} store={a.store_id ? names[a.store_id] || 'Do‘kon' : undefined} busy={busy === a.id} onDecide={a.store_id ? undefined : (ok) => decide(a, ok)} />
@@ -700,7 +701,7 @@ export function AdminSettings() {
         ))}
       </div>
 
-      <div className="notice">Promokodlarni har bir do‘kon egasi o‘z panelida (PRO paneli → Promokodlar) yaratadi — ular faqat o‘sha do‘konga amal qiladi.</div>
+      <div className="notice">Promokodlarni har bir do‘kon o‘zi (Admin paneli → Promokodlar) yaratadi — ular faqat o‘sha do‘konga amal qiladi.</div>
     </div>
   );
 }

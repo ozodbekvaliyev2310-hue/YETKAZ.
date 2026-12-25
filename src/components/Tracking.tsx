@@ -142,7 +142,7 @@ export function TrackingCard({ o, onCancel, onRate }: { o: Order; courierLoc?: C
           </div>
           <div style={{ fontSize: 12.5, color: 'var(--muted)' }}>Qabul qiluvchi: <strong style={{ color: 'var(--ink)' }}>{o.customer_name}, {prettyPhone(o.customer_phone)}</strong></div>
           <div className="row g-2 wrap">
-            {o.store_phone && !['AWAITING_PAYMENT', 'YANGI', 'YETKAZILDI'].includes(o.status) && <a className="btn btn-soft btn-sm" href={'tel:' + o.store_phone} aria-label={'Kafega qo‘ng‘iroq: ' + prettyPhone(o.store_phone)}><TIcon name="phone" size={16} sw={2} />Kafega qo‘ng‘iroq</a>}
+            {o.store_phone && o.status !== 'YANGI' && <a className="btn btn-soft btn-sm call-store" href={'tel:' + o.store_phone} aria-label={'Kafega qo‘ng‘iroq: ' + prettyPhone(o.store_phone)}><TIcon name="phone" size={16} sw={2} />Kafega qo‘ng‘iroq <span className="tabular nowrap">{prettyPhone(o.store_phone)}</span></a>}
             {['AWAITING_PAYMENT', 'YANGI', 'TASDIQLANDI'].includes(o.status) && <button type="button" className="btn btn-danger-soft btn-sm" onClick={onCancel}>Bekor qilish</button>}
             {o.status === 'YETKAZILDI' && !o.rating && <button type="button" className="btn btn-primary btn-sm" onClick={onRate}>Buyurtmani baholash</button>}
             {isFinalStatus(o.status) && <ReorderButton o={o} />}

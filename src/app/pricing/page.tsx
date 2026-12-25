@@ -34,13 +34,15 @@ function PricingInner() {
       .then(({ data }) => setMyStore((data as Store) || null));
   }, [ready, session]);
 
+  // Panel yoki xodim hisobidan do'kon ochilmaydi (server ham to'xtatadi)
+  const worker = profile?.role === 'manager' || profile?.role === 'courier';
   // /pricing/?ulanish=TRIAL — ariza oynasi darhol ochiladi (tarif tanlangan holda)
   const wanted = useSearchParams().get('ulanish');
   useEffect(() => {
-    if (!wanted || !ready || !session || !profile || myStore !== null || !plans.length) return;
+    if (!wanted || !ready || !session || !profile || myStore !== null || !plans.length || worker) return;
     const p = plans.find((x) => x.id === wanted && !x.is_custom) || plans.find((x) => x.is_trial);
     if (p) setWizPlan(p.id);
-  }, [wanted, ready, session, profile, myStore, plans]);
+  }, [wanted, ready, session, profile, myStore, plans, worker]);
 
   // Yarim qolgan ariza: oyna ochiq turganda chiqib ketilgan bo'lsa — o'sha bosqichda o'zi ochiladi
   const uid = profile?.id;
@@ -55,6 +57,7 @@ function PricingInner() {
 
   const start = (planId: string) => {
     if (!session) { router.push('/login/?next=' + encodeURIComponent('/pricing/?ulanish=' + planId)); return; }
+    if (worker) { toast('Siz do‘kon xodimi hisobidasiz. Do‘kon ochish uchun Profildan chiqib, o‘z raqamingiz bilan kiring', 'error'); return; }
     setWizPlan(planId);
   };
 
@@ -94,6 +97,7 @@ function PricingInner() {
         <span className="badge badge-green" style={{ width: 'fit-content', margin: '0 auto' }}>Biznes hamkorlik</span>
         <h1 style={{ fontSize: 30, fontWeight: 800 }}>Kafe va oshxonalar uchun tariflar</h1>
         <p style={{ fontSize: 14.5, color: 'var(--muted)' }}>Menyu, buyurtmalar, kuryer va hisobot — bitta panelda. Parol qo‘yib ariza yuborasiz, ariza tasdiqlangach panel ochiladi.</p>
+        <p style={{ fontSize: 14, color: 'var(--muted)' }}>Savolingiz bormi? Telegramda yozing: <a href={SUPPORT_TG_URL} target="_blank" rel="noopener noreferrer" className="warn-link">{SUPPORT_TG}</a></p>
       </div>
 
       {myStore?.status === 'PENDING' && (
@@ -215,6 +219,7 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const [agree, setAgree] = useState(false);
+  const [card, setCard] = useState(false); // QR vizitka sharti: faqat bepul sinovda, server ham tekshiradi
   // Paroli yo'q hisob (eski ariza): parolsiz ariza yuborilmaydi — server ham tekshiradi. Parol qoralamaga yozilmaydi
   const [askPass] = useState(() => !!profile && needsPassword(profile));
   const passed = useRef(false);
@@ -224,7 +229,7 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
   const uploads = useRef<string[]>(saved?.uploads || []);
   const [f, setF] = useState<WizForm>(saved ? { ...saved.f, plan: initialPlan } : {
     plan: initialPlan, name: '', category: STORE_TYPES[0],
-    owner: profile?.full_name || '', phone: profile?.phone || '+998 ',
+    owner: profile?.full_name || '', phone: '+998 ', // do'kon raqami: mijozlar ko'radi. Egasining kirish raqami bilan to'ldirilmaydi
     loc: { regionId: location.regionId, district: location.city, mfy: '', address: '', landmark: '', lat: location.lat, lng: location.lng },
     open: '09:00', close: '22:00', dl: { fee: null, freeFrom: null, areas: [], mode: 'same' }, home: null, needCourier: false,
     logo: null, banner: null, storefront: null,
@@ -238,11 +243,12 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
   const schedule = defaultSchedule(f.open, f.close);
   const homeDistrict = districtIdOf(districts, f.loc.regionId, f.loc.district);
 
+  const free = (() => { const p = plans.find((x) => x.id === f.plan); return !!p?.is_trial && !p.price; })();
   const validate = (): string => {
     if (step === 1) {
       if (f.name.trim().length < 2) return 'Kafe nomini kiriting';
       if (f.owner.trim().length < 3) return 'Ism va familiyangizni kiriting';
-      if (!normalizePhone(f.phone)) return 'Raqamni to‘liq yozing: +998 70 888 88 88';
+      if (!normalizePhone(f.phone)) return 'Do‘kon telefonini to‘liq yozing: +998 70 888 88 88';
     }
     if (step === 2) {
       if (homeDistrict === null) return 'Tuman yoki shaharni tanlang';
@@ -260,6 +266,7 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
       for (const k of PANEL_KEYS) { const pe = passwordError(pw[k], pw[k]); if (pe) return panelInfo(k).title + ': ' + pe.charAt(0).toLowerCase() + pe.slice(1); }
       const all = [...PANEL_KEYS.map((k) => pw[k]), ...(askPass ? [p1] : [])];
       if (new Set(all).size !== all.length) return 'Har panelning paroli boshqacha bo‘lsin';
+      if (free && !card) return 'Bepul sinov uchun QR vizitka shartini belgilang';
       if (!agree) return 'Ma’lumotlar to‘g‘riligini tasdiqlang';
     }
     return '';
@@ -281,7 +288,6 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
   const prev = () => { setErr(''); setStep((s) => Math.max(1, s - 1)); };
   const cancel = () => { writeDraft(draftKey(uid), { f, step, open: false, uploads: uploads.current }); done.current = true; onClose(); if (f.name.trim()) toast('Yozganlaringiz saqlandi — keyin davom etasiz', 'info'); };
 
-  const free = (() => { const p = plans.find((x) => x.id === f.plan); return !!p?.is_trial && !p.price; })();
   const submit = async () => {
     const e = validate(); if (e) { setErr(e); return; }
     if (homeDistrict === null) return;
@@ -308,16 +314,16 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
       p_schedule: schedule, p_delivery_fee: dl.fee, p_free_from: f.dl.freeFrom || 0, p_areas: dl.areas,
       p_min_order: 0, p_prep: 25,
       p_logo: f.logo, p_banner: f.banner, p_storefront: f.storefront, p_license: null,
+      p_card_agreed: free && card, p_need_courier: f.needCourier,
     });
     if (error) { setBusy(false); setErr(errText(error)); return; }
     done.current = true; clearDraft(draftKey(uid));
-    // Do'kon ochildi. Parol yozilmay qolsa, ariza yo'qolmaydi: PRO panelda "Parollar"da qo'yiladi
+    // Do'kon ochildi. Parol yozilmay qolsa, ariza yo'qolmaydi: egasi Profilda Admin parolini qo'yadi, qolganini Admin
     const { error: ep } = await supabase.rpc('set_panel_passwords', pws);
-    if (f.needCourier) await supabase.from('stores').update({ needs_courier: true }).eq('id', data as string);
     removeImages(uploads.current.filter((u) => u !== f.logo && u !== f.banner && u !== f.storefront));
     const { data: s } = await supabase.from('stores').select('*').eq('id', data as string).single();
     setBusy(false);
-    if (ep) toast('Ariza yuborildi, lekin panel parollari saqlanmadi: ' + errText(ep) + '. Ularni PRO panelda, “Parollar”da qo‘ying', 'error');
+    if (ep) toast('Ariza yuborildi, lekin panel parollari saqlanmadi: ' + errText(ep) + '. Profil sahifasida Admin parolini qo‘ying, qolganini Admin panelda', 'error');
     else toast(free ? 'Ariza yuborildi! Admin tasdiqlagach, 7 kun bepul boshlanadi.' : 'Ariza yuborildi! Endi to‘lov chekini Telegramda yuboring.');
     onDone(s as Store);
   };
@@ -338,7 +344,7 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
       </div>
       <div className="grid-2">
         <div><label className="field-label" htmlFor="wz-owner">Egasining ismi va familiyasi</label><input id="wz-owner" className="input" value={f.owner} onChange={(e) => set({ owner: e.target.value })} placeholder="Ism Familiya" autoComplete="name" /></div>
-        <div><label className="field-label" htmlFor="wz-phone">Kafe telefoni</label><PhoneInput id="wz-phone" value={f.phone} onChange={(phone) => set({ phone })} /></div>
+        <div><label className="field-label" htmlFor="wz-phone">Do‘kon telefoni</label><PhoneInput id="wz-phone" value={f.phone} onChange={(phone) => set({ phone })} /><p className="hint">Mijozlar shu raqamga qo‘ng‘iroq qiladi</p></div>
       </div>
     </div>
   );
@@ -391,6 +397,12 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
           </div>
         );
       })}
+      {free && (
+        <label className="row g-2" style={{ fontSize: 13.5, alignItems: 'flex-start' }}>
+          <input id="wz-card" type="checkbox" checked={card} onChange={(e) => { setErr(''); setCard(e.target.checked); }} style={{ marginTop: 3 }} />
+          <span>Do‘konim QR kodini vizitka qilib chiqaraman va har bir zakazga qo‘shib beraman. <span style={{ color: 'var(--muted)' }}>Tayyor vizitkani Admin paneldan yuklab olasiz.</span></span>
+        </label>
+      )}
       <label className="row g-2" style={{ fontSize: 13.5, alignItems: 'flex-start' }}>
         <input id="wz-agree" type="checkbox" checked={agree} onChange={(e) => { setErr(''); setAgree(e.target.checked); }} style={{ marginTop: 3 }} />
         <span>Ma’lumotlar va suratlar haqiqiy. {free ? 'To‘lov so‘ralmaydi: admin tasdiqlagach kafe darhol ishga tushadi va 7 kun bepul ishlaydi.' : 'Yuborgach to‘lov kartasi chiqadi — chekni Telegramda yuborasiz, tasdiqlangach kafe darhol ishga tushadi.'}</span>

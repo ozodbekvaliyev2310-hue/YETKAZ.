@@ -12,9 +12,9 @@ import { Loader } from '../ui';
 
 type Key = Exclude<PanelKey, 'pro'>;
 
-/** Panel parollari: PRO — uchalasini, Admin — sotuvchi va kuryernikini qo'yadi. Eski parol bilan ochiq turgan panel chiqib ketadi */
-export function PanelPasswords({ store, isOwner, onChange }: { store: Store; isOwner: boolean; onChange?: () => void }) {
-  const { toast } = useApp();
+/** Panel parollari (Admin paneli): o'ziniki, sotuvchi va kuryerniki. PRO paroli bu yerda yo'q. Eski parol bilan ochiq turgan panel chiqib ketadi */
+export function PanelPasswords({ store, onChange }: { store: Store; onChange?: () => void }) {
+  const { toast, signOut } = useApp();
   const [set, setSet] = useState<string[] | null>(null);
   const [edit, setEdit] = useState<Key | null>(null);
   const [pass, setPass] = useState('');
@@ -34,6 +34,13 @@ export function PanelPasswords({ store, isOwner, onChange }: { store: Store; isO
     const { error } = await supabase.rpc('set_panel_password', { p_panel: edit, p_password: pass });
     setBusy(false);
     if (error) { setErr(errText(error)); return; }
+    if (edit === 'admin') {
+      // baza hamma eski kirishni yopadi: shu telefon ham yangi parol bilan qayta kiradi
+      toast('Admin paroli almashdi. Yangi parol bilan qayta kiring');
+      try { await signOut(); } catch { /* kirish bazada allaqachon yopilgan */ }
+      window.location.assign(doorPath(store.slug, 'admin'));
+      return;
+    }
     toast('Parol saqlandi. Uni o‘zingizga yozib oling'); setEdit(null); setPass(''); load(); onChange?.();
   };
   const share = async (k: Key, title: string) => {
@@ -43,7 +50,7 @@ export function PanelPasswords({ store, isOwner, onChange }: { store: Store; isO
   };
 
   if (!set) return <Loader kind="list" />;
-  const rows = PANELS.filter((p) => p.key !== 'pro' && (isOwner || p.key !== 'admin')) as { key: Key; title: string; text: string; icon: string }[];
+  const rows = PANELS.filter((p) => p.key !== 'pro') as { key: Key; title: string; text: string; icon: string }[];
   return (
     <div className="col g-3">
       <div className="col g-1">
@@ -61,6 +68,7 @@ export function PanelPasswords({ store, isOwner, onChange }: { store: Store; isO
             </div>
             {edit === p.key ? (
               <form className="col g-2" onSubmit={save} noValidate>
+                {p.key === 'admin' && <div className="notice">Bu — siz turgan panel. Saqlasangiz, undan chiqasiz va yangi parol bilan qayta kirasiz. Avval yozib oling.</div>}
                 <PasswordInput id={'pw-' + p.key} label={p.title + ' uchun yangi parol'} value={pass} onChange={(v) => { setPass(v); setErr(''); }} error={err} fresh hint="Kamida 8 belgi: harf va raqam" />
                 <div className="grid-2"><button type="button" className="btn btn-outline" onClick={() => setEdit(null)}>Bekor</button><button type="submit" className="btn btn-primary" disabled={busy}>{busy ? 'Saqlanmoqda...' : 'Saqlash'}</button></div>
               </form>
@@ -73,7 +81,7 @@ export function PanelPasswords({ store, isOwner, onChange }: { store: Store; isO
           </div>
         );
       })}
-      {isOwner && <p className="hint">PRO — sizning o‘z panelingiz: raqamingiz va parolingiz bilan kirasiz. Uni Profil bo‘limida almashtirasiz.</p>}
+      <p className="hint">PRO parolini faqat do‘kon egasi o‘z profilida almashtiradi.</p>
     </div>
   );
 }

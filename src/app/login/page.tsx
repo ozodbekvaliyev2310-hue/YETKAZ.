@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { armSound } from '@/lib/sound';
 import { useApp } from '@/lib/app';
 import { supabase, errText, supabaseConfigured } from '@/lib/supabase';
-import { normalizePhone, phoneEmail, prettyPhone, supportTgLink } from '@/lib/format';
+import { normalizePhone, phoneEmail, prettyPhone } from '@/lib/format';
 import { isWrong, signInPass, triesOf } from '@/lib/sign-in';
 import { takeDraft, writeDraft } from '@/lib/resume';
 import { PhoneInput } from '@/components/PhoneInput';
@@ -115,7 +115,7 @@ function LoginInner() {
     e.preventDefault();
     setErr(''); setBad(null);
     if (!supabaseConfigured) { fail('Supabase sozlanmagan (.env.local faylini to‘ldiring)'); return; }
-    if (kind === 'staff' && !info) { wrong('code', 'Kafe egasi bergan 8 belgili kodni yozing'); return; }
+    if (kind === 'staff' && !info) { wrong('code', 'Kafe bergan 8 belgili kodni yozing'); return; }
     if (name.trim().length < 5 || !/\s/.test(name.trim())) { wrong('name', name.trim() ? 'Familiyangizni ham yozing' : 'Ism va familiyangizni yozing'); return; }
     const ph = normalizePhone(phone);
     if (!ph) { wrong('phone', 'Raqamni to‘liq yozing: +998 70 888 88 88'); return; }
@@ -198,9 +198,9 @@ function LoginInner() {
           <button type="button" className="auth-link" aria-expanded={forgot} onClick={() => setForgot(!forgot)}>Parolni unutdim</button>
           {forgot && (
             <div className="card col g-2" style={{ padding: 14, boxShadow: 'none' }}>
-              <p style={{ fontSize: 13, lineHeight: 1.5 }}><strong>Kuryer yoki menejer:</strong> kafe egangizga ayting — Jamoa bo‘limida yangi parol beradi.</p>
-              <p style={{ fontSize: 13, lineHeight: 1.5 }}><strong>Kafe egasi:</strong> adminga yozing, tekshirib vaqtinchalik parol beradi.</p>
-              <a className="btn btn-telegram" href={supportTgLink('Assalomu alaykum! YETKAZ parolimni unutdim.' + (normalizePhone(phone) ? ' Raqamim: ' + prettyPhone(phone) : ''))} target="_blank" rel="noopener noreferrer">Adminga Telegramda yozish</a>
+              <p style={{ fontSize: 13, lineHeight: 1.5 }}><strong>Kuryer yoki menejer:</strong> do‘kon adminiga ayting — Jamoa bo‘limida yangi parol beradi.</p>
+              <p style={{ fontSize: 13, lineHeight: 1.5 }}><strong>Kafe egasi:</strong> Yordam sahifasidagi “Kafe egasiga” bo‘limidan bizga yozing, tekshirib vaqtinchalik parol beramiz.</p>
+              <Link className="btn btn-soft" href="/yordam/#kafe">Yordam: kafe egasiga</Link>
             </div>
           )}
           <p className="auth-note">Raqami bilan ro‘yxatdan o‘tganlar shu yerdan kiradi. Admin, sotuvchi va kuryer paneli do‘kon sahifasidagi “Panel” tugmasida ochiladi.</p>

@@ -7,7 +7,7 @@ import { useApp } from '@/lib/app';
 import { errText, supabase } from '@/lib/supabase';
 import { LoadMore } from '@/components/Net';
 import { WindowList } from '@/components/WindowList';
-import { mfyLine, deliveryQuote, monogram, nextOpenLabel, ratingLabel, storeOpenNow, districtIdOf, todayHours } from '@/lib/format';
+import { mfyLine, deliveryQuote, monogram, nextOpenLabel, prettyPhone, ratingLabel, storeOpenNow, districtIdOf, todayHours } from '@/lib/format';
 import { TIcon } from '@/components/Icons';
 import { storeArt, storeCover } from '@/lib/art';
 import { cachedStore, getPeek, keepStore, loadStore, type StoreBundle } from '@/lib/store-cache';
@@ -176,7 +176,7 @@ function StoreInner() {
   const areaNames = (store.delivery_areas || []).map((a) => districts.find((d) => d.id === a.district_id)?.name).filter(Boolean).join(', ');
 
   const here = panelHere(profile, store);
-  const canAdd = here === 'pro' || here === 'sotuvchi';
+  const canAdd = here === 'sotuvchi'; // taomni faqat sotuvchi qo'shadi (033)
 
   return (
     <div className="col g-5">
@@ -193,13 +193,14 @@ function StoreInner() {
             : <span className="rs-logo">{monogram(store.name)}</span>}
           <h1>{store.name}</h1>
           <p>{[store.category, store.district].filter(Boolean).join(' • ')}</p>
+          {store.phone && <a className="rs-tel tabular" href={'tel:' + store.phone}><TIcon name="phone" size={15} sw={2.2} />{prettyPhone(store.phone)}</a>}
           <div className="rs-state">
             <span className={'badge ' + (open ? 'badge-green' : 'badge-red')}>{open ? 'Ochiq • ' + todayHours(store) : nextOpenLabel(store)}</span>
             {store.rating_count ? <span className="badge badge-amber tabular"><TIcon name="star" size={13} sw={2.2} />{ratingLabel(store)}</span> : null}
           </div>
         </div>
         <div className="rs-acts">
-          <a className="btn btn-outline" href={'tel:' + store.phone}><TIcon name="phone" size={18} sw={2} />Qo‘ng‘iroq</a>
+          <a className="btn btn-outline" href={'tel:' + store.phone} aria-label={'Qo‘ng‘iroq: ' + prettyPhone(store.phone)}><TIcon name="phone" size={18} sw={2} />Qo‘ng‘iroq</a>
           <button type="button" className="btn btn-outline" onClick={() => setFront(true)}><TIcon name="map-pin" size={18} sw={2} />Manzil</button>
           <button type="button" className="btn btn-outline" onClick={() => setQr(true)}><TIcon name="qrcode" size={18} sw={2} />QR kod</button>
         </div>

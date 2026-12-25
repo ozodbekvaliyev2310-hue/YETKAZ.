@@ -202,7 +202,9 @@ async function onApp(event: string, b: Record<string, unknown>) {
   if (!s) return json({ sent: 0, skipped: true });
   if (event === 'courier_app') {
     const c: Msg = { title: '🛵 Kuryer bo‘lmoqchi', body: `${[b.name, b.district].filter(Boolean).join(' • ').slice(0, 160)}\nJamoa bo‘limida ko‘rib, o‘zingiz tanlang.`, url: '/seller/?b=staff', tag: 'yk-kuryer-' + id, urgent: true };
-    const [push, telegram] = await Promise.all([sendPush(event, c, undefined, id), s.owner?.telegram_id ? sendTelegram([s.owner.telegram_id], plain(c)) : 0]);
+    // 033: jamoani Admin paneli boshqaradi
+    const { data: ad } = await db.from('profiles').select('telegram_id').eq('store_id', id).eq('panel', 'admin').not('telegram_id', 'is', null);
+    const [push, telegram] = await Promise.all([sendPush(event, c, undefined, id), sendTelegram(((ad as { telegram_id: number }[]) || []).map((a) => a.telegram_id), plain(c))]);
     return json({ sent: push + telegram, push, telegram });
   }
   if (event === 'plan') {
@@ -217,7 +219,7 @@ async function onApp(event: string, b: Record<string, unknown>) {
   const m: Msg = event === 'app_new'
     ? { title: `🆕 Yangi kafe arizasi #${s.app_no ?? ''}`, body: `${s.name}\nArizani ko‘rib, tasdiqlang.`, url: '/admin/?b=apps', tag: 'yk-ariza-' + id, urgent: true }
     : event === 'app_ok'
-      ? { title: `🎉 «${s.name}» tasdiqlandi!`, body: 'Panelingiz ochildi. Taomlaringizni joylang.', url: '/panel/', tag: 'yk-ariza-' + id, urgent: true }
+      ? { title: `🎉 «${s.name}» tasdiqlandi!`, body: 'Do‘koningiz ochildi. Sotuvchi panelida taomlarni qo‘shing.', url: '/panel/', tag: 'yk-ariza-' + id, urgent: true }
       : { title: `«${s.name}» arizasi rad etildi`, body: 'Sababini adminga yozib so‘rang.', url: '/panel/', tag: 'yk-ariza-' + id };
   // app_new va app_ok Telegram xabarini admin-bot yuboradi (tugmalari bilan)
   const [push, telegram] = await Promise.all([sendPush(event, m, undefined, id), event === 'app_no' && s.owner?.telegram_id ? sendTelegram([s.owner.telegram_id], plain(m)) : 0]);

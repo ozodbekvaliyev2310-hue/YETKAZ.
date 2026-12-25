@@ -7,10 +7,10 @@ import { demoTelegramLinked, preloadTelegram, telegramConfigured, telegramLink, 
 import { TIcon } from '../Icons';
 
 /**
- * Kafe egasi va xodimlari uchun: obuna tugashidan 1 kun oldin Telegramga eslatma.
+ * plan — kafe egasi: tarif eslatmasi va kunlik hisobot; orders — sotuvchi: yangi buyurtma; admin — kuryer arizasi.
  * hideWhenLinked — panel tepasida faqat ulanmaganlarga ko'rsatish uchun.
  */
-export function TelegramReminders({ hideWhenLinked = false, kind = 'plan' }: { hideWhenLinked?: boolean; kind?: 'plan' | 'courier' | 'customer' }) {
+export function TelegramReminders({ hideWhenLinked = false, kind = 'plan' }: { hideWhenLinked?: boolean; kind?: 'plan' | 'orders' | 'admin' | 'courier' | 'customer' }) {
   const { profile, refreshProfile, toast } = useApp();
   const [busy, setBusy] = useState(false);
   const [demoLinked, setDemoLinked] = useState(false);
@@ -45,12 +45,16 @@ export function TelegramReminders({ hideWhenLinked = false, kind = 'plan' }: { h
     <div className={'card tg-remind' + (linked ? ' on' : '')}>
       <span className="tg-remind-ic"><TIcon name="brand-telegram" size={22} sw={1.9} /></span>
       <div className="col g-1" style={{ minWidth: 0, flex: 1 }}>
-        <strong>{kind === 'courier' ? 'Yangi buyurtma Telegramda' : kind === 'customer' ? 'Buyurtma holati Telegramda' : 'Buyurtma va obuna xabarlari Telegramda'}</strong>
+        <strong>{kind === 'courier' ? 'Yangi buyurtma Telegramda' : kind === 'customer' ? 'Buyurtma holati Telegramda' : kind === 'orders' ? 'Yangi buyurtma Telegramda' : kind === 'admin' ? 'Kuryer arizalari Telegramda' : 'Tarif eslatmasi Telegramda'}</strong>
         <span>{kind === 'customer'
           ? (linked ? 'Ulangan. Kafe qabul qilsa, kuryer yo‘lga chiqsa va yetkazilganda Telegramga xabar keladi.' : 'Kafe qabul qilsa, kuryer yo‘lga chiqsa va yetkazilganda Telegramga xabar keladi — saytni ochib o‘tirmaysiz.')
           : kind === 'courier'
           ? (linked ? 'Ulangan. Hududingizda tayyor buyurtma chiqsa Telegramga xabar keladi.' : 'Hududingizda tayyor buyurtma chiqishi bilan Telegramga xabar keladi — panel yopiq bo‘lsa ham.')
-          : (linked ? 'Ulangan. Har yangi buyurtma va tarif tugashidan 1 kun oldin Telegramga xabar keladi.' : 'Har yangi buyurtma Telegramga darhol keladi — panel yopiq bo‘lsa ham. Tarif tugashidan 1 kun oldin eslatma ham.')}</span>
+          : kind === 'orders'
+          ? (linked ? 'Ulangan. Har yangi buyurtma Telegramga darhol keladi.' : 'Har yangi buyurtma Telegramga darhol keladi — panel yopiq bo‘lsa ham.')
+          : kind === 'admin'
+          ? (linked ? 'Ulangan. Kuryer bo‘lmoqchi bo‘lgan odam ariza yuborsa, Telegramga xabar keladi.' : 'Kuryer bo‘lmoqchi bo‘lgan odam ariza yuborsa, Telegramga xabar keladi.')
+          : (linked ? 'Ulangan. Tarif tugashidan 1 kun oldin eslatma keladi.' : 'Tarif tugashidan 1 kun oldin Telegramga eslatma keladi.')}</span>
       </div>
       {linked
         ? (!tgBorn && <button type="button" className="btn btn-outline btn-sm" disabled={busy} onClick={unlink}>O‘chirish</button>)

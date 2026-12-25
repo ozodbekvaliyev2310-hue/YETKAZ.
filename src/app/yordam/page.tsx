@@ -13,8 +13,8 @@ export default function HelpPage() {
     <div className="col g-4 help">
       <h1>Yordam va aloqa</h1>
       <section className="card help-tg">
-        <div><strong>Savolingiz bormi?</strong><span>Telegramda yozing. Buyurtma haqida bo‘lsa, raqamini ham yuboring (masalan #100 001).</span></div>
-        <a className="btn btn-telegram" href={SUPPORT_TG_URL} target="_blank" rel="noopener noreferrer"><TIcon name="brand-telegram" size={18} />{SUPPORT_TG}</a>
+        <div><strong>Savolingiz bormi?</strong><span>Savolingiz bo‘lsa, zakaz bergan do‘koningizga qo‘ng‘iroq qiling, raqami buyurtma sahifasida.</span></div>
+        <Link className="btn btn-primary" href="/orders/"><TIcon name="phone" size={18} />Buyurtmalarim</Link>
       </section>
 
       <section className="card help-list">
@@ -25,15 +25,17 @@ export default function HelpPage() {
         <Q q="O‘zim olib ketsam bo‘ladimi?">Kafe yoqqan bo‘lsa — ha. Savatda “O‘zim olib ketaman”ni tanlaysiz, yetkazish puli olinmaydi. Taom tayyor bo‘lganda holatida ko‘rinadi.</Q>
         <Q q="Buyurtmam qayerda ekanini qanday bilaman?"><Link href="/orders/">Buyurtmalar</Link> sahifasida holati ko‘rinadi: qabul qilindi, tayyorlanmoqda, kuryerda, yetkazildi. Boshqa telefondan telefon va buyurtma raqami bilan topasiz.</Q>
         <Q q="Buyurtmani bekor qilsam bo‘ladimi?">Ha, kafe tayyorlashni boshlaguncha. Buyurtma sahifasida “Bekor qilish”ni bosasiz.</Q>
-        <Q q="Taom noto‘g‘ri keldi yoki kechikdi">Avval kafega qo‘ng‘iroq qiling: raqami buyurtma sahifasida turadi. Hal bo‘lmasa, bizga Telegramda yozing.</Q>
+        <Q q="Taom noto‘g‘ri keldi yoki kechikdi">Zakaz bergan do‘koningizga qo‘ng‘iroq qiling: raqami buyurtma sahifasida va do‘kon sahifasida turadi.</Q>
       </section>
 
-      <section className="card help-list">
+      <section className="card help-list" id="kafe">
         <h2>Kafe egasiga</h2>
+        <p>Savolingiz bo‘lsa Telegramda yozing.</p>
+        <a className="btn btn-telegram" href={SUPPORT_TG_URL} target="_blank" rel="noopener noreferrer"><TIcon name="brand-telegram" size={18} />{SUPPORT_TG}</a>
         <Q q="Kafemni qanday qo‘shaman?"><Link href="/pricing/">Tariflar</Link> sahifasidan ariza yuborasiz: nom, manzil, suratlar va yetkazish narxi. Biz ko‘rib chiqib, tasdiqlaymiz.</Q>
         <Q q="Narxi qancha?">Narxlar va bepul sinov muddati <Link href="/pricing/">Tariflar</Link> sahifasida yozilgan.</Q>
-        <Q q="Panelga qanday kiraman?"><Link href="/login/">Kafe uchun</Link> bo‘limidan telefon raqamingiz va parolingiz bilan. Xodimlar do‘kon sahifasidagi “Panel” tugmasidan o‘z paroli bilan kiradi.</Q>
-        <Q q="Parolni unutdim">Telegramda yozing: do‘kon egasi ekaningizni tekshirib, vaqtinchalik parol beramiz.</Q>
+        <Q q="Panelga qanday kiraman?"><Link href="/login/">Kafe uchun</Link> bo‘limidan telefon raqamingiz va parolingiz bilan. Raqam bilan PRO panel ochiladi: tushum va karta. Taom va buyurtmalar Sotuvchi panelida, sozlamalar Admin panelida. Ular do‘kon sahifasidagi “Panel” tugmasidan o‘z paroli bilan ochiladi.</Q>
+        <Q q="Parolni unutdim">PRO paroli bo‘lsa, yuqoridagi Telegramga yozing: do‘kon egasi ekaningizni tekshirib, vaqtinchalik parol beramiz. Admin parolini egasi o‘z profilida, sotuvchi va kuryernikini Admin panel almashtiradi.</Q>
       </section>
 
       <section className="card help-list">

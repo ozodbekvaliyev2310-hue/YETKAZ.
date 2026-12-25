@@ -7,12 +7,12 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useApp } from '@/lib/app';
 import { supabase, errText } from '@/lib/supabase';
 import {
-  MENU_SECTIONS, SHOP_SECTIONS, STORE_TYPES, PAY_LABEL, PAY_STATUS_LABEL, STATUS_LABEL, statusOf, dateTimeLabel, fmt, normalizePhone, prettyPhone, scheduleError, tashkentDate, cleanDelivery, deliveryMode, deliveryProblem,
-  planLimits, planPrice, siteUrl, dateLabel,
+  MENU_SECTIONS, SHOP_SECTIONS, STORE_TYPES, PAY_LABEL, PAY_STATUS_LABEL, STATUS_LABEL, statusOf, dateTimeLabel, fmt, normalizePhone, prettyPhone, scheduleError, cleanDelivery, deliveryMode, deliveryProblem,
+  planLimits, siteUrl, dateLabel,
 } from '@/lib/format';
 import type { CourierApplication, Order, OrderStatus, Plan, Product, Profile, Store } from '@/lib/types';
 import { Empty, Img, Loader, Modal, ModalHead, StatCard } from '../ui';
-import { ProductCard, QrModal } from '../Catalog';
+import { CardButton, ProductCard, QrModal } from '../Catalog';
 import { removeImages, uploadToImages } from '@/lib/upload';
 import { promoEnd, promoUntilLabel } from '@/lib/promo';
 import { DeliveryEditor, LocationPicker, ScheduleEditor, type DeliveryValue, type LocValue } from '../StoreForm';
@@ -50,7 +50,8 @@ const GROUPS: Record<OFilter, OrderStatus[]> = {
 const PAGE = 30;
 type Counts = { new: number; work: number; done: number; today: number };
 
-export function OrdersBoard({ store, onNewCount }: { store: Store; onNewCount?: (n: number) => void }) {
+/** view — Admin: buyurtmalarni faqat ko'radi. Qabul qilish va holatlar sotuvchida (baza ham tekshiradi) */
+export function OrdersBoard({ store, onNewCount, view = false }: { store: Store; onNewCount?: (n: number) => void; view?: boolean }) {
   const { toast, ask } = useApp();
   const [needCall, setNeedCall] = useState<number[]>([]); // yangi raqam: avval gaplashish kerak (baza hisoblaydi)
   const [orders, setOrders] = useState<Order[] | null>(null);
@@ -81,12 +82,12 @@ export function OrdersBoard({ store, onNewCount }: { store: Store; onNewCount?: 
     else if (t) query = query.ilike('customer_name', '%' + t + '%');
     const [{ data, error }, calls] = await Promise.all([
       query.order('created_at', { ascending: filter !== 'done' ? true : false }).limit(limit),
-      filter === 'new' ? supabase.rpc('store_need_calls', { p_store: store.id }) : null,
+      filter === 'new' && !view ? supabase.rpc('store_need_calls', { p_store: store.id }) : null,
     ]);
     if (error) { toast(errText(error), 'error'); return; }
     if (calls?.data) setNeedCall((calls.data as (number | string)[]).map(Number));
     setOrders((data as Order[]) || []);
-  }, [store.id, filter, q, limit, toast]);
+  }, [store.id, filter, q, limit, view, toast]);
 
   const refresh = useCallback(() => { loadCounts(); load(); }, [loadCounts, load]);
 
@@ -144,9 +145,10 @@ export function OrdersBoard({ store, onNewCount }: { store: Store; onNewCount?: 
       </div>
       <div className="toolbar">
         <input className="input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Qidirish: #100 001, telefon yoki ism" />
-        <SoundButton tune="order" />
-        <NotifyToggle testTitle={'🔔 ' + store.name} testUrl="/seller/" />
+        {!view && <SoundButton tune="order" />}
+        {!view && <NotifyToggle testTitle={'🔔 ' + store.name} testUrl="/seller/" />}
       </div>
+      {view && <p className="hint">Bu yerda buyurtmalar faqat ko‘rinadi. Ularni Sotuvchi paneli qabul qiladi.</p>}
       {orders === null ? <Loader kind="list" /> : !orders.length ? <Empty>{q ? 'Qidiruv bo‘yicha buyurtma topilmadi.' : 'Bu bo‘limda buyurtma yo‘q.'}</Empty> : orders.map((o) => (
         <article key={o.id} className={'card oc' + (o.status === 'YANGI' ? ' new' : '')} style={busyId === o.id ? { opacity: 0.6 } : undefined}>
           <header className="oc-head">
@@ -175,7 +177,7 @@ export function OrdersBoard({ store, onNewCount }: { store: Store; onNewCount?: 
           {o.reject_reason && <div className="notice red">Sabab: {o.reject_reason}</div>}
           {isNew(o) && <p className="oc-tip">Yangi mijoz: avval qo‘ng‘iroq qilib, buyurtmani so‘rang.</p>}
 
-          <div className="oc-main">
+          {!view && <><div className="oc-main">
             <a className="btn btn-soft" href={'tel:' + o.customer_phone}><TIcon name="phone" size={18} sw={2} />Qo‘ng‘iroq</a>
             {isNew(o) && <button type="button" className="btn btn-primary" disabled={busyId === o.id} onClick={() => confirmCall(o)}>Gaplashdim, tasdiqlash</button>}
             {o.status === 'YANGI' && !isNew(o) && <button type="button" className="btn btn-primary" disabled={busyId === o.id} onClick={() => setStatus(o, 'TASDIQLANDI')}>Tasdiqlash</button>}
@@ -188,18 +190,18 @@ export function OrdersBoard({ store, onNewCount }: { store: Store; onNewCount?: 
             <button type="button" onClick={() => printTicket(o, paper)}>Chek</button>
             {['YANGI', 'TASDIQLANDI', 'TAYYORLANMOQDA'].includes(o.status) && <button type="button" className="red" onClick={() => { setReason(''); setRejectFor(o); }}>Rad etish</button>}
             {GROUPS.done.includes(o.status) || o.status === 'AWAITING_PAYMENT' || o.payment_status !== 'PENDING' ? null : <button type="button" className="red" disabled={busyId === o.id} onClick={() => markFake(o)}>Soxta buyurtma</button>}
-          </div>
+          </div></>}
         </article>
       ))}
       {orders && orders.length >= limit && (
         <div className="load-more"><button type="button" className="btn btn-outline" onClick={() => setLimit((l) => l + PAGE)}>Yana {PAGE} ta ko‘rsatish</button></div>
       )}
 
-      <label className="paper-sel">Chek qog‘ozi
+      {!view && <label className="paper-sel">Chek qog‘ozi
         <select className="select" value={paper} onChange={(e) => { const v: Paper = e.target.value === '58' ? 58 : 80; setPaper(v); setPaperState(v); }}>
           <option value="80">80 mm</option><option value="58">58 mm</option>
         </select>
-      </label>
+      </label>}
 
       <Modal open={!!rejectFor} onClose={() => setRejectFor(null)}>
         <div className="col g-3">
@@ -591,7 +593,7 @@ export function StaffAdmin({ store, onChange }: { store: Store; onChange?: () =>
 /* ------------------------------------------------------------------ */
 type PromoDays = 'keep' | 'none' | '0' | '2' | '6';
 
-export function StoreSettings({ store, onSaved, payout = true }: { store: Store; onSaved: () => void; payout?: boolean }) {
+export function StoreSettings({ store, onSaved }: { store: Store; onSaved: () => void }) {
   const { toast, districts } = useApp();
   const dk = 'sozlama_' + store.id;
   const initial = {
@@ -619,6 +621,7 @@ export function StoreSettings({ store, onSaved, payout = true }: { store: Store;
 
   const save = async () => {
     if (f.name.trim().length < 2) { toast('Nomini kiriting', 'error'); return; }
+    const tel = normalizePhone(f.phone); if (!tel) { toast('Do‘kon telefonini to‘liq yozing: +998 70 888 88 88', 'error'); return; }
     const prep = f.prep.trim() ? Math.round(Number(f.prep)) : null;
     if (prep !== null && !(prep >= 5 && prep <= 180)) { toast('Tayyorlash vaqti 5–180 daqiqa bo‘lsin', 'error'); return; }
     const se = scheduleError(f.schedule); if (se) { toast(se, 'error'); return; }
@@ -639,7 +642,7 @@ export function StoreSettings({ store, onSaved, payout = true }: { store: Store;
       : { promo_text: null, promo_until: null };
     setBusy(true);
     const { error } = await supabase.from('stores').update({
-      name: f.name.trim(), category: f.category, description: f.description.trim(), phone: normalizePhone(f.phone) || f.phone.trim(),
+      name: f.name.trim(), category: f.category, description: f.description.trim(), phone: tel,
       region_id: f.loc.regionId, district: f.loc.district, mfy: f.loc.mfy.trim(), address: f.loc.address.trim(), landmark: f.loc.landmark.trim(), lat: f.loc.lat, lng: f.loc.lng,
       schedule: f.schedule, delivery_fee: dl.fee, free_from: f.dl.freeFrom, delivery_areas: dl.areas, min_order: minOrder, is_open: f.is_open,
       banner_url: f.banner_url, logo_url: f.logo_url, storefront_url: f.storefront_url, prep_minutes: prep,
@@ -666,6 +669,7 @@ export function StoreSettings({ store, onSaved, payout = true }: { store: Store;
         <div className="row g-2">
           <button type="button" className={'btn btn-sm ' + (f.is_open ? 'btn-soft' : 'btn-danger-soft')} onClick={() => setF({ ...f, is_open: !f.is_open })}>{f.is_open ? 'Buyurtma qabul qilinadi' : 'Qabul to‘xtatilgan'}</button>
           <button type="button" className="btn btn-outline btn-sm" onClick={() => setQr(true)}>QR kod</button>
+          <CardButton store={store} />
         </div>
       </div>
 
@@ -679,7 +683,7 @@ export function StoreSettings({ store, onSaved, payout = true }: { store: Store;
         </div>
         <div><label className="field-label">Tavsif</label><textarea aria-label="Tavsif" className="textarea" rows={2} maxLength={300} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></div>
         <div className="grid-2">
-          <div><label className="field-label" htmlFor="st-phone">Telefon</label><PhoneInput id="st-phone" value={f.phone} onChange={(phone) => setF((x) => ({ ...x, phone }))} /><p className="hint">Mijozlar shu raqamga qo‘ng‘iroq qiladi</p></div>
+          <div><label className="field-label" htmlFor="st-phone">Do‘kon telefoni</label><PhoneInput id="st-phone" value={f.phone} onChange={(phone) => setF((x) => ({ ...x, phone }))} /><p className="hint">Mijozlar shu raqamga qo‘ng‘iroq qiladi</p></div>
           <div><label className="field-label">O‘rtacha tayyorlash, daqiqa</label><input aria-label="O‘rtacha tayyorlash, daqiqa" className="input tabular" type="number" min={5} max={180} value={f.prep} onChange={(e) => setF({ ...f, prep: e.target.value })} placeholder="Masalan: 20" /></div>
         </div>
       </section>
@@ -738,8 +742,6 @@ export function StoreSettings({ store, onSaved, payout = true }: { store: Store;
         </section>
       )}
 
-      {payout && <PayoutSettings storeId={store.id} />}
-
       {store.promo_text !== undefined && (
         <section className="card col g-3 set-sec">
           <h3>Aksiya banneri</h3>
@@ -770,7 +772,7 @@ export function StoreSettings({ store, onSaved, payout = true }: { store: Store;
             </div>
           )}
           <div className="between wrap g-2">
-            <p className="hint">Kafe sahifasida banner va kafe kartasida “Aksiya” belgisi bo‘lib chiqadi. Muddat tugasa o‘zi yo‘qoladi. Narxlarni o‘zgartirish uchun — Mahsulotlar yoki Promokodlar bo‘limi.</p>
+            <p className="hint">Kafe sahifasida banner va kafe kartasida “Aksiya” belgisi bo‘lib chiqadi. Muddat tugasa o‘zi yo‘qoladi. Narxlarni o‘zgartirish uchun — Sotuvchi paneli yoki Promokodlar bo‘limi.</p>
             {f.promo && <button type="button" className="btn btn-danger-soft btn-sm" onClick={() => setF({ ...f, promo: '', promoDays: 'none' })}>Aksiyani o‘chirish</button>}
           </div>
         </section>
@@ -788,7 +790,7 @@ export function StoreSettings({ store, onSaved, payout = true }: { store: Store;
         <section className="card col g-2 set-sec">
           <h3>Kunlik hisobot</h3>
           <label className="check-row"><input type="checkbox" checked={f.report} onChange={(e) => setF({ ...f, report: e.target.checked })} /> Har kech 23:50 da Telegramga hisobot yuborilsin</label>
-          <p className="hint">Bugun nechta buyurtma yetkazildi, savdo, o‘rtacha chek, kechagiga nisbatan va eng ko‘p sotilgan taom. Faqat kafe egasi va sotuvchilarga (Telegramni ulaganlarga) boradi; buyurtma bo‘lmagan kuni xabar kelmaydi.</p>
+          <p className="hint">Bugun nechta buyurtma yetkazildi, savdo, o‘rtacha chek, kechagiga nisbatan va eng ko‘p sotilgan taom. Faqat kafe egasiga (Telegramni ulagan bo‘lsa) boradi; buyurtma bo‘lmagan kuni xabar kelmaydi.</p>
         </section>
       )}
 
@@ -804,7 +806,8 @@ export function StoreSettings({ store, onSaved, payout = true }: { store: Store;
 /* ------------------------------------------------------------------ */
 /* Kafe kartasi — mijoz "Kafe kartasiga o'tkazma" tanlasa, buyurtmadan keyin shu karta ko'rsatiladi */
 /* ------------------------------------------------------------------ */
-function PayoutSettings({ storeId }: { storeId: string }) {
+/** Faqat PRO panelda: kartani do'kon egasigina ko'radi va o'zgartiradi */
+export function PayoutSettings({ storeId }: { storeId: string }) {
   const { toast } = useApp();
   const [card, setCard] = useState('');
   const [holder, setHolder] = useState('');
@@ -983,88 +986,7 @@ export function InventoryLog({ store }: { store: Store }) {
 }
 
 /* ------------------------------------------------------------------ */
-/* Do'kon hisoboti                                                     */
-/* ------------------------------------------------------------------ */
-export function StoreStats({ store, plan }: { store: Store; plan?: Plan }) {
-  const { toast } = useApp();
-  const [from, setFrom] = useState(tashkentDate(new Date(Date.now() - 29 * 864e5)));
-  const [to, setTo] = useState(tashkentDate());
-  const [s, setS] = useState<{ revenue: number; cost: number; orders: number } | null>(null);
-
-  useEffect(() => {
-    if (!from || !to) return;
-    supabase.rpc('store_stats', { p_from: from, p_to: to }).then(({ data, error }) => {
-      if (error) toast(errText(error), 'error'); else setS(data as { revenue: number; cost: number; orders: number });
-    });
-  }, [from, to, toast]);
-
-  const paid = store.plan_paid_until ? new Date(store.plan_paid_until) : null;
-  return (
-    <div className="col g-4">
-      <div className="between wrap">
-        <h2 style={{ fontSize: 20, fontWeight: 800 }}>Davr bo‘yicha hisob</h2>
-        <div className="row g-2">
-          <input className="input" type="date" aria-label="Sanadan" value={from} onChange={(e) => setFrom(e.target.value)} style={{ height: 36 }} />
-          <input className="input" type="date" aria-label="Sanagacha" value={to} onChange={(e) => setTo(e.target.value)} style={{ height: 36 }} />
-        </div>
-      </div>
-      {!s ? <Loader kind="list" /> : (
-        <div className="stat-grid">
-          <StatCard label="Taomlar savdosi" value={fmt(s.revenue)} />
-          <StatCard label="Tannarx" value={fmt(s.cost)} />
-          <StatCard label="Yalpi foyda" value={fmt(s.revenue - s.cost)} color="var(--green)" />
-          <StatCard label="Yetkazilgan" value={s.orders + ' ta'} />
-        </div>
-      )}
-      <div className="card col g-1" style={{ padding: 15, fontSize: 13 }}>
-        <div>Tarif: <strong>{plan?.name || store.plan_id}</strong>{plan ? ' — ' + planPrice(plan, store.custom_price).amount + ' ' + planPrice(plan, store.custom_price).per : ''}</div>
-        <div>To‘langan muddat: <strong>{paid ? dateLabel(paid) : 'to‘lanmagan'}</strong></div>
-        <span style={{ fontSize: 12, color: 'var(--muted)' }}>Hisobotga faqat “Yetkazildi” holatidagi buyurtmalar kiradi. Tannarx mahsulotga kiritilgan qiymatdan olinadi.</span>
-      </div>
-    </div>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/* Bugungi hisob (faqat kafe egasi)                                    */
-/* ------------------------------------------------------------------ */
-interface TodayData { revenue: number; yesterday: number; orders: number; delivered: number; cancelled: number; top: { name: string; qty: number }[] }
-
-export function TodayCard({ store }: { store: Store }) {
-  const [d, setD] = useState<TodayData | null>(null);
-  const load = useCallback(async () => {
-    const { data, error } = await supabase.rpc('store_today');
-    if (!error && data) setD(data as TodayData);
-  }, []);
-  useEffect(() => {
-    load();
-    const ch = supabase.channel('store-today-' + store.id)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'orders', filter: 'store_id=eq.' + store.id }, () => load())
-      .subscribe();
-    const t = setInterval(load, 60000);
-    return () => { supabase.removeChannel(ch); clearInterval(t); };
-  }, [store.id, load]);
-  if (!d) return null;
-  const diff = d.revenue - d.yesterday;
-  return (
-    <section className="card today" aria-label="Bugungi hisob">
-      <div className="today-main">
-        <span>Bugungi tushum</span>
-        <strong className="tabular">{fmt(d.revenue)}</strong>
-        <small className="tabular">{d.yesterday ? <>Kecha jami {fmt(d.yesterday)}{diff > 0 ? <b> • {fmt(diff)} ko‘p</b> : null}</> : 'Kecha yetkazilgan buyurtma bo‘lmagan'}</small>
-      </div>
-      <dl className="today-nums">
-        <div><dt>Buyurtma</dt><dd className="tabular">{d.orders}</dd></div>
-        <div><dt>Yetkazildi</dt><dd className="tabular">{d.delivered}</dd></div>
-        <div><dt>Bekor</dt><dd className="tabular">{d.cancelled}</dd></div>
-      </dl>
-      {d.top.length > 0 && <p className="today-top">Ko‘p sotildi: {d.top.map((t, i) => <span key={t.name}>{i ? ', ' : ''}<strong>{t.name}</strong> {t.qty} ta</span>)}</p>}
-    </section>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/* Mijozlar (faqat kafe egasi)                                         */
+/* Mijozlar (faqat Admin paneli)                                        */
 /* ------------------------------------------------------------------ */
 interface CustomerRow { phone: string; name: string; orders: number; total: number; last_at: string }
 
@@ -1110,7 +1032,7 @@ export function CustomersList() {
           ))}
         </div>
       )}
-      <span style={{ fontSize: 12, color: 'var(--muted)' }}>Faqat yetkazilgan buyurtmalar sanaladi (yetkazish puli kirmaydi). Bu ro‘yxatni faqat siz ko‘rasiz.</span>
+      <span style={{ fontSize: 12, color: 'var(--muted)' }}>Faqat yetkazilgan buyurtmalar sanaladi (yetkazish puli kirmaydi). Bu ro‘yxat faqat Admin panelida ko‘rinadi.</span>
       </>}
     </div>
   );

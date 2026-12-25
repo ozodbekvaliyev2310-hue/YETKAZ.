@@ -6,13 +6,13 @@ import { TIcon } from '../Icons';
 type Row = { key: string; label: string; icon: string; text: string };
 const SELLER: Row[] = [
   { key: 'orders', label: 'Buyurtmalar', icon: 'receipt', text: 'Yangi buyurtmani qabul qilasiz, tayyor bo‘lsa belgilaysiz, chek chiqarasiz.' },
-  { key: 'products', label: 'Mahsulotlar', icon: 'package', text: 'Taom qo‘shasiz, narx va rasmini o‘zgartirasiz, tugasa “Tugadi” deysiz.' },
+  { key: 'products', label: 'Mahsulotlar', icon: 'package', text: 'Taom, narx, rasm, porsiya va qo‘shimchalarni yozasiz, tugasa “Tugadi” deysiz.' },
   { key: 'staff', label: 'Jamoa', icon: 'users', text: 'Kuryer arizalarini ko‘rib o‘zingiz tanlaysiz, taklif kodi berasiz, jamoadan olasiz.' },
-  { key: 'panels', label: 'Parollar', icon: 'lock', text: 'Admin, sotuvchi va kuryer panelining parolini qo‘yasiz.' },
+  { key: 'panels', label: 'Parollar', icon: 'lock', text: 'Admin (o‘zingizniki), sotuvchi va kuryer parolini almashtirasiz.' },
   { key: 'promos', label: 'Promokodlar', icon: 'discount', text: 'Chegirma kodi yaratasiz: foiz, muddat, necha marta ishlashi.' },
-  { key: 'store', label: 'Kafe sozlamalari', icon: 'settings', text: 'Ish vaqti, yetkazish narxi, manzil va suratlar.' },
-  { key: 'customers', label: 'Mijozlar', icon: 'address-book', text: 'Kim, necha marta va qanchaga buyurtma qilgani, qora ro‘yxat ham shu yerda.' },
-  { key: 'stats', label: 'Tushum', icon: 'chart-bar', text: '7 kunlik tushum, ko‘p sotilganlar, mijoz izohlari va foyda.' },
+  { key: 'store', label: 'Kafe sozlamalari', icon: 'settings', text: 'Ish vaqti, yetkazish narxi, do‘kon telefoni, manzil va suratlar.' },
+  { key: 'customers', label: 'Mijozlar', icon: 'address-book', text: 'Kim, necha marta va qanchaga buyurtma qilgani, izohlar va qora ro‘yxat.' },
+  { key: 'stats', label: 'Tushum', icon: 'chart-bar', text: 'Oxirgi 7 kun tushumi, har kun alohida va jami. Karta raqamingiz ham shu yerda.' },
   { key: 'inventory', label: 'Ombor jurnali', icon: 'list-check', text: 'Mahsulot qachon va qancha kirib-chiqqani.' },
 ];
 const ADMIN: Row[] = [
@@ -37,10 +37,10 @@ const COURIER: Row[] = [
 ];
 
 /** Panelda nima qilsa bo'lishi: birma-bir, bir qatordan. onPick bo'lsa — bosilganda o'sha bo'lim ochiladi */
-export function PanelGuide({ role, keys, onPick, title = 'Bu panelda nima qila olasiz' }: { title?: string; role: Role; keys?: string[]; onPick?: (k: string) => void }) {
+export function PanelGuide({ role, keys, view, onPick, title = 'Bu panelda nima qila olasiz' }: { title?: string; role: Role; keys?: string[]; view?: boolean; onPick?: (k: string) => void }) {
   const base = role === 'courier' ? COURIER : role === 'super_admin' || role === 'pro_admin' ? ADMIN : SELLER;
   const rows = base.filter((r) => role === 'courier' || !keys || keys.includes(r.key))
-    .map((r) => (role === 'pro_admin' && PRO[r.key] ? { ...r, text: PRO[r.key] } : role === 'super_admin' && r.key === 'stores' ? { ...r, label: 'Moderatsiya' } : r));
+    .map((r) => (view && r.key === 'orders' ? { ...r, text: 'Buyurtmalarni kuzatasiz. Qabul qilish — Sotuvchi panelida.' } : role === 'pro_admin' && PRO[r.key] ? { ...r, text: PRO[r.key] } : role === 'super_admin' && r.key === 'stores' ? { ...r, label: 'Moderatsiya' } : r));
   const pick = role === 'courier' ? undefined : onPick;
   return (
     <section className="pg" aria-label="Panelda nima qila olasiz">

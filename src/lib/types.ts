@@ -92,6 +92,8 @@ export interface Store {
   loyalty_pct?: number | null;
   /** 011: kafe kuryer qidiryapti */
   needs_courier?: boolean;
+  /** Bepul sinov arizasida QR vizitka shartiga rozilik vaqti (033) */
+  card_agreed_at?: string | null;
   /** 009: aksiya banneri (migratsiya ishlamagan bo'lsa undefined) */
   promo_text?: string | null;
   promo_until?: string | null;

@@ -12,7 +12,7 @@ export default function PrivacyPage() {
       <ul>
         <li><strong>Mijoz:</strong> ism, telefon, yetkazish manzili va buyurtma tarkibi. Buyurtma uchun hisob ochish kerak emas.</li>
         <li><strong>Kafe egasi va menejer:</strong> ism, telefon, kafe nomi, manzili, suratlari, menyusi, ish vaqti va yetkazish narxlari. Kafe xohlasa, pul o‘tkaziladigan karta raqami.</li>
-        <li><strong>Kuryer:</strong> ism, telefon, yosh, hudud, transport turi va bo‘sh vaqti. Arizani faqat siz tanlagan do‘kon egasi va YETKAZ administratori ko‘radi.</li>
+        <li><strong>Kuryer:</strong> ism, telefon, yosh, hudud, transport turi va bo‘sh vaqti. Arizani faqat siz tanlagan do‘konning administratori va YETKAZ administratori ko‘radi.</li>
         <li><strong>Telegram:</strong> faqat o‘zingiz ulasangiz — bildirishnoma yuborish uchun Telegram raqamli belgisi (ID).</li>
       </ul>
       <p>Joylashuvingizni (GPS) aniqlamaymiz, email so‘ramaymiz, reklama kuzatuvchilari ishlatmaymiz.</p>
@@ -24,7 +24,7 @@ export default function PrivacyPage() {
       </ul>
       <h2>Soxta buyurtmadan himoya</h2>
       <p>Kafe yangi raqamga buyurtmani tasdiqlash uchun qo‘ng‘iroq qiladi va kim, qachon gaplashgani saqlanadi. Buyurtma soxta bo‘lsa, kafe raqamni belgilaydi: telefon, ism, buyurtma va sana qora ro‘yxatda turadi. Bitta kafe 2 marta belgilasa, raqam shu kafeda, 2 ta har xil kafe belgilasa, hamma kafeda bloklanadi.</p>
-      <p>Bu ro‘yxatni faqat belgilagan kafe egasi (o‘zinikini) va YETKAZ administratori ko‘radi. Raqamingiz xato bloklangan bo‘lsa, kafega qo‘ng‘iroq qiling yoki bizga yozing — chiqaramiz.</p>
+      <p>Bu ro‘yxatni faqat belgilagan kafening administratori (o‘zinikini) va YETKAZ administratori ko‘radi. Raqamingiz xato bloklangan bo‘lsa, kafega qo‘ng‘iroq qiling yoki bizga yozing — chiqaramiz.</p>
       <h2>Kim ko‘radi</h2>
       <p>Ism, telefon va manzilingizni faqat buyurtma bergan kafengiz, kuryer va YETKAZ administratori ko‘radi. Ma’lumotni sotmaymiz.</p>
       <p>Ma’lumotlar Supabase bulutli bazasida, sayt esa hosting xizmatida saqlanadi. Bildirishnomalar o‘zingiz yoqsangiz telefoningizga yoki Telegram orqali boradi. Onlayn to‘lov tanlansa, to‘lov Click yoki Payme sahifasida bo‘ladi — karta ma’lumotingiz bizga kelmaydi.</p>

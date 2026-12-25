@@ -1744,7 +1744,7 @@ body { overflow: visible; }
   .footer { padding-bottom: calc(92px + var(--sab)); }
   .sticky-cats { top: calc(58px + var(--sat)); }
 }
-.area-name input, #wz-agree { width: 20px; height: 20px; flex-shrink: 0; accent-color: var(--green); }
+.area-name input, :is(#wz-agree, #wz-card) { width: 20px; height: 20px; flex-shrink: 0; accent-color: var(--green); }
 @media (min-width: 861px) { .wz-draft div { flex: 1 1 0; } .wz-draft .btn { flex: 0 0 auto; } }
 /* Suzuvchi savat turganda pastdagi havolalar uning tagida qolmaydi */
 @media (max-width: 860px) { body:has(.float-cart) .footer { padding-bottom: calc(158px + var(--sab)); } }
@@ -2092,3 +2092,11 @@ body { overflow: visible; }
 .or-x { width: 40px; height: 40px; border: 0; border-radius: 10px; background: transparent; color: var(--muted); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
 .co-item-text .co-note { white-space: normal; overflow-wrap: anywhere; line-height: 1.35; }
 .loy.due { box-shadow: inset 0 0 0 1.5px var(--green); }
+
+/* 033: do'kon telefoni, PRO jami, yordamdagi tugma */
+.rs-tel { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; font-size: 15px; font-weight: 750; color: var(--green-hover); white-space: nowrap; }
+.pro-sum { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--line); font-weight: 750; }
+.pro-sum strong { font-size: 22px; font-weight: 800; color: var(--green-hover); }
+.help-list a.btn { text-decoration: none; width: 100%; max-width: 320px; margin: 12px 0 6px; min-height: 48px; } .help-list a.btn-telegram { color: #fff; }
+.help-list[id] { scroll-margin-top: 90px; }
+.co-shop { align-items: flex-start; min-width: 0; } .co-shop .rs-tel { min-height: 32px; font-size: 14px; }
