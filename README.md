@@ -372,7 +372,7 @@ Tayyor fayllar: `robots.txt` (panellar qidiruvdan yopiq), `sitemap.xml`, `404` s
 
 ## Hududlar ma’lumoti (viloyat → tuman/shahar → MFY)
 
-- **Mahallalar ro‘yxati:** [kenjebaev/regions](https://github.com/kenjebaev/regions) ochiq ma’lumotlari (2025-yil aprel holati) asosida.
+- **Mahallalar ro‘yxati:** 208 tuman/shahar, 9 571 mahalla. Ikki ochiq ro‘yxat (AkhmedovBotir — lotin, fabioakitaa — kirill) solishtirilib, harflar kirillcha asl yozuvdan tiklangan. Farg‘ona viloyatining 9 ta tuman/shahri fargona.saylov.uz hujjati bilan ham solishtirilgan. Rasmiy son (2026-yil 15-yanvar) 8 992 ta: ro‘yxatda yaqinda birlashtirilgan mahallalar ham qoldirilgan.
   Tozalangan: o‘/g‘ tutuq belgilari, buzilgan harflar, takrorlar; tuman nomlari rasmiy yozuvga keltirilgan
   (masalan Bo‘z → **Bo‘ston tumani**, M.Ulug‘bek → **Mirzo Ulug‘bek tumani**).
 - Manbada bo‘lmagan, lekin rasman mavjud tuman/shaharlar qo‘shilgan: Yangihayot tumani, Davlatobod tumani, Yangi Namangan tumani,
@@ -592,3 +592,7 @@ Huquq tekshiruvi har qator uchun emas, so‘rov boshida bir marta bajariladi —
 - Admin kirishi mijozga ko'rinmaydi: logoni 3 soniya ichida 5 marta bosing (`Chrome.tsx`, `logoTap`).
 - `/yordam/` — savol-javob va aloqa; xizmat haqi matni (`FeeNote`) admin sozlamasidan olinadi.
 - Domen olinganda: Vercel → Settings → Domains, keyin `NEXT_PUBLIC_SITE_URL` ni yangi manzilga o'zgartiring. yetkaz.uz boshqa odamniki.
+
+## 44. Mahalla tanlash (004 yangilandi)
+
+Arizada va Kafe sozlamalarida har tuman qatorida “Mahallani tanlash” bor: butun tuman, faqat belgilangan mahallalar, xohlasa har biriga alohida narx. Qidiruv q/k, h/x, o‘/u farqiga qaramaydi va kirillchani ham tushunadi. Eski (buzuq harfli) nomlar do‘kon, profil, manzil va yetkazish hududlarida avtomatik to‘g‘rilanadi. Asaka va Qorasuv shaharlari alohida tuman emas — Asaka va Qo‘rg‘ontepa tumanlari ichida.

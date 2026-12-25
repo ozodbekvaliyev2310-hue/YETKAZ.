@@ -25,11 +25,27 @@ export function loadMfys(districtId: number): Promise<string[]> {
   return req;
 }
 
-/** Qidiruv uchun: katta-kichik harf, o‘/o'/o`/oʻ va g‘ farqi, "MFY" so'zi e'tiborga olinmaydi */
-const fold = (s: string) => s.toLowerCase()
+const CYR: Record<string, string> = { а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'yo', ж: 'j', з: 'z', и: 'i', й: 'y', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'x', ц: 's', ч: 'ch', ш: 'sh', ъ: '', ь: '', э: 'e', ю: 'yu', я: 'ya', ў: 'o', қ: 'q', ғ: 'g', ҳ: 'h', ы: 'i' };
+
+/**
+ * Qidiruv uchun: katta-kichik harf, o‘/o'/o`/oʻ va "MFY" so'zi e'tiborga olinmaydi.
+ * Ko'p adashiladigan harflar bir xil ko'riladi: q=k, h=x, o‘=o=u — "kumtepa" yozsa ham Qumtepa chiqadi. Kirillcha ham bo'ladi.
+ */
+const fold = (s: string) => s.toLowerCase().replace(/[а-яёўқғҳ]/g, (c) => CYR[c] ?? c)
   .replace(/[‘’ʻʼ`']/g, '')
-  .replace(/\b(mfy|qfy|ofy|mahalla(si)?|fuqarolar yig[‘’ʻ'`]?ini)\b/g, '')
-  .replace(/[^a-z0-9а-яёўқғҳ]+/gi, ' ').trim();
+  .replace(/\b(mfy|qfy|ofy|mahalla(si)?|fuqarolar yigini)\b/g, ' ')
+  .replace(/q/g, 'k').replace(/h/g, 'x').replace(/sx/g, 'sh').replace(/cx/g, 'ch').replace(/u/g, 'o')
+  .replace(/[^a-z0-9]+/g, ' ').trim();
+
+/** Nom qidiruvga mosmi (so'zlar tartibi va oradagi bo'shliq muhim emas) */
+export function mfyMatch(name: string, query: string): boolean {
+  const q = fold(query); if (!q) return true;
+  const f = fold(name);
+  return q.split(' ').every((w) => f.includes(w)) || f.replace(/ /g, '').includes(q.replace(/ /g, ''));
+}
+
+/** "Qumtepa MFY" → "Qumtepa" (sarlavhada MFY allaqachon yozilgan joylar uchun) */
+export const mfyShort = (name: string) => name.replace(/\s+MFY$/i, '');
 
 interface Props {
   districtId: number | null;
@@ -77,12 +93,10 @@ export function MfyPicker({ districtId, value, onChange, label = 'Mahalla (MFY)'
     const src = ex.size ? list.filter((n) => !ex.has(fold(n))) : list;
     const q = fold(query);
     if (!q) return src;
-    const words = q.split(' ');
     const starts: string[] = []; const rest: string[] = [];
     for (const n of src) {
-      const f = fold(n);
-      if (!words.every((w) => f.includes(w))) continue;
-      (f.startsWith(q) ? starts : rest).push(n);
+      if (!mfyMatch(n, query)) continue;
+      (fold(n).startsWith(q) ? starts : rest).push(n);
     }
     return [...starts, ...rest];
   }, [list, query, exclude]);

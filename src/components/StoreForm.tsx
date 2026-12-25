@@ -2,10 +2,12 @@
 
 import { useEffect, useState } from 'react';
 import { useApp } from '@/lib/app';
-import { WEEKDAYS, WEEKDAYS_SHORT, defaultSchedule, deliveryProblem, fmt, mfyKey, type DeliveryMode } from '@/lib/format';
+import { WEEKDAYS, WEEKDAYS_SHORT, defaultSchedule, deliveryProblem, fmt, type DeliveryMode } from '@/lib/format';
 import type { DaySchedule, DeliveryArea } from '@/lib/types';
 import { TIcon } from './Icons';
-import { MfyPicker } from './MfyPicker';
+import { MfyPicker, mfyShort } from './MfyPicker';
+import { MfySheet } from './MfySheet';
+import { MoneyInput } from './MoneyInput';
 import { DeliveryList } from './DeliveryList';
 
 
@@ -81,31 +83,19 @@ export function ScheduleEditor({ value, onChange }: { value: DaySchedule[]; onCh
   );
 }
 
-/* ------------------------------------------------------------------ */
-/* Yetkazish: narx, bepul summa, tumanlar                              */
-/* ------------------------------------------------------------------ */
-/** So'm maydoni: "50 000" ko'rinishida yoziladi; bo'sh — null */
-export function MoneyInput({ value, onChange, placeholder, label, id }: { value: number | null; onChange: (v: number | null) => void; placeholder?: string; label: string; id?: string }) {
-  const show = value === null ? '' : String(value).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
-  return (
-    <input id={id} className="input tabular money-in" type="text" inputMode="numeric" autoComplete="off" value={show} placeholder={placeholder} aria-label={label}
-      onChange={(e) => { const d = e.target.value.replace(/\D/g, '').slice(0, 8); onChange(d === '' ? null : Number(d)); }} />
-  );
-}
-
 export interface DeliveryValue { fee: number | null; freeFrom: number | null; areas: DeliveryArea[]; mode: DeliveryMode }
 
 /**
  * Yetkazish sozlamasi — faqat shu kafe uchun: viloyat → tumanlar belgilanadi, narx hammasiga bir xil yoki har tumanga alohida.
- * simple — ariza oynasi: mahalla bo'yicha tanlov ko'rsatilmaydi (keyin "Kafe sozlamalari"da bor).
+ * Har tuman ichida mahallalarni ham tanlash mumkin (MfySheet). simple — ariza oynasi: ogohlantirishlar qisqaroq.
  */
 export function DeliveryEditor({ value, onChange, homeRegion, simple }: { value: DeliveryValue; onChange: (v: DeliveryValue) => void; homeRegion: string; simple?: boolean }) {
   const { regions, districts } = useApp();
   const [region, setRegion] = useState(homeRegion || 'fergana');
   const [fill, setFill] = useState<number | null>(null);
   useEffect(() => { if (homeRegion) setRegion(homeRegion); }, [homeRegion]);
-  // "Faqat mahallalar" rejimi ochiq tumanlar (MFY qo'shilmaguncha butun tuman hisoblanadi)
-  const [mfyMode, setMfyMode] = useState<Set<number>>(() => new Set(value.areas.filter((a) => a.mfys && a.mfys.length).map((a) => a.district_id)));
+  // mahallalari tanlanayotgan tuman (oyna ochiq)
+  const [sheet, setSheet] = useState<number | null>(null);
   const each = value.mode === 'each';
   const list = districts.filter((d) => d.region_id === region);
   const cities = list.filter((d) => / shahri$/.test(d.name));
@@ -115,18 +105,7 @@ export function DeliveryEditor({ value, onChange, homeRegion, simple }: { value:
   const setAreas = (areas: DeliveryArea[]) => onChange({ ...value, areas });
   const patch = (id: number, p: Partial<DeliveryArea>) => setAreas(value.areas.map((a) => (a.district_id === id ? { ...a, ...p } : a)));
   const toggle = (id: number, on: boolean) => {
-    if (!on) setMfyMode((m) => { const n = new Set(m); n.delete(id); return n; });
     setAreas(on ? [...value.areas, { district_id: id, fee: null }] : value.areas.filter((a) => a.district_id !== id));
-  };
-  const setMode = (id: number, only: boolean) => {
-    setMfyMode((m) => { const n = new Set(m); if (only) n.add(id); else n.delete(id); return n; });
-    if (!only) patch(id, { mfys: null });
-  };
-  const addMfy = (id: number, name: string) => {
-    const a = picked.get(id); if (!a) return;
-    const cur = a.mfys || [];
-    if (cur.some((m) => mfyKey(m.name) === mfyKey(name))) return;
-    patch(id, { mfys: [...cur, { name, fee: null }] });
   };
   /** Yozilgan narxlar yo'qolmaydi: bir xil narx har tumanga ko'chadi, orqaga qaytilsa — birinchi yozilgani olinadi */
   const setPrice = (mode: DeliveryMode) => {
@@ -137,7 +116,7 @@ export function DeliveryEditor({ value, onChange, homeRegion, simple }: { value:
   const allOn = list.length > 0 && list.every((d) => picked.has(d.id));
   const citiesOn = cities.length > 0 && cities.every((d) => picked.has(d.id));
   const addMany = (ds: typeof list) => setAreas([...value.areas, ...ds.filter((d) => !picked.has(d.id)).map((d) => ({ district_id: d.id, fee: null }))]);
-  const clearRegion = () => { setAreas(value.areas.filter((a) => !list.some((d) => d.id === a.district_id))); setMfyMode((m) => new Set([...m].filter((id) => !list.some((d) => d.id === id)))); };
+  const clearRegion = () => { setAreas(value.areas.filter((a) => !list.some((d) => d.id === a.district_id))); };
   const err = deliveryProblem(value, districts);
   const missing = each ? value.areas.filter((a) => a.fee === null).length : 0;
 
@@ -188,48 +167,24 @@ export function DeliveryEditor({ value, onChange, homeRegion, simple }: { value:
         <div className="area-list">
           {list.map((d) => {
             const a = picked.get(d.id);
-            const only = !!a && mfyMode.has(d.id);
             const mfys = a?.mfys || [];
-            const dFee = a ? (each ? a.fee : value.fee) : null;
             return (
               <div key={d.id} className={'area-item' + (a ? ' on' : '')}>
                 <div className="area-row">
                   <label className="check-row area-name">
                     <input type="checkbox" checked={!!a} onChange={(e) => toggle(d.id, e.target.checked)} />
-                    <span className="area-label">{d.name}{a && !simple && <small>{only && mfys.length ? mfys.length + ' ta mahalla' : 'butun tuman'}</small>}</span>
+                    <span className="area-label">{d.name}</span>
                   </label>
                   {!a ? <span className="area-off">yetkazilmaydi</span>
                     : each ? <MoneyInput value={a.fee} onChange={(f) => patch(d.id, { fee: f })} label={d.name + ' narxi'} placeholder="Narx" />
                       : <strong className="area-fee tabular">{value.fee === null ? '—' : value.fee ? fmt(value.fee) : 'Bepul'}</strong>}
                 </div>
-                {a && !simple && (
-                  <div className="area-mfy">
-                    <div className="seg" role="group" aria-label={d.name + ': qayerga'}>
-                      <button type="button" className={!only ? 'on' : ''} aria-pressed={!only} onClick={() => setMode(d.id, false)}>Butun tuman</button>
-                      <button type="button" className={only ? 'on' : ''} aria-pressed={only} onClick={() => setMode(d.id, true)}>Faqat mahallalar{mfys.length ? ' (' + mfys.length + ')' : ''}</button>
-                    </div>
-                    {only && (
-                      <>
-                        {mfys.length === 0 && <span className="hint">Mahalla qo‘shilmaguncha butun tumanga yetkaziladi.</span>}
-                        {mfys.length > 0 && (
-                          <div className="mfy-rows">
-                            {mfys.map((m) => (
-                              <div key={m.name} className="mfy-row">
-                                <span className="mfy-row-name">{m.name}</span>
-                                <MoneyInput value={m.fee} label={m.name + ' narxi'} placeholder={dFee === null ? 'Narx' : fmt(dFee).replace(' so‘m', '')}
-                                  onChange={(f) => patch(d.id, { mfys: mfys.map((x) => (x.name === m.name ? { ...x, fee: f } : x)) })} />
-                                <button type="button" className="mfy-x" aria-label={m.name + 'ni olib tashlash'}
-                                  onClick={() => patch(d.id, { mfys: mfys.filter((x) => x.name !== m.name) })}><TIcon name="x" size={16} sw={2.2} /></button>
-                              </div>
-                            ))}
-                          </div>
-                        )}
-                        <MfyPicker districtId={d.id} value="" onChange={() => undefined} onPick={(n) => addMfy(d.id, n)} exclude={mfys.map((m) => m.name)}
-                          label="" placeholder="Mahalla qo‘shish — qidiring" id={'dl-mfy-' + d.id} />
-                        {mfys.length > 0 && <span className="hint">Mahalla narxi bo‘sh qolsa — tuman narxi ({dFee ? fmt(dFee) : 'bepul'}) olinadi.</span>}
-                      </>
-                    )}
-                  </div>
+                {a && (
+                  <button type="button" className="area-pick" onClick={() => setSheet(d.id)} aria-label={d.name + ': mahallalarni tanlash'}>
+                    <span><strong>{mfys.length ? mfys.length + ' ta mahalla' : 'Butun tuman'}</strong>
+                      <small>{mfys.length ? mfys.slice(0, 4).map((m) => mfyShort(m.name)).join(', ') + (mfys.length > 4 ? ' va yana ' + (mfys.length - 4) + ' ta' : '') : 'Hamma mahallaga'}</small></span>
+                    <em>{mfys.length ? 'O‘zgartirish' : 'Mahallani tanlash'}<TIcon name="chevron-right" size={16} sw={2.2} /></em>
+                  </button>
                 )}
               </div>
             );
@@ -254,6 +209,10 @@ export function DeliveryEditor({ value, onChange, homeRegion, simple }: { value:
         </div>
       )}
       {!simple && err && <div className="notice red">{err}</div>}
+      {sheet !== null && picked.has(sheet) && (
+        <MfySheet open districtId={sheet} districtName={byId.get(sheet)?.name || 'Tuman'} value={picked.get(sheet)?.mfys || []} fee={each ? picked.get(sheet)?.fee ?? null : value.fee}
+          onClose={() => setSheet(null)} onSave={(mfys) => patch(sheet, { mfys })} />
+      )}
     </div>
   );
 }

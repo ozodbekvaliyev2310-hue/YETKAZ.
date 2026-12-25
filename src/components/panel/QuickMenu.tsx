@@ -6,7 +6,7 @@ import { fmt } from '@/lib/format';
 import { errText, supabase } from '@/lib/supabase';
 import { clearDraft, readDraft, writeDraft } from '@/lib/resume';
 import { PREP_CHOICES, PREP_ERR, prepLabel, readPrep } from '@/lib/prep';
-import { MoneyInput } from '../StoreForm';
+import { MoneyInput } from '../MoneyInput';
 import { PrepInput, PrepPick } from '../PrepPick';
 import { Modal, ModalHead } from '../ui';
 

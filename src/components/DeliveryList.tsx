@@ -3,6 +3,13 @@
 import { useApp } from '@/lib/app';
 import { fmt } from '@/lib/format';
 import type { DeliveryArea } from '@/lib/types';
+import { mfyShort } from './MfyPicker';
+
+/** Mahallalar: ko'p bo'lsa — soni, bosilsa to'liq ro'yxat */
+function MfyNames({ items }: { items: string[] }) {
+  if (items.length <= 6) return <small>{items.join(', ')}</small>;
+  return <details className="dl-more"><summary>Faqat {items.length} ta mahalla — ko‘rish</summary><small>{items.join(', ')}</small></details>;
+}
 
 /** Qayerlarga yetkaziladi va har birining narxi — aniq ro'yxat. mine — mijozning tumani (ajratib ko'rsatiladi) */
 export function DeliveryList({ fee, freeFrom, areas, mine }: { fee: number | null; freeFrom: number | null; areas: DeliveryArea[]; mine?: number | null }) {
@@ -19,7 +26,7 @@ export function DeliveryList({ fee, freeFrom, areas, mine }: { fee: number | nul
             const f = a.fee ?? fee;
             return (
               <div key={a.district_id} className={'dl-sum-row' + (mine === a.district_id ? ' mine' : '')}>
-                <span>{by.get(a.district_id)?.name}{a.mfys?.length ? <small>{a.mfys.map((m) => m.name + (m.fee !== null && m.fee !== f ? ' — ' + price(m.fee) : '')).join(', ')}</small> : null}</span>
+                <span>{by.get(a.district_id)?.name}{a.mfys?.length ? <MfyNames items={a.mfys.map((m) => mfyShort(m.name) + (m.fee !== null && m.fee !== f ? ' — ' + price(m.fee) : ''))} /> : null}</span>
                 <strong className={'tabular' + (f === null ? ' miss' : '')}>{price(f)}</strong>
               </div>
             );
