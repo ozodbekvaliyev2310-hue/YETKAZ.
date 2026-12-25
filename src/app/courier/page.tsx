@@ -12,7 +12,7 @@ export default function CourierPage() {
   if (status === 'denied' || !profile) return <AccessDenied profile={profile!} need="kuryerlar" />;
   if (needsPassword(profile)) return <OwnerPassword />;
   return (
-    <PanelShell role="courier" nav={[{ key: 'deliveries', label: 'Yetkazishlar', icon: 'motorbike' }]} section={section} onSection={setSection}>
+    <PanelShell role="courier" title={profile.panel ? 'Kuryer paneli' : undefined} nav={[{ key: 'deliveries', label: 'Yetkazishlar', icon: 'motorbike' }]} section={section} onSection={setSection}>
       <CourierPanel me={profile} />
     </PanelShell>
   );

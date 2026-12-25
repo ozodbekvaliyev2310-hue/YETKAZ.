@@ -569,3 +569,10 @@ Huquq tekshiruvi har qator uchun emas, so‘rov boshida bir marta bajariladi —
 
 - Do'kon sahifasi: surat, logo o'rtada, holati, 3 ta asosiy ma'lumot, Qo'ng'iroq / Manzil / QR, keyin menyu. Kirish surati va xarita "Manzil" oynasida.
 - Har do'kon sahifasida "Do'kon paneli" (`src/components/StoreDoor.tsx`): egasi yoki xodimi raqam va paroli bilan kiradi, kirgan bo'lsa panel darhol ochiladi. Begona raqam bilan bu do'konning paneli ochilmaydi, o'ziniki ochiladi.
+
+## 40. Har do'konda 4 ta panel (028)
+
+- **Sotuvchi** (buyurtma, mahsulot), **Kuryer** (yetkazish), **Admin** (ish vaqti, jamoa, sotuvchi va kuryer paroli, bugungi hisob), **PRO** (egasi: hammasi, 7 kunlik tushum, ko'p sotilganlar, izohlar).
+- Parollarni do'kon ochayotgan odam arizaning 5-bosqichida qo'yadi. Keyin PRO → "Parollar"da almashtiradi; Admin faqat sotuvchi va kuryernikini.
+- Kirish: do'kon sahifasi → "Do'kon paneli" → panel → parol. PRO da raqam ham so'raladi. Tarifi tugagan do'konda ham ishlaydi.
+- Panel hisoblari `auth.users` da `<panel>.<do'kon id>@panel.yetkaz.invalid`; chegaralarni server tekshiradi (`my_boss_store`, `store_pro`).

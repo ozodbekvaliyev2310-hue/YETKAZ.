@@ -1,12 +1,12 @@
 'use client';
 
-import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useApp } from '@/lib/app';
 import { errText, supabase } from '@/lib/supabase';
 import { normalizePhone, phoneEmail, prettyPhone, supportTgLink } from '@/lib/format';
-import type { Store } from '@/lib/types';
+import { PANELS, isPanel, lastPanel, panelEmail, panelHere, panelInfo, type PanelKey } from '@/lib/panels';
 import { TIcon } from './Icons';
 import { Modal, ModalHead } from './ui';
 import { PhoneInput } from './PhoneInput';
@@ -14,64 +14,92 @@ import { PasswordInput } from './Password';
 import { panelPath } from './panel/PanelShell';
 
 /**
- * Har do'kon sahifasidagi "Do'kon paneli" eshigi. Egasi yoki xodimi kirgan bo'lsa — panel darhol ochiladi,
- * bo'lmasa raqam va parol so'raladi. Telefonda boshqa hisob (masalan admin) ochiq bo'lsa ham kirsa bo'ladi.
+ * Har do'kon sahifasidagi "Do'kon paneli" eshigi: 4 ta paneldan biri tanlanadi va paroli yoziladi.
+ * Telefonda boshqa hisob (masalan admin) ochiq bo'lsa ham kirsa bo'ladi. Havolada ?panel=kuryer bo'lsa — o'sha panel darhol so'raladi.
  */
-export function StoreDoor({ store, mine }: { store: Store; mine: boolean }) {
+export function StoreDoor({ store }: { store: { id: string; slug: string; name: string; phone?: string; owner_id?: string } }) {
   const { profile, refreshProfile, toast } = useApp();
   const router = useRouter();
   const path = usePathname();
+  const want = useSearchParams().get('panel');
+  const here = panelHere(profile, store);
   const [open, setOpen] = useState(false);
+  const [pick, setPick] = useState<PanelKey | null>(null);
   const [phone, setPhone] = useState('+998 ');
   const [pass, setPass] = useState('');
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const [going, setGoing] = useState(''); // qaysi panelga o'tilyapti: ochilguncha oyna turadi
 
-  useEffect(() => { if (open) { setPhone(prettyPhone(store.phone)); setPass(''); setErr(''); router.prefetch('/seller/'); } }, [open, store.phone, router]);
+  const show = (k: PanelKey | null) => { setPick(k); setPass(''); setErr(''); setPhone(store.phone ? prettyPhone(store.phone) : '+998 '); setOpen(true); router.prefetch(k === 'kuryer' ? '/courier/' : '/seller/'); };
+  useEffect(() => { if (want) show(isPanel(want) ? want : null); }, [want, store.id]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!going || path !== '/store/') return;
     const t = setTimeout(() => window.location.assign(going), 5000);
     return () => clearTimeout(t);
   }, [going, path]);
 
+  const go = (to: string) => { setGoing(to); router.push(to); };
+  const choose = (k: PanelKey) => { if (k === here) { lastPanel.set({ slug: store.slug, name: store.name, panel: k }); go(k === 'kuryer' ? '/courier/' : '/seller/'); } else show(k); };
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault(); setErr('');
-    if (!normalizePhone(phone)) { setErr('Raqamni to‘liq yozing: +998 70 888 88 88'); return; }
+    if (!pick) return;
+    if (pick === 'pro' && !normalizePhone(phone)) { setErr('Raqamni to‘liq yozing: +998 70 888 88 88'); return; }
     if (!pass) { setErr('Parolni yozing'); return; }
     setBusy(true);
-    const { data, error } = await supabase.auth.signInWithPassword({ email: phoneEmail(phone), password: pass });
-    if (error || !data.session) { setBusy(false); setErr(errText(error)); return; }
+    const email = pick === 'pro' ? phoneEmail(phone) : panelEmail(store.id, pick);
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password: pass });
+    if (error || !data.session) {
+      setBusy(false);
+      setErr(!/invalid login/i.test(error?.message || '') ? errText(error) : pick === 'pro' ? 'Raqam yoki parol noto‘g‘ri' : 'Parol noto‘g‘ri yoki hali qo‘yilmagan. Uni do‘kon egasi PRO panelda, “Parollar”da qo‘yadi.');
+      return;
+    }
     const { data: p } = await supabase.from('profiles').select('role,store_id').eq('id', data.session.user.id).maybeSingle();
     await refreshProfile();
     const me = p as { role: Parameters<typeof panelPath>[0]; store_id: string | null } | null;
-    const here = store.owner_id === data.session.user.id || me?.store_id === store.id;
-    if (!here) toast('Bu raqam «' + store.name + '»niki emas — o‘z panelingiz ochildi', 'info');
-    const to = panelPath(me?.role);
-    setGoing(to); router.push(to);
+    if (me?.store_id === store.id || store.owner_id === data.session.user.id) lastPanel.set({ slug: store.slug, name: store.name, panel: pick });
+    else toast('Bu raqam «' + store.name + '»niki emas — o‘z panelingiz ochildi', 'info');
+    go(panelPath(me?.role));
   };
 
-  const inner = (
-    <>
-      <span className="door-ic"><TIcon name="building-store" size={21} sw={1.9} /></span>
-      <span className="door-txt"><strong>Do‘kon paneli</strong><span>{mine ? 'Buyurtmalar, menyu, jamoa va hisobot' : 'Shu do‘kon egasi va xodimlari uchun'}</span></span>
-      <TIcon name="chevron-right" size={20} sw={2.2} />
-    </>
-  );
-  if (mine) return <Link href="/seller/" className="card door">{inner}</Link>;
+  const info = pick ? panelInfo(pick) : null;
   return (
     <>
-      <button type="button" className="card door" onClick={() => setOpen(true)}>{inner}</button>
+      <button type="button" className="card door" onClick={() => show(null)}>
+        <span className="door-ic"><TIcon name="building-store" size={21} sw={1.9} /></span>
+        <span className="door-txt"><strong>Do‘kon paneli</strong><span>Sotuvchi, kuryer, admin va PRO</span></span>
+        <TIcon name="chevron-right" size={20} sw={2.2} />
+      </button>
       <Modal open={open} onClose={() => { if (!going) setOpen(false); }}>
-        <form className="col g-3" onSubmit={submit} noValidate>
-          <ModalHead title={store.name} sub="Do‘kon paneliga kirish" onClose={() => setOpen(false)} />
-          {profile?.role === 'super_admin' && <div className="notice">Hozir admin bo‘lib turibsiz. Kirsangiz, shu telefonda do‘kon hisobi ochiladi. Adminga qaytish: pastdagi 7.</div>}
-          <div><label className="field-label" htmlFor="dr-phone">Telefon raqami</label><PhoneInput id="dr-phone" login value={phone} onChange={(v) => { setPhone(v); setErr(''); }} /></div>
-          <PasswordInput id="dr-pass" label="Parol" value={pass} onChange={(v) => { setPass(v); setErr(''); }} />
-          <div className="op-err" aria-live="polite">{err}</div>
-          <button type="submit" className="btn btn-primary btn-lg" disabled={busy || !!going}>{going ? 'Panel ochilmoqda...' : busy ? 'Tekshirilmoqda...' : 'Panelni ochish'}</button>
-          <a className="auth-link" href={supportTgLink('Assalomu alaykum! «' + store.name + '» paneli parolini unutdim.')} target="_blank" rel="noopener noreferrer">Parolni unutdim</a>
-        </form>
+        {!info ? (
+          <div className="col g-3">
+            <ModalHead title={store.name} sub="Qaysi panelga kirasiz?" onClose={() => setOpen(false)} />
+            <div className="door-list">
+              {PANELS.map((p) => (
+                <button key={p.key} type="button" className={'door-row' + (here === p.key ? ' on' : '')} disabled={!!going} onClick={() => choose(p.key)}>
+                  <span className="door-ic"><TIcon name={p.icon} size={20} sw={1.9} /></span>
+                  <span className="door-txt"><strong>{p.title}</strong><span>{here === p.key ? 'Siz shu paneldasiz — ochish' : p.text}</span></span>
+                  <TIcon name={here === p.key ? 'arrow-right' : 'lock'} size={18} sw={2} />
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <form className="col g-3" onSubmit={submit} noValidate>
+            <ModalHead title={info.title + ' paneli'} sub={store.name} onClose={() => setOpen(false)} />
+            {profile?.role === 'super_admin' && <div className="notice">Hozir sayt admini bo‘lib turibsiz. Kirsangiz, shu telefonda {info.title} paneli ochiladi. Qaytish: pastdagi 7.</div>}
+            {pick === 'pro' && <div><label className="field-label" htmlFor="dr-phone">Egasining raqami</label><PhoneInput id="dr-phone" login value={phone} onChange={(v) => { setPhone(v); setErr(''); }} /></div>}
+            <PasswordInput id="dr-pass" label={info.title + ' paroli'} value={pass} onChange={(v) => { setPass(v); setErr(''); }} />
+            <div className="op-err" aria-live="polite">{err}</div>
+            <button type="submit" className="btn btn-primary btn-lg" disabled={busy || !!going}>{going ? 'Panel ochilmoqda...' : busy ? 'Tekshirilmoqda...' : 'Panelni ochish'}</button>
+            <div className="door-foot">
+              <button type="button" className="auth-link" disabled={busy || !!going} onClick={() => setPick(null)}>Boshqa panel</button>
+              {pick === 'pro' ? <a className="auth-link" href={supportTgLink('Assalomu alaykum! «' + store.name + '» PRO parolini unutdim.')} target="_blank" rel="noopener noreferrer">Parolni unutdim</a>
+                : <Link className="auth-link" href="/login/">O‘z raqamim bilan kirish</Link>}
+            </div>
+          </form>
+        )}
       </Modal>
     </>
   );

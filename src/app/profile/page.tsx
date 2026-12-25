@@ -101,16 +101,18 @@ function ProfileInner() {
       {(profile.role === 'seller' || profile.role === 'manager' || profile.role === 'super_admin') && <TelegramReminders />}
       {profile.role === 'courier' && <TelegramReminders kind="courier" />}
       {profile.role === 'customer' && <TelegramReminders kind="customer" />}
+      {profile.panel ? <p className="hint">Bu panelning parolini do‘kon egasi (PRO) “Parollar” bo‘limida almashtiradi.</p> : (
       <div style={{ borderTop: '1px solid var(--line)', paddingTop: 14 }} className="col g-2">
         <PasswordInput id="pf-pass" label="Yangi parol" value={pass} onChange={(v) => { setPass(v); setPassErr(''); }} error={passErr} fresh hint="Kamida 8 belgi: harf va raqam" />
         <button type="button" className="btn btn-outline" disabled={!pass || busy} onClick={changePass}>Parolni almashtirish</button>
       </div>
+      )}
       {profile.role === 'customer' && !taklif && <InviteBox />}
       <div className="grid-2">
         <Link href="/orders/" className="btn btn-soft">Buyurtmalarim</Link>
         <button type="button" className="btn btn-danger-soft" onClick={async () => { await signOut(); router.replace('/'); }}>Chiqish</button>
       </div>
-      <DeleteAccount profile={profile} />
+      {!profile.panel && <DeleteAccount profile={profile} />}
     </div>
   );
 }

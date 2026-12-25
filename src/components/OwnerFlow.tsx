@@ -18,7 +18,7 @@ export const ownerKey = {
 
 const isPaid = (s: Store) => !!s.plan_paid_until && new Date(s.plan_paid_until) > new Date();
 const STEPS: [string, string][] = [
-  ['Parol qo‘yildi', 'Panelga raqamingiz va shu parol bilan kirasiz'],
+  ['Parollar qo‘yildi', 'PRO panelga raqamingiz va parolingiz bilan kirasiz'],
   ['Ariza yuborildi', 'Kafe ma’lumotlari bizda'],
   ['Tarif tasdiqlanadi', 'To‘lov chekini Telegramda yuborasiz, admin tasdiqlaydi'],
   ['Panel ochiladi', 'Taom qo‘shib, buyurtma qabul qilasiz'],

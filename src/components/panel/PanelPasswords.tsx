@@ -1,0 +1,79 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import { useApp } from '@/lib/app';
+import { supabase, errText } from '@/lib/supabase';
+import { siteUrl } from '@/lib/format';
+import { PANELS, doorPath, type PanelKey } from '@/lib/panels';
+import type { Store } from '@/lib/types';
+import { TIcon } from '../Icons';
+import { PasswordInput, passwordError } from '../Password';
+import { Loader } from '../ui';
+
+type Key = Exclude<PanelKey, 'pro'>;
+
+/** Panel parollari: PRO — uchalasini, Admin — sotuvchi va kuryernikini qo'yadi. Eski parol bilan ochiq turgan panel chiqib ketadi */
+export function PanelPasswords({ store, isOwner, onChange }: { store: Store; isOwner: boolean; onChange?: () => void }) {
+  const { toast } = useApp();
+  const [set, setSet] = useState<string[] | null>(null);
+  const [edit, setEdit] = useState<Key | null>(null);
+  const [pass, setPass] = useState('');
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  const load = useCallback(async () => {
+    const { data, error } = await supabase.from('profiles').select('panel').eq('store_id', store.id).not('panel', 'is', null);
+    if (error) { toast(errText(error), 'error'); setSet((x) => x || []); return; }
+    setSet(((data as { panel: string }[]) || []).map((p) => p.panel));
+  }, [store.id, toast]);
+  useEffect(() => { load(); }, [load]);
+
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const pe = passwordError(pass, pass); if (pe) { setErr(pe); return; }
+    setBusy(true); setErr('');
+    const { error } = await supabase.rpc('set_panel_password', { p_panel: edit, p_password: pass });
+    setBusy(false);
+    if (error) { setErr(errText(error)); return; }
+    toast('Parol saqlandi. Uni o‘zingizga yozib oling'); setEdit(null); setPass(''); load(); onChange?.();
+  };
+  const share = async (k: Key, title: string) => {
+    const text = `«${store.name}» — ${title} paneli: ${siteUrl()}${doorPath(store.slug, k)}`;
+    if (navigator.share) { try { await navigator.share({ text }); return; } catch (e) { if ((e as Error).name === 'AbortError') return; } }
+    try { await navigator.clipboard.writeText(text); toast('Havola nusxalandi. Parolni alohida ayting'); } catch { toast(text, 'info'); }
+  };
+
+  if (!set) return <Loader kind="list" />;
+  const rows = PANELS.filter((p) => p.key !== 'pro' && (isOwner || p.key !== 'admin')) as { key: Key; title: string; text: string; icon: string }[];
+  return (
+    <div className="col g-3">
+      <div className="col g-1">
+        <h2 style={{ fontSize: 20, fontWeight: 800 }}>Parollar</h2>
+        <p className="hint">Har panelning o‘z paroli bor. Parol almashtirilsa, eski parol bilan ochiq turgan telefon qayta kirishi kerak bo‘ladi.</p>
+      </div>
+      {rows.map((p) => {
+        const has = set.includes(p.key);
+        return (
+          <div key={p.key} className="card pw-row">
+            <div className="pw-top">
+              <span className="door-ic"><TIcon name={p.icon} size={20} sw={1.9} /></span>
+              <span className="door-txt"><strong>{p.title}</strong><span>{p.text}</span></span>
+              <span className={'badge ' + (has ? 'badge-green' : 'badge-amber')}>{has ? 'Qo‘yilgan' : 'Qo‘yilmagan'}</span>
+            </div>
+            {edit === p.key ? (
+              <form className="col g-2" onSubmit={save} noValidate>
+                <PasswordInput id={'pw-' + p.key} label={p.title + ' uchun yangi parol'} value={pass} onChange={(v) => { setPass(v); setErr(''); }} error={err} fresh hint="Kamida 8 belgi: harf va raqam" />
+                <div className="grid-2"><button type="button" className="btn btn-outline" onClick={() => setEdit(null)}>Bekor</button><button type="submit" className="btn btn-primary" disabled={busy}>{busy ? 'Saqlanmoqda...' : 'Saqlash'}</button></div>
+              </form>
+            ) : (
+              <div className="pw-acts">
+                <button type="button" className={'btn ' + (has ? 'btn-outline' : 'btn-primary')} onClick={() => { setEdit(p.key); setPass(''); setErr(''); }}>{has ? 'Parolni almashtirish' : 'Parol qo‘yish'}</button>
+                {has && <button type="button" className="btn btn-soft" onClick={() => share(p.key, p.title)}>Havolasini yuborish</button>}
+              </div>
+            )}
+          </div>
+        );
+      })}
+      {isOwner && <p className="hint">PRO — sizning o‘z panelingiz: raqamingiz va parolingiz bilan kirasiz. Uni Profil bo‘limida almashtirasiz.</p>}
+    </div>
+  );
+}

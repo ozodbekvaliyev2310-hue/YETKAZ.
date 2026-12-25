@@ -13,6 +13,7 @@ import { storeArt, storeCover } from '@/lib/art';
 import { cachedStore, getPeek, keepStore, loadStore, type StoreBundle } from '@/lib/store-cache';
 import { clearGoing, takeGoing } from '@/components/StoreLink';
 import type { Product, Store } from '@/lib/types';
+import { panelHere } from '@/lib/panels';
 import { StoreDoor } from '@/components/StoreDoor';
 import { FavButton, ProductCard, QrModal } from '@/components/Catalog';
 import { takeDraft, writeDraft } from '@/lib/resume';
@@ -23,6 +24,13 @@ const NO_CATS: Record<string, number> = {};
 const NO_PRODUCTS: Product[] = [];
 /** Qidiruvda o‘ / o' / oʻ farqi yo'q */
 const fold = (s: string) => s.toLowerCase().replace(/[‘’ʻʼ`']/g, '').trim();
+
+/** Do'kon mijozlarga ko'rinmayotganda ham (tarif tugagan, hali tasdiqlanmagan) egasi va xodimlari paneliga kira oladi */
+function HiddenDoor({ slug }: { slug: string }) {
+  const [d, setD] = useState<{ id: string; name: string } | null>(null);
+  useEffect(() => { if (slug) supabase.rpc('panel_door', { p_slug: slug }).then(({ data }) => setD((data as { id: string; name: string } | null) || null)); }, [slug]);
+  return d ? <StoreDoor store={{ ...d, slug }} /> : null;
+}
 
 function StoreInner() {
   const param = useSearchParams().get('slug') || '';
@@ -150,6 +158,7 @@ function StoreInner() {
         <strong style={{ fontSize: 17 }}>Bu kafe hozir ishlamayapti</strong>
         <p style={{ fontSize: 13.5, color: 'var(--muted)' }}>Kafe topilmadi yoki vaqtincha faol emas. QR kod eskirgan bo‘lishi ham mumkin.</p>
         <Link href="/" className="btn btn-primary">Boshqa kafelarni ko‘rish</Link>
+        <HiddenDoor slug={slug} />
       </div>
     );
   }
@@ -164,11 +173,11 @@ function StoreInner() {
 
   const admin = profile?.role === 'super_admin'; // adminga eshik tepada turadi
   const areaNames = (store.delivery_areas || []).map((a) => districts.find((d) => d.id === a.district_id)?.name).filter(Boolean).join(', ');
-  const mine = !!profile && (store.owner_id === profile.id || (profile.store_id === store.id && (profile.role === 'seller' || profile.role === 'manager')));
+  const mine = !!panelHere(profile, store);
 
   return (
     <div className="col g-5">
-      {(mine || admin) && <StoreDoor store={store} mine={mine} />}
+      {(mine || admin) && <StoreDoor store={store} />}
       <section className="card rs-top">
         <div className="media-cover rs-cover">
           <Link href="/" className="cover-back" aria-label="Orqaga"><TIcon name="chevron-left" size={22} sw={2.2} /></Link>
@@ -259,7 +268,7 @@ function StoreInner() {
       )}
       {!waiting && !err && end && list.length === 0 && <Empty>{q.trim() ? '“' + q.trim() + '” bo‘yicha taom topilmadi.' : total === 0 ? 'Menyu hali to‘ldirilmagan.' : 'Ushbu bo‘limda taom yo‘q.'}</Empty>}
       {bundle && <LoadMore onMore={() => (whole ? setShown((n) => n + PAGE) : loadPage(products.length === 0))} busy={!whole && busy} done={end} error={whole ? null : err} label="Yana taomlar" />}
-      {!mine && !admin && <StoreDoor store={store} mine={false} />}
+      {!mine && !admin && <StoreDoor store={store} />}
       <QrModal store={store} open={qr} onClose={() => setQr(false)} />
     </div>
   );

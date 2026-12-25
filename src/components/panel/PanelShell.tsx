@@ -60,8 +60,8 @@ export const adminWithStore = (p: Profile | null | undefined) => p?.role === 'su
 
 export interface NavItem { key: string; label: string; icon: string; badge?: number }
 
-export function PanelShell({ role, subtitle, nav, section, onSection, warn, hero, noGuide, children }: {
-  role: Role; subtitle?: string; nav: NavItem[]; section: string; onSection: (k: string) => void; warn?: ReactNode; hero?: ReactNode; noGuide?: boolean; children: ReactNode;
+export function PanelShell({ role, title, icon, subtitle, nav, section, onSection, warn, hero, noGuide, children }: {
+  role: Role; title?: string; icon?: string; subtitle?: string; nav: NavItem[]; section: string; onSection: (k: string) => void; warn?: ReactNode; hero?: ReactNode; noGuide?: boolean; children: ReactNode;
 }) {
   const th = ROLE_THEME[role];
   const { profile } = useApp();
@@ -70,10 +70,10 @@ export function PanelShell({ role, subtitle, nav, section, onSection, warn, hero
       <aside className="panel-aside">
         <div className="row g-3">
           <span style={{ width: 40, height: 40, borderRadius: 12, background: th.color, color: '#fff', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-            <TIcon name={th.icon} size={22} />
+            <TIcon name={icon || th.icon} size={22} />
           </span>
           <div className="col" style={{ minWidth: 0, flex: 1 }}>
-            <strong className="truncate" style={{ fontSize: 15, letterSpacing: '-0.02em' }}>{th.title}</strong>
+            <strong className="truncate" style={{ fontSize: 15, letterSpacing: '-0.02em' }}>{title || th.title}</strong>
             <span className="truncate" style={{ fontSize: 12, color: 'var(--muted)' }}>{subtitle || profile?.full_name}</span>
           </div>
           <Link href="/profile/" className="panel-me" aria-label="Profil: parol va chiqish"><IconUser size={15} sw={2} />Profil</Link>

@@ -13,6 +13,8 @@ export interface Profile {
   phone: string;
   role: Role;
   store_id: string | null;
+  /** 028: do'kon panelining umumiy hisobi (odam emas) */
+  panel?: 'admin' | 'sotuvchi' | 'kuryer' | null;
   region_id: string | null;
   home_region: string | null;
   home_district: string | null;

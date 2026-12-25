@@ -489,7 +489,7 @@ export function StaffAdmin({ store, onChange }: { store: Store; onChange?: () =>
 
   const load = useCallback(async () => {
     const [a, b, c] = await Promise.all([
-      supabase.from('profiles').select('*').eq('store_id', store.id).in('role', ['manager', 'courier']).order('created_at'),
+      supabase.from('profiles').select('*').eq('store_id', store.id).is('panel', null).in('role', ['manager', 'courier']).order('created_at'),
       supabase.from('store_invites').select('id,role,name,code,expires_at').eq('store_id', store.id).is('used_at', null).gt('expires_at', new Date().toISOString()).order('created_at', { ascending: false }),
       supabase.from('courier_applications').select('*').eq('store_id', store.id).in('status', ['NEW', 'APPROVED']).is('claimed_at', null).order('created_at', { ascending: false }).limit(100),
     ]);
@@ -591,7 +591,7 @@ export function StaffAdmin({ store, onChange }: { store: Store; onChange?: () =>
 /* ------------------------------------------------------------------ */
 type PromoDays = 'keep' | 'none' | '0' | '2' | '6';
 
-export function StoreSettings({ store, onSaved }: { store: Store; onSaved: () => void }) {
+export function StoreSettings({ store, onSaved, payout = true }: { store: Store; onSaved: () => void; payout?: boolean }) {
   const { toast, districts } = useApp();
   const dk = 'sozlama_' + store.id;
   const initial = {
@@ -710,7 +710,7 @@ export function StoreSettings({ store, onSaved }: { store: Store; onSaved: () =>
         </div>
       </section>
 
-      <PayoutSettings storeId={store.id} />
+      {payout && <PayoutSettings storeId={store.id} />}
 
       {store.promo_text !== undefined && (
         <section className="card col g-3 set-sec">
@@ -974,7 +974,7 @@ export function StoreStats({ store, plan }: { store: Store; plan?: Plan }) {
   return (
     <div className="col g-4">
       <div className="between wrap">
-        <h2 style={{ fontSize: 20, fontWeight: 800 }}>Hisobot</h2>
+        <h2 style={{ fontSize: 20, fontWeight: 800 }}>Davr bo‘yicha hisob</h2>
         <div className="row g-2">
           <input className="input" type="date" aria-label="Sanadan" value={from} onChange={(e) => setFrom(e.target.value)} style={{ height: 36 }} />
           <input className="input" type="date" aria-label="Sanagacha" value={to} onChange={(e) => setTo(e.target.value)} style={{ height: 36 }} />

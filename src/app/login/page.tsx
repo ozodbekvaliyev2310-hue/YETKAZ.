@@ -12,6 +12,7 @@ import { Loader } from '@/components/ui';
 import { NewPassword, PasswordInput, passwordError } from '@/components/Password';
 import { ownerKey, type OwnerKey } from '@/components/OwnerFlow';
 import { InviteField, cleanCode, type InviteInfo } from '@/components/Invite';
+import { doorPath, lastPanel, panelInfo, type LastPanel } from '@/lib/panels';
 import { panelPath } from '@/components/panel/PanelShell';
 import { courierToken } from '@/components/CourierJoin';
 
@@ -51,6 +52,8 @@ function LoginInner() {
   const [bad, setBad] = useState<{ f: Field; m: string } | null>(null); // xato aynan qaysi katakda
   const [mine, setMine] = useState<OwnerKey | null>(null); // shu telefondan yuborilgan, paroli hali qo'yilmagan ariza
   useEffect(() => { setMine(ownerKey.get()); if (!courierToken.get()) setKind((k) => (k === 'courier' ? 'owner' : k)); }, []);
+  const [last, setLast] = useState<LastPanel | null>(null);
+  useEffect(() => { setLast(lastPanel.get()); }, []);
   const own = useRef(false); // ro'yxatdan o'tish yo'nalishni o'zi hal qiladi
 
   // Kirgan odam: taklif bo'lsa — Profilga, qolganlar — o'z paneliga (kafesi tasdiqlanmagan egasiga ariza holati chiqadi)
@@ -172,6 +175,13 @@ function LoginInner() {
         </div>
       )}
 
+      {last && mode === 'in' && (
+        <div className="card ow-mine">
+          <div><strong>{last.name}</strong><span>{panelInfo(last.panel).title} paneli</span></div>
+          <Link href={doorPath(last.slug, last.panel)} className="btn btn-primary">Kirish</Link>
+        </div>
+      )}
+
       {mode === 'in' ? (
         <form className="col g-3" onSubmit={signIn} noValidate>
           <div><label className="field-label" htmlFor="au-phone">Telefon raqami</label><PhoneInput id="au-phone" login value={phone} bad={bad?.f === 'phone'} onChange={(v) => { setPhone(v); ok('phone'); }} />{note1('phone')}</div>
@@ -186,7 +196,7 @@ function LoginInner() {
               <a className="btn btn-telegram" href={supportTgLink('Assalomu alaykum! YETKAZ parolimni unutdim.' + (normalizePhone(phone) ? ' Raqamim: ' + prettyPhone(phone) : ''))} target="_blank" rel="noopener noreferrer">Adminga Telegramda yozish</a>
             </div>
           )}
-          <p className="auth-note">Kafe egasi, menejer va kuryer shu yerdan kiradi. O‘z paneli o‘zi ochiladi.</p>
+          <p className="auth-note">Raqami bilan ro‘yxatdan o‘tganlar shu yerdan kiradi. Admin, sotuvchi va kuryer paneli do‘kon sahifasidagi “Do‘kon paneli”da ochiladi.</p>
         </form>
       ) : (
         <form className="col g-3" onSubmit={signUp} noValidate>
@@ -200,7 +210,7 @@ function LoginInner() {
           <>
           <div><label className="field-label" htmlFor="au-name">Ism va familiya</label><input id="au-name" className={cls('name')} value={name} maxLength={80} onChange={(e) => { setName(e.target.value); ok('name'); }} autoComplete="name" placeholder="Masalan: Botir Aliyev" />{note1('name')}</div>
           <div><label className="field-label" htmlFor="au-phone">Telefon raqami</label><PhoneInput id="au-phone" login value={phone} bad={bad?.f === 'phone'} onChange={(v) => { setPhone(v); ok('phone'); }} />{note1('phone')}</div>
-          {kind === 'owner' && <p className="notice green">Panelingizga parol qo‘ying → kafeni to‘ldirib, ariza yuborasiz → tarif tasdiqlangach panel ochiladi.</p>}
+          {kind === 'owner' && <p className="notice green">Bu — PRO (egasi) paneli paroli. Admin, sotuvchi va kuryer parolini ariza oxirida qo‘yasiz.</p>}
           <NewPassword id="au-new" p1={p1} p2={p2} onP1={(v) => { setP1(v); ok('p1'); }} onP2={(v) => { setP2(v); ok('p2'); }} e1={bad?.f === 'p1' ? bad.m : ''} e2={bad?.f === 'p2' ? bad.m : ''} />
           {err && <div className="notice red" role="alert">{err}</div>}
           <button type="submit" className="btn btn-primary btn-lg" disabled={busy}>{busy ? 'Yaratilmoqda...' : kind === 'owner' ? 'Davom etish — kafeni to‘ldirish' : 'Panelni ochish'}</button>

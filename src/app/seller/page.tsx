@@ -11,6 +11,9 @@ import { Img } from '@/components/ui';
 import { QrModal, QrWelcome } from '@/components/Catalog';
 import { storeCover } from '@/lib/art';
 import { SUPPORT_TG, SUPPORT_TG_URL, expiryWhen, nextOpenLabel, storeOpenNow } from '@/lib/format';
+import { PanelPasswords } from '@/components/panel/PanelPasswords';
+import { ProBoard } from '@/components/panel/ProBoard';
+import { panelHere, panelInfo } from '@/lib/panels';
 import { OwnerNotice } from '@/components/panel/OwnerNotice';
 import { TelegramReminders } from '@/components/panel/TelegramReminders';
 import { OwnerPassword, needsPassword } from '@/components/panel/OwnerPassword';
@@ -73,21 +76,24 @@ function FirstDish({ store, onGo }: { store: Store; onGo: () => void }) {
 
 export default function SellerPage() {
   const { status, profile } = usePanelAccess(['seller', 'manager', 'super_admin'], '/seller/');
-  const isOwner = profile?.role === 'seller' || profile?.role === 'super_admin';
+  const isOwner = profile?.role === 'seller' || profile?.role === 'super_admin'; // PRO
+  const boss = isOwner || profile?.panel === 'admin'; // ish vaqti, jamoa va parollar
   const { plans } = useApp();
   const [store, setStore] = useState<Store | null | undefined>(undefined);
   const [picked, setSection] = useSection('seller', 'orders');
   // Bildirishnomadan kelsa — Jamoa bo'limi ochiladi
   useEffect(() => { if (new URLSearchParams(window.location.search).get('b') === 'staff') setSection('staff'); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [newCount, setNewCount] = useState(0);
+  const [noPass, setNoPass] = useState(0); // paroli hali qo'yilmagan panellar
   const [apps, setApps] = useState(0); // kuryer bo'lmoqchi bo'lganlar
   const [bump, setBump] = useState(0);
-  const ownStore = isOwner ? store?.id : undefined;
+  const ownStore = boss ? store?.id : undefined;
   useEffect(() => {
     if (!ownStore) return;
     const f = () => { if (!document.hidden) supabase.from('courier_applications').select('id').eq('store_id', ownStore).eq('status', 'NEW').limit(100).then(({ data }) => setApps((data || []).length)); };
+    supabase.from('profiles').select('panel').eq('store_id', ownStore).not('panel', 'is', null).then(({ data, error }) => { if (!error) { const has = ((data as { panel: string }[]) || []).map((p) => p.panel); setNoPass((isOwner ? ['admin', 'sotuvchi', 'kuryer'] : ['sotuvchi', 'kuryer']).filter((k) => !has.includes(k)).length); } });
     f(); const t = setInterval(f, 60000); return () => clearInterval(t);
-  }, [ownStore, picked, bump]);
+  }, [ownStore, picked, bump, isOwner]);
 
   const loadStore = useCallback(async () => {
     if (!profile) return;
@@ -106,10 +112,13 @@ export default function SellerPage() {
 
   const nav: NavItem[] = [
     { key: 'orders', label: 'Buyurtmalar', icon: 'receipt', badge: newCount },
-    { key: 'products', label: 'Mahsulotlar', icon: 'package' },
-    ...(isOwner ? [{ key: 'staff', label: 'Jamoa', icon: 'users', badge: apps }, { key: 'promos', label: 'Promokodlar', icon: 'discount' }, { key: 'store', label: 'Kafe sozlamalari', icon: 'settings' }, { key: 'customers', label: 'Mijozlar', icon: 'address-book' }, { key: 'stats', label: 'Hisobot', icon: 'chart-bar' }] : []),
-    { key: 'inventory', label: 'Ombor jurnali', icon: 'list-check' },
+    ...(profile.panel === 'admin' ? [] : [{ key: 'products', label: 'Mahsulotlar', icon: 'package' }]),
+    ...(isOwner ? [{ key: 'stats', label: 'Tushum', icon: 'chart-bar' }] : []),
+    ...(boss ? [{ key: 'staff', label: 'Jamoa', icon: 'users', badge: apps }, { key: 'panels', label: 'Parollar', icon: 'lock', badge: noPass }, { key: 'store', label: 'Kafe sozlamalari', icon: 'settings' }] : []),
+    ...(isOwner ? [{ key: 'promos', label: 'Promokodlar', icon: 'discount' }, { key: 'customers', label: 'Mijozlar', icon: 'address-book' }] : []),
+    ...(profile.panel === 'admin' ? [] : [{ key: 'inventory', label: 'Ombor jurnali', icon: 'list-check' }]),
   ];
+  const here = panelInfo(panelHere(profile, store) || 'sotuvchi');
   const section = nav.some((n) => n.key === picked) ? picked : 'orders';
   const plan = plans.find((p) => p.id === store.plan_id);
   const paid = store.plan_paid_until ? new Date(store.plan_paid_until) : null;
@@ -124,21 +133,23 @@ export default function SellerPage() {
   if (needsPassword(profile) && (!isOwner || store.status === 'APPROVED')) return <OwnerPassword storeName={store.name} />;
 
   return (
-    <PanelShell role={isOwner ? 'seller' : profile.role} subtitle={store.name} nav={nav} section={section} onSection={setSection} warn={warn}
-      hero={(section === 'orders' || section === 'store') && <StoreHero store={store} isOwner={isOwner} planName={plan?.name} onChanged={loadStore} />}>
+    <PanelShell role={isOwner ? 'seller' : profile.role} title={here.title + ' paneli'} icon={here.icon} subtitle={store.name} nav={nav} section={section} onSection={setSection} warn={warn}
+      hero={(section === 'orders' || section === 'store') && <StoreHero store={store} isOwner={boss} planName={plan?.name} onChanged={loadStore} />}>
       {isOwner && <OwnerNotice storeId={store.id} />}
+      {store.status === 'PENDING' && <div className="notice">Do‘kon hali tasdiqlanmagan. Tasdiqlangach buyurtmalar shu yerga tushadi.</div>}
       {(soon || section === 'store') && section !== 'orders' && <TelegramReminders hideWhenLinked={section !== 'store'} />}
       {section === 'orders' && isOwner && <FirstDish store={store} onGo={() => setSection('products')} />}
-      {section === 'orders' && isOwner && <TodayCard store={store} />}
+      {section === 'orders' && boss && <TodayCard store={store} />}
       {section === 'orders' && <OrdersBoard store={store} onNewCount={setNewCount} />}
       {/* Yordamchi kartalar buyurtmalardan keyin — ish paytida birinchi bo'lib buyurtma ko'rinadi */}
       {section === 'orders' && <div className="after-orders"><TelegramReminders hideWhenLinked />{isOwner && store.status === 'APPROVED' && !!paid && left > 0 && <QrWelcome store={store} />}</div>}
       {section === 'products' && <ProductsAdmin store={store} plan={plan} />}
-      {section === 'staff' && isOwner && <StaffAdmin store={store} onChange={() => setBump((n) => n + 1)} />}
+      {section === 'staff' && boss && <StaffAdmin store={store} onChange={() => setBump((n) => n + 1)} />}
+      {section === 'panels' && boss && <PanelPasswords store={store} isOwner={isOwner} onChange={() => setBump((n) => n + 1)} />}
       {section === 'promos' && isOwner && <PromosAdmin store={store} />}
-      {section === 'store' && isOwner && <StoreSettings key={store.id + store.name} store={store} onSaved={loadStore} />}
+      {section === 'store' && boss && <StoreSettings key={store.id + store.name} store={store} payout={isOwner} onSaved={loadStore} />}
       {section === 'customers' && isOwner && <CustomersList />}
-      {section === 'stats' && isOwner && <StoreStats store={store} plan={plan} />}
+      {section === 'stats' && isOwner && <div className="col g-5"><ProBoard /><StoreStats store={store} plan={plan} /></div>}
       {section === 'inventory' && <InventoryLog store={store} />}
     </PanelShell>
   );
