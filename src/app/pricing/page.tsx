@@ -61,6 +61,22 @@ function PricingInner() {
   // Sayt admini o'zining yopilgan do'konini shu yerda o'chirib, darhol yangisini ochadi
   const [wiping, setWiping] = useState(false);
   const canRedo = myStore?.status === 'BLOCKED' && profile?.role === 'super_admin';
+  // Buyurtma tarixi bor do'kon o'chirilmaydi (hisob-kitob saqlanadi) — uni qayta ochish taklif qilinadi
+  const [hasOrders, setHasOrders] = useState<boolean | null>(null);
+  const redoId = canRedo ? myStore?.id : undefined;
+  useEffect(() => {
+    if (!redoId) return;
+    supabase.from('orders').select('id').eq('store_id', redoId).limit(1).then(({ data, error }) => setHasOrders(!error && !!data?.length));
+  }, [redoId]);
+  const reopen = async () => {
+    if (!myStore || wiping) return;
+    if (!(await ask(myStore.name + ' qayta ochilsinmi? Mahsulot va buyurtmalari joyida.', 'Qayta ochish'))) return;
+    setWiping(true);
+    const { error } = await supabase.rpc('admin_set_store_status', { p_store: myStore.id, p_status: 'APPROVED', p_months: 0 });
+    setWiping(false);
+    if (error) { toast(errText(error), 'error'); return; }
+    toast(myStore.name + ' ochildi'); setMyStore({ ...myStore, status: 'APPROVED' }); window.scrollTo({ top: 0 });
+  };
   const restart = async (planId: string) => {
     if (!myStore || wiping) return;
     if (!(await ask('Yopilgan «' + myStore.name + '» butunlay o‘chiriladi va yangi do‘kon arizasi ochiladi. O‘chgan do‘konni qaytarib bo‘lmaydi.', 'O‘chirib, yangisini ochish'))) return;
@@ -100,7 +116,7 @@ function PricingInner() {
           {myStore.status === 'APPROVED' && (myStore.plan_paid_until && new Date(myStore.plan_paid_until) > new Date()
             ? <>faol, tarif {dateLabel(myStore.plan_paid_until)} gacha to‘langan. <Link href="/seller/" style={{ textDecoration: 'underline' }}>Panelga o‘tish</Link></>
             : <>tasdiqlangan, lekin tarif to‘lanmagan — do‘kon mijozlarga ko‘rinmaydi. To‘lov: <a href={SUPPORT_TG_URL} target="_blank" rel="noopener noreferrer" className="warn-link">{SUPPORT_TG}</a></>)}
-          {myStore.status === 'BLOCKED' && (canRedo ? 'yopilgan. Pastdan tarif tanlasangiz, u o‘chiriladi va yangisi ochiladi.' : <>yopilgan. Ochish uchun adminga yozing: <a href={SUPPORT_TG_URL} target="_blank" rel="noopener noreferrer" className="warn-link">{SUPPORT_TG}</a></>)}
+          {myStore.status === 'BLOCKED' && (canRedo ? (hasOrders ? 'yopilgan. Unda buyurtmalar tarixi bor, shuning uchun o‘chirilmaydi — qayta ochishingiz mumkin. Alohida yangi do‘kon kerak bo‘lsa, boshqa raqam bilan oching.' : 'yopilgan. Pastdan tarif tanlasangiz, u o‘chiriladi va yangisi ochiladi.') : <>yopilgan. Ochish uchun adminga yozing: <a href={SUPPORT_TG_URL} target="_blank" rel="noopener noreferrer" className="warn-link">{SUPPORT_TG}</a></>)}
         </div>
       )}
       {myStore && (myStore.status === 'PENDING' || (myStore.status === 'APPROVED' && !(myStore.plan_paid_until && new Date(myStore.plan_paid_until) > new Date()))) && (() => {
@@ -155,8 +171,8 @@ function PricingInner() {
                   <TIcon name="brand-telegram" size={18} />Telegramda yozish
                 </a>
               ) : canRedo ? (
-                <button type="button" className={'btn ' + (featured ? 'btn-primary' : 'btn-outline')} style={{ marginTop: 'auto' }} disabled={wiping} onClick={() => restart(pl.id)}>
-                  {wiping ? 'O‘chirilmoqda...' : 'Yangi do‘kon ochish'}
+                <button type="button" className={'btn ' + (featured ? 'btn-primary' : 'btn-outline')} style={{ marginTop: 'auto' }} disabled={wiping || hasOrders === null} onClick={() => (hasOrders ? reopen() : restart(pl.id))}>
+                  {hasOrders ? (wiping ? 'Ochilmoqda...' : 'Do‘konni qayta ochish') : wiping ? 'O‘chirilmoqda...' : 'Yangi do‘kon ochish'}
                 </button>
               ) : myStore && myStore.status !== 'BLOCKED' && myStore.plan_id === pl.id ? (
                 <div className="plan-mine"><TIcon name={myStore.status === 'APPROVED' ? 'circle-check' : 'clock'} size={17} sw={2.2} />{myStore.status === 'APPROVED' ? 'Hozirgi tarifingiz' : 'Shu tarif tanlangan — ko‘rib chiqilmoqda'}</div>
