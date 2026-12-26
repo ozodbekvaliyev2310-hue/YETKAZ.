@@ -9,6 +9,7 @@ import { onSound, soundReady } from '@/lib/sound';
 import { telegramLinkUrl } from '@/lib/telegram';
 import { InstallButton, useInstall } from '../Install';
 import { TIcon } from '../Icons';
+import { TelegramReminders } from './TelegramReminders';
 import { Modal, ModalHead } from '../ui';
 
 interface State { push: number; tg: number }
@@ -20,6 +21,7 @@ interface State { push: number; tg: number }
 export function AlertSetup({ place, courier = false }: { place: 'top' | 'bottom'; courier?: boolean }) {
   const { profile, sound, setSound, refreshProfile, toast } = useApp();
   const [st, setSt] = useState<State | null>(null);
+  const [old, setOld] = useState(false); // baza hali 035 ga yangilanmagan
   const [perm, setPerm] = useState<NotifyState>('default');
   const [tg, setTg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -31,7 +33,7 @@ export function AlertSetup({ place, courier = false }: { place: 'top' | 'bottom'
   const load = useCallback(async () => {
     setPerm(notifyState());
     const { data, error } = await supabase.rpc('alert_state');
-    if (!error) setSt(data as State);
+    if (!error) { setSt(data as State); setOld(false); } else if (error.code === 'PGRST202') setOld(true);
   }, []);
   useEffect(() => {
     (async () => { if (notifyState() === 'granted') await pushOn().catch(() => undefined); await load(); })();
@@ -43,6 +45,7 @@ export function AlertSetup({ place, courier = false }: { place: 'top' | 'bottom'
   // Telegram'da Start bosib qaytganda
   useEffect(() => { if (st?.tg && !linked) refreshProfile().catch(() => undefined); }, [st, linked, refreshProfile]);
 
+  if (old) return (place === 'top') === courier ? <TelegramReminders hideWhenLinked kind={courier ? 'courier' : 'orders'} /> : null;
   if (!st) return null;
   const reach = st.push > 0 || st.tg > 0; // sayt yopiq bo'lsa ham eshitiladi
   if ((place === 'top') === reach) return null;

@@ -725,17 +725,17 @@ function BackupCard() {
   const { toast } = useApp();
   const [last, setLast] = useState<{ name: string; metadata?: { size?: number } | null } | null | undefined>(undefined);
   useEffect(() => { supabase.storage.from('zaxira').list('malumot', { limit: 1, sortBy: { column: 'name', order: 'desc' } }).then(({ data }) => setLast((data || [])[0] || null)); }, []);
-  if (last === undefined) return null;
+  if (!last) return null; // birinchi nusxa olinmaguncha ko'rinmaydi
   const get = async () => {
-    const { data, error } = await supabase.storage.from('zaxira').createSignedUrl('malumot/' + last!.name, 60, { download: 'yetkaz-zaxira-' + last!.name });
+    const { data, error } = await supabase.storage.from('zaxira').createSignedUrl('malumot/' + last.name, 60, { download: 'yetkaz-zaxira-' + last.name });
     if (error || !data) { toast(errText(error), 'error'); return; }
     window.location.assign(data.signedUrl);
   };
   return (
     <div className="card col g-2" style={{ padding: 15 }}>
       <strong>Zaxira nusxa</strong>
-      <span className="hint">{last ? 'Oxirgisi: ' + last.name.slice(0, 10).split('-').reverse().join('.') + '. Har kecha 02:30 da o‘zi olinadi, 14 kun saqlanadi. Ichida mijozlar telefoni bor — faylni hech kimga yubormang.' : 'Birinchi nusxa bugun kechasi 02:30 da olinadi.'}</span>
-      {last && <button type="button" className="btn btn-outline btn-sm" onClick={get}>Telefonga yuklab olish</button>}
+      <span className="hint">{'Oxirgisi: ' + last.name.slice(0, 10).split('-').reverse().join('.') + '. Har kecha 02:30 da o‘zi olinadi, 14 kun saqlanadi. Ichida mijozlar telefoni bor — faylni hech kimga yubormang.'}</span>
+      <button type="button" className="btn btn-outline btn-sm" onClick={get}>Telefonga yuklab olish</button>
     </div>
   );
 }
