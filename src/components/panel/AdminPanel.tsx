@@ -1,5 +1,6 @@
 'use client';
 
+import { mapAddress } from '@/lib/address';
 import { OrderThumbs } from '@/components/OrderItems';
 import { useCallback, useEffect, useState } from 'react';
 import { useApp } from '@/lib/app';
@@ -139,7 +140,7 @@ function QrThumb({ slug, name, onOpen }: { slug: string; name: string; onOpen: (
 /** Arizani to'liq ko'rish: suratlar, aniq joy, jadval, zonalar */
 function StoreReview({ s, regionName, onClose, onApprove, canEdit }: { s: StoreRow; regionName: string; onClose: () => void; onApprove: () => void; canEdit: boolean }) {
   const { districts } = useApp();
-  const map = 'https://yandex.uz/maps/?text=' + encodeURIComponent([regionName, s.district, s.mfy, s.address].filter(Boolean).join(', '));
+  const map = 'https://yandex.uz/maps/?text=' + encodeURIComponent([regionName, s.district, s.mfy, mapAddress(s.address)].filter(Boolean).join(', '));
   return (
     <Modal open onClose={onClose} wide>
       <div className="col g-4">

@@ -1,5 +1,6 @@
 'use client';
 
+import { addressProblem } from '@/lib/address';
 import { useState } from 'react';
 import { MAX_ADDRESSES, useApp } from '@/lib/app';
 import type { SavedAddress, UserLocation } from '@/lib/types';
@@ -40,7 +41,7 @@ export function SaveAs({ value }: { value: UserLocation }) {
   const { addresses, saveAddress } = useApp();
   const [other, setOther] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const full = !!value.city && (value.mfy || '').trim().length >= 2 && value.address.trim().length >= 3;
+  const full = !!value.city && (value.mfy || '').trim().length >= 2 && !addressProblem(value.address, value.landmark);
   if (!full || addresses.some((a) => same(a, value))) return null;
   const save = async (label: string) => {
     const l = label.trim().slice(0, 20);

@@ -1,5 +1,6 @@
 'use client';
 
+import { addressProblem } from '@/lib/address';
 import { OrderItems } from '@/components/OrderItems';
 import { clearDraft, takeDraft, writeDraft } from '@/lib/resume';
 import { orderNo, orderNoText, uz } from '@/lib/format';
@@ -631,7 +632,7 @@ export function StoreSettings({ store, onSaved }: { store: Store; onSaved: () =>
     if (!(minOrder >= 0 && minOrder <= 1000000)) { toast('Eng kam buyurtma 0 – 1 000 000 so‘m', 'error'); return; }
     if (!districts.some((d) => d.region_id === f.loc.regionId && d.name === f.loc.district)) { toast('Tuman yoki shaharni tanlang', 'error'); return; }
     if (f.loc.mfy.trim().length < 2) { toast('Mahallani (MFY) tanlang', 'error'); return; }
-    if (f.loc.address.trim().length < 5) { toast('Ko‘cha va uy raqamini yozing', 'error'); return; }
+    const ap = addressProblem(f.loc.address, f.loc.landmark); if (ap) { toast(ap, 'error'); return; }
     const every = Math.round(Number(f.every)), lpct = Math.round(Number(f.lpct));
     if (f.loyalty && !(every >= 2 && every <= 50)) { toast('Bonus: har nechanchi buyurtma — 2 dan 50 gacha', 'error'); return; }
     if (f.loyalty && !(lpct >= 1 && lpct <= 50)) { toast('Bonus: chegirma 1% dan 50% gacha', 'error'); return; }

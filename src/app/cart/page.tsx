@@ -1,5 +1,7 @@
 'use client';
 
+import { addressProblem } from '@/lib/address';
+import { HouseFields } from '@/components/HouseFields';
 import { armSound } from '@/lib/sound';
 import { mfyLine, orderNo } from '@/lib/format';
 import Link from 'next/link';
@@ -76,39 +78,45 @@ export default function CartPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [profile, guest]);
 
-  // Do'kon va mahsulotlarning hozirgi narx/zaxirasini serverdan yangilash
+  // Do'kon va mahsulotlarning hozirgi narx/zaxirasini serverdan yangilash. true — mijoz ko'rgan narx yoki shart o'zgargan
+  const sync = async (alive: () => boolean): Promise<boolean> => {
+    const ids = Array.from(new Set(cart.map((i) => i.product_id)));
+    const [{ data: s, error: se }, { data: ps }] = await Promise.all([
+      supabase.from('stores').select('*').eq('id', cartStoreId as string).maybeSingle(),
+      supabase.from('products').select('*').in('id', ids),
+    ]);
+    if (!alive() || se) return false;
+    const key = (x: Store | null | undefined) => x ? JSON.stringify([x.delivery_fee, x.free_from, x.delivery_areas, x.min_order, x.is_open, x.schedule, x.pickup_enabled, x.loyalty_every, x.loyalty_pct]) : '';
+    const terms = !!store && key(store) !== key(s as Store | null);
+    setStore((s as Store) || null);
+    if (!ps) return terms;
+    const map = new Map((ps as Product[]).map((p) => [p.id, p]));
+    let changed = false;
+    let quiet = false; // vaqt yoki rasm yangilansa — xabar chiqarmasdan
+    let gone = ''; // porsiyasi yoki qo'shimchasi menyudan o'zgargan taom
+    const used = new Map<string, number>(); // zaxira taomning hamma tanloviga umumiy
+    const next: CartItem[] = [];
+    for (const i of cart) {
+      const p = map.get(i.product_id);
+      if (!p || !p.is_active || p.stock <= 0 || p.sold_out) { changed = true; continue; }
+      const is = pickOf(p, { variant: i.variant || null, extras: i.extras || [] });
+      if (!is) { gone = p.name; continue; }
+      const qty = Math.min(i.qty, p.stock - (used.get(p.id) || 0));
+      if (qty <= 0) { changed = true; continue; }
+      used.set(p.id, (used.get(p.id) || 0) + qty);
+      if (qty !== i.qty || is.price !== i.price || is.name !== i.name) changed = true;
+      if (p.stock !== i.stock || (p.prep_minutes ?? null) !== (i.prep_minutes ?? null) || p.image_url !== i.image_url) quiet = true;
+      next.push({ ...i, qty, price: is.price, stock: p.stock, name: is.name, ...(is.note ? { base: p.name, note: is.note } : {}), image_url: p.image_url, prep_minutes: p.prep_minutes ?? null });
+    }
+    if (gone) { replaceCart(next); toast('“' + gone + '” tanlovi o‘zgargan. Menyudan qayta tanlang', 'info'); }
+    else if (changed) { replaceCart(next); toast('Savat yangilandi: narx yoki zaxira o‘zgargan', 'info'); } else if (quiet) replaceCart(next);
+    return terms || changed || !!gone;
+  };
   useEffect(() => {
     if (!cartStoreId) { setStore(null); return; }
     let on = true;
-    (async () => {
-      const { data: s } = await supabase.from('stores').select('*').eq('id', cartStoreId).maybeSingle();
-      if (!on) return;
-      setStore((s as Store) || null);
-      if (s) supabase.rpc('store_accepts_transfer', { p_store: cartStoreId }).then(({ data: ok }) => { if (on) setAcceptsTransfer(ok === true); });
-      const ids = Array.from(new Set(cart.map((i) => i.product_id)));
-      const { data: ps } = await supabase.from('products').select('*').in('id', ids);
-      if (!on || !ps) return;
-      const map = new Map((ps as Product[]).map((p) => [p.id, p]));
-      let changed = false;
-      let quiet = false; // vaqt yoki rasm yangilansa — xabar chiqarmasdan
-      let gone = ''; // porsiyasi yoki qo'shimchasi menyudan o'zgargan taom
-      const used = new Map<string, number>(); // zaxira taomning hamma tanloviga umumiy
-      const next: CartItem[] = [];
-      for (const i of cart) {
-        const p = map.get(i.product_id);
-        if (!p || !p.is_active || p.stock <= 0 || p.sold_out) { changed = true; continue; }
-        const is = pickOf(p, { variant: i.variant || null, extras: i.extras || [] });
-        if (!is) { gone = p.name; continue; }
-        const qty = Math.min(i.qty, p.stock - (used.get(p.id) || 0));
-        if (qty <= 0) { changed = true; continue; }
-        used.set(p.id, (used.get(p.id) || 0) + qty);
-        if (qty !== i.qty || is.price !== i.price || p.stock !== i.stock || is.name !== i.name) changed = true;
-        if ((p.prep_minutes ?? null) !== (i.prep_minutes ?? null) || p.image_url !== i.image_url) quiet = true;
-        next.push({ ...i, qty, price: is.price, stock: p.stock, name: is.name, ...(is.note ? { base: p.name, note: is.note } : {}), image_url: p.image_url, prep_minutes: p.prep_minutes ?? null });
-      }
-      if (gone) { replaceCart(next); toast('“' + gone + '” tanlovi o‘zgargan. Menyudan qayta tanlang', 'info'); }
-      else if (changed) { replaceCart(next); toast('Savat yangilandi: narx yoki zaxira o‘zgargan', 'info'); } else if (quiet) replaceCart(next);
-    })();
+    sync(() => on);
+    supabase.rpc('store_accepts_transfer', { p_store: cartStoreId }).then(({ data: ok }) => { if (on) setAcceptsTransfer(ok === true); });
     return () => { on = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cartStoreId]);
@@ -163,7 +171,7 @@ export default function CartPage() {
     if (pickup) return '';
     if (!location.city) return 'Tuman / shaharni tanlang';
     if ((location.mfy || '').trim().length < 2) return 'Mahalla (MFY) nomini tanlang yoki yozing';
-    if (location.address.trim().length < 3) return 'Ko‘cha, uy va xonadon raqamini yozing';
+    const ap = addressProblem(location.address, location.landmark); if (ap) return ap;
     if (quote.status === 'outside') return quote.mfyMiss
       ? 'Bu kafe ' + (location.mfy || 'mahallangiz') + 'ga yetkazib bermaydi. Yetkazadigan mahallalari: ' + mfyLine(quote.mfys)
       : 'Bu kafe ' + location.city + 'ga yetkazib bermaydi — boshqa tumanni tanlang';
@@ -204,12 +212,16 @@ export default function CartPage() {
     if (blockReason) { setErr(blockReason === 'Kafe hozir yopiq' ? 'Kafe hozir yopiq' : short > 0 ? 'Bu kafeda eng kam buyurtma ' + fmt(minOrder) + '. Yana ' + fmt(short) + 'lik taom qo‘shing.' : blockReason); return; }
 
     setBusy(true);
+    // Savat ochiq turganda do'kon narxni o'zgartirgan bo'lsa: mijoz yangi summani ko'rib, o'zi qayta bosadi
+    const sent = await findPending().catch(() => null); // oldingi bosishdagi buyurtma yetib borgan bo'lsa, o'shanga o'tadi
+    if (sent) { arrived(sent); return; }
+    if (await sync(() => true).catch(() => false)) { setBusy(false); setErr('Narx yoki yetkazish sharti o‘zgardi. Yangi summani ko‘rib, tugmani yana bosing.'); return; }
     const { data, error, lost, earlier } = await placeOrderOnce({
       p_store_id: store.id,
       p_items: cart.map((i) => ({ product_id: i.product_id, qty: i.qty, ...(i.variant ? { variant: i.variant } : {}), ...(i.extras?.length ? { extras: i.extras } : {}) })),
       ...(pickup
         ? { p_lat: store.lat, p_lng: store.lng, p_region: store.region_id, p_district: store.district, p_mfy: store.mfy || '', p_address: store.address, p_landmark: '', p_pickup: true }
-        : { p_lat: location.lat, p_lng: location.lng, p_region: location.regionId, p_district: location.city, p_mfy: (location.mfy || '').trim(), p_address: location.address, p_landmark: location.landmark }),
+        : { p_lat: location.lat, p_lng: location.lng, p_region: location.regionId, p_district: location.city, p_mfy: (location.mfy || '').trim(), p_address: location.address.trim(), p_landmark: location.landmark.trim() }),
       p_comment: '',
       p_name: name.trim(), p_phone: ph, p_payment: pay, p_promo: promo?.code || null,
     });
@@ -374,10 +386,11 @@ export default function CartPage() {
               onChange={(v) => {
                 const moved = v.lat !== undefined && v.lng !== undefined;
                 setLocation({ ...location, regionId: v.regionId, city: v.district, mfy: v.mfy,
-                  ...(moved ? { lat: v.lat as number, lng: v.lng as number, accuracy: null } : {}) });
+                  ...(moved ? { lat: v.lat as number, lng: v.lng as number, accuracy: null } : {}),
+                  // boshqa tuman tanlansa, eski ko‘cha va uy raqami qolib ketmasin
+                  ...(v.district !== location.city || v.regionId !== location.regionId ? { address: '', landmark: '' } : {}) });
               }} />
-            <div><label className="field-label" htmlFor="co-addr">Ko‘cha, uy, xonadon</label><input id="co-addr" className="input" value={location.address} onChange={(e) => setLocation({ ...location, address: e.target.value })} placeholder="Navoiy ko‘chasi 12, 5-xonadon" autoComplete="street-address" /></div>
-            <div><label className="field-label" htmlFor="co-land">Mo‘ljal va izoh <span className="co-opt">(ixtiyoriy)</span></label><input id="co-land" className="input" value={location.landmark} onChange={(e) => setLocation({ ...location, landmark: e.target.value })} placeholder="Masalan: maktab yonida, 2-qavat" /></div>
+            <HouseFields id="co" address={location.address} landmark={location.landmark} onChange={(v) => setLocation({ ...location, ...v })} />
             <SaveAs value={location} />
             {quote.status === 'outside' && <div className="notice red">{quote.mfyMiss
               ? <>Bu kafe {location.mfy}ga yetkazib bermaydi. Yetkazadigan mahallalari: {mfyLine(quote.mfys)}.</>
@@ -432,6 +445,11 @@ export default function CartPage() {
             </div>
             <div className="co-total between"><strong>Jami to‘lov</strong><strong className="tabular">{fmt(total)}</strong></div>
             {ready}
+          </div>
+          <div className="card co-card col g-2">
+            <div className="between"><strong className="co-title">{pickup ? 'Olib ketasiz' : 'Yetkazish manzili'}</strong><button type="button" className="co-link" onClick={() => go(2)}>O‘zgartirish</button></div>
+            {pickup ? shopPlace : <div className="co-addr"><strong>{location.address}</strong><span>{location.mfy}, {location.city}</span>{location.landmark.trim() && <span>Mo‘ljal: {location.landmark}</span>}</div>}
+            <div className="co-addr"><strong className="tabular">{prettyPhone(normalizePhone(phone) || phone)}</strong><span>{name}. {pickup ? 'Do‘kon' : 'Kuryer'} shu raqamga qo‘ng‘iroq qiladi</span></div>
           </div>
           <p className="co-terms">Buyurtma berish bilan <Link href="/shartlar/">shartlar</Link> va <Link href="/maxfiylik/">maxfiylik qoidalari</Link>ga rozilik bildirasiz</p>
           {err && <div className="notice red">{err}</div>}

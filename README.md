@@ -628,3 +628,12 @@ Arizada va Kafe sozlamalarida har tuman qatorida “Mahallani tanlash” bor: bu
 - **Zaxira:** `zaxira` funksiyasi har kecha 02:30 da (Toshkent) yopiq `zaxira` papkasiga yozadi, 14 kun turadi. Sayt admini → Jurnal → Zaxira nusxa. Nusxa shu Supabase loyihasida turadi: vaqti-vaqti bilan yuklab oling.
 - **O‘rnatish:** `Install.tsx`. Android: telefonning o‘z oynasi. iPhone: Safari qadamlari (Apple boshqacha ruxsat bermaydi).
 - **Deploy tartibi:** baza (035) → `notify`, `admin-bot`, `zaxira` (`--no-verify-jwt`) → sayt.
+
+## 49. Aniq manzil va himoya (036)
+
+- **Manzil** (`HouseFields.tsx`, `lib/address.ts`): ko‘cha, uy raqami, xonadon alohida katakda. Raqami yo‘q uyda mo‘ljal shart. Mijoz ham, do‘kon ochayotgan odam ham shunday yozadi; baza ham tekshiradi. Bazada bitta matn: `Navoiy ko‘chasi, 12-uy, 5-xonadon`.
+- **Narx o‘zgarsa:** buyurtma ketishidan oldin narx qayta olinadi; o‘zgargan bo‘lsa mijoz yangi summani ko‘rib, yana bosadi.
+- **Profil:** boshqa odamga buyurtma berish hisobning ismi va raqamini almashtirmaydi.
+- **To‘lanmagan onlayn buyurtma** 1 soatda yopiladi, taom zaxiraga qaytadi.
+- **3 ta faol buyurtma cheklovi** faqat oxirgi 12 soatni sanaydi.
+- **Rasm:** bitta hisob ariza va avatar papkasiga ko‘pi bilan 40 tadan fayl yuklaydi.

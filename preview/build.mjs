@@ -127,6 +127,7 @@ function slimTar(tar, wal, used) {
   await snap.exec(local('supabase/migrations/033_panellar_vizitka_raqam.sql'));
   await snap.exec(rd('supabase/migrations/034_telegram_start.sql'));
   await snap.exec(rd('supabase/migrations/035_uzluksiz_qongiroq.sql'));
+  await snap.exec(rd('supabase/migrations/036_aniq_manzil.sql'));
   const seed = rd(process.env.PREVIEW_SEED === 'full' ? 'preview/demo-seed.sql' : 'preview/demo-seed-empty.sql');
   await snap.exec('update settings set order_gap_seconds = 0'); // namuna buyurtmalari ketma-ket yoziladi
   await snap.exec('alter table stores disable trigger stores_password_trg'); // namuna egalari parolsiz yoziladi

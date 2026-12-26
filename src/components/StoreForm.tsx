@@ -1,5 +1,6 @@
 'use client';
 
+import { HouseFields } from './HouseFields';
 import { useEffect, useState } from 'react';
 import { useApp } from '@/lib/app';
 import { WEEKDAYS, WEEKDAYS_SHORT, defaultSchedule, deliveryProblem, fmt, type DeliveryMode } from '@/lib/format';
@@ -234,7 +235,7 @@ export function LocationPicker({ value, onChange }: { value: LocValue; onChange:
         <div><label className="field-label" htmlFor="loc-region">Viloyat</label>
           <select id="loc-region" className="select" value={value.regionId} onChange={(e) => {
             const d = districts.find((x) => x.region_id === e.target.value);
-            onChange({ ...value, regionId: e.target.value, district: '', mfy: '', lat: d?.lat ?? value.lat, lng: d?.lng ?? value.lng });
+            onChange({ ...value, regionId: e.target.value, district: '', mfy: '', address: '', landmark: '', lat: d?.lat ?? value.lat, lng: d?.lng ?? value.lng });
           }}>
             {regions.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
           </select>
@@ -242,7 +243,7 @@ export function LocationPicker({ value, onChange }: { value: LocValue; onChange:
         <div><label className="field-label" htmlFor="loc-district">Tuman / shahar</label>
           <select id="loc-district" className="select" value={dist ? value.district : ''} onChange={(e) => {
             const d = regDistricts.find((x) => x.name === e.target.value);
-            onChange({ ...value, district: e.target.value, mfy: '', lat: d?.lat ?? value.lat, lng: d?.lng ?? value.lng });
+            onChange({ ...value, district: e.target.value, mfy: '', address: '', landmark: '', lat: d?.lat ?? value.lat, lng: d?.lng ?? value.lng });
           }}>
             {!dist && <option value="">Tanlang ({regDistricts.length} ta)</option>}
             {regDistricts.map((d) => <option key={d.id} value={d.name}>{d.name}</option>)}
@@ -250,12 +251,7 @@ export function LocationPicker({ value, onChange }: { value: LocValue; onChange:
         </div>
       </div>
       <MfyPicker id="loc-mfy" districtId={dist?.id ?? null} value={value.mfy} onChange={(mfy) => onChange({ ...value, mfy })} label="Mahalla (MFY)" />
-      <div><label className="field-label">Ko‘cha, uy raqami</label>
-        <input className="input" value={value.address} maxLength={160} onChange={(e) => onChange({ ...value, address: e.target.value })} placeholder="Masalan: Al-Farg‘oniy ko‘chasi 12" />
-      </div>
-      <div><label className="field-label">Mo‘ljal (kuryer tez topishi uchun)</label>
-        <input className="input" value={value.landmark} maxLength={120} onChange={(e) => onChange({ ...value, landmark: e.target.value })} placeholder="Masalan: Dehqon bozori yonida" />
-      </div>
+      <HouseFields id="loc" shop address={value.address} landmark={value.landmark} onChange={(v) => onChange({ ...value, ...v })} />
     </div>
   );
 }

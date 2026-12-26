@@ -1,5 +1,6 @@
 'use client';
 
+import { addressProblem } from '@/lib/address';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
@@ -253,7 +254,7 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
     if (step === 2) {
       if (homeDistrict === null) return 'Tuman yoki shaharni tanlang';
       if (f.loc.mfy.trim().length < 2) return 'Mahallani (MFY) ro‘yxatdan tanlang';
-      if (f.loc.address.trim().length < 5) return 'Ko‘cha va uy raqamini aniq yozing';
+      const ap = addressProblem(f.loc.address, f.loc.landmark); if (ap) return ap;
       const se = scheduleError(schedule); if (se) return se;
     }
     if (step === 3) {

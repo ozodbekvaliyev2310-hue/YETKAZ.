@@ -1,5 +1,6 @@
 'use client';
 
+import { mapAddress } from '@/lib/address';
 import { OrderItems } from '@/components/OrderItems';
 import { useCallback, useEffect, useState } from 'react';
 import { useApp } from '@/lib/app';
@@ -98,7 +99,7 @@ export function CourierPanel({ me }: { me: Profile }) {
               )}
               <div className="kr-acts">
                 {st?.phone && <a className="btn btn-soft btn-xs" href={'tel:' + st.phone}><TIcon name="phone" size={14} sw={2} />{prettyPhone(st.phone)}</a>}
-                <a className="btn btn-outline btn-xs" href={navLink(regionName(st?.region_id || o.region_id), st?.district, st?.mfy, st?.address)} target="_blank" rel="noreferrer"><TIcon name="map-pin" size={14} sw={2} />Yo‘l</a>
+                <a className="btn btn-outline btn-xs" href={navLink(regionName(st?.region_id || o.region_id), st?.district, st?.mfy, mapAddress(st?.address))} target="_blank" rel="noreferrer"><TIcon name="map-pin" size={14} sw={2} />Yo‘l</a>
               </div>
             </div>
           </div>
@@ -112,7 +113,7 @@ export function CourierPanel({ me }: { me: Profile }) {
               {o.comment && <span className="kr-land">Izoh: {o.comment}</span>}
               <div className="kr-acts">
                 <a className="btn btn-soft btn-xs" href={'tel:' + o.customer_phone}><TIcon name="phone" size={14} sw={2} />{prettyPhone(o.customer_phone)}</a>
-                <a className="btn btn-outline btn-xs" href={navLink(regionName(o.region_id), o.district, o.mfy, o.address)} target="_blank" rel="noreferrer"><TIcon name="map-pin" size={14} sw={2} />Yo‘l</a>
+                <a className="btn btn-outline btn-xs" href={navLink(regionName(o.region_id), o.district, o.mfy, mapAddress(o.address))} target="_blank" rel="noreferrer"><TIcon name="map-pin" size={14} sw={2} />Yo‘l</a>
               </div>
             </div>
           </div>

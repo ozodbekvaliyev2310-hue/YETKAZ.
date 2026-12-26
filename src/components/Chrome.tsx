@@ -1,6 +1,8 @@
 'use client';
 
 import Link from 'next/link';
+import { addressProblem } from '@/lib/address';
+import { HouseFields } from './HouseFields';
 import { InstallButton } from './Install';
 import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
@@ -235,7 +237,7 @@ export function Footer() {
             <span className="brand-mark foot-logo" onClick={logoTap} style={{ width: 28, height: 28, borderRadius: 8, boxShadow: 'none' }}><IconSend size={14} sw={2.2} /></span>
             <strong style={{ fontSize: 15 }}>YETKAZ</strong>
           </div>
-          <span style={{ fontSize: 12.5, color: 'var(--muted)' }}>© {new Date().getFullYear()} YETKAZ — Har bir do‘kon — bitta platformada.</span>
+          <span style={{ fontSize: 12.5, color: 'var(--muted)' }}>© {Math.max(2027, new Date().getFullYear())} YETKAZ — Har bir do‘kon — bitta platformada.</span>
           <span className="foot-partner"><Link href="/pricing/">Do‘kon ochish</Link></span>
         </div>
         <div className="row g-4 wrap" style={{ fontSize: 13, fontWeight: 600, color: 'var(--muted)' }}>
@@ -316,7 +318,7 @@ export function LocationModal() {
   const save = () => {
     if (!dist) { toast('Tuman yoki shaharni tanlang', 'error'); return; }
     if ((draft.mfy || '').trim().length < 2) { toast('Mahallani (MFY) tanlang', 'error'); return; }
-    if (draft.address.trim().length < 3) { toast('Ko‘cha va uy raqamini yozing', 'error'); return; }
+    const ap = addressProblem(draft.address, draft.landmark); if (ap) { toast(ap, 'error'); return; }
     // Koordinata — tanlangan tuman markazi (narx va kafe ro'yxati tuman/mahalla bo'yicha hisoblanadi)
     setLocation({ ...draft, lat: dist.lat, lng: dist.lng, accuracy: null });
     setLocOpen(false);
@@ -335,7 +337,7 @@ export function LocationModal() {
             <label className="field-label" htmlFor="lm-region">Viloyat</label>
             <select id="lm-region" className="select" value={draft.regionId} onChange={(e) => {
               const d = districts.find((x) => x.region_id === e.target.value);
-              if (d) setDraft({ ...draft, regionId: d.region_id, city: d.name, mfy: '', lat: d.lat, lng: d.lng, accuracy: null, address: '' });
+              if (d) setDraft({ ...draft, regionId: d.region_id, city: d.name, mfy: '', lat: d.lat, lng: d.lng, accuracy: null, address: '', landmark: '' });
             }}>
               {regions.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
             </select>
@@ -344,23 +346,14 @@ export function LocationModal() {
             <label className="field-label" htmlFor="lm-district">Tuman / shahar</label>
             <select id="lm-district" className="select" value={draft.city} onChange={(e) => {
               const d = regionDistricts.find((x) => x.name === e.target.value);
-              if (d) setDraft({ ...draft, city: d.name, mfy: '', lat: d.lat, lng: d.lng, accuracy: null, address: '' });
+              if (d) setDraft({ ...draft, city: d.name, mfy: '', lat: d.lat, lng: d.lng, accuracy: null, address: '', landmark: '' });
             }}>
               {regionDistricts.map((d) => <option key={d.id} value={d.name}>{d.name}</option>)}
             </select>
           </div>
         </div>
         <MfyPicker id="lm-mfy" districtId={dist?.id ?? null} value={draft.mfy || ''} onChange={(mfy) => setDraft({ ...draft, mfy })} />
-        <div className="grid-2">
-          <div>
-            <label className="field-label" htmlFor="lm-addr">Ko‘cha, uy, xonadon</label>
-            <input id="lm-addr" className="input" value={draft.address} onChange={(e) => setDraft({ ...draft, address: e.target.value })} placeholder="Masalan: Navoiy ko‘chasi 12, 5-xonadon" autoComplete="street-address" />
-          </div>
-          <div>
-            <label className="field-label" htmlFor="lm-land">Mo‘ljal <span className="co-opt">(ixtiyoriy)</span></label>
-            <input id="lm-land" className="input" value={draft.landmark} onChange={(e) => setDraft({ ...draft, landmark: e.target.value })} placeholder="Masalan: maktab yonida" />
-          </div>
-        </div>
+        <HouseFields id="lm" address={draft.address} landmark={draft.landmark} onChange={(v) => setDraft({ ...draft, ...v })} />
         <SaveAs value={draft} />
 
         <div className="row g-2" style={{ justifyContent: 'flex-end' }}>
