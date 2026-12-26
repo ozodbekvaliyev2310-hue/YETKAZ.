@@ -1,5 +1,6 @@
 'use client';
 
+import { tj } from '@/lib/i18n';
 import { useCallback, useEffect, useState } from 'react';
 import { useApp } from '@/lib/app';
 import { notifyInfo, notifyState, pushOn, type NotifyInfo, type NotifyState } from '@/lib/notify';
@@ -46,7 +47,7 @@ export function OrderAlerts({ token, pickup }: { token: string; pickup?: boolean
       {!on && (canPush || info.bot) && (
         <div className="oa-b">
           {canPush && <button type="button" className="btn btn-primary" disabled={busy} onClick={click}>{busy ? 'Yoqilmoqda...' : 'Telefonimga'}</button>}
-          {info.bot && <a className="btn btn-telegram" href={'https://t.me/' + info.bot + '?start=' + token.replace(/-/g, '')} target="_blank" rel="noopener noreferrer"><TIcon name="brand-telegram" size={18} />Telegramda</a>}
+          {info.bot && <a className="btn btn-telegram" href={'https://t.me/' + info.bot + '?start=' + token.replace(/-/g, '')} target="_blank" rel="noopener noreferrer">{tj('{0}Telegramda', <TIcon name="brand-telegram" size={18} />)}</a>}
         </div>
       )}
     </section>

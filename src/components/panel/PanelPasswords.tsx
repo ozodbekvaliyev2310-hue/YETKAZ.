@@ -1,5 +1,6 @@
 'use client';
 
+import { tf } from '@/lib/i18n';
 import { useCallback, useEffect, useState } from 'react';
 import { useApp } from '@/lib/app';
 import { supabase, errText } from '@/lib/supabase';
@@ -44,7 +45,7 @@ export function PanelPasswords({ store, onChange }: { store: Store; onChange?: (
     toast('Parol saqlandi. Uni o‘zingizga yozib oling'); setEdit(null); setPass(''); load(); onChange?.();
   };
   const share = async (k: Key, title: string) => {
-    const text = `«${store.name}» — ${title} paneli: ${siteUrl()}${doorPath(store.slug, k)}`;
+    const text = tf('«{0}» — {1} paneli: {2}{3}', store.name, title, siteUrl(), doorPath(store.slug, k));
     if (navigator.share) { try { await navigator.share({ text }); return; } catch (e) { if ((e as Error).name === 'AbortError') return; } }
     try { await navigator.clipboard.writeText(text); toast('Havola nusxalandi. Parolni alohida ayting'); } catch { toast(text, 'info'); }
   };
@@ -69,7 +70,7 @@ export function PanelPasswords({ store, onChange }: { store: Store; onChange?: (
             {edit === p.key ? (
               <form className="col g-2" onSubmit={save} noValidate>
                 {p.key === 'admin' && <div className="notice">Bu — siz turgan panel. Saqlasangiz, undan chiqasiz va yangi parol bilan qayta kirasiz. Avval yozib oling.</div>}
-                <PasswordInput id={'pw-' + p.key} label={p.title + ' uchun yangi parol'} value={pass} onChange={(v) => { setPass(v); setErr(''); }} error={err} fresh hint="Kamida 8 belgi: harf va raqam" />
+                <PasswordInput id={'pw-' + p.key} label={tf('{0} uchun yangi parol', p.title)} value={pass} onChange={(v) => { setPass(v); setErr(''); }} error={err} fresh hint="Kamida 8 belgi: harf va raqam" />
                 <div className="grid-2"><button type="button" className="btn btn-outline" onClick={() => setEdit(null)}>Bekor</button><button type="submit" className="btn btn-primary" disabled={busy}>{busy ? 'Saqlanmoqda...' : 'Saqlash'}</button></div>
               </form>
             ) : (

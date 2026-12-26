@@ -1,5 +1,6 @@
 'use client';
 
+import { tf, tj } from '@/lib/i18n';
 import { useCallback, useEffect, useState } from 'react';
 import { useApp } from '@/lib/app';
 import { supabase, errText } from '@/lib/supabase';
@@ -23,7 +24,7 @@ export function Blacklist({ all = false }: { all?: boolean }) {
   useEffect(() => { load(); }, [load]);
 
   const free = async (r: FlagRow) => {
-    if (!(await ask(prettyPhone(r.phone) + ' qora ro‘yxatdan chiqarilsinmi?' + (all ? ' Hamma kafening belgisi o‘chadi.' : ' Faqat sizning belgingiz o‘chadi.'), 'Chiqarish'))) return;
+    if (!(await ask(tf('{0} qora ro‘yxatdan chiqarilsinmi?{1}', prettyPhone(r.phone), (all ? ' Hamma kafening belgisi o‘chadi.' : ' Faqat sizning belgingiz o‘chadi.')), 'Chiqarish'))) return;
     setBusy(r.phone);
     const { error } = await supabase.rpc('unflag_phone', { p_phone: r.phone, p_all: all });
     setBusy('');
@@ -46,21 +47,19 @@ export function Blacklist({ all = false }: { all?: boolean }) {
               <div className="cu-main">
                 <strong className="truncate">{r.name || 'Ismsiz'}</strong>
                 <small className="tabular nowrap">{prettyPhone(r.phone)}</small>
-                <small>{r.marks} marta • {dateTimeLabel(r.last_at)}</small>
+                <small>{tj('{0} marta • {1}', r.marks, dateTimeLabel(r.last_at))}</small>
                 {r.stores && <small>{r.stores}</small>}
                 <span className={'badge ' + (r.blocked ? 'badge-red' : 'badge-amber')} style={{ alignSelf: 'flex-start', marginTop: 4 }}>
                   {r.blocked === 'all' ? 'Hamma kafeda bloklangan' : r.blocked === 'store' ? (all ? 'Bitta kafeda bloklangan' : 'Shu kafeda bloklangan') : 'Bloklanmagan'}
                 </span>
               </div>
               <button type="button" className="btn btn-soft btn-sm" disabled={busy === r.phone} onClick={() => free(r)}>Chiqarish</button>
-              <a className="cu-call" href={'tel:' + r.phone} aria-label={r.name + 'ga qo‘ng‘iroq qilish'}><TIcon name="phone" size={19} sw={2} /></a>
+              <a className="cu-call" href={'tel:' + r.phone} aria-label={tf('{0}ga qo‘ng‘iroq qilish', r.name)}><TIcon name="phone" size={19} sw={2} /></a>
             </div>
           ))}
         </div>
       )}
-      <span style={{ fontSize: 12, color: 'var(--muted)' }}>
-        Bitta kafe 2 marta belgilasa, raqam shu kafeda bloklanadi. 2 ta har xil kafe belgilasa — hamma kafeda.{all ? '' : ' Bu yerda faqat sizning belgilaringiz ko‘rinadi.'}
-      </span>
+      <span style={{ fontSize: 12, color: 'var(--muted)' }}>{tj('Bitta kafe 2 marta belgilasa, raqam shu kafeda bloklanadi. 2 ta har xil kafe belgilasa — hamma kafeda.{0}', all ? '' : ' Bu yerda faqat sizning belgilaringiz ko‘rinadi.')}</span>
     </div>
   );
 }

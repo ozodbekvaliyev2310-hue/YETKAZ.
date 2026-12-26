@@ -1,5 +1,6 @@
 'use client';
 
+import { tf } from '@/lib/i18n';
 import { PREP_CHOICES } from '@/lib/prep';
 
 /** Tayyor bo'lish vaqti: tugmalar va "Boshqa" (1–180). Bosilgan tugma yana bosilsa — bo'sh bo'ladi */
@@ -9,7 +10,7 @@ export function PrepPick({ value, other, onChange, id, hint }: { value: string; 
       <div className="prep-chips" role="group" aria-label="Tayyor bo‘lish vaqti">
         {PREP_CHOICES.map((n) => {
           const on = !other && value === String(n);
-          return <button key={n} type="button" className={'chip' + (on ? ' active' : '')} aria-pressed={on} onClick={() => onChange(on ? '' : String(n), false)}>{n ? n + ' daq' : 'Tayyor turadi'}</button>;
+          return <button key={n} type="button" className={'chip' + (on ? ' active' : '')} aria-pressed={on} onClick={() => onChange(on ? '' : String(n), false)}>{n ? tf('{0} daq', n) : 'Tayyor turadi'}</button>;
         })}
         <button type="button" className={'chip' + (other ? ' active' : '')} aria-pressed={other} onClick={() => onChange('', !other)}>Boshqa</button>
       </div>

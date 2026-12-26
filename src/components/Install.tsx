@@ -1,5 +1,6 @@
 'use client';
 
+import { tj } from '@/lib/i18n';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { useApp } from '@/lib/app';
@@ -29,22 +30,22 @@ export const useInstall = (): InstallKind => useSyncExternalStore(subscribe, ins
 function Steps({ kind }: { kind: InstallKind }) {
   if (kind === 'ios-inapp') return (
     <ol className="ios-steps">
-      <li>Siz ilova ichidagi oynadasiz. Pastdagi yoki tepadagi <strong>Safari</strong> belgisini (yoki ··· → <strong>Safari’da ochish</strong>) bosing.</li>
-      <li>Safari’da sahifa ochilgach <strong>Ilovani o‘rnatish</strong>ni yana bosing.</li>
+      <li>{tj('Siz ilova ichidagi oynadasiz. Pastdagi yoki tepadagi {0} belgisini (yoki ··· → {1}) bosing.', <strong>Safari</strong>, <strong>Safari’da ochish</strong>)}</li>
+      <li>{tj('Safari’da sahifa ochilgach {0}ni yana bosing.', <strong>Ilovani o‘rnatish</strong>)}</li>
     </ol>
   );
   if (kind === 'ios') return (
     <ol className="ios-steps">
-      <li><strong>Ulashish</strong> belgisini bosing: kvadrat va tepaga strelka <svg width="17" height="19" viewBox="0 0 17 19" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ verticalAlign: -3 }}><path d="M8.5 12V1.5M5 4.5l3.5-3.5L12 4.5M5 7.5H2v10h13v-10h-3" /></svg>. Ko‘rinmasa, avval ··· ni bosing.</li>
-      <li>Ro‘yxatni pastga suring va <strong>Bosh ekranga qo‘shish</strong>ni tanlang (Add to Home Screen, На экран «Домой»).</li>
-      <li>Tepadagi <strong>Qo‘shish</strong>ni bosing. YETKAZ belgisi telefon ekranida paydo bo‘ladi.</li>
+      <li>{tj('{0} belgisini bosing: kvadrat va tepaga strelka {1}. Ko‘rinmasa, avval ··· ni bosing.', <strong>Ulashish</strong>, <svg width="17" height="19" viewBox="0 0 17 19" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ verticalAlign: -3 }}><path d="M8.5 12V1.5M5 4.5l3.5-3.5L12 4.5M5 7.5H2v10h13v-10h-3" /></svg>)}</li>
+      <li>{tj('Ro‘yxatni pastga suring va {0}ni tanlang (Add to Home Screen, На экран «Домой»).', <strong>Bosh ekranga qo‘shish</strong>)}</li>
+      <li>{tj('Tepadagi {0}ni bosing. YETKAZ belgisi telefon ekranida paydo bo‘ladi.', <strong>Qo‘shish</strong>)}</li>
     </ol>
   );
   return (
     <ol className="ios-steps">
-      <li>Brauzer menyusini oching: tepadagi yoki pastdagi <strong>⋮</strong>.</li>
-      <li><strong>Ilovani o‘rnatish</strong> yoki <strong>Bosh ekranga qo‘shish</strong>ni bosing.</li>
-      <li><strong>O‘rnatish</strong>ni tasdiqlang. YETKAZ belgisi telefon ekranida paydo bo‘ladi.</li>
+      <li>{tj('Brauzer menyusini oching: tepadagi yoki pastdagi {0}.', <strong>⋮</strong>)}</li>
+      <li>{tj('{0} yoki {1}ni bosing.', <strong>Ilovani o‘rnatish</strong>, <strong>Bosh ekranga qo‘shish</strong>)}</li>
+      <li>{tj('{0}ni tasdiqlang. YETKAZ belgisi telefon ekranida paydo bo‘ladi.', <strong>O‘rnatish</strong>)}</li>
     </ol>
   );
 }

@@ -1,5 +1,6 @@
 'use client';
 
+import { tf, tj } from '@/lib/i18n';
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { useApp } from '@/lib/app';
@@ -79,8 +80,8 @@ export function AlertSetup({ place, courier = false }: { place: 'top' | 'bottom'
       </div>
       <ul>
         {row(sound && ready, 'Sayt ochiq turganda', sound && ready ? 'Baland ovoz tayyor' : sound ? 'Ovoz ochilishi uchun ekranga bir marta bosing' : 'Ovoz o‘chirilgan', !sound && <button type="button" className="btn btn-outline btn-sm" onClick={() => setSound(true)}>Yoqish</button>)}
-        {row(st.tg > 0, 'Telegram: eng baland va ishonchli', st.tg > 0 ? st.tg + ' ta telefon ulangan' : tg ? 'Bosing, Telegramda Start ni bosing' : 'Bot hozir javob bermayapti', tg && <a className="btn btn-telegram btn-sm" href={tg} target="_blank" rel="noopener noreferrer">Ulash</a>)}
-        {row(st.push > 0, 'Telefon xabari', st.push > 0 ? st.push + ' ta qurilma ulangan' : iosWeb ? 'iPhone’da avval ilovani o‘rnating' : perm === 'unsupported' ? 'Bu brauzerda ishlamaydi, Telegramni ulang' : 'Telefon ekraniga chiqadi',
+        {row(st.tg > 0, 'Telegram: eng baland va ishonchli', st.tg > 0 ? tf('{0} ta telefon ulangan', st.tg) : tg ? 'Bosing, Telegramda Start ni bosing' : 'Bot hozir javob bermayapti', tg && <a className="btn btn-telegram btn-sm" href={tg} target="_blank" rel="noopener noreferrer">Ulash</a>)}
+        {row(st.push > 0, 'Telefon xabari', st.push > 0 ? tf('{0} ta qurilma ulangan', st.push) : iosWeb ? 'iPhone’da avval ilovani o‘rnating' : perm === 'unsupported' ? 'Bu brauzerda ishlamaydi, Telegramni ulang' : 'Telefon ekraniga chiqadi',
           iosWeb ? <InstallButton className="btn btn-outline btn-sm" label="O‘rnatish" staff /> : perm !== 'unsupported' && <button type="button" className="btn btn-outline btn-sm" disabled={busy} onClick={push}>Yoqish</button>)}
         {kind !== 'installed' && !iosWeb && row(false, 'Telefonga ilova', 'Belgisidan bir bosishda ochiladi', <InstallButton className="btn btn-outline btn-sm" label="O‘rnatish" staff />)}
       </ul>
@@ -94,14 +95,14 @@ export function AlertSetup({ place, courier = false }: { place: 'top' | 'bottom'
           <ModalHead title="Ovozni balandlatish" sub="Bir marta sozlaysiz" onClose={() => setHelp(false)} />
           <strong>Telegram (iPhone va Android)</strong>
           <ol className="ios-steps">
-            <li>YETKAZ botiga <strong>/ovoz</strong> deb yozing — bot qo‘ng‘iroq ovozini yuboradi.</li>
-            <li>Ovoz ustiga bosib turing → <strong>Save for Notifications</strong> (Сохранить для уведомлений).</li>
-            <li>Bot nomini bosing → <strong>Mute</strong> → <strong>Customize</strong> → <strong>Sound</strong> → <strong>YETKAZ qo‘ng‘iroq</strong>.</li>
+            <li>{tj('YETKAZ botiga {0} deb yozing — bot qo‘ng‘iroq ovozini yuboradi.', <strong>/ovoz</strong>)}</li>
+            <li>{tj('Ovoz ustiga bosib turing → {0} (Сохранить для уведомлений).', <strong>Save for Notifications</strong>)}</li>
+            <li>{tj('Bot nomini bosing → {0} → {1} → {2} → {3}.', <strong>Mute</strong>, <strong>Customize</strong>, <strong>Sound</strong>, <strong>YETKAZ qo‘ng‘iroq</strong>)}</li>
           </ol>
           <strong>Android: telefon xabari</strong>
           <ol className="ios-steps">
-            <li>YETKAZ xabari kelganda uni bosib turing → <strong>Sozlamalar</strong>.</li>
-            <li><strong>Ovoz</strong> → uzun va baland ohangni tanlang.</li>
+            <li>{tj('YETKAZ xabari kelganda uni bosib turing → {0}.', <strong>Sozlamalar</strong>)}</li>
+            <li>{tj('{0} → uzun va baland ohangni tanlang.', <strong>Ovoz</strong>)}</li>
           </ol>
           <div className="notice">Telefon ovozini oxirigacha ko‘taring. “Ovozsiz” va “Bezovta qilmang” rejimida xabar jim keladi.</div>
           <button type="button" className="btn btn-primary" onClick={() => setHelp(false)}>Tushundim</button>
@@ -117,7 +118,7 @@ export function StoreAlertWarn() {
   useEffect(() => { supabase.rpc('store_alerts').then(({ data, error }) => { if (!error) setS(data as { seller: number; courier: number }); }); }, []);
   if (!s || (s.seller && s.courier)) return null;
   return (
-    <div className="notice red">{!s.seller ? <><strong>Sotuvchining telefoni ulanmagan.</strong> Sayt yopiq bo‘lsa, yangi zakazni hech kim eshitmaydi. Sotuvchi panelida “Telegram: Ulash”ni bosing.</>
-      : <><strong>Kuryerning telefoni ulanmagan.</strong> Kuryer panelida “Telegram: Ulash”ni bosing, aks holda tayyor zakaz kechikadi.</>}</div>
+    <div className="notice red">{!s.seller ? <>{tj('{0} Sayt yopiq bo‘lsa, yangi zakazni hech kim eshitmaydi. Sotuvchi panelida “Telegram: Ulash”ni bosing.', <strong>Sotuvchining telefoni ulanmagan.</strong>)}</>
+      : <>{tj('{0} Kuryer panelida “Telegram: Ulash”ni bosing, aks holda tayyor zakaz kechikadi.', <strong>Kuryerning telefoni ulanmagan.</strong>)}</>}</div>
   );
 }

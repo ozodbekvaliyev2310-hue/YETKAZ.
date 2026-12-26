@@ -1,5 +1,6 @@
 'use client';
 
+import { tf } from '@/lib/i18n';
 import { orderNo } from '@/lib/format';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -39,7 +40,7 @@ export function ReorderButton({ o, className = 'btn btn-soft btn-sm' }: { o: Ord
       if (same) same.qty += qty; else items.push(line);
     }
     if (!items.length) { toast('Bu taomlar hozir mavjud emas', 'error'); return; }
-    if (cart.length && !(await ask('Savatdagi taomlar o‘rniga ' + orderNo(o.id) + ' buyurtma tarkibi qo‘yilsinmi?', 'Almashtirish'))) return;
+    if (cart.length && !(await ask(tf('Savatdagi taomlar o‘rniga {0} buyurtma tarkibi qo‘yilsinmi?', orderNo(o.id)), 'Almashtirish'))) return;
     loadCart(items, o.store_name);
     const less = items.reduce((n, i) => n + i.qty, 0) < (o.order_items || []).reduce((n, i) => n + i.qty, 0);
     toast(less ? 'Savatga qo‘shildi — ba’zi taomlar hozir yo‘q yoki kam' : 'Buyurtma savatga qaytarildi', less ? 'info' : 'success');

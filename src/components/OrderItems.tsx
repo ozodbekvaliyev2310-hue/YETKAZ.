@@ -1,3 +1,4 @@
+import { tj } from '@/lib/i18n';
 import { fmt } from '@/lib/format';
 import { productArt } from '@/lib/art';
 import type { OrderItem } from '@/lib/types';
@@ -12,7 +13,7 @@ export function OrderItems({ items, compact, prices = true }: { items: OrderItem
         <li key={it.id}>
           <Img small src={it.image_url} alt={it.name} fallback={productArt(it.base_name || it.name, '')} className="oi-img" />
           <div className="oi-t"><strong>{it.name}</strong>{prices && <span className="tabular">{it.qty} × {fmt(it.price)}</span>}</div>
-          {prices ? <strong className="oi-sum tabular">{fmt(it.price * it.qty)}</strong> : <span className="oi-qty tabular">{it.qty} ta</span>}
+          {prices ? <strong className="oi-sum tabular">{fmt(it.price * it.qty)}</strong> : <span className="oi-qty tabular">{tj('{0} ta', it.qty)}</span>}
         </li>
       ))}
     </ul>

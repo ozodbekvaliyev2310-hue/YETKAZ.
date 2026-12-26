@@ -1,5 +1,6 @@
 'use client';
 
+import { tf, tj, tr } from '@/lib/i18n';
 import { useState } from 'react';
 import { useApp } from '@/lib/app';
 import { deliveryQuote, districtIdOf, fmt } from '@/lib/format';
@@ -24,7 +25,7 @@ export function DeliveryPick({ store, subtotal, miss }: { store: Store; subtotal
     if (q.status !== 'ok') return '—';
     if (!mfy && a?.mfys?.length && !q.free) {
       const f = a.mfys.map((m) => m.fee ?? a.fee ?? (store.delivery_fee as number)); const lo = Math.min(...f);
-      return (lo ? fmt(lo) : 'Bepul') + (Math.max(...f) !== lo ? 'dan' : '');
+      return Math.max(...f) !== lo ? tf('{0}dan', lo ? fmt(lo) : 'Bepul') : lo ? fmt(lo) : tr('Bepul');
     }
     return q.fee ? fmt(q.fee) : 'Bepul';
   };
@@ -55,7 +56,7 @@ export function DeliveryPick({ store, subtotal, miss }: { store: Store; subtotal
           </div>
         ))}
       </div>
-      {!all && <button type="button" className="dp-more" onClick={() => setOpen(true)}>Boshqa joyni tanlash ({areas.length - 1} ta)<TIcon name="chevron-down" size={17} sw={2.2} /></button>}
+      {!all && <button type="button" className="dp-more" onClick={() => setOpen(true)}>{tj('Boshqa joyni tanlash ({0} ta){1}', areas.length - 1, <TIcon name="chevron-down" size={17} sw={2.2} />)}</button>}
       {mfys.length > 0 && !open && (
         <div className="dp-mfy">
           <label className="field-label" htmlFor="dp-mfy">Mahallangiz — kafe shu mahallalarga yetkazadi</label>

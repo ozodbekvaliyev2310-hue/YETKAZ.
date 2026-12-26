@@ -637,3 +637,10 @@ Arizada va Kafe sozlamalarida har tuman qatorida “Mahallani tanlash” bor: bu
 - **To‘lanmagan onlayn buyurtma** 1 soatda yopiladi, taom zaxiraga qaytadi.
 - **3 ta faol buyurtma cheklovi** faqat oxirgi 12 soatni sanaydi.
 - **Rasm:** bitta hisob ariza va avatar papkasiga ko‘pi bilan 40 tadan fayl yuklaydi.
+
+## 50. Uch til: o‘zbekcha, ruscha, inglizcha
+
+- Birinchi kirishda sayt o‘zbekcha. Til tepadagi **UZ** tugmasi yoki pastdagi ro‘yxatdan almashadi va shu telefonda eslab qolinadi.
+- Kod o‘zbekcha yoziladi. Oddiy matn o‘zi tarjima bo‘ladi (`lib/jx`), ichida o‘zgaruvchi bo‘lsa `tf('… {0} …', x)`, teg bo‘lsa `tj(...)`.
+- Lug‘at: `src/lib/lang/ru.ts`, `en.ts`. Yangi matn qo‘shgach **`npm run til`** — tarjimasi yo‘q matnni ko‘rsatadi.
+- Tarjima qilinmaydi: tuman va mahalla nomlari, do‘kon va taom nomi, tavsif, Telegram va telefon xabarlari, QR vizitka, audit jurnali.

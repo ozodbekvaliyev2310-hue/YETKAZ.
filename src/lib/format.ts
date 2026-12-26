@@ -1,3 +1,4 @@
+import { tf, tr } from '@/lib/i18n';
 import type { DaySchedule, DeliveryArea, District, OrderStatus, Plan, Store } from './types';
 
 /** Ovqatlanish joyi turlari (do'kon kategoriyasi) */
@@ -24,8 +25,8 @@ export function trackState(status: OrderStatus, courier?: string | null, pickup?
     case 'YANGI': return { step: 0, title: 'Kafega yuborildi', sub: 'Kafe qabul qilishini kutyapmiz' };
     case 'TASDIQLANDI': return { step: 1, title: 'Qabul qilindi', sub: 'Kafe buyurtmangizni qabul qildi' };
     case 'TAYYORLANMOQDA': return { step: 2, title: 'Tayyorlanmoqda', sub: 'Oshpaz taomingizni tayyorlayapti' };
-    case 'TAYYOR': return { step: 2, title: 'Taom tayyor', sub: courier ? 'Kuryer ' + courier + ' kafedan olib ketadi' : 'Kuryer olib ketishini kutyapti' };
-    case 'ON_THE_WAY': return { step: 3, title: 'Kuryerda', sub: courier ? courier + ' sizga olib boryapti' : 'Kuryer sizga olib boryapti' };
+    case 'TAYYOR': return { step: 2, title: 'Taom tayyor', sub: courier ? tf('Kuryer {0} kafedan olib ketadi', courier) : 'Kuryer olib ketishini kutyapti' };
+    case 'ON_THE_WAY': return { step: 3, title: 'Kuryerda', sub: courier ? tf('{0} sizga olib boryapti', courier) : 'Kuryer sizga olib boryapti' };
     case 'YETKAZILDI': return { step: 4, title: 'Yetkazildi', sub: 'Yoqimli ishtaha!' };
     case 'BEKOR': return { step: -1, title: 'Bekor qilindi', sub: '' };
     default: return { step: -1, title: 'Kafe qabul qila olmadi', sub: '' };
@@ -60,7 +61,7 @@ export const uz = (t: string) => t.replace(/([oOgG])['`ʻʼ]/g, '$1‘').replace
 /** Mahallalar qatori: ko'p bo'lsa bir nechtasi va qolganining soni */
 export function mfyLine(names: string[], max = 5): string {
   const l = names.map((n) => n.replace(/\s+MFY$/i, ''));
-  return l.length <= max + 1 ? l.join(', ') : l.slice(0, max).join(', ') + ' va yana ' + (l.length - max) + ' ta';
+  return l.length <= max + 1 ? l.join(', ') : tf('{0} va yana {1} ta', l.slice(0, max).join(', '), (l.length - max));
 }
 
 /** Panelda odam emas, panelning o'zi (admin/sotuvchi/kuryer umumiy hisobi) yoki kafe egasi aniq ko'rinsin */
@@ -73,7 +74,7 @@ export const ROLE_LABEL = {
 } as const;
 
 export function fmt(n: number | null | undefined): string {
-  return String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' so‘m';
+  return tf('{0} so‘m', String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ' '));
 }
 
 export function isFinalStatus(s: OrderStatus) {
@@ -132,10 +133,10 @@ export function scheduleError(s: DaySchedule[]): string {
   if (s.every((d) => d.off)) return 'Kamida bitta ish kuni bo‘lsin';
   for (let i = 0; i < 7; i++) {
     const d = s[i];
-    if (!HHMM.test(d.open) || !HHMM.test(d.close)) return WEEKDAYS[i] + ': vaqtni HH:MM ko‘rinishida kiriting';
+    if (!HHMM.test(d.open) || !HHMM.test(d.close)) return tf('{0}: vaqtni HH:MM ko‘rinishida kiriting', WEEKDAYS[i]);
     const bf = d.break_from || '', bt = d.break_to || '';
     if (bf || bt) {
-      if (!HHMM.test(bf) || !HHMM.test(bt) || bf >= bt) return WEEKDAYS[i] + ': tanaffus boshlanishi tugashidan oldin bo‘lsin';
+      if (!HHMM.test(bf) || !HHMM.test(bt) || bf >= bt) return tf('{0}: tanaffus boshlanishi tugashidan oldin bo‘lsin', WEEKDAYS[i]);
     }
   }
   return '';
@@ -155,7 +156,7 @@ export function deliveryError(fee: number | null, freeFrom: number | null, areas
     for (const m of a.mfys || []) {
       const k = mfyKey(m.name);
       if (m.name.trim().length < 2 || !k) return 'Mahalla nomini to‘liq yozing';
-      if (keys.has(k)) return m.name + ' ikki marta tanlangan';
+      if (keys.has(k)) return tf('{0} ikki marta tanlangan', m.name);
       keys.add(k);
       if (m.fee !== null && !(Number.isInteger(m.fee) && m.fee >= 0 && m.fee <= 200000)) return 'Mahalla narxi 0 dan 200 000 so‘mgacha bo‘lsin';
     }
@@ -180,7 +181,7 @@ export function deliveryProblem(v: { fee: number | null; freeFrom: number | null
   if ((required || v.mode === 'each') && !v.areas.length) return 'Yetkazadigan kamida bitta tumanni tanlang';
   if (v.mode === 'each') {
     const miss = v.areas.filter((a) => a.fee === null).map((a) => districts.find((d) => d.id === a.district_id)?.name || 'Tuman');
-    if (miss.length) return miss[0] + ' narxini yozing' + (miss.length > 1 ? ' (yana ' + (miss.length - 1) + ' ta tuman narxsiz)' : '') + '. Bepul bo‘lsa — 0';
+    if (miss.length) return tf('{0} narxini yozing{1}. Bepul bo‘lsa — 0', miss[0], (miss.length > 1 ? tf(' (yana {0} ta tuman narxsiz)', (miss.length - 1)) : ''));
   } else if (required && v.fee === null) return 'Yetkazish narxini yozing. Bepul bo‘lsa — 0';
   const c = cleanDelivery(v);
   return deliveryError(c.fee, v.freeFrom, c.areas);
@@ -214,27 +215,29 @@ export function todayHours(s: Pick<Store, 'schedule'>): string {
 export function dayLabel(d: DaySchedule): string {
   if (d.off) return 'Dam olish';
   const base = d.open === d.close ? '24 soat' : `${d.open} – ${d.close}`;
-  return d.break_from && d.break_to ? `${base} (tanaffus ${d.break_from}–${d.break_to})` : base;
+  return d.break_from && d.break_to ? tf('{0} (tanaffus {1}–{2})', base, d.break_from, d.break_to) : base;
 }
 /** Hafta bo'yi bir xil bo'lsa qisqa: "Har kuni 09:00 – 22:00" */
 export function hoursLabel(s: Pick<Store, 'schedule'>): string {
   const sc = s.schedule || [];
-  if (sc.length === 7 && sc.every((d) => dayLabel(d) === dayLabel(sc[0]))) return sc[0].off ? 'Dam olish' : sc[0].open === sc[0].close && !sc[0].break_from ? '24/7' : 'Har kuni ' + dayLabel(sc[0]);
+  if (sc.length === 7 && sc.every((d) => dayLabel(d) === dayLabel(sc[0]))) return sc[0].off ? 'Dam olish' : sc[0].open === sc[0].close && !sc[0].break_from ? '24/7' : tf('Har kuni {0}', dayLabel(sc[0]));
   return todayHours(s);
 }
 
 /** Yopiq bo'lsa qachon ochilishi: "14:00 da ochiladi", "Ertaga 09:00 da", "Dushanba 09:00 da" */
+/** Yuqoridagining "Yopiq • "siz qismi: "14:00 da ochiladi", "Ertaga 09:00 da" */
+export const nextOpenShort = (s: Pick<Store, 'schedule' | 'is_open'>): string => nextOpenLabel(s).replace(/^[^•]+• /, '');
 export function nextOpenLabel(s: Pick<Store, 'schedule' | 'is_open'>, at = new Date()): string {
   if (!s.is_open) return 'Vaqtincha yopiq';
   const sc = s.schedule; if (!sc || sc.length !== 7) return 'Yopiq';
   const t = tashkentHHMM(at), i = tashkentWeekday(at), d = sc[i];
   if (!d.off) {
-    if (d.break_from && d.break_to && t >= d.break_from && t < d.break_to) return 'Tanaffus • ' + d.break_to + ' da ochiladi';
-    if (t < d.open) return 'Yopiq • ' + d.open + ' da ochiladi';
+    if (d.break_from && d.break_to && t >= d.break_from && t < d.break_to) return tf('Tanaffus • {0} da ochiladi', d.break_to);
+    if (t < d.open) return tf('Yopiq • {0} da ochiladi', d.open);
   }
   for (let k = 1; k <= 7; k++) {
     const n = sc[(i + k) % 7];
-    if (!n.off) return 'Yopiq • ' + (k === 1 ? 'Ertaga ' : WEEKDAYS[(i + k) % 7] + ' ') + n.open + ' da';
+    if (!n.off) return tf('Yopiq • {0}{1} da', (k === 1 ? 'Ertaga ' : WEEKDAYS[(i + k) % 7] + ' '), n.open);
   }
   return 'Yopiq';
 }
@@ -290,21 +293,21 @@ export function areasLabel(s: DeliveryStore, districts: District[]): string {
   return (s.delivery_areas || []).map((a) => {
     const f = a.fee ?? (s.delivery_fee as number);
     const n = a.mfys?.length || 0;
-    return (byId.get(a.district_id) || 'Tuman #' + a.district_id) + (n ? ' (' + n + ' ta mahalla)' : '') + ' — ' + (f ? fmt(f) : 'bepul');
+    return (byId.get(a.district_id) || tf('Tuman #{0}', a.district_id)) + (n ? tf(' ({0} ta mahalla)', n) : '') + ' — ' + (f ? fmt(f) : tr('bepul'));
   }).join(' • ');
 }
 
 /** "50 000 so‘mdan bepul" (bo'lmasa bo'sh) */
 export function freeLabel(s: Pick<Store, 'free_from'>): string {
-  return s.free_from ? fmt(s.free_from) + 'dan bepul' : '';
+  return s.free_from ? tf('{0}dan bepul', fmt(s.free_from)) : '';
 }
 
 export function dateTimeLabel(iso: string): string {
   const d = new Date(iso);
   const day = tashkentDate(d), today = tashkentDate(), yest = tashkentDate(new Date(Date.now() - 864e5));
   const hm = tashkentHHMM(d);
-  if (day === today) return 'Bugun, ' + hm;
-  if (day === yest) return 'Kecha, ' + hm;
+  if (day === today) return tf('Bugun, {0}', hm);
+  if (day === yest) return tf('Kecha, {0}', hm);
   return day.split('-').reverse().join('.') + ', ' + hm;
 }
 
@@ -361,12 +364,12 @@ export const orderNo = (id: number | string) => '#' + String(id).replace(/\B(?=(
 export const orderNoText = (t: string) => t.replace(/#(\d{6,})/g, (_, n) => orderNo(n));
 
 /** Telegramda @ozodbekvaliyevv bilan chatni tayyor xabar bilan ochadigan havola */
-export const supportTgLink = (text: string) => SUPPORT_TG_URL + '?text=' + encodeURIComponent(text);
+export const supportTgLink = (text: string) => tf('{0}?text=', SUPPORT_TG_URL) + encodeURIComponent(text);
 
 /** "Bepul / 7 kun", "199 000 so‘m / oy", individual — "Kelishiladi" */
 export function planPrice(p: Plan, customPrice?: number | null): { amount: string; per: string } {
-  if (p.is_custom) return customPrice != null ? { amount: fmt(customPrice), per: '/ oy' } : { amount: 'Kelishiladi', per: '' };
-  return { amount: p.is_trial && !p.price ? 'Bepul' : fmt(p.price), per: p.period_days ? '/ ' + p.period_days + ' kun' : '/ oy' };
+  if (p.is_custom) return customPrice != null ? { amount: fmt(customPrice), per: tr('/ oy') } : { amount: tr('Kelishiladi'), per: '' };
+  return { amount: p.is_trial && !p.price ? tr('Bepul') : fmt(p.price), per: p.period_days ? tf('/ {0} kun', p.period_days) : tr('/ oy') };
 }
 
 /** Shu do'kon hozir qancha to'laydi. Bepul sinovga ariza — 0 (to'lov so'ralmaydi); sinovdan keyin — oylik tarif narxi; individual — kelishilgani */
@@ -390,11 +393,11 @@ export function expiryWhen(iso: string, now: Date = new Date()): string {
   const tz = 'Asia/Tashkent';
   const day = (x: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(x);
   const time = new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit', hour12: false }).format(d);
-  if (day(d) === day(now)) return 'bugun soat ' + time;
-  if (day(d) === day(new Date(now.getTime() + 864e5))) return 'ertaga soat ' + time;
+  if (day(d) === day(now)) return tf('bugun soat {0}', time);
+  if (day(d) === day(new Date(now.getTime() + 864e5))) return tf('ertaga soat {0}', time);
   const months = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'];
   const [, m, dd] = day(d).split('-').map(Number);
-  return dd + '-' + months[m - 1] + ' soat ' + time;
+  return tf('{0}-{1} soat {2}', dd, months[m - 1], time);
 }
 
 
@@ -404,15 +407,15 @@ const OY = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust'
 export function fullDateTime(iso: string): string {
   const d = new Date(iso);
   const [y, m, dd] = tashkentDate(d).split('-').map(Number);
-  return dd + '-' + OY[m - 1] + ' ' + y + ', ' + tashkentHHMM(d);
+  return tf('{0}-{1} {2}, {3}', dd, OY[m - 1], y, tashkentHHMM(d));
 }
 /** "hozirgina" / "5 daqiqa oldin" / "3 soat oldin" / "2 kun oldin" */
 export function agoLabel(iso: string, now = Date.now()): string {
   const s = Math.max(0, Math.round((now - new Date(iso).getTime()) / 1000));
   if (s < 60) return 'hozirgina';
-  if (s < 3600) return Math.floor(s / 60) + ' daqiqa oldin';
-  if (s < 86400) return Math.floor(s / 3600) + ' soat oldin';
-  return Math.floor(s / 86400) + ' kun oldin';
+  if (s < 3600) return tf('{0} daqiqa oldin', Math.floor(s / 60));
+  if (s < 86400) return tf('{0} soat oldin', Math.floor(s / 3600));
+  return tf('{0} kun oldin', Math.floor(s / 86400));
 }
 
 /* ---------------- Platforma to'lovi (tarif uchun) ---------------- */

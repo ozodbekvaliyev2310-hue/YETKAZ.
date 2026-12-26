@@ -1,5 +1,6 @@
 'use client';
 
+import { tf } from '@/lib/i18n';
 import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useApp } from '@/lib/app';
@@ -58,7 +59,7 @@ export function OrderBell() {
           ringing.current = Date.now(); quiet.current = Date.now() + AGAIN - 1000;
           if (live.current.sound) playTune(courier ? 'ready' : 'order');
           const what = (fresh[0].order_items || []).map((i) => i.name + ' × ' + i.qty).join(', ');
-          if (document.hidden) showNotify((courier ? '🛵 Tayyor buyurtma ' : '🔔 Yangi buyurtma ') + orderNo(fresh[0].id), what + ' • ' + fmt(fresh[0].total), home);
+          if (document.hidden) showNotify(courier ? tf('🛵 Tayyor buyurtma {0}', orderNo(fresh[0].id)) : tf('🔔 Yangi buyurtma {0}', orderNo(fresh[0].id)), what + ' • ' + fmt(fresh[0].total), home);
         }
       }
     }
@@ -79,7 +80,7 @@ export function OrderBell() {
     armSound(true);
     load();
     const ch = supabase.channel('qongiroq-' + me)
-      .on('postgres_changes', store ? { event: '*', schema: 'public', table: 'orders', filter: 'store_id=eq.' + store } : { event: '*', schema: 'public', table: 'orders' }, () => load())
+      .on('postgres_changes', store ? { event: '*', schema: 'public', table: 'orders', filter: tf('store_id=eq.{0}', store) } : { event: '*', schema: 'public', table: 'orders' }, () => load())
       .subscribe();
     const t = setInterval(load, 15000); // zaxira: jonli aloqa uzilsa ham kechikmaydi
     const again = setInterval(() => {

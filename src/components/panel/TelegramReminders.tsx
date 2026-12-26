@@ -1,5 +1,6 @@
 'use client';
 
+import { tf } from '@/lib/i18n';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useApp } from '@/lib/app';
 import { errText, supabase } from '@/lib/supabase';
@@ -74,7 +75,7 @@ export function TelegramReminders({ hideWhenLinked = false, kind = 'plan' }: { h
       <span className="tg-remind-ic"><TIcon name="brand-telegram" size={22} sw={1.9} /></span>
       <div className="col g-1" style={{ minWidth: 0, flex: 1 }}>
         <strong>{title}</strong>
-        <span>{linked ? after : before + ' Telegram ochilgach Start ni bosing.'}</span>
+        <span>{linked ? after : tf('{0} Telegram ochilgach Start ni bosing.', before)}</span>
         {linked && url && <a className="warn-link" href={url} target="_blank" rel="noopener noreferrer" onClick={() => { until.current = Date.now() + 120000; }}>Yana bir telefon ulash</a>}
       </div>
       {linked

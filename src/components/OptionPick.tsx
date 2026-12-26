@@ -1,5 +1,6 @@
 'use client';
 
+import { tf, tj } from '@/lib/i18n';
 import { useEffect, useState } from 'react';
 import { fmt } from '@/lib/format';
 import { pickOf, type Picked } from '@/lib/options';
@@ -29,7 +30,7 @@ export function OptionPick({ p, left, onAdd }: { p: Product; left: number; onAdd
       )}
       {!!p.extras?.length && (
         <div role="group" aria-label="Qo‘shimchalar">
-          <span className="opt-h">Qo‘shimchalar <small>ixtiyoriy</small></span>
+          <span className="opt-h">{tj('Qo‘shimchalar {0}', <small>ixtiyoriy</small>)}</span>
           {p.extras.map((o) => { const on = v.extras.includes(o.name); return (
             <button key={o.name} type="button" role="checkbox" aria-checked={on} className={'dp-row' + (on ? ' on' : '')} onClick={() => flip(o.name)}>
               <span className="dp-dot sq">{on && <TIcon name="check" size={13} sw={3} />}</span><span className="dp-name">{o.name}</span><strong className="tabular">{o.price ? '+' + fmt(o.price) : 'Bepul'}</strong>
@@ -39,7 +40,7 @@ export function OptionPick({ p, left, onAdd }: { p: Product; left: number; onAdd
       <div className="opt-foot">
         <Stepper qty={n} onMinus={() => setQty(Math.max(1, n - 1))} onPlus={() => setQty(Math.min(left, n + 1))} />
         <button type="button" className="btn btn-primary" disabled={!cur || left <= 0} onClick={() => { if (cur) onAdd({ variant: v.variant, extras: cur.extras }, n); }}>
-          {left <= 0 ? 'Boshqa qolmagan' : !cur ? 'Porsiyani tanlang' : 'Savatga — ' + fmt(cur.price * n)}
+          {left <= 0 ? 'Boshqa qolmagan' : !cur ? 'Porsiyani tanlang' : tf('Savatga — {0}', fmt(cur.price * n))}
         </button>
       </div>
     </div>

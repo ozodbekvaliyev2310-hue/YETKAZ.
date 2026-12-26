@@ -1,5 +1,6 @@
 'use client';
 
+import { tf, tj } from '@/lib/i18n';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { TIcon } from './Icons';
@@ -185,7 +186,7 @@ export function MfyPicker({ districtId, value, onChange, label = 'Mahalla (MFY)'
           autoComplete="off"
           maxLength={120}
           value={open || onPick ? query : value}
-          placeholder={loading ? 'Yuklanmoqda...' : placeholder || (value ? value : list ? `Qidiring — ${list.length} ta mahalla` : '')}
+          placeholder={loading ? 'Yuklanmoqda...' : placeholder || (value ? value : list ? tf('Qidiring — {0} ta mahalla', list.length) : '')}
           onFocus={openList}
           onClick={() => { if (!open) openList(); }}
           onChange={(e) => { setQuery(e.target.value); if (!open) setOpen(true); }}
@@ -196,7 +197,7 @@ export function MfyPicker({ districtId, value, onChange, label = 'Mahalla (MFY)'
       </div>
       {open && (
         <div className="mfy-list" id={listId} role="listbox" ref={listRef}>
-          {loading && <div className="mfy-empty"><span className="spinner" style={{ width: 14, height: 14, borderWidth: 2 }} />Yuklanmoqda...</div>}
+          {loading && <div className="mfy-empty">{tj('{0}Yuklanmoqda...', <span className="spinner" style={{ width: 14, height: 14, borderWidth: 2 }} />)}</div>}
           {!loading && items.map((n, i) => (
             <button type="button" key={n} data-i={i} role="option" aria-selected={n === value}
               className={'mfy-item' + (i === active ? ' active' : '') + (n === value ? ' chosen' : '')}
@@ -207,7 +208,7 @@ export function MfyPicker({ districtId, value, onChange, label = 'Mahalla (MFY)'
           {!loading && showCustom && (
             <button type="button" data-i={items.length} className={'mfy-item mfy-custom' + (active === items.length ? ' active' : '')}
               onPointerDown={(e) => e.preventDefault()} onClick={() => choose(typed)} onMouseEnter={() => setActive(items.length)}>
-              <TIcon name="plus" size={16} sw={2.2} /><span>“{typed}” — ro‘yxatda yo‘q, shunday yozilsin</span>
+              <TIcon name="plus" size={16} sw={2.2} /><span>{tj('“{0}” — ro‘yxatda yo‘q, shunday yozilsin', typed)}</span>
             </button>
           )}
           {!loading && !items.length && !showCustom && <div className="mfy-empty">Topilmadi — nomini to‘liqroq yozing</div>}

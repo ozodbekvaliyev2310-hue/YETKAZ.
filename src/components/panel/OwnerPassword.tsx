@@ -1,5 +1,6 @@
 'use client';
 
+import { tj } from '@/lib/i18n';
 import { useState } from 'react';
 import { useApp } from '@/lib/app';
 import { supabase, errText } from '@/lib/supabase';
@@ -43,7 +44,7 @@ export function OwnerPassword({ storeName }: { storeName?: string }) {
         <div className="op-head">
           <span className="op-ic"><TIcon name="lock" size={20} sw={2} /></span>
           <div className="col g-1" style={{ minWidth: 0 }}>
-            <strong>{storeName && fresh ? <>«{storeName}» tasdiqlandi</> : 'Yangi parol qo‘ying'}</strong>
+            <strong>{storeName && fresh ? <>{tj('«{0}» tasdiqlandi', storeName)}</> : 'Yangi parol qo‘ying'}</strong>
             <span>Endi o‘zingiz parol qo‘ying — panel ochiladi. Keyingi safar shu raqam va parol bilan kirasiz.</span>
           </div>
         </div>

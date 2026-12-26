@@ -1,8 +1,10 @@
 'use client';
 
+import { tf, tj } from '@/lib/i18n';
 import Link from 'next/link';
 import { addressProblem } from '@/lib/address';
 import { HouseFields } from './HouseFields';
+import { LangButton, LangLinks } from './Lang';
 import { InstallButton } from './Install';
 import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
@@ -89,14 +91,15 @@ export function Header() {
             ))}
           </nav>
 
-          <button type="button" className="loc-pill mobile-loc area-pill" onClick={() => setLocOpen(true)} aria-label={'Yetkazish hududi: ' + areaLabel}>
+          <button type="button" className="loc-pill mobile-loc area-pill" onClick={() => setLocOpen(true)} aria-label={tf('Yetkazish hududi: {0}', areaLabel)}>
             <IconPin />
             <span className="area-text"><span className="truncate">{location.city}</span></span>
             <TIcon name="chevron-down" size={15} sw={2.2} />
           </button>
 
+          <LangButton />
           {profile?.role !== 'courier' && (
-            <button type="button" className={'fav-top' + (favOnly && key === 'home' ? ' on' : '')} aria-label={'Sevimli kafelar' + (favorites.length ? ', ' + favorites.length + ' ta' : '')} aria-pressed={favOnly && key === 'home'}
+            <button type="button" className={'fav-top' + (favOnly && key === 'home' ? ' on' : '')} aria-label={tf('Sevimli kafelar{0}', (favorites.length ? tf(', {0} ta', favorites.length) : ''))} aria-pressed={favOnly && key === 'home'}
               onClick={() => { if (key === 'home') setFavOnly(!favOnly); else { setFavOnly(true); router.push('/'); } }}>
               <TIcon name="heart" size={21} sw={2} />{favorites.length > 0 && <span className="fav-count tabular">{favorites.length}</span>}
             </button>
@@ -173,7 +176,7 @@ function AdminGate({ open, onClose }: { open: boolean; onClose: () => void }) {
 
   const submit = async () => {
     setErr('');
-    if (Date.now() < lockedUntil) { setErr('Ko‘p urinish. ' + Math.ceil((lockedUntil - Date.now()) / 1000) + ' soniyadan keyin qayta urining'); return; }
+    if (Date.now() < lockedUntil) { setErr(tf('Ko‘p urinish. {0} soniyadan keyin qayta urining', Math.ceil((lockedUntil - Date.now()) / 1000))); return; }
     const em = /@/.test(email) ? email.trim().toLowerCase() : normalizePhone(email) ? phoneEmail(email) : '';
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) { setErr('Admin loginini yozing'); return; }
     if (!pass) { setErr('Parolni kiriting'); return; }
@@ -237,8 +240,9 @@ export function Footer() {
             <span className="brand-mark foot-logo" onClick={logoTap} style={{ width: 28, height: 28, borderRadius: 8, boxShadow: 'none' }}><IconSend size={14} sw={2.2} /></span>
             <strong style={{ fontSize: 15 }}>YETKAZ</strong>
           </div>
-          <span style={{ fontSize: 12.5, color: 'var(--muted)' }}>© {Math.max(2027, new Date().getFullYear())} YETKAZ — Har bir do‘kon — bitta platformada.</span>
+          <span style={{ fontSize: 12.5, color: 'var(--muted)' }}>{tj('© {0} YETKAZ — Har bir do‘kon — bitta platformada.', Math.max(2027, new Date().getFullYear()))}</span>
           <span className="foot-partner"><Link href="/pricing/">Do‘kon ochish</Link></span>
+          <LangLinks />
         </div>
         <div className="row g-4 wrap" style={{ fontSize: 13, fontWeight: 600, color: 'var(--muted)' }}>
           <Link href="/">Bosh sahifa</Link>
@@ -297,7 +301,7 @@ export function FloatCart() {
           <span className="cart-count-pill tabular">{qty}</span>
           <div className="col" style={{ minWidth: 0, lineHeight: 1.25 }}>
             <strong className="truncate" style={{ fontSize: 13 }}>{cartStoreName || 'Savat'}</strong>
-            <span className="tabular" style={{ fontSize: 12, color: 'rgba(255,255,255,0.75)' }}>{qty} ta mahsulot · {fmt(sum)}</span>
+            <span className="tabular" style={{ fontSize: 12, color: 'rgba(255,255,255,0.75)' }}>{tj('{0} ta mahsulot · {1}', qty, fmt(sum))}</span>
           </div>
         </div>
         <Link href="/cart/" className="float-cart-cta"><span>Savatga o‘tish</span><IconArrow /></Link>
@@ -322,7 +326,7 @@ export function LocationModal() {
     // Koordinata — tanlangan tuman markazi (narx va kafe ro'yxati tuman/mahalla bo'yicha hisoblanadi)
     setLocation({ ...draft, lat: dist.lat, lng: dist.lng, accuracy: null });
     setLocOpen(false);
-    toast('Manzil saqlandi: ' + draft.city);
+    toast(tf('Manzil saqlandi: {0}', draft.city));
   };
 
   return (

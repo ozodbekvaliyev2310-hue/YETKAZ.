@@ -1,5 +1,6 @@
 'use client';
 
+import { tf, tj } from '@/lib/i18n';
 import { mapAddress } from '@/lib/address';
 import Link from 'next/link';
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -98,7 +99,7 @@ function StoreInner() {
   useEffect(() => {
     if (!store) return;
     const prev = document.title;
-    document.title = store.name + ' — YETKAZ';
+    document.title = tf('{0} — YETKAZ', store.name);
     return () => { document.title = prev; };
   }, [store]);
 
@@ -196,22 +197,22 @@ function StoreInner() {
           <p>{[store.category, store.district].filter(Boolean).join(' • ')}</p>
           {store.phone && <a className="rs-tel tabular" href={'tel:' + store.phone}><TIcon name="phone" size={15} sw={2.2} />{prettyPhone(store.phone)}</a>}
           <div className="rs-state">
-            <span className={'badge ' + (open ? 'badge-green' : 'badge-red')}>{open ? 'Ochiq • ' + todayHours(store) : nextOpenLabel(store)}</span>
+            <span className={'badge ' + (open ? 'badge-green' : 'badge-red')}>{open ? tf('Ochiq • {0}', todayHours(store)) : nextOpenLabel(store)}</span>
             {store.rating_count ? <span className="badge badge-amber tabular"><TIcon name="star" size={13} sw={2.2} />{ratingLabel(store)}</span> : null}
           </div>
         </div>
         <div className="rs-acts">
-          <a className="btn btn-outline" href={'tel:' + store.phone} aria-label={'Qo‘ng‘iroq: ' + prettyPhone(store.phone)}><TIcon name="phone" size={18} sw={2} />Qo‘ng‘iroq</a>
-          <button type="button" className="btn btn-outline" onClick={() => setFront(true)}><TIcon name="map-pin" size={18} sw={2} />Manzil</button>
-          <button type="button" className="btn btn-outline" onClick={() => setQr(true)}><TIcon name="qrcode" size={18} sw={2} />QR kod</button>
+          <a className="btn btn-outline" href={'tel:' + store.phone} aria-label={tf('Qo‘ng‘iroq: {0}', prettyPhone(store.phone))}>{tj('{0}Qo‘ng‘iroq', <TIcon name="phone" size={18} sw={2} />)}</a>
+          <button type="button" className="btn btn-outline" onClick={() => setFront(true)}>{tj('{0}Manzil', <TIcon name="map-pin" size={18} sw={2} />)}</button>
+          <button type="button" className="btn btn-outline" onClick={() => setQr(true)}>{tj('{0}QR kod', <TIcon name="qrcode" size={18} sw={2} />)}</button>
         </div>
       </section>
 
       <Modal open={front} onClose={() => setFront(false)} wide>
         <div className="col g-3">
           <ModalHead title="Manzil" sub={store.name} onClose={() => setFront(false)} />
-          {store.storefront_url && <Img src={store.storefront_url} alt={store.name + ' kirishi'} fallback={storeArt(store.name, store.category)} className="store-entry-full" />}
-          <div className="rs-addr"><strong>{[store.mfy, store.address].filter(Boolean).join(', ') || store.district}</strong><span>{store.district}{store.landmark ? ' • Mo‘ljal: ' + store.landmark : ''}</span></div>
+          {store.storefront_url && <Img src={store.storefront_url} alt={tf('{0} kirishi', store.name)} fallback={storeArt(store.name, store.category)} className="store-entry-full" />}
+          <div className="rs-addr"><strong>{[store.mfy, store.address].filter(Boolean).join(', ') || store.district}</strong><span>{store.district}{store.landmark ? tf(' • Mo‘ljal: {0}', store.landmark) : ''}</span></div>
           <a className="btn btn-primary" href={mapLink} target="_blank" rel="noopener noreferrer">Xaritada ochish</a>
         </div>
       </Modal>
@@ -220,7 +221,7 @@ function StoreInner() {
         <div className="promo-banner" role="note">
           <span className="promo-banner-ic"><TIcon name="flame" size={22} sw={2} /></span>
           <div className="col" style={{ minWidth: 0 }}>
-            <span className="promo-banner-kicker">Aksiya{store.promo_until ? ' • ' + promoUntilLabel(store.promo_until) : ''}</span>
+            <span className="promo-banner-kicker">{tj('Aksiya{0}', store.promo_until ? ' • ' + promoUntilLabel(store.promo_until) : '')}</span>
             <strong>{promo}</strong>
           </div>
         </div>
@@ -238,18 +239,18 @@ function StoreInner() {
         </div>
       )}
       {total > 0 && !approx && quote.status === 'ok' && quote.partial && (
-        <div className="notice">Bu kafe {location.city}da faqat tanlangan mahallalarga yetkazadi: {mfyLine(quote.mfys)}.</div>
+        <div className="notice">{tj('Bu kafe {0}da faqat tanlangan mahallalarga yetkazadi: {1}.', location.city, mfyLine(quote.mfys))}</div>
       )}
       {total > 0 && !approx && quote.status === 'outside' && (
         <div className="notice between wrap g-2">
           <span>{quote.mfyMiss
-            ? <>Bu kafe {location.city}da faqat shu mahallalarga yetkazadi: {mfyLine(quote.mfys)}.</>
-            : <>Bu kafe {location.city}ga yetkazib bermaydi. {areaNames ? 'Yetkazadi: ' + areaNames + '.' : ''}</>}</span>
+            ? <>{tj('Bu kafe {0}da faqat shu mahallalarga yetkazadi: {1}.', location.city, mfyLine(quote.mfys))}</>
+            : <>{tj('Bu kafe {0}ga yetkazib bermaydi. {1}', location.city, areaNames ? tf('Yetkazadi: {0}.', areaNames) : '')}</>}</span>
           <button type="button" className="btn btn-outline btn-sm" onClick={() => setLocOpen(true)}>Manzilni o‘zgartirish</button>
         </div>
       )}
 
-      <h2 className="rs-menu">Menyu{total > 0 ? <span className="tabular">{total} ta</span> : null}</h2>
+      <h2 className="rs-menu">{tj('Menyu{0}', total > 0 ? <span className="tabular">{tj('{0} ta', total)}</span> : null)}</h2>
       {!(bundle && total === 0) && (
       <div className={layout ? 'lay-cats-bar' : 'sticky-cats'}>
         <div className="between wrap g-2">
@@ -275,7 +276,7 @@ function StoreInner() {
           {canAdd ? <Link href="/seller/" className="btn btn-primary">Taom qo‘shish</Link> : <Link href="/" className="btn btn-outline">Boshqa kafelar</Link>}
         </div>
       )}
-      {!waiting && !err && end && list.length === 0 && (total > 0 || q.trim()) && <Empty>{q.trim() ? '“' + q.trim() + '” bo‘yicha taom topilmadi.' : 'Ushbu bo‘limda taom yo‘q.'}</Empty>}
+      {!waiting && !err && end && list.length === 0 && (total > 0 || q.trim()) && <Empty>{q.trim() ? tf('“{0}” bo‘yicha taom topilmadi.', q.trim()) : 'Ushbu bo‘limda taom yo‘q.'}</Empty>}
       {bundle && <LoadMore onMore={() => (whole ? setShown((n) => n + PAGE) : loadPage(products.length === 0))} busy={!whole && busy} done={end} error={whole ? null : err} label="Yana taomlar" />}
       <QrModal store={store} open={qr} onClose={() => setQr(false)} />
     </div>

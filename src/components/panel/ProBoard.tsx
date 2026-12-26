@@ -1,5 +1,6 @@
 'use client';
 
+import { tf, tj, tr } from '@/lib/i18n';
 import { useCallback, useEffect, useState } from 'react';
 import { supabase, errText } from '@/lib/supabase';
 import { dateLabel, fmt, orderNo } from '@/lib/format';
@@ -26,14 +27,14 @@ export function ProBoard() {
       <ul className="pro-days">
         {d.days.map((x, i) => (
           <li key={x.day}>
-            <span>{i === d.days.length - 1 ? 'Bugun' : WD[new Date(x.day + 'T12:00:00Z').getUTCDay()] + ', ' + Number(x.day.slice(8))}</span>
+            <span>{i === d.days.length - 1 ? 'Bugun' : tr(WD[new Date(x.day + 'T12:00:00Z').getUTCDay()]) + ', ' + Number(x.day.slice(8))}</span>
             <i aria-hidden="true"><b style={{ width: (x.revenue / max) * 100 + '%' }} /></i>
             <strong className="tabular">{x.revenue ? fmt(x.revenue) : '—'}</strong>
           </li>
         ))}
       </ul>
       <div className="pro-sum"><span>Jami 7 kun</span><strong className="tabular">{fmt(Number(d.total))}</strong></div>
-      <span className="hint">{d.orders} ta tugagan buyurtma. Taomlar puli, yetkazish va xizmat haqisiz.</span>
+      <span className="hint">{tj('{0} ta tugagan buyurtma. Taomlar puli, yetkazish va xizmat haqisiz.', d.orders)}</span>
     </section>
   );
 }
@@ -54,7 +55,7 @@ export function Reviews() {
       <div className="pro-head"><h2>Mijoz izohlari</h2></div>
       {!list.length ? <p className="hint">Hali baho yo‘q. Mijoz buyurtma yetkazilgach baho va izoh qoldiradi.</p> : (
         <ul className="pro-rev">{list.map((r) => (
-          <li key={r.id}><div><span className="pro-stars" aria-label={r.rating + ' baho'}><TIcon name="star" size={15} sw={2.2} />{r.rating}</span><strong>{r.name}</strong><small>{orderNo(r.id)} • {dateLabel(r.at)}</small></div>{r.comment && <p>{r.comment}</p>}</li>
+          <li key={r.id}><div><span className="pro-stars" aria-label={tf('{0} baho', r.rating)}><TIcon name="star" size={15} sw={2.2} />{r.rating}</span><strong>{r.name}</strong><small>{orderNo(r.id)} • {dateLabel(r.at)}</small></div>{r.comment && <p>{r.comment}</p>}</li>
         ))}</ul>
       )}
     </section>

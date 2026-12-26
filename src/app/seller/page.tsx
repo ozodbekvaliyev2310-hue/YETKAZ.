@@ -1,5 +1,6 @@
 'use client';
 
+import { tf, tj } from '@/lib/i18n';
 import { useSection } from '@/lib/resume';
 import { useCallback, useEffect, useState } from 'react';
 import { useApp } from '@/lib/app';
@@ -10,7 +11,7 @@ import Link from 'next/link';
 import { Img } from '@/components/ui';
 import { CardButton, QrModal, QrWelcome } from '@/components/Catalog';
 import { storeCover } from '@/lib/art';
-import { dateLabel, planDue, planPrice, SUPPORT_TG, SUPPORT_TG_URL, expiryWhen, nextOpenLabel, storeOpenNow } from '@/lib/format';
+import { dateLabel, planDue, planPrice, SUPPORT_TG, SUPPORT_TG_URL, expiryWhen, nextOpenShort, storeOpenNow } from '@/lib/format';
 import { PanelPasswords } from '@/components/panel/PanelPasswords';
 import { AlertSetup, StoreAlertWarn } from '@/components/panel/AlertSetup';
 import { ProBoard, Reviews } from '@/components/panel/ProBoard';
@@ -33,7 +34,7 @@ function StoreHero({ store, boss, planName, onChanged }: { store: Store; boss: b
     setBusy(true);
     const { error } = await supabase.from('stores').update({ is_open: !store.is_open }).eq('id', store.id);
     setBusy(false);
-    if (error) { toast('Saqlanmadi: ' + error.message); return; }
+    if (error) { toast(tf('Saqlanmadi: {0}', error.message)); return; }
     toast(store.is_open ? 'Buyurtma qabul qilish to‘xtatildi' : 'Buyurtma qabul qilish yoqildi');
     onChanged();
   };
@@ -44,7 +45,7 @@ function StoreHero({ store, boss, planName, onChanged }: { store: Store; boss: b
         <span className="store-hero-kicker">{store.category}{planName ? ' • ' + planName : ''}</span>
         <strong className="truncate" style={{ fontSize: 18, letterSpacing: '-0.02em' }}>{store.name}</strong>
         <span className={'store-hero-status ' + (open ? 'on' : 'off')}>
-          <i />{open ? 'Hozir buyurtma qabul qilinmoqda' : !live ? 'Mijozlarga ko‘rinmaydi' : store.is_open ? 'Ish vaqti emas — ' + nextOpenLabel(store).replace('Yopiq • ', '').replace(' da', ' da ochiladi').replace('ochiladi ochiladi', 'ochiladi') : 'Buyurtma qabul qilish to‘xtatilgan'}
+          <i />{open ? 'Hozir buyurtma qabul qilinmoqda' : !live ? 'Mijozlarga ko‘rinmaydi' : store.is_open ? tf('Ish vaqti emas — {0}', nextOpenShort(store)) : 'Buyurtma qabul qilish to‘xtatilgan'}
         </span>
       </div>
       <div className="store-hero-actions">
@@ -145,14 +146,14 @@ export default function SellerPage() {
   const left = paid ? paid.getTime() - Date.now() : -1;
   const pay = <a href={SUPPORT_TG_URL} target="_blank" rel="noopener noreferrer" className="warn-link">{SUPPORT_TG}</a>;
   const warn = store.status === 'BLOCKED' ? 'Do‘kon bloklangan — mijozlarga ko‘rinmaydi.'
-    : !paid || left <= 0 ? <>{plan?.is_trial ? 'Sinov muddati' : 'Tarif muddati'} tugagan — do‘kon mijozlarga ko‘rinmaydi. Mahsulot va buyurtmalaringiz joyida. To‘lov: {pay}</>
-      : left <= 864e5 ? <><strong>Obunani uzaytiring</strong> — tarif {expiryWhen(store.plan_paid_until as string)} da tugaydi. To‘lov: {pay}</>
-        : left <= 3 * 864e5 ? <>Tarif {expiryWhen(store.plan_paid_until as string)} da tugaydi. Uzaytirish: {pay}</> : null;
+    : !paid || left <= 0 ? <>{tj('{0} tugagan — do‘kon mijozlarga ko‘rinmaydi. Mahsulot va buyurtmalaringiz joyida. To‘lov: {1}', plan?.is_trial ? 'Sinov muddati' : 'Tarif muddati', pay)}</>
+      : left <= 864e5 ? <>{tj('{0} — tarif {1} da tugaydi. To‘lov: {2}', <strong>Obunani uzaytiring</strong>, expiryWhen(store.plan_paid_until as string), pay)}</>
+        : left <= 3 * 864e5 ? <>{tj('Tarif {0} da tugaydi. Uzaytirish: {1}', expiryWhen(store.plan_paid_until as string), pay)}</> : null;
 
   if (needsPassword(profile) && (!isOwner || store.status === 'APPROVED')) return <OwnerPassword storeName={store.name} />;
 
   return (
-    <PanelShell role={isOwner ? 'seller' : profile.role} title={here.title + ' paneli'} icon={here.icon} subtitle={store.name} nav={nav} section={section} onSection={setSection} warn={warn} viewOrders={boss} noGuide={isOwner}
+    <PanelShell role={isOwner ? 'seller' : profile.role} title={tf('{0} paneli', here.title)} icon={here.icon} subtitle={store.name} nav={nav} section={section} onSection={setSection} warn={warn} viewOrders={boss} noGuide={isOwner}
       hero={(section === 'orders' || section === 'store') && <StoreHero store={store} boss={boss} planName={plan?.name} onChanged={loadStore} />}>
       {isOwner && (
         <div className="col g-4">
@@ -163,8 +164,8 @@ export default function SellerPage() {
           <ProBoard />
           <PayoutSettings storeId={store.id} />
           <div className="card col g-1" style={{ padding: 15, fontSize: 13.5 }}>
-            <div>Tarif: <strong>{plan?.name || store.plan_id}</strong>{plan ? ' — ' + planPrice(plan, store.custom_price).amount + ' ' + planPrice(plan, store.custom_price).per : ''}</div>
-            <div>To‘langan muddat: <strong>{paid ? dateLabel(paid) : 'to‘lanmagan'}</strong></div>
+            <div>{tj('Tarif: {0}{1}', <strong>{plan?.name || store.plan_id}</strong>, plan ? ' — ' + planPrice(plan, store.custom_price).amount + ' ' + planPrice(plan, store.custom_price).per : '')}</div>
+            <div>{tj('To‘langan muddat: {0}', <strong>{paid ? dateLabel(paid) : 'to‘lanmagan'}</strong>)}</div>
           </div>
           <TelegramReminders hideWhenLinked />
           <Link href={doorPath(store.slug)} className="btn btn-outline">Boshqa panelga o‘tish</Link>

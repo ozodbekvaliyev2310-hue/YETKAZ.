@@ -1,3 +1,4 @@
+import { tf, tr } from '@/lib/i18n';
 import { orderNo, PAY_LABEL, PAY_STATUS_LABEL, dateTimeLabel, fmt, prettyPhone } from './format';
 import type { Order } from './types';
 
@@ -11,7 +12,7 @@ export function setPaper(mm: Paper) { try { window.localStorage.setItem(PAPER_KE
 function el(tag: string, cls: string, text?: string): HTMLElement {
   const e = document.createElement(tag);
   if (cls) e.className = cls;
-  if (text !== undefined) e.textContent = text; // matn sifatida — mijoz yozgan narsa kod bo'lib ishlamaydi
+  if (text !== undefined) e.textContent = tr(text); // matn sifatida — mijoz yozgan narsa kod bo'lib ishlamaydi
   return e;
 }
 
@@ -34,16 +35,16 @@ export function printTicket(o: Order, mm: Paper = getPaper()) {
     r.append(el('strong', '', i.qty + ' ×'), el('span', '', i.name));
     root.append(r);
   });
-  if (o.comment) root.append(el('hr', ''), el('div', 'tk-note', 'Izoh: ' + o.comment));
+  if (o.comment) root.append(el('hr', ''), el('div', 'tk-note', tf('Izoh: {0}', o.comment)));
   root.append(el('hr', ''));
   const row = (a: string, b: string, big = false) => { const r = el('div', 'tk-row' + (big ? ' big' : '')); r.append(el('span', '', a), el('span', '', b)); root.append(r); };
   row('Taomlar', fmt(o.subtotal));
-  if (o.discount > 0) row(o.bonus_pct ? 'Bonus ' + o.bonus_pct + '%' : 'Chegirma', '-' + fmt(o.discount));
+  if (o.discount > 0) row(o.bonus_pct ? tf('Bonus {0}%', o.bonus_pct) : 'Chegirma', '-' + fmt(o.discount));
   if (!o.pickup) row('Yetkazish', o.delivery_fee ? fmt(o.delivery_fee) : 'Bepul');
   if (o.service_fee > 0) row('Xizmat haqi', fmt(o.service_fee));
   row('JAMI', fmt(o.total), true);
   root.append(
-    el('div', 'tk-c', PAY_LABEL[o.payment_method] + ' • ' + PAY_STATUS_LABEL[o.payment_status]),
+    el('div', 'tk-c', tr(PAY_LABEL[o.payment_method]) + ' • ' + tr(PAY_STATUS_LABEL[o.payment_status])),
     el('hr', ''),
     el('div', 'tk-b', o.customer_name + ', ' + prettyPhone(o.customer_phone)),
     el('div', '', o.pickup ? 'Mijoz o‘zi olib ketadi' : [o.district, o.mfy, o.address].filter(Boolean).join(', ') + (o.landmark ? ' (' + o.landmark + ')' : '')),

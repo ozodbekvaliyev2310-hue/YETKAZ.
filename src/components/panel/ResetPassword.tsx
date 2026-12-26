@@ -1,5 +1,6 @@
 'use client';
 
+import { tf } from '@/lib/i18n';
 import { useState } from 'react';
 import { useApp } from '@/lib/app';
 import { errText, supabase } from '@/lib/supabase';
@@ -14,7 +15,7 @@ export function ResetPassword({ p }: { p: Pick<Profile, 'id' | 'full_name' | 'ph
   const [busy, setBusy] = useState(false);
   const phone = prettyPhone(loginPhone(p) || p.phone);
   const run = async () => {
-    if (!(await ask(p.full_name + ' (' + phone + ') uchun vaqtinchalik parol berilsinmi? Eski paroli ishlamay qoladi. Avval qo‘ng‘iroq qilib, o‘zi ekanini tekshiring.', 'Parol berish'))) return;
+    if (!(await ask(tf('{0} ({1}) uchun vaqtinchalik parol berilsinmi? Eski paroli ishlamay qoladi. Avval qo‘ng‘iroq qilib, o‘zi ekanini tekshiring.', p.full_name, phone), 'Parol berish'))) return;
     setBusy(true);
     const { data, error } = await supabase.rpc('reset_user_password', { p_user: p.id });
     setBusy(false);

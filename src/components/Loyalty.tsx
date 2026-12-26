@@ -1,5 +1,6 @@
 'use client';
 
+import { tf } from '@/lib/i18n';
 import { useEffect, useState } from 'react';
 import { useApp } from '@/lib/app';
 import { normalizePhone } from '@/lib/format';
@@ -31,8 +32,8 @@ export function LoyaltyNote({ info }: { info: LoyaltyInfo | null }) {
   return (
     <div className={'co-ready loy' + (left === 0 ? ' due' : '')} role="note"><TIcon name="star" size={18} sw={2} />
       <span>
-        <strong>{left === null ? `Har ${every}-buyurtmaga ${pct}% bonus` : left === 0 ? `Navbatdagi buyurtmangizga ${pct}% bonus` : `Bonusgacha yana ${left} ta buyurtma`}</strong>
-        <small>{left === null ? 'Telefon raqamingiz bo‘yicha o‘zi hisoblanadi' : left === 0 ? 'Chegirma o‘zi qo‘llanadi' : `Undan keyingi buyurtmangizga ${pct}% chegirma`}</small>
+        <strong>{left === null ? tf('Har {0}-buyurtmaga {1}% bonus', every, pct) : left === 0 ? tf('Navbatdagi buyurtmangizga {0}% bonus', pct) : tf('Bonusgacha yana {0} ta buyurtma', left)}</strong>
+        <small>{left === null ? 'Telefon raqamingiz bo‘yicha o‘zi hisoblanadi' : left === 0 ? 'Chegirma o‘zi qo‘llanadi' : tf('Undan keyingi buyurtmangizga {0}% chegirma', pct)}</small>
       </span>
     </div>
   );

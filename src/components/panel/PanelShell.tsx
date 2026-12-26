@@ -1,5 +1,6 @@
 'use client';
 
+import { tj } from '@/lib/i18n';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, type ReactNode } from 'react';
@@ -46,8 +47,8 @@ export function AccessDenied({ profile, need }: { profile: Profile; need: string
   return (
     <div className="card col g-3" style={{ padding: 28, maxWidth: 520, margin: '0 auto', textAlign: 'center', alignItems: 'center' }}>
       <span style={{ width: 56, height: 56, borderRadius: 16, background: 'var(--red-soft)', color: 'var(--red)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}><TIcon name="shield" size={28} /></span>
-      <h1 style={{ fontSize: 20, fontWeight: 800 }}>Bu panel {need} uchun</h1>
-      <p style={{ fontSize: 13.5, color: 'var(--muted)' }}>Siz <strong>{own.title.replace(' paneli', '').replace(' ilovasi', '')}</strong> sifatida kirgansiz.</p>
+      <h1 style={{ fontSize: 20, fontWeight: 800 }}>{tj('Bu panel {0} uchun', need)}</h1>
+      <p style={{ fontSize: 13.5, color: 'var(--muted)' }}>{tj('Siz {0} sifatida kirgansiz.', <strong>{own.title.replace(' paneli', '').replace(' ilovasi', '')}</strong>)}</p>
       <Link href={panelPath(profile.role)} className="btn btn-primary">{profile.role === 'customer' ? 'Buyurtmalarimga o‘tish' : 'O‘z panelimga o‘tish'}</Link>
     </div>
   );
@@ -76,7 +77,7 @@ export function PanelShell({ role, title, icon, subtitle, nav, section, onSectio
             <strong className="truncate" style={{ fontSize: 15, letterSpacing: '-0.02em' }}>{title || th.title}</strong>
             <span className="truncate" style={{ fontSize: 12, color: 'var(--muted)' }}>{subtitle || profile?.full_name}</span>
           </div>
-          <Link href="/profile/" className="panel-me" aria-label="Profil: parol va chiqish"><IconUser size={15} sw={2} />Profil</Link>
+          <Link href="/profile/" className="panel-me" aria-label="Profil: parol va chiqish">{tj('{0}Profil', <IconUser size={15} sw={2} />)}</Link>
         </div>
         {adminWithStore(profile) && (
           <div className="panel-switch" aria-label="Panelni almashtirish">

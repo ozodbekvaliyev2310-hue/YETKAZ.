@@ -1,0 +1,49 @@
+'use client';
+
+import { tj } from '@/lib/i18n';
+import Link from 'next/link';
+import { FeeNote } from '@/components/FeeNote';
+import { TIcon } from '@/components/Icons';
+import { SUPPORT_TG, SUPPORT_TG_URL } from '@/lib/format';
+
+const Q = ({ q, children }: { q: string; children: React.ReactNode }) => <details className="faq"><summary>{q}</summary><div>{children}</div></details>;
+
+export function Body() {
+  return (
+    <div className="col g-4 help">
+      <h1>Yordam va aloqa</h1>
+      <section className="card help-tg">
+        <div><strong>Savolingiz bormi?</strong><span>Savolingiz bo‘lsa, zakaz bergan do‘koningizga qo‘ng‘iroq qiling, raqami buyurtma sahifasida.</span></div>
+        <Link className="btn btn-primary" href="/orders/">{tj('{0}Buyurtmalarim', <TIcon name="phone" size={18} />)}</Link>
+      </section>
+
+      <section className="card help-list">
+        <h2>Buyurtma beruvchiga</h2>
+        <Q q="Qanday buyurtma beraman?">Kafeni tanlaysiz, taomlarni savatga qo‘shasiz, ism, telefon va manzilingizni yozasiz. Ro‘yxatdan o‘tish shart emas.</Q>
+        <Q q="Qanday to‘layman?">Naqd pulni kuryerga berasiz. Kafe yoqqan bo‘lsa, uning kartasiga o‘tkazsangiz ham bo‘ladi: karta raqami buyurtmadan keyin chiqadi.</Q>
+        <Q q="Yetkazish qancha turadi?">{tj('Narxni har bir kafe o‘zi belgilaydi. {0}', <FeeNote />)}</Q>
+        <Q q="O‘zim olib ketsam bo‘ladimi?">Kafe yoqqan bo‘lsa — ha. Savatda “O‘zim olib ketaman”ni tanlaysiz, yetkazish puli olinmaydi. Taom tayyor bo‘lganda holatida ko‘rinadi.</Q>
+        <Q q="Buyurtmam qayerda ekanini qanday bilaman?">{tj('{0} sahifasida holati ko‘rinadi: qabul qilindi, tayyorlanmoqda, kuryerda, yetkazildi. Boshqa telefondan telefon va buyurtma raqami bilan topasiz.', <Link href="/orders/">Buyurtmalar</Link>)}</Q>
+        <Q q="Buyurtmani bekor qilsam bo‘ladimi?">Ha, kafe tayyorlashni boshlaguncha. Buyurtma sahifasida “Bekor qilish”ni bosasiz.</Q>
+        <Q q="Taom noto‘g‘ri keldi yoki kechikdi">Zakaz bergan do‘koningizga qo‘ng‘iroq qiling: raqami buyurtma sahifasida va do‘kon sahifasida turadi.</Q>
+      </section>
+
+      <section className="card help-list" id="kafe">
+        <h2>Kafe egasiga</h2>
+        <p>Savolingiz bo‘lsa Telegramda yozing.</p>
+        <a className="btn btn-telegram" href={SUPPORT_TG_URL} target="_blank" rel="noopener noreferrer"><TIcon name="brand-telegram" size={18} />{SUPPORT_TG}</a>
+        <Q q="Kafemni qanday qo‘shaman?">{tj('{0} sahifasidan ariza yuborasiz: nom, manzil, suratlar va yetkazish narxi. Biz ko‘rib chiqib, tasdiqlaymiz.', <Link href="/pricing/">Tariflar</Link>)}</Q>
+        <Q q="Narxi qancha?">{tj('Narxlar va bepul sinov muddati {0} sahifasida yozilgan.', <Link href="/pricing/">Tariflar</Link>)}</Q>
+        <Q q="Panelga qanday kiraman?">{tj('{0} bo‘limidan telefon raqamingiz va parolingiz bilan. Raqam bilan PRO panel ochiladi: tushum va karta. Taom va buyurtmalar Sotuvchi panelida, sozlamalar Admin panelida. Ular do‘kon sahifasidagi “Panel” tugmasidan o‘z paroli bilan ochiladi.', <Link href="/login/">Kafe uchun</Link>)}</Q>
+        <Q q="Parolni unutdim">PRO paroli bo‘lsa, yuqoridagi Telegramga yozing: do‘kon egasi ekaningizni tekshirib, vaqtinchalik parol beramiz. Admin parolini egasi o‘z profilida, sotuvchi va kuryernikini Admin panel almashtiradi.</Q>
+      </section>
+
+      <section className="card help-list">
+        <h2>Biz haqimizda</h2>
+        <p>YETKAZ — kafe va oshxonalar o‘z menyusini qo‘yib, buyurtmani to‘g‘ridan-to‘g‘ri qabul qiladigan o‘zbek platformasi. Taomni kafe tayyorlaydi va yetkazadi, biz esa mijozni kafe bilan bog‘laymiz.</p>
+        <p>Mas’ul: Ozodbek Valiyev.</p>
+        <p><Link href="/shartlar/">Foydalanish shartlari</Link> • <Link href="/maxfiylik/">Maxfiylik siyosati</Link></p>
+      </section>
+    </div>
+  );
+}

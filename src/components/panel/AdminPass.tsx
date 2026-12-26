@@ -1,5 +1,6 @@
 'use client';
 
+import { tf } from '@/lib/i18n';
 import { useEffect, useState } from 'react';
 import { useApp } from '@/lib/app';
 import { supabase, errText } from '@/lib/supabase';
@@ -24,7 +25,7 @@ export function AdminPass({ ownerId }: { ownerId: string }) {
   };
   return (
     <div id="admin-paroli" style={{ borderTop: '1px solid var(--line)', paddingTop: 14 }} className="col g-2">
-      <PasswordInput id="pf-admin" label={'«' + store + '» Admin paneli uchun yangi parol'} value={pass} onChange={(v) => { setPass(v); setErr(''); }} error={err} fresh hint="Kamida 8 belgi: harf va raqam" />
+      <PasswordInput id="pf-admin" label={tf('«{0}» Admin paneli uchun yangi parol', store)} value={pass} onChange={(v) => { setPass(v); setErr(''); }} error={err} fresh hint="Kamida 8 belgi: harf va raqam" />
       <p className="hint">Admin parolini unutsa, shu yerda yangilaysiz. Sotuvchi va kuryernikini Admin panelning o‘zi almashtiradi.</p>
       <button type="button" className="btn btn-outline" disabled={!pass || busy} onClick={save}>{busy ? 'Saqlanmoqda...' : 'Admin parolini saqlash'}</button>
     </div>

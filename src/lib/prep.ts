@@ -1,8 +1,9 @@
+import { tf } from '@/lib/i18n';
 import type { Product, StoreLayout } from './types';
 
 /** Taomning tayyor bo'lish vaqti: o'zida bo'lsa o'ziniki, bo'lmasa kafening umumiy vaqti. 0 — tayyor turadi, null — noma'lum */
 export const prepOf = (own: number | null | undefined, store: number | null | undefined): number | null => own ?? store ?? null;
-export const prepLabel = (n: number | null): string => (n === null ? '' : n === 0 ? 'Tayyor' : '~' + n + ' daq');
+export const prepLabel = (n: number | null): string => (n === null ? '' : n === 0 ? 'Tayyor' : tf('~{0} daq', n));
 
 /** Savat: vaqtlar qo'shilmaydi — taomlar birga tayyorlanadi, eng uzoqi olinadi (server ham shunday saqlaydi) */
 export function cartPrep(items: { prep_minutes?: number | null }[], store: number | null | undefined): number | null {

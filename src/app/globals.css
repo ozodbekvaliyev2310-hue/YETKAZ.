@@ -2115,3 +2115,11 @@ body { overflow: visible; }
 .house-row .input:disabled { background: #F1F4F2; color: var(--muted); }
 .house-none { display: inline-flex; align-items: center; gap: 10px; min-height: 40px; font-size: 14px; font-weight: 600; cursor: pointer; width: fit-content; } .house-none input { width: 20px; height: 20px; accent-color: var(--green); }
 .co-addr { display: flex; flex-direction: column; gap: 2px; font-size: 14px; } .co-addr strong { font-size: 15.5px; overflow-wrap: anywhere; } .co-addr span { color: var(--ink-2); }
+
+/* Til */
+html[data-til] body { opacity: 0; animation: til-show 0s 4s forwards; } @keyframes til-show { to { opacity: 1; } }
+.lang-btn { min-width: 44px; height: 44px; padding: 0 10px; border-radius: 12px; border: 1px solid var(--line); background: #fff; font: inherit; font-size: 13.5px; font-weight: 800; color: var(--ink); cursor: pointer; flex: none; }
+.lang-list { display: flex; flex-direction: column; gap: 8px; } .lang-list button { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 16px; border: 1px solid var(--line); border-radius: 14px; background: #fff; font: inherit; font-size: 16px; font-weight: 700; color: var(--ink); cursor: pointer; text-align: left; }
+.lang-list b { width: 34px; color: var(--muted); font-size: 13px; } .lang-list button > span:first-of-type { flex: 1; } .lang-list button[aria-checked="true"] { border-color: var(--green); background: var(--green-soft); color: var(--green); } .lang-list button[aria-checked="true"] b { color: inherit; }
+.lang-links { display: flex; flex-wrap: wrap; gap: 4px; margin-left: -8px; } .lang-links button { min-height: 40px; padding: 0 8px; border: 0; background: none; font: inherit; font-size: 13px; font-weight: 600; color: var(--muted); cursor: pointer; } .lang-links button[aria-pressed="true"] { color: var(--green); font-weight: 800; }
+html:not([lang="uz"]) .rs-acts .btn { font-size: 12.5px; padding: 0 4px; } @media (max-width: 380px) { html:not([lang="uz"]) .co-step { font-size: 11px; gap: 4px; } html:not([lang="uz"]) .co-steps { padding: 12px 10px; gap: 5px; } }

@@ -1,5 +1,6 @@
 'use client';
 
+import { tf, tj } from '@/lib/i18n';
 import { HouseFields } from './HouseFields';
 import { useEffect, useState } from 'react';
 import { useApp } from '@/lib/app';
@@ -59,17 +60,11 @@ export function ScheduleEditor({ value, onChange }: { value: DaySchedule[]; onCh
               </label>
               {d.off ? <span className="sched-offtext">Dam olish kuni</span> : (
                 <div className="sched-times">
-                  <TimeInput label={WEEKDAYS[i] + ' ochilish'} value={d.open} onChange={(v) => set(i, { open: v })} />
+                  <TimeInput label={tf('{0} ochilish', WEEKDAYS[i])} value={d.open} onChange={(v) => set(i, { open: v })} />
                   <span>–</span>
-                  <TimeInput label={WEEKDAYS[i] + ' yopilish'} value={d.close} onChange={(v) => set(i, { close: v })} />
+                  <TimeInput label={tf('{0} yopilish', WEEKDAYS[i])} value={d.close} onChange={(v) => set(i, { close: v })} />
                   {hasBreak ? (
-                    <span className="sched-break">
-                      Tanaffus
-                      <TimeInput label="Tanaffus boshlanishi" value={d.break_from || ''} onChange={(v) => set(i, { break_from: v })} />
-                      –
-                      <TimeInput label="Tanaffus tugashi" value={d.break_to || ''} onChange={(v) => set(i, { break_to: v })} />
-                      <button type="button" className="sched-x" aria-label="Tanaffusni olib tashlash" onClick={() => set(i, { break_from: null, break_to: null })}>×</button>
-                    </span>
+                    <span className="sched-break">{tj('Tanaffus{0}–{1}{2}', <TimeInput label="Tanaffus boshlanishi" value={d.break_from || ''} onChange={(v) => set(i, { break_from: v })} />, <TimeInput label="Tanaffus tugashi" value={d.break_to || ''} onChange={(v) => set(i, { break_to: v })} />, <button type="button" className="sched-x" aria-label="Tanaffusni olib tashlash" onClick={() => set(i, { break_from: null, break_to: null })}>×</button>)}</span>
                   ) : (
                     <button type="button" className="sched-add" onClick={() => set(i, { break_from: '13:00', break_to: '14:00' })}>+ tanaffus</button>
                   )}
@@ -129,14 +124,10 @@ export function DeliveryEditor({ value, onChange, homeRegion, simple }: { value:
           {regions.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
         </select>
         <div className="dl-quick">
-          <button type="button" className={'dl-chip' + (allOn ? ' on' : '')} aria-pressed={allOn} onClick={() => (allOn ? clearRegion() : addMany(list))}>
-            <TIcon name={allOn ? 'circle-check' : 'map-pin'} size={15} sw={2} />Butun viloyat
-          </button>
+          <button type="button" className={'dl-chip' + (allOn ? ' on' : '')} aria-pressed={allOn} onClick={() => (allOn ? clearRegion() : addMany(list))}>{tj('{0}Butun viloyat', <TIcon name={allOn ? 'circle-check' : 'map-pin'} size={15} sw={2} />)}</button>
           {cities.length > 0 && (
             <button type="button" className={'dl-chip' + (citiesOn ? ' on' : '')} aria-pressed={citiesOn}
-              onClick={() => (citiesOn ? setAreas(value.areas.filter((a) => !cities.some((d) => d.id === a.district_id))) : addMany(cities))}>
-              <TIcon name={citiesOn ? 'circle-check' : 'building-store'} size={15} sw={2} />Faqat shaharlar ({cities.length})
-            </button>
+              onClick={() => (citiesOn ? setAreas(value.areas.filter((a) => !cities.some((d) => d.id === a.district_id))) : addMany(cities))}>{tj('{0}Faqat shaharlar ({1})', <TIcon name={citiesOn ? 'circle-check' : 'building-store'} size={15} sw={2} />, cities.length)}</button>
           )}
           {list.some((d) => picked.has(d.id)) && <button type="button" className="dl-chip ghost" onClick={clearRegion}>Tozalash</button>}
         </div>
@@ -156,11 +147,11 @@ export function DeliveryEditor({ value, onChange, homeRegion, simple }: { value:
         ) : missing > 1 ? (
           <div className="dl-fill">
             <MoneyInput id="dl-fill" value={fill} onChange={setFill} placeholder="Masalan: 10 000" label="Narxsiz tumanlar uchun narx" />
-            <button type="button" className="btn btn-soft" disabled={fill === null} onClick={() => { setAreas(value.areas.map((a) => (a.fee === null ? { ...a, fee: fill } : a))); setFill(null); }}>Narxsiz {missing} tasiga qo‘yish</button>
+            <button type="button" className="btn btn-soft" disabled={fill === null} onClick={() => { setAreas(value.areas.map((a) => (a.fee === null ? { ...a, fee: fill } : a))); setFill(null); }}>{tj('Narxsiz {0} tasiga qo‘yish', missing)}</button>
           </div>
         ) : null}
         {!simple && !each && value.fee === null && (
-          <div className="notice">Narx yozilmaguncha yetkazish <strong>yoqilmaydi</strong>: mijozlarga “Bu kafe hozir yetkazib bermayapti” chiqadi va buyurtma qabul qilinmaydi.</div>
+          <div className="notice">{tj('Narx yozilmaguncha yetkazish {0}: mijozlarga “Bu kafe hozir yetkazib bermayapti” chiqadi va buyurtma qabul qilinmaydi.', <strong>yoqilmaydi</strong>)}</div>
         )}
       </div>
 
@@ -177,13 +168,13 @@ export function DeliveryEditor({ value, onChange, homeRegion, simple }: { value:
                     <span className="area-label">{d.name}</span>
                   </label>
                   {!a ? <span className="area-off">yetkazilmaydi</span>
-                    : each ? <MoneyInput value={a.fee} onChange={(f) => patch(d.id, { fee: f })} label={d.name + ' narxi'} placeholder="Narx" />
+                    : each ? <MoneyInput value={a.fee} onChange={(f) => patch(d.id, { fee: f })} label={tf('{0} narxi', d.name)} placeholder="Narx" />
                       : <strong className="area-fee tabular">{value.fee === null ? '—' : value.fee ? fmt(value.fee) : 'Bepul'}</strong>}
                 </div>
                 {a && (
-                  <button type="button" className="area-pick" onClick={() => setSheet(d.id)} aria-label={d.name + ': mahallalarni tanlash'}>
-                    <span><strong>{mfys.length ? mfys.length + ' ta mahalla' : 'Butun tuman'}</strong>
-                      <small>{mfys.length ? mfys.slice(0, 4).map((m) => mfyShort(m.name)).join(', ') + (mfys.length > 4 ? ' va yana ' + (mfys.length - 4) + ' ta' : '') : 'Hamma mahallaga'}</small></span>
+                  <button type="button" className="area-pick" onClick={() => setSheet(d.id)} aria-label={tf('{0}: mahallalarni tanlash', d.name)}>
+                    <span><strong>{mfys.length ? tf('{0} ta mahalla', mfys.length) : 'Butun tuman'}</strong>
+                      <small>{mfys.length ? mfys.slice(0, 4).map((m) => mfyShort(m.name)).join(', ') + (mfys.length > 4 ? tf(' va yana {0} ta', (mfys.length - 4)) : '') : 'Hamma mahallaga'}</small></span>
                     <em>{mfys.length ? 'O‘zgartirish' : 'Mahallani tanlash'}<TIcon name="chevron-right" size={16} sw={2.2} /></em>
                   </button>
                 )}
@@ -193,19 +184,19 @@ export function DeliveryEditor({ value, onChange, homeRegion, simple }: { value:
         </div>
         {others.length > 0 && (
           <div className="dl-quick" aria-label="Boshqa viloyatlardan tanlanganlar">
-            {others.map(({ r, l }) => <button key={r.id} type="button" className="dl-chip on" onClick={() => setRegion(r.id)}>{r.name}: {l.length} ta</button>)}
+            {others.map(({ r, l }) => <button key={r.id} type="button" className="dl-chip on" onClick={() => setRegion(r.id)}>{tj('{0}: {1} ta', r.name, l.length)}</button>)}
           </div>
         )}
       </div>
 
       <div>
-        <label className="field-label" htmlFor="dl-free">Necha so‘mdan bepul yetkazasiz? <span className="co-opt">(ixtiyoriy)</span></label>
+        <label className="field-label" htmlFor="dl-free">{tj('Necha so‘mdan bepul yetkazasiz? {0}', <span className="co-opt">(ixtiyoriy)</span>)}</label>
         <MoneyInput id="dl-free" value={value.freeFrom} onChange={(freeFrom) => onChange({ ...value, freeFrom })} placeholder="Masalan: 50 000" label="Necha so‘mdan bepul" />
       </div>
 
       {value.areas.length > 0 && (
         <div className="col g-2">
-          <span className="field-label" style={{ margin: 0 }}>Mijozlar shunday ko‘radi — {value.areas.length} ta tuman</span>
+          <span className="field-label" style={{ margin: 0 }}>{tj('Mijozlar shunday ko‘radi — {0} ta tuman', value.areas.length)}</span>
           <DeliveryList fee={each ? null : value.fee} freeFrom={value.freeFrom} areas={value.areas} />
         </div>
       )}
@@ -245,7 +236,7 @@ export function LocationPicker({ value, onChange }: { value: LocValue; onChange:
             const d = regDistricts.find((x) => x.name === e.target.value);
             onChange({ ...value, district: e.target.value, mfy: '', address: '', landmark: '', lat: d?.lat ?? value.lat, lng: d?.lng ?? value.lng });
           }}>
-            {!dist && <option value="">Tanlang ({regDistricts.length} ta)</option>}
+            {!dist && <option value="">{tj('Tanlang ({0} ta)', regDistricts.length)}</option>}
             {regDistricts.map((d) => <option key={d.id} value={d.name}>{d.name}</option>)}
           </select>
         </div>

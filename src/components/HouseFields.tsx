@@ -1,5 +1,6 @@
 'use client';
 
+import { tj } from '@/lib/i18n';
 import { useEffect, useRef, useState } from 'react';
 import { joinHouse, splitHouse, type House } from '@/lib/address';
 
@@ -36,14 +37,14 @@ export function HouseFields({ id, address, landmark, onChange, shop = false }: {
             onChange={(e) => put({ house: e.target.value.replace(/[^0-9A-Za-zА-Яа-я/\- ]/g, '') })} placeholder={h.noHouse ? 'Raqamsiz' : 'Masalan: 12A'} />
         </div>
         {!shop && <div>
-          <label className="field-label" htmlFor={id + '-flat'}>Xonadon <span className="co-opt">(bo‘lsa)</span></label>
+          <label className="field-label" htmlFor={id + '-flat'}>{tj('Xonadon {0}', <span className="co-opt">(bo‘lsa)</span>)}</label>
           <input id={id + '-flat'} className="input" value={h.flat} maxLength={5} inputMode="numeric" autoComplete="off"
             onChange={(e) => put({ flat: e.target.value.replace(/[^0-9A-Za-z]/g, '') })} placeholder="5" />
         </div>}
       </div>
       <label className="house-none"><input type="checkbox" checked={h.noHouse} onChange={(e) => put({ noHouse: e.target.checked, house: '' })} />{shop ? 'Binoning raqami yo‘q' : 'Uyimning raqami yo‘q'}</label>
       <div>
-        <label className="field-label" htmlFor={id + '-land'}>Mo‘ljal {h.noHouse ? <span className="co-opt">(shart)</span> : <span className="co-opt">(ixtiyoriy)</span>}</label>
+        <label className="field-label" htmlFor={id + '-land'}>{tj('Mo‘ljal {0}', h.noHouse ? <span className="co-opt">(shart)</span> : <span className="co-opt">(ixtiyoriy)</span>)}</label>
         <input id={id + '-land'} className="input" value={landmark} maxLength={120} onChange={(e) => onChange({ address: sent.current, landmark: e.target.value })}
           placeholder={shop ? 'Masalan: Dehqon bozori yonida' : 'Masalan: 5-maktab orqasida, ko‘k darvoza'} />
       </div>

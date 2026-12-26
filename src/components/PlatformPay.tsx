@@ -1,5 +1,6 @@
 'use client';
 
+import { tf, tj } from '@/lib/i18n';
 import { useState } from 'react';
 import { PLATFORM_CARD, SUPPORT_TG, appCode, cardGroups, fmt, prettyPhone, supportTgLink } from '@/lib/format';
 import { TIcon } from './Icons';
@@ -7,11 +8,11 @@ import { TIcon } from './Icons';
 /** Telegramga ketadigan tayyor xabar: admin qaysi ariza ekanini raqamidan darhol topadi */
 function payMessage(o: { app?: { id: string; app_no?: number | null }; storeName?: string; planName?: string; amount: number | null; phone?: string; renew?: boolean }): string {
   return [
-    'Assalomu alaykum! ' + (o.renew ? 'Tarifni uzaytirish to‘lovi.' : 'Kafe arizasi to‘lovi.'),
-    o.app ? 'Ariza raqami: ' + appCode(o.app) : '',
-    o.storeName ? 'Kafe: «' + o.storeName + '»' : '',
-    o.planName ? 'Tarif: ' + o.planName + (o.amount !== null ? ' — ' + fmt(o.amount) : '') : '',
-    o.phone ? 'Telefon: ' + prettyPhone(o.phone) : '',
+    tf('Assalomu alaykum! {0}', (o.renew ? 'Tarifni uzaytirish to‘lovi.' : 'Kafe arizasi to‘lovi.')),
+    o.app ? tf('Ariza raqami: {0}', appCode(o.app)) : '',
+    o.storeName ? tf('Kafe: «{0}»', o.storeName) : '',
+    o.planName ? tf('Tarif: {0}{1}', o.planName, (o.amount !== null ? ' — ' + fmt(o.amount) : '')) : '',
+    o.phone ? tf('Telefon: {0}', prettyPhone(o.phone)) : '',
     'Chek rasmini shu xabarga ilova qilaman.',
   ].filter(Boolean).join('\n');
 }
@@ -39,7 +40,7 @@ export function PlatformPay({ amount, planName, storeName, app, phone, renew = f
         <span className="pp-title"><TIcon name="credit-card" size={18} sw={2} />{renew ? 'Tarifni uzaytirish' : 'Tarif to‘lovi'}</span>
         <strong className="pp-amount tabular">{amount !== null ? fmt(amount) : 'Kelishilgan summa'}</strong>
       </div>
-      {(planName || app) && <div className="pp-plan between g-2 wrap"><span>{planName}</span>{app && <span className="pp-app">Ariza raqami <b className="app-code">{appCode(app)}</b></span>}</div>}
+      {(planName || app) && <div className="pp-plan between g-2 wrap"><span>{planName}</span>{app && <span className="pp-app">{tj('Ariza raqami {0}', <b className="app-code">{appCode(app)}</b>)}</span>}</div>}
       <div className="pp-num-row">
         <div className="col" style={{ minWidth: 0 }}>
           <strong className="pp-num tabular">{cardGroups(PLATFORM_CARD.number)}</strong>
@@ -48,13 +49,11 @@ export function PlatformPay({ amount, planName, storeName, app, phone, renew = f
         <button type="button" className="btn btn-outline btn-sm" onClick={copy}>{copied ? 'Nusxalandi ✓' : 'Nusxalash'}</button>
       </div>
       <ol className="pp-steps">
-        <li>Shu kartaga {amount !== null ? <strong className="tabular">{fmt(amount)}</strong> : 'kelishilgan summani'} o‘tkazing (Click, Payme yoki bank ilovasi orqali).</li>
-        <li>Pastdagi tugmani bosing — <strong>{SUPPORT_TG}</strong> bilan chat tayyor xabar bilan ochiladi{app ? <> (ariza <strong className="tabular">{appCode(app)}</strong>)</> : ''}. Chek rasmini qo‘shib yuboring.</li>
+        <li>{tj('Shu kartaga {0} o‘tkazing (Click, Payme yoki bank ilovasi orqali).', amount !== null ? <strong className="tabular">{fmt(amount)}</strong> : 'kelishilgan summani')}</li>
+        <li>{tj('Pastdagi tugmani bosing — {0} bilan chat tayyor xabar bilan ochiladi{1}. Chek rasmini qo‘shib yuboring.', <strong>{SUPPORT_TG}</strong>, app ? <>{tj(' (ariza {0})', <strong className="tabular">{appCode(app)}</strong>)}</> : '')}</li>
         <li>{renew ? 'To‘lov tasdiqlangan zahoti tarif muddati uzayadi.' : 'Tasdiqlangach panel o‘zi ochiladi: taomlarni qo‘shasiz va buyurtma qabul qilasiz.'}</li>
       </ol>
-      <a className="btn btn-telegram pp-tg" href={supportTgLink(text)} target="_blank" rel="noopener noreferrer" onClick={openTg}>
-        <TIcon name="brand-telegram" size={18} />Chekni Telegramda yuborish
-      </a>
+      <a className="btn btn-telegram pp-tg" href={supportTgLink(text)} target="_blank" rel="noopener noreferrer" onClick={openTg}>{tj('{0}Chekni Telegramda yuborish', <TIcon name="brand-telegram" size={18} />)}</a>
       {msgCopied && <span className="pp-hint" role="status">Xabar nusxalandi — Telegramda matn chiqmasa, yozish maydoniga joylashtiring.</span>}
     </div>
   );

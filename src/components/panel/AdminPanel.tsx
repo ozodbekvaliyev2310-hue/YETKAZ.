@@ -1,5 +1,6 @@
 'use client';
 
+import { tf, tj, tr } from '@/lib/i18n';
 import { mapAddress } from '@/lib/address';
 import { OrderThumbs } from '@/components/OrderItems';
 import { useCallback, useEffect, useState } from 'react';
@@ -62,7 +63,7 @@ export function AdminStats() {
     const url = URL.createObjectURL(blob), a = document.createElement('a');
     a.href = url; a.download = `yetkaz-hisobot-${from}_${to}.csv`; a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    toast('CSV yuklab olindi (' + rows.length + ' qator)');
+    toast(tf('CSV yuklab olindi ({0} qator)', rows.length));
   };
 
   const t = s?.totals;
@@ -84,14 +85,14 @@ export function AdminStats() {
             <StatCard label="Umumiy tushum" value={fmt(t.revenue)} />
             <StatCard label="Mahsulot savdosi" value={fmt(t.goods)} />
             <StatCard label="Yetkazish + xizmat" value={fmt(t.delivery + t.service)} color="var(--green)" />
-            <StatCard label="Yetkazilgan" value={t.orders + ' ta'} />
+            <StatCard label="Yetkazilgan" value={tf('{0} ta', t.orders)} />
           </div>
           <div className="stat-grid">
             <StatCard label="Mahsulot tannarxi" value={fmt(t.cost)} />
             <StatCard label="Do‘konlar yalpi foydasi" value={fmt(t.goods - t.cost)} color="var(--green)" />
-            <StatCard label="Bekor / rad" value={s.cancelled + ' ta'} color="var(--red)" />
+            <StatCard label="Bekor / rad" value={tf('{0} ta', s.cancelled)} color="var(--red)" />
           </div>
-          {s.refunds > 0 && <div className="notice red">{s.refunds} ta buyurtmada pulni qaytarish kerak — “Buyurtmalar” bo‘limida “Qaytarish kerak” filtrini oching.</div>}
+          {s.refunds > 0 && <div className="notice red">{tj('{0} ta buyurtmada pulni qaytarish kerak — “Buyurtmalar” bo‘limida “Qaytarish kerak” filtrini oching.', s.refunds)}</div>}
           <div className="card" style={{ padding: 18 }}>
             <div className="bars" role="img" aria-label="Savdo, tannarx va foyda">
               {([['Savdo', t.goods, '#17211C'], ['Tannarx', t.cost, '#94A3B8'], ['Foyda', t.goods - t.cost, '#119B55']] as const).map(([l, v, c]) => (
@@ -102,14 +103,14 @@ export function AdminStats() {
           {s.by_store.length > 0 && (
             <div className="card" style={{ overflowX: 'auto' }}>
               <table className="t-cards"><thead><tr><th>Do‘kon</th><th>Yetkazilgan</th><th>Tushum</th></tr></thead>
-                <tbody>{s.by_store.map((r) => <tr key={r.name}><td className="td-main"><strong>{r.name}</strong></td><td data-l="Yetkazilgan" className="tabular">{r.orders} ta</td><td data-l="Tushum" className="tabular">{fmt(r.revenue)}</td></tr>)}</tbody>
+                <tbody>{s.by_store.map((r) => <tr key={r.name}><td className="td-main"><strong>{r.name}</strong></td><td data-l="Yetkazilgan" className="tabular">{tj('{0} ta', r.orders)}</td><td data-l="Tushum" className="tabular">{fmt(r.revenue)}</td></tr>)}</tbody>
               </table>
             </div>
           )}
           {s.low_stock.length > 0 && (
             <div className="card" style={{ overflowX: 'auto' }}>
               <table className="t-cards"><thead><tr><th>Kam qolgan mahsulot (≤5 ta)</th><th>Do‘kon</th><th>Qoldiq</th></tr></thead>
-                <tbody>{s.low_stock.map((r, i) => <tr key={i}><td className="td-main"><strong>{r.name}</strong></td><td data-l="Do‘kon">{r.store}</td><td data-l="Qoldiq"><span className="badge badge-amber tabular">{r.stock} ta</span></td></tr>)}</tbody>
+                <tbody>{s.low_stock.map((r, i) => <tr key={i}><td className="td-main"><strong>{r.name}</strong></td><td data-l="Do‘kon">{r.store}</td><td data-l="Qoldiq"><span className="badge badge-amber tabular">{tj('{0} ta', r.stock)}</span></td></tr>)}</tbody>
               </table>
             </div>
           )}
@@ -134,7 +135,7 @@ function QrThumb({ slug, name, onOpen }: { slug: string; name: string; onOpen: (
     QRCode.toString(storeLink(slug), { type: 'svg', margin: 0, width: 40, errorCorrectionLevel: 'M' }).then((x) => { if (on) setSvg(x); }).catch(() => undefined);
     return () => { on = false; };
   }, [slug]);
-  return <button type="button" className="qr-thumb" title={name + ' — QR kod'} aria-label={name + ' QR kodi'} onClick={onOpen} dangerouslySetInnerHTML={{ __html: svg }} />;
+  return <button type="button" className="qr-thumb" title={tf('{0} — QR kod', name)} aria-label={tf('{0} QR kodi', name)} onClick={onOpen} dangerouslySetInnerHTML={{ __html: svg }} />;
 }
 
 /** Arizani to'liq ko'rish: suratlar, aniq joy, jadval, zonalar */
@@ -152,12 +153,12 @@ function StoreReview({ s, regionName, onClose, onApprove, canEdit }: { s: StoreR
         <div className="review">
           <div><span>Egasi</span><strong>{s.owner?.full_name} • {ownerPhone(s)}</strong></div>
           <div><span>Do‘kon telefoni</span><strong className="tabular">{prettyPhone(s.phone)}</strong></div>
-          {s.card_agreed_at && <div><span>QR vizitka sharti</span><strong>Rozi bo‘lgan: {dateTimeLabel(s.card_agreed_at)}</strong></div>}
+          {s.card_agreed_at && <div><span>QR vizitka sharti</span><strong>{tj('Rozi bo‘lgan: {0}', dateTimeLabel(s.card_agreed_at))}</strong></div>}
           <div><span>Manzil</span><strong>{regionName}, {s.district}{s.mfy ? ', ' + s.mfy : ''}, {s.address}{s.landmark ? ' (' + s.landmark + ')' : ''}</strong></div>
           <div><span>Xaritada</span><strong><a href={map} target="_blank" rel="noreferrer" style={{ color: 'var(--green)', textDecoration: 'underline' }}>Manzilni Yandex xaritada qidirish</a></strong></div>
-          <div><span>Ish jadvali</span><strong>{s.schedule.map((d, i) => WEEKDAYS_SHORT[i] + ' ' + dayLabel(d)).join(' • ')}</strong></div>
+          <div><span>Ish jadvali</span><strong>{s.schedule.map((d, i) => tr(WEEKDAYS_SHORT[i]) + ' ' + tr(dayLabel(d))).join(' • ')}</strong></div>
           <div><span>Yetkazish</span><strong>{areasLabel(s, districts)}{s.free_from ? ' • ' + freeLabel(s) : ''}</strong></div>
-          <div><span>Eng kam buyurtma</span><strong>{s.min_order ? fmt(s.min_order) : 'Yo‘q'} • tayyorlash {s.prep_minutes ? '~' + s.prep_minutes + ' daq' : '—'}</strong></div>
+          <div><span>Eng kam buyurtma</span><strong>{tj('{0} • tayyorlash {1}', s.min_order ? fmt(s.min_order) : 'Yo‘q', s.prep_minutes ? tf('~{0} daq', s.prep_minutes) : '—')}</strong></div>
           {s.description && <div><span>Tavsif</span><strong>{s.description}</strong></div>}
         </div>
         {canEdit && s.status !== 'APPROVED' && <button type="button" className="btn btn-primary" onClick={onApprove}>Tasdiqlashga o‘tish</button>}
@@ -193,21 +194,21 @@ export function ApproveModal({ s, onClose, onDone }: { s: StoreRow; onClose: () 
       : await supabase.rpc('admin_paid_months', { p_store: s.id, p_months: months });
     setBusy(false);
     if (error) { toast(errText(error), 'error'); return; }
-    toast(s.name + (free ? ' — ochildi, 7 kun bepul boshlandi' : ' — to‘lov qabul qilindi, kafe ishga tushdi'));
+    toast(free ? tf('{0} — ochildi, 7 kun bepul boshlandi', s.name) : tf('{0} — to‘lov qabul qilindi, kafe ishga tushdi', s.name));
     if (s.owner_id === profile?.id) refreshProfile(); // admin o'z do'konini ochdi — “Do‘konim” tugmasi darrov chiqadi
     onDone();
   };
   return (
     <Modal open onClose={onClose}>
       <div className="col g-3">
-        <ModalHead title={s.name} sub={appCode(s) + ' • ' + (s.status === 'APPROVED' ? 'Tarif muddatini uzaytirish' : free ? 'Bepul sinovni boshlash' : 'To‘lovni qabul qilish va tasdiqlash')} onClose={onClose} />
-        {free === null ? <Loader kind="inline" /> : free ? <div className="notice green"><strong>{pl?.period_days} kun bepul.</strong> To‘lov olinmaydi. Muddat hozir, tasdiqlagan paytingizdan boshlanadi.</div> : <>
+        <ModalHead title={s.name} sub={appCode(s) + ' • ' + tr(s.status === 'APPROVED' ? 'Tarif muddatini uzaytirish' : free ? 'Bepul sinovni boshlash' : 'To‘lovni qabul qilish va tasdiqlash')} onClose={onClose} />
+        {free === null ? <Loader kind="inline" /> : free ? <div className="notice green">{tj('{0} To‘lov olinmaydi. Muddat hozir, tasdiqlagan paytingizdan boshlanadi.', <strong>{tj('{0} kun bepul.', pl?.period_days)}</strong>)}</div> : <>
           {pl?.is_trial && s.status === 'PENDING' && <div className="notice red">Bu raqam bepul sinovdan foydalangan. Faqat oylik to‘lov bilan ochiladi.</div>}
           <label className="field-label" htmlFor="ap-months">Necha oy to‘landi?</label>
           <select id="ap-months" className="select" value={months} onChange={(e) => setMonths(Number(e.target.value))}>
-            {[1, 2, 3, 6, 12].map((m) => <option key={m} value={m}>{m} oy</option>)}
+            {[1, 2, 3, 6, 12].map((m) => <option key={m} value={m}>{tj('{0} oy', m)}</option>)}
           </select>
-          <div style={{ fontSize: 12.5, color: 'var(--muted)' }}>Tarif: {due?.name} — {fmt(price * months)} ({months} × {fmt(price)})</div>
+          <div style={{ fontSize: 12.5, color: 'var(--muted)' }}>{tj('Tarif: {0} — {1} ({2} × {3})', due?.name, fmt(price * months), months, fmt(price))}</div>
         </>}
         {asks && <div><span className="field-label">Mahsulotlar mijozga qanday ko‘rinsin?</span><LayoutPick value={layout} suggest={suggestLayout(s.category)} onChange={setLayout} /></div>}
         {s.status !== 'APPROVED' && <div className="notice green">Tasdiqlangan zahoti kafe ishga tushadi: mijozlarga ko‘rinadi, egasi panelini ochadi.</div>}
@@ -224,8 +225,8 @@ export function AdminApplications({ stores, couriers, onChange }: { stores: numb
   return (
     <div className="col g-4">
       <div className="row g-2" role="tablist" aria-label="Ariza turi">
-        <button type="button" role="tab" aria-selected={tab === 'stores'} className={'chip' + (tab === 'stores' ? ' active' : '')} onClick={() => setTab('stores')}>Kafelar <span className="chip-count tabular">{stores}</span></button>
-        <button type="button" role="tab" aria-selected={tab === 'couriers'} className={'chip' + (tab === 'couriers' ? ' active' : '')} onClick={() => setTab('couriers')}>Kuryerlar <span className="chip-count tabular">{couriers}</span></button>
+        <button type="button" role="tab" aria-selected={tab === 'stores'} className={'chip' + (tab === 'stores' ? ' active' : '')} onClick={() => setTab('stores')}>{tj('Kafelar {0}', <span className="chip-count tabular">{stores}</span>)}</button>
+        <button type="button" role="tab" aria-selected={tab === 'couriers'} className={'chip' + (tab === 'couriers' ? ' active' : '')} onClick={() => setTab('couriers')}>{tj('Kuryerlar {0}', <span className="chip-count tabular">{couriers}</span>)}</button>
       </div>
       {tab === 'stores' ? <StoreApplications /> : <CourierApplications onChange={onChange} />}
     </div>
@@ -259,12 +260,12 @@ function CourierApplications({ onChange }: { onChange: () => void }) {
     supabase.from('stores').select('id,name,region_id,district,phone').eq('needs_courier', true).eq('status', 'APPROVED').limit(30).then(({ data }) => setNeed((data as typeof need) || []));
   }, []);
   const decide = async (a: CourierApplication, ok: boolean) => {
-    if (!(await ask(ok ? a.full_name + ' kuryerlikka qabul qilinsinmi?' : a.full_name + ' arizasi rad etilsinmi?', ok ? 'Qabul qilish' : 'Rad etish'))) return;
+    if (!(await ask(ok ? tf('{0} kuryerlikka qabul qilinsinmi?', a.full_name) : tf('{0} arizasi rad etilsinmi?', a.full_name), ok ? 'Qabul qilish' : 'Rad etish'))) return;
     setBusy(a.id);
     const { error } = await supabase.rpc('admin_decide_courier', { p_id: a.id, p_ok: ok });
     setBusy(0);
     if (error) { toast(errText(error), 'error'); load(); return; }
-    toast(ok ? a.full_name + ' qabul qilindi — qo‘ng‘iroq qilib xabar bering' : 'Ariza rad etildi', ok ? 'success' : 'info');
+    toast(ok ? tf('{0} qabul qilindi — qo‘ng‘iroq qilib xabar bering', a.full_name) : 'Ariza rad etildi', ok ? 'success' : 'info');
     load(); onChange();
   };
   const rn = (id: string) => regions.find((r) => r.id === id)?.name || '';
@@ -279,11 +280,11 @@ function CourierApplications({ onChange }: { onChange: () => void }) {
         <select className="select" value={transport} onChange={(e) => setTransport(e.target.value)} aria-label="Transport"><option value="">Hamma transport</option>{Object.entries(COURIER_TRANSPORT).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
       </div>
       <p className="hint">Kuryerni har bir do‘kon o‘zi tanlaydi (Admin paneli, Jamoa bo‘limi). Bu yerda siz kuzatasiz.</p>
-      {shownNeed.length > 0 && <div className="notice">Kuryer kerak: {shownNeed.map((s) => s.name + ' (' + s.district + ')').join(', ')}</div>}
+      {shownNeed.length > 0 && <div className="notice">{tj('Kuryer kerak: {0}', shownNeed.map((s) => s.name + ' (' + s.district + ')').join(', '))}</div>}
       {!rows ? <Loader kind="list" /> : !rows.length ? <Empty>{st === 'NEW' ? 'Yangi kuryer arizasi yo‘q.' : 'Bu bo‘limda ariza yo‘q.'}</Empty> : rows.map((a) => (
         <CourierCard key={a.id} a={a} store={a.store_id ? names[a.store_id] || 'Do‘kon' : undefined} busy={busy === a.id} onDecide={a.store_id ? undefined : (ok) => decide(a, ok)} />
       ))}
-      {rows && rows.length >= limit && <div className="load-more"><button type="button" className="btn btn-outline" onClick={() => setLimit((n) => n + CA_PAGE)}>Yana {CA_PAGE} ta</button></div>}
+      {rows && rows.length >= limit && <div className="load-more"><button type="button" className="btn btn-outline" onClick={() => setLimit((n) => n + CA_PAGE)}>{tj('Yana {0} ta', CA_PAGE)}</button></div>}
     </div>
   );
 }
@@ -310,9 +311,9 @@ function StoreApplications() {
   }, [load]);
 
   const reject = async (s: StoreRow) => {
-    if (!(await ask(s.name + ' arizasi rad etilsinmi? Do‘kon “Bloklangan” bo‘limiga o‘tadi.', 'Rad etish'))) return;
+    if (!(await ask(tf('{0} arizasi rad etilsinmi? Do‘kon “Bloklangan” bo‘limiga o‘tadi.', s.name), 'Rad etish'))) return;
     const { error } = await supabase.rpc('admin_set_store_status', { p_store: s.id, p_status: 'BLOCKED', p_months: 0 });
-    if (error) toast(errText(error), 'error'); else { toast(s.name + ' — ariza rad etildi'); load(); }
+    if (error) toast(errText(error), 'error'); else { toast(tf('{0} — ariza rad etildi', s.name)); load(); }
   };
 
   if (!rows) return <Loader kind="list" />;
@@ -323,15 +324,15 @@ function StoreApplications() {
   return (
     <div className="col g-4">
       <div className="between wrap g-2">
-        <h2 style={{ fontSize: 20, fontWeight: 800 }}>Arizalar <span className="tabular" style={{ color: 'var(--muted)' }}>({rows.length})</span></h2>
+        <h2 style={{ fontSize: 20, fontWeight: 800 }}>{tj('Arizalar {0}', <span className="tabular" style={{ color: 'var(--muted)' }}>({rows.length})</span>)}</h2>
         <div className="row g-2"><NotifyToggle testTitle="YETKAZ admin" testUrl="/admin/?b=apps" /><button type="button" className="btn btn-outline btn-sm" onClick={load}>Yangilash</button></div>
       </div>
       <TelegramReminders hideWhenLinked kind="super" />
-      <div className="notice">Bepul sinovda to‘lov so‘ralmaydi: ko‘rib, tasdiqlang. “Oylik” arizada chek Telegramda ariza raqami bilan keladi (masalan <span className="app-code">#7676</span>). Raqamni qidirib, oching. Do‘kon egasining paneli o‘zi ochiladi.</div>
+      <div className="notice">{tj('Bepul sinovda to‘lov so‘ralmaydi: ko‘rib, tasdiqlang. “Oylik” arizada chek Telegramda ariza raqami bilan keladi (masalan {0}). Raqamni qidirib, oching. Do‘kon egasining paneli o‘zi ochiladi.', <span className="app-code">#7676</span>)}</div>
       {rows.length > 0 && (
         <input className="input" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Ariza raqami, kafe nomi yoki telefon — masalan 7676" aria-label="Arizani qidirish" />
       )}
-      {!rows.length ? <Empty>Yangi ariza yo‘q.</Empty> : !shown.length ? <Empty>“{find}” bo‘yicha ariza topilmadi.</Empty> : shown.map((s) => {
+      {!rows.length ? <Empty>Yangi ariza yo‘q.</Empty> : !shown.length ? <Empty>{tj('“{0}” bo‘yicha ariza topilmadi.', find)}</Empty> : shown.map((s) => {
         const pl = plans.find((p) => p.id === s.plan_id);
         const reg = regions.find((r) => r.id === s.region_id)?.name || '';
         const amount = planDue(s, plans).amount; const free = amount === 0;
@@ -347,19 +348,19 @@ function StoreApplications() {
             </div>
             <div className="app-time">
               <TIcon name="clock" size={15} sw={2} />
-              <span>Yuborilgan: <strong>{s.created_at ? fullDateTime(s.created_at) : '—'}</strong>{s.created_at ? <em> • {agoLabel(s.created_at)}</em> : null}</span>
+              <span>{tj('Yuborilgan: {0}{1}', <strong>{s.created_at ? fullDateTime(s.created_at) : '—'}</strong>, s.created_at ? <em> • {agoLabel(s.created_at)}</em> : null)}</span>
             </div>
             <div className="app-call">
-              <span>{s.owner?.full_name || 'Kafe egasi'}<strong className="tabular">{prettyPhone(s.phone)}</strong>{s.owner && ownerPhone(s) !== prettyPhone(s.phone) ? <small>Kirish raqami: {ownerPhone(s)}</small> : null}</span>
-              <a className="btn btn-soft" href={'tel:' + s.phone}><TIcon name="phone" size={18} sw={2} />Qo‘ng‘iroq</a>
+              <span>{s.owner?.full_name || 'Kafe egasi'}<strong className="tabular">{prettyPhone(s.phone)}</strong>{s.owner && ownerPhone(s) !== prettyPhone(s.phone) ? <small>{tj('Kirish raqami: {0}', ownerPhone(s))}</small> : null}</span>
+              <a className="btn btn-soft" href={'tel:' + s.phone}>{tj('{0}Qo‘ng‘iroq', <TIcon name="phone" size={18} sw={2} />)}</a>
             </div>
             <ol className="app-steps">
-              <li><span>To‘lashi kerak</span><strong className="app-sum tabular">{free ? 'Yo‘q — ' + pl?.period_days + ' kun bepul' : amount !== null ? fmt(amount) : 'Kelishiladi'}</strong></li>
+              <li><span>To‘lashi kerak</span><strong className="app-sum tabular">{free ? tf('Yo‘q — {0} kun bepul', pl?.period_days) : amount !== null ? fmt(amount) : 'Kelishiladi'}</strong></li>
               <li><span>Tarif</span><strong>{pl?.name || s.plan_id}</strong></li>
               <li><span>Manzil</span><strong>{[reg, s.district, s.mfy, s.address].filter(Boolean).join(', ')}{s.landmark ? ' (' + s.landmark + ')' : ''}</strong></li>
               <li><span>Ish vaqti</span><strong>{hoursLabel(s)}</strong></li>
-              <li><span>Yetkazish</span><strong>{areasLabel(s, districts)}{s.free_from ? ' • ' + freeLabel(s) : ''}{s.min_order ? ' • min. ' + fmt(s.min_order) : ''}</strong></li>
-              <li><span>Suratlar</span><strong>Kirish surati va muqova — <button type="button" className="link-btn" onClick={() => setView(s)}>ko‘rish</button></strong></li>
+              <li><span>Yetkazish</span><strong>{areasLabel(s, districts)}{s.free_from ? ' • ' + freeLabel(s) : ''}{s.min_order ? tf(' • min. {0}', fmt(s.min_order)) : ''}</strong></li>
+              <li><span>Suratlar</span><strong>{tj('Kirish surati va muqova — {0}', <button type="button" className="link-btn" onClick={() => setView(s)}>ko‘rish</button>)}</strong></li>
               <li><span>Tasdiq</span><strong>Ma’lumotlar to‘g‘riligini tasdiqlagan ✓</strong></li>
             </ol>
             <div className="app-acts">
@@ -395,7 +396,7 @@ export function AdminStores({ canEdit }: { canEdit: boolean }) {
 
   const setStatus = async (s: StoreRow, status: Store['status'], m = 0) => {
     const { error } = await supabase.rpc('admin_set_store_status', { p_store: s.id, p_status: status, p_months: m });
-    if (error) toast(errText(error), 'error'); else { toast(s.name + ' → ' + status); setAct(null); load(); }
+    if (error) toast(errText(error), 'error'); else { toast(s.name + ' → ' + tr({ PENDING: 'Ko‘rib chiqilmoqda', APPROVED: 'Tasdiqlandi', BLOCKED: 'Bloklandi' }[status] || status)); setAct(null); load(); }
   };
   const changePlan = async (s: StoreRow, plan: string, terms?: { price: number; products: number; staff: number }) => {
     const pl = plans.find((p) => p.id === plan);
@@ -420,7 +421,7 @@ export function AdminStores({ canEdit }: { canEdit: boolean }) {
   const list = rows.filter((r) => r.status === tab && (!needle || r.name.toLowerCase().includes(needle) || (needle.replace(/\D/g, '').length > 2 && (r.phone + (r.owner?.email || '')).includes(needle.replace(/\D/g, '')))));
   return (
     <div className="col g-4">
-      <h2 style={{ fontSize: 20, fontWeight: 800 }}>Do‘konlar {canEdit ? 'va moderatsiya' : ''}</h2>
+      <h2 style={{ fontSize: 20, fontWeight: 800 }}>{tj('Do‘konlar {0}', canEdit ? 'va moderatsiya' : '')}</h2>
       <div className="row g-2 wrap">
         {(['PENDING', 'APPROVED', 'BLOCKED'] as const).map((k) => (
           <button key={k} type="button" className={'chip' + (tab === k ? ' active' : '')} onClick={() => setTab(k)}>
@@ -442,22 +443,22 @@ export function AdminStores({ canEdit }: { canEdit: boolean }) {
                   <tr key={s.id}>
                     <td className="td-qr"><QrThumb slug={s.slug} name={s.name} onOpen={() => setQr(s)} /></td>
                     <td className="cell-wrap td-main"><button type="button" className="link-btn" onClick={() => setView(s)}><strong>{s.name}</strong></button><div style={{ fontSize: 11, color: 'var(--muted)' }}>{s.category} • {regions.find((r) => r.id === s.region_id)?.name}, {s.district} • {s.address}</div>
-                      <div className="adm-dates">{s.created_at ? 'Ariza: ' + fullDateTime(s.created_at) : ''}{s.approved_at ? ' • Tasdiqlangan: ' + fullDateTime(s.approved_at) : ''}</div></td>
-                    <td data-l="Egasi"><div>{s.owner?.full_name}<div style={{ fontSize: 11, color: 'var(--muted)' }}>{ownerPhone(s)}{ownerPhone(s) !== prettyPhone(s.phone) ? ' • kafe: ' + prettyPhone(s.phone) : ''}</div></div></td>
+                      <div className="adm-dates">{s.created_at ? tf('Ariza: {0}', fullDateTime(s.created_at)) : ''}{s.approved_at ? tf(' • Tasdiqlangan: {0}', fullDateTime(s.approved_at)) : ''}</div></td>
+                    <td data-l="Egasi"><div>{s.owner?.full_name}<div style={{ fontSize: 11, color: 'var(--muted)' }}>{ownerPhone(s)}{ownerPhone(s) !== prettyPhone(s.phone) ? tf(' • kafe: {0}', prettyPhone(s.phone)) : ''}</div></div></td>
                     <td data-l="Tarif"><div>{canEdit ? (
                       <select className="select" style={{ height: 32, width: 'auto' }} value={s.plan_id} onChange={(e) => changePlan(s, e.target.value)}>
                         {plans.map((p) => <option key={p.id} value={p.id} disabled={p.is_trial && !!s.trial_used && s.plan_id !== p.id}>{p.name}{p.is_trial && s.trial_used ? ' (ishlatilgan)' : ''}</option>)}
                       </select>) : plans.find((p) => p.id === s.plan_id)?.name || s.plan_id}
-                      {s.custom_price != null && <div style={{ fontSize: 11, color: 'var(--muted)' }} className="tabular">{fmt(s.custom_price)} / oy • {s.custom_max_products} taom</div>}</div></td>
+                      {s.custom_price != null && <div style={{ fontSize: 11, color: 'var(--muted)' }} className="tabular">{tj('{0} / oy • {1} taom', fmt(s.custom_price), s.custom_max_products)}</div>}</div></td>
                     <td data-l="To‘langan"><span className={'badge ' + (active ? 'badge-green' : 'badge-amber')}>{paid ? dateLabel(paid) : 'yo‘q'}</span></td>
                     {canEdit && (
                       <td className="td-act">
                         <div className="row g-2 wrap">
                           <button type="button" className="btn btn-outline btn-xs" onClick={() => setView(s)}>Ko‘rish</button>
-                          <button type="button" className="btn btn-outline btn-xs" onClick={() => setLay(s)}>Ko‘rinish: {s.layout ? (s.layout === 'A' ? '1 ta' : '2 ta') : 'eski'}</button>
+                          <button type="button" className="btn btn-outline btn-xs" onClick={() => setLay(s)}>{tj('Ko‘rinish: {0}', s.layout ? (s.layout === 'A' ? '1 ta' : '2 ta') : 'eski')}</button>
                           {s.status !== 'APPROVED' && <button type="button" className="btn btn-primary btn-xs" onClick={() => setAct(s)}>Tasdiqlash</button>}
                           {s.status === 'APPROVED' && <button type="button" className="btn btn-soft btn-xs" onClick={() => setAct(s)}>Muddat uzaytirish</button>}
-                          {s.status !== 'BLOCKED' && <button type="button" className="btn btn-outline btn-xs" onClick={async () => { if (await ask(s.name + ' bloklansinmi? Do‘kon mijozlarga ko‘rinmay qoladi.', 'Bloklash')) setStatus(s, 'BLOCKED'); }}>Bloklash</button>}
+                          {s.status !== 'BLOCKED' && <button type="button" className="btn btn-outline btn-xs" onClick={async () => { if (await ask(tf('{0} bloklansinmi? Do‘kon mijozlarga ko‘rinmay qoladi.', s.name), 'Bloklash')) setStatus(s, 'BLOCKED'); }}>Bloklash</button>}
                         </div>
                       </td>
                     )}
@@ -475,7 +476,7 @@ export function AdminStores({ canEdit }: { canEdit: boolean }) {
       <Modal open={!!custom} onClose={() => setCustom(null)}>
         {custom && (
           <form className="col g-3" onSubmit={(e) => { e.preventDefault(); saveCustom(); }}>
-            <ModalHead title="Individual tarif" sub={custom.s.name + ' — kelishilgan shartlar'} onClose={() => setCustom(null)} />
+            <ModalHead title="Individual tarif" sub={tf('{0} — kelishilgan shartlar', custom.s.name)} onClose={() => setCustom(null)} />
             <div><label className="field-label" htmlFor="ind-price">Oylik narx (so‘m)</label><input id="ind-price" className="input tabular" inputMode="numeric" value={custom.price} onChange={(e) => setCustom({ ...custom, price: e.target.value.replace(/\D/g, '') })} placeholder="Masalan: 450000" /></div>
             <div className="grid-2">
               <div><label className="field-label" htmlFor="ind-prod">Mahsulot limiti</label><input id="ind-prod" className="input tabular" inputMode="numeric" value={custom.products} onChange={(e) => setCustom({ ...custom, products: e.target.value.replace(/\D/g, '') })} /></div>
@@ -519,12 +520,12 @@ export function AdminOrders({ canEdit }: { canEdit: boolean }) {
   useEffect(() => { setLimit(50); }, [f, q]);
 
   const cancel = async (o: Order) => {
-    if (!(await ask(orderNo(o.id) + ' bekor qilinsinmi? Zaxira do‘konga qaytadi.', 'Bekor qilish'))) return;
+    if (!(await ask(tf('{0} bekor qilinsinmi? Zaxira do‘konga qaytadi.', orderNo(o.id)), 'Bekor qilish'))) return;
     const { error } = await supabase.rpc('set_order_status', { p_order_id: o.id, p_status: 'BEKOR' as OrderStatus, p_reason: 'Administrator bekor qildi' });
     if (error) toast(errText(error), 'error'); else { toast('Bekor qilindi', 'info'); load(); }
   };
   const refunded = async (o: Order) => {
-    if (!(await ask(orderNo(o.id) + ' — ' + fmt(o.total) + ' mijozga qaytarildimi?', 'Ha, qaytarildi'))) return;
+    if (!(await ask(tf('{0} — {1} mijozga qaytarildimi?', orderNo(o.id), fmt(o.total)), 'Ha, qaytarildi'))) return;
     const { error } = await supabase.rpc('admin_mark_refunded', { p_order: o.id });
     if (error) toast(errText(error), 'error'); else { toast('Belgilandi'); load(); }
   };
@@ -546,7 +547,7 @@ export function AdminOrders({ canEdit }: { canEdit: boolean }) {
       <div className="toolbar">
         <input className="input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Qidirish: #100 001, telefon yoki do‘kon" />
         <button type="button" className="btn btn-outline btn-sm" onClick={load}>Yangilash</button>
-        {counts && <span style={{ fontSize: 12.5, color: 'var(--muted)', fontWeight: 650 }}>Bugun: {counts.today} ta buyurtma</span>}
+        {counts && <span style={{ fontSize: 12.5, color: 'var(--muted)', fontWeight: 650 }}>{tj('Bugun: {0} ta buyurtma', counts.today)}</span>}
       </div>
       {!rows ? <Loader kind="list" /> : !rows.length ? <Empty>Buyurtma topilmadi.</Empty> : (
         <div className="card" style={{ overflowX: 'auto' }}>
@@ -603,7 +604,7 @@ export function AdminUsers() {
   const save = async () => {
     if (!normalizePhone(phone)) { toast('Raqamni to‘liq yozing: +998 70 888 88 88', 'error'); return; }
     const { error } = await supabase.rpc('admin_set_user_role', { p_email: phoneEmail(phone), p_role: role, p_region: role === 'courier' ? region : null });
-    if (error) toast(errText(error), 'error'); else { toast(prettyPhone(phone) + ' → ' + ROLE_LABEL[role]); setPhone('+998 '); load(); }
+    if (error) toast(errText(error), 'error'); else { toast(prettyPhone(phone) + ' → ' + tr(ROLE_LABEL[role])); setPhone('+998 '); load(); }
   };
 
   return (
@@ -665,7 +666,7 @@ export function AdminSettings() {
   };
   const savePlan = async (p: Plan) => {
     const { error } = await supabase.from('plans').update({ price: p.price, max_products: p.max_products, max_staff: p.max_staff, description: p.description }).eq('id', p.id);
-    if (error) toast(errText(error), 'error'); else toast(p.name + ' saqlandi');
+    if (error) toast(errText(error), 'error'); else toast(tf('{0} saqlandi', p.name));
   };
   const num = (k: keyof Settings) => (
     <input className="input tabular" type="number" min={0} value={Number(s[k])} onChange={(e) => setS({ ...s, [k]: Number(e.target.value) })} />
@@ -675,7 +676,7 @@ export function AdminSettings() {
     <div className="col g-4">
       <h2 style={{ fontSize: 20, fontWeight: 800 }}>Platforma sozlamalari</h2>
       <div className="card col g-3" style={{ padding: 15 }}>
-        <label className="check-row"><input type="checkbox" checked={s.service_fee_enabled} onChange={(e) => setS({ ...s, service_fee_enabled: e.target.checked })} /> Xizmat haqi faol</label>
+        <label className="check-row">{tj('{0} Xizmat haqi faol', <input type="checkbox" checked={s.service_fee_enabled} onChange={(e) => setS({ ...s, service_fee_enabled: e.target.checked })} />)}</label>
         <div className="grid-3">
           <div><label className="field-label">Xizmat haqi (so‘m, har buyurtmaga)</label>{num('service_fee_amount')}</div>
         </div>
@@ -692,7 +693,7 @@ export function AdminSettings() {
               <span style={{ fontSize: 12.5, color: 'var(--muted)' }}>Narx va limit har kafe uchun alohida: Do‘konlar → Tarif → Individual. Quyidagilar — yangi individual kafe uchun boshlang‘ich qiymat.</span>
             ) : (
             <>
-            <label className="field-label">Narx / {p.period_days ? p.period_days + ' kun' : 'oy'}{p.is_trial ? ' (sinov, 1 marta)' : ''}</label>
+            <label className="field-label">{tj('Narx / {0}{1}', p.period_days ? tf('{0} kun', p.period_days) : 'oy', p.is_trial ? ' (sinov, 1 marta)' : '')}</label>
             <input className="input tabular" type="number" value={p.price} onChange={(e) => setPlans(plans.map((x, j) => (j === i ? { ...x, price: Math.max(0, Number(e.target.value)) } : x)))} />
             </>
             )}
@@ -734,7 +735,7 @@ function BackupCard() {
   return (
     <div className="card col g-2" style={{ padding: 15 }}>
       <strong>Zaxira nusxa</strong>
-      <span className="hint">{'Oxirgisi: ' + last.name.slice(0, 10).split('-').reverse().join('.') + '. Har kecha 02:30 da o‘zi olinadi, 14 kun saqlanadi. Ichida mijozlar telefoni bor — faylni hech kimga yubormang.'}</span>
+      <span className="hint">{tf('Oxirgisi: {0}. Har kecha 02:30 da o‘zi olinadi, 14 kun saqlanadi. Ichida mijozlar telefoni bor — faylni hech kimga yubormang.', last.name.slice(0, 10).split('-').reverse().join('.'))}</span>
       <button type="button" className="btn btn-outline btn-sm" onClick={get}>Telefonga yuklab olish</button>
     </div>
   );
@@ -789,10 +790,10 @@ export function AdminMahallas() {
     const names = Array.from(new Set(text.split('\n').map((x) => x.trim().replace(/\s+/g, ' ')).filter((x) => x.length >= 2)));
     if (!names.length) { toast('Kamida bitta MFY nomini yozing', 'error'); return; }
     const { error } = await supabase.from('mahallas').upsert(names.map((name) => ({ district_id: districtId, name })), { onConflict: 'district_id,name', ignoreDuplicates: true });
-    if (error) toast(errText(error), 'error'); else { toast(names.length + ' ta MFY saqlandi'); setText(''); load(); }
+    if (error) toast(errText(error), 'error'); else { toast(tf('{0} ta MFY saqlandi', names.length)); setText(''); load(); }
   };
   const del = async (id: number, name: string) => {
-    if (!(await ask('"' + name + '" o‘chirilsinmi?', 'O‘chirish'))) return;
+    if (!(await ask(tf('"{0}" o‘chirilsinmi?', name), 'O‘chirish'))) return;
     const { error } = await supabase.from('mahallas').delete().eq('id', id);
     if (error) toast(errText(error), 'error'); else load();
   };

@@ -1,5 +1,6 @@
 'use client';
 
+import { tf } from '@/lib/i18n';
 import { useRef, useState, type ReactNode } from 'react';
 import { Img } from './ui';
 import { TIcon } from './Icons';
@@ -38,9 +39,9 @@ export function Gallery({ urls, alt, fallback, small, onOpen, children }: {
     <div className="media-prod gal">
       <div className="gal-track" ref={track} onScroll={onScroll}>
         {urls.map((u, i) => {
-          const img = i <= seen ? <Img small={small} src={u} alt={i ? alt + ', ' + (i + 1) + '-rasm' : alt} fallback={fallback} eager={i > 0} /> : null;
+          const img = i <= seen ? <Img small={small} src={u} alt={i ? tf('{0}, {1}-rasm', alt, (i + 1)) : alt} fallback={fallback} eager={i > 0} /> : null;
           return onOpen
-            ? <button key={u + i} type="button" className="gal-slide" tabIndex={i === cur ? 0 : -1} onClick={onOpen} aria-label={i ? alt + ', ' + (i + 1) + '-rasm' : alt}>{img}</button>
+            ? <button key={u + i} type="button" className="gal-slide" tabIndex={i === cur ? 0 : -1} onClick={onOpen} aria-label={i ? tf('{0}, {1}-rasm', alt, (i + 1)) : alt}>{img}</button>
             : <div key={u + i} className="gal-slide">{img}</div>;
         })}
       </div>

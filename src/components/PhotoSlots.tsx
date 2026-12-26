@@ -1,5 +1,6 @@
 'use client';
 
+import { tf } from '@/lib/i18n';
 import { useRef, useState } from 'react';
 import { useApp } from '@/lib/app';
 import { errText } from '@/lib/supabase';
@@ -34,12 +35,12 @@ export function PhotoSlots({ value, upload, onChange, onBusy }: {
     const old = target.current;
     target.current = null;
     const files = all.slice(0, old ? 1 : MAX_PHOTOS - value.length);
-    if (all.length > files.length) toast('Bitta taomga 3 tagacha rasm. ' + (all.length - files.length) + ' tasi qo‘shilmadi', 'info');
+    if (all.length > files.length) toast(tf('Bitta taomga 3 tagacha rasm. {0} tasi qo‘shilmadi', (all.length - files.length)), 'info');
     if (!files.length) return;
     // Avval hammasi joylab olinadi, keyin birdan yuklanadi
     const ready: File[] = [];
     for (let i = 0; i < files.length; i++) {
-      try { const r = await edit(files[i], 1, files.length > 1 ? 'Rasm ' + (i + 1) + ' / ' + files.length : 'Mahsulot rasmi'); if (r) ready.push(r); } catch (e) { toast(errText(e), 'error'); }
+      try { const r = await edit(files[i], 1, files.length > 1 ? tf('Rasm {0} / {1}', (i + 1), files.length) : 'Mahsulot rasmi'); if (r) ready.push(r); } catch (e) { toast(errText(e), 'error'); }
     }
     if (input.current) input.current.value = '';
     if (!ready.length) return;
@@ -56,7 +57,7 @@ export function PhotoSlots({ value, upload, onChange, onBusy }: {
     }
     setBusy(0); setSwap(null); onBusy(false);
     if (input.current) input.current.value = '';
-    if (done) toast(done === 1 ? 'Rasm yuklandi' : done + ' ta rasm yuklandi');
+    if (done) toast(done === 1 ? 'Rasm yuklandi' : tf('{0} ta rasm yuklandi', done));
   };
 
   return (
@@ -68,21 +69,21 @@ export function PhotoSlots({ value, upload, onChange, onBusy }: {
           if (u) {
             return (
               <div key={u + i} className="ph">
-                <button type="button" className="ph-img" onClick={() => pick(u)} aria-label={(i + 1) + '-rasmni almashtirish'}>
+                <button type="button" className="ph-img" onClick={() => pick(u)} aria-label={tf('{0}-rasmni almashtirish', (i + 1))}>
                   <Img small src={u} alt="" fallback="" />
                   {swap === u && <span className="ph-busy"><span className="spinner" /></span>}
                 </button>
-                <button type="button" className="ph-x" disabled={!!busy} onClick={() => onChange((x) => x.filter((_, j) => j !== i))} aria-label={(i + 1) + '-rasmni o‘chirish'}><TIcon name="x" size={16} sw={2.6} /></button>
+                <button type="button" className="ph-x" disabled={!!busy} onClick={() => onChange((x) => x.filter((_, j) => j !== i))} aria-label={tf('{0}-rasmni o‘chirish', (i + 1))}><TIcon name="x" size={16} sw={2.6} /></button>
                 {i === 0 ? <span className="ph-first on">Asosiy</span>
-                  : <button type="button" className="ph-first" disabled={!!busy} onClick={() => onChange((x) => [u, ...x.filter((_, j) => j !== i)])} aria-label={(i + 1) + '-rasmni asosiy qilish'}>Asosiy qilish</button>}
+                  : <button type="button" className="ph-first" disabled={!!busy} onClick={() => onChange((x) => [u, ...x.filter((_, j) => j !== i)])} aria-label={tf('{0}-rasmni asosiy qilish', (i + 1))}>Asosiy qilish</button>}
               </div>
             );
           }
           const loading = !swap && i < value.length + busy;
           return (
             <div key={'b' + i} className="ph">
-              <button type="button" className="ph-img ph-add" disabled={!!busy} onClick={() => pick(null)} aria-label={(i + 1) + '-rasm qo‘shish'}>
-                {loading ? <span className="spinner" /> : <><TIcon name="plus" size={22} sw={2.2} /><span>{i === 0 ? 'Rasm' : i + 1 + '-rasm'}</span></>}
+              <button type="button" className="ph-img ph-add" disabled={!!busy} onClick={() => pick(null)} aria-label={tf('{0}-rasm qo‘shish', (i + 1))}>
+                {loading ? <span className="spinner" /> : <><TIcon name="plus" size={22} sw={2.2} /><span>{i === 0 ? 'Rasm' : tf('{0}-rasm', i + 1)}</span></>}
               </button>
             </div>
           );

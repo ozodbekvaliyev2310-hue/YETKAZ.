@@ -1,5 +1,6 @@
 'use client';
 
+import { tf } from '@/lib/i18n';
 import type { OptRow } from '@/lib/options';
 import { MoneyInput } from './MoneyInput';
 import { TIcon } from './Icons';
@@ -16,9 +17,9 @@ export function OptionRows({ id, title, hint, rows, max, add, sample, plus, onCh
       <span className="field-label">{title}</span>
       {rows.map((r, i) => (
         <div key={i} className="or-row">
-          <input className="input" maxLength={40} value={r.name} placeholder={i === 0 ? sample : 'Nomi'} aria-label={title + ' ' + (i + 1) + ' nomi'} onChange={(e) => set(i, { name: e.target.value })} />
-          <MoneyInput value={r.price === '' ? null : Number(r.price)} placeholder={plus ? '+ narx' : 'Narx'} label={title + ' ' + (i + 1) + ' narxi'} onChange={(v) => set(i, { price: v === null ? '' : String(v) })} />
-          <button type="button" className="or-x" aria-label={(r.name || i + 1 + '-qator') + 'ni olib tashlash'} onClick={() => onChange(rows.filter((_, n) => n !== i))}><TIcon name="x" size={17} sw={2.2} /></button>
+          <input className="input" maxLength={40} value={r.name} placeholder={i === 0 ? sample : 'Nomi'} aria-label={tf('{0} {1} nomi', title, (i + 1))} onChange={(e) => set(i, { name: e.target.value })} />
+          <MoneyInput value={r.price === '' ? null : Number(r.price)} placeholder={plus ? '+ narx' : 'Narx'} label={tf('{0} {1} narxi', title, (i + 1))} onChange={(v) => set(i, { price: v === null ? '' : String(v) })} />
+          <button type="button" className="or-x" aria-label={tf('{0}ni olib tashlash', (r.name || tf('{0}-qator', i + 1)))} onClick={() => onChange(rows.filter((_, n) => n !== i))}><TIcon name="x" size={17} sw={2.2} /></button>
         </div>
       ))}
       {rows.length < max && <button type="button" className="btn btn-outline btn-sm" onClick={more}><TIcon name="plus" size={16} sw={2.2} />{add}</button>}

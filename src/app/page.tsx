@@ -1,5 +1,6 @@
 'use client';
 
+import { tf, tj } from '@/lib/i18n';
 import { InstallCard } from '@/components/Install';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -163,14 +164,14 @@ export default function HomePage() {
 
       {favOnly && (
         <div className="cat-bar">
-          <button type="button" className="chip active" onClick={() => setFavOnly(false)} aria-pressed="true"><TIcon name="heart" size={16} sw={2} />Sevimlilar<span aria-hidden="true">×</span></button>
+          <button type="button" className="chip active" onClick={() => setFavOnly(false)} aria-pressed="true">{tj('{0}Sevimlilar{1}', <TIcon name="heart" size={16} sw={2} />, <span aria-hidden="true">×</span>)}</button>
         </div>
       )}
 
       {/* Aksiyalar: kafe o'zi chegirma qo'ygan taomlar (faqat ochiq va sizga yetkazadigan kafelardan) */}
       {!favOnly && !q && sales.length > 0 && (
         <section className="col g-2" aria-label="Aksiyalar">
-          <div className="sec-head"><h2>Aksiyalar</h2><span className="sec-sub">{sales.length} ta taom</span></div>
+          <div className="sec-head"><h2>Aksiyalar</h2><span className="sec-sub">{tj('{0} ta taom', sales.length)}</span></div>
           <div className="sale-row no-scrollbar">
             {sales.map((p) => (
                 <StoreLink key={p.id} slug={p.store_slug} className="card sale-card">
@@ -192,7 +193,7 @@ export default function HomePage() {
         <div className="sec-head">
           <div className="row g-2" style={{ alignItems: 'baseline', minWidth: 0 }}>
             <h2>{favOnly ? 'Sevimli kafelar' : 'Kafelar'}</h2>
-            {total > 0 ? <span className="sec-sub">{data?.open} ta ochiq{total > (data?.open || 0) ? ' • jami ' + total : ''}</span> : null}
+            {total > 0 ? <span className="sec-sub">{tj('{0} ta ochiq{1}', data?.open, total > (data?.open || 0) ? tf(' • jami {0}', total) : '')}</span> : null}
           </div>
           {(total > 1 || sort === 'open') && <select className="sort-mini" value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="Saralash">
             <option value="near">Tavsiya</option>
@@ -206,12 +207,12 @@ export default function HomePage() {
             <WindowList items={stores.slice(0, HEAD)} chunk={6} className="grid-3" render={(s) => <StoreCard key={s.id} s={s} eager={s.id === stores[0].id || s.id === stores[1]?.id} />} />
             {total > PAGE && <div className="cj-row"><CourierJoin /></div>}
             {stores.length > HEAD && <WindowList items={stores.slice(HEAD)} chunk={6} className="grid-3" render={(s) => <StoreCard key={s.id} s={s} />} />}
-            <LoadMore onMore={() => load(stores.length)} busy={busy} done={stores.length >= total} error={err} label={'Yana kafelar (' + (total - stores.length) + ' ta)'} />
+            <LoadMore onMore={() => load(stores.length)} busy={busy} done={stores.length >= total} error={err} label={tf('Yana kafelar ({0} ta)', (total - stores.length))} />
           </>
         ) : favOnly ? (
           <Empty>{favorites.length ? 'Sevimli kafelar bu hududda topilmadi.' : 'Hali sevimli kafe yo‘q. Kafe yonidagi yurakchani bossangiz, shu yerda turadi.'}</Empty>
         ) : anyStore ? (
-          <Empty>{q ? '“' + q + '” nomli kafe topilmadi.' : 'Kafe topilmadi.'}</Empty>
+          <Empty>{q ? tf('“{0}” nomli kafe topilmadi.', q) : 'Kafe topilmadi.'}</Empty>
         ) : (
           <div className="empty-hero">
             <span className="empty-hero-ic"><TIcon name="building-store" size={34} /></span>
@@ -229,7 +230,7 @@ export default function HomePage() {
         <section className="col g-3">
           <div className="sec-head">
             <h2>Topilgan taomlar</h2>
-            <span className="sec-sub">{products.length} ta</span>
+            <span className="sec-sub">{tj('{0} ta', products.length)}</span>
           </div>
           <div className="h-scroll no-scrollbar">
             {products.map((p) => <ProductCard key={p.id} p={p} storeName={p.store_name} />)}
@@ -249,7 +250,7 @@ export default function HomePage() {
             </ol>
           </section>
           <section className="card partner">
-            <div><strong>Kafe yoki oshxonangiz bormi?</strong><span>{trial && !trial.price ? 'Menyuni qo‘ying va buyurtma oling: ' + trial.period_days + ' kun bepul.' : 'Menyuni qo‘ying va onlayn buyurtma oling.'}</span></div>
+            <div><strong>Kafe yoki oshxonangiz bormi?</strong><span>{trial && !trial.price ? tf('Menyuni qo‘ying va buyurtma oling: {0} kun bepul.', trial.period_days) : 'Menyuni qo‘ying va onlayn buyurtma oling.'}</span></div>
             <Link href="/pricing/" className="btn btn-primary">Kafemni qo‘shish</Link>
           </section>
           <InstallCard />

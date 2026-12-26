@@ -1,5 +1,6 @@
 'use client';
 
+import { tf, tj } from '@/lib/i18n';
 import Link from 'next/link';
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
@@ -67,7 +68,7 @@ function TrackInner() {
   if (order === undefined && loadErr) return <ErrorBox text={loadErr} onRetry={() => { setLoadErr(null); load(); }} />;
   if (order === undefined) return <Loader />;
   if (order === null) {
-    return <Empty>Buyurtma topilmadi. Havolani tekshiring yoki <Link href="/orders/" style={{ color: 'var(--green)', fontWeight: 700 }}>telefon raqami orqali qidiring</Link>.</Empty>;
+    return <Empty>{tj('Buyurtma topilmadi. Havolani tekshiring yoki {0}.', <Link href="/orders/" style={{ color: 'var(--green)', fontWeight: 700 }}>telefon raqami orqali qidiring</Link>)}</Empty>;
   }
 
   const link = siteUrl() + '/track/?t=' + token;
@@ -75,13 +76,13 @@ function TrackInner() {
   return (
     <div className="col g-4">
       <div className="between wrap">
-        <h1 style={{ fontSize: 24, fontWeight: 800 }}>Buyurtma {orderNo(order.id)}</h1>
+        <h1 style={{ fontSize: 24, fontWeight: 800 }}>{tj('Buyurtma {0}', orderNo(order.id))}</h1>
       </div>
       <TrackingCard
         o={order}
         courierLoc={courier}
         onCancel={async () => {
-          if (!(await ask(orderNo(order.id) + ' buyurtmani bekor qilasizmi?', 'Bekor qilish'))) return;
+          if (!(await ask(tf('{0} buyurtmani bekor qilasizmi?', orderNo(order.id)), 'Bekor qilish'))) return;
           const { error } = await supabase.rpc('cancel_order_by_token', { p_token: token });
           if (error) toast(errText(error), 'error'); else { toast('Buyurtma bekor qilindi', 'info'); load(); }
         }}
@@ -94,8 +95,8 @@ function TrackInner() {
         <button type="button" className="btn btn-soft btn-sm" onClick={() => navigator.clipboard?.writeText(link).then(() => toast('Kuzatish havolasi nusxalandi')).catch(() => toast('Nusxalab bo‘lmadi', 'error'))}>Havolani nusxalash</button>
         <Link href="/orders/" className="btn btn-outline btn-sm">Barcha buyurtmalar</Link>
       </div>
-      <p style={{ fontSize: 12.5, color: 'var(--muted)', textAlign: 'center' }}>Sahifa o‘zi yangilanadi. Keyin “Buyurtmalar”dan yoki telefon va {orderNo(order.id)} raqami bilan topasiz.</p>
-      <RateModal open={rate} title={orderNo(order.id) + ' — baholash'} onClose={() => setRate(false)} onSubmit={async (r, c) => {
+      <p style={{ fontSize: 12.5, color: 'var(--muted)', textAlign: 'center' }}>{tj('Sahifa o‘zi yangilanadi. Keyin “Buyurtmalar”dan yoki telefon va {0} raqami bilan topasiz.', orderNo(order.id))}</p>
+      <RateModal open={rate} title={tf('{0} — baholash', orderNo(order.id))} onClose={() => setRate(false)} onSubmit={async (r, c) => {
         const { error } = await supabase.rpc('rate_order_by_token', { p_token: token, p_rating: r, p_comment: c });
         if (error) toast(errText(error), 'error'); else { toast('Rahmat! Bahoyingiz saqlandi'); setRate(false); load(); }
       }} />

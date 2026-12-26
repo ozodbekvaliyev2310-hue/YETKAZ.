@@ -1,5 +1,6 @@
 'use client';
 
+import { tf, tj } from '@/lib/i18n';
 import { OrderItems } from '@/components/OrderItems';
 import { useEffect, useState } from 'react';
 import { PAY_LABEL, PICKUP_STEPS, TRACK_STEPS, fmt, isFinalStatus, paymentUrl, prettyPhone, tashkentHHMM, trackState } from '@/lib/format';
@@ -26,13 +27,13 @@ function PayoutBox({ o }: { o: Order }) {
   };
   return (
     <div className="payout-box col g-2">
-      <span className="payout-title">Kafe kartasiga o‘tkazing: <strong className="tabular">{fmt(o.total)}</strong></span>
+      <span className="payout-title">{tj('Kafe kartasiga o‘tkazing: {0}', <strong className="tabular">{fmt(o.total)}</strong>)}</span>
       <div className="between g-2">
         <strong className="payout-num tabular">{num}</strong>
         <button type="button" className="btn btn-outline btn-sm" onClick={copy}>{copied ? 'Nusxalandi ✓' : 'Nusxalash'}</button>
       </div>
       <span className="payout-holder">{o.payout.card_holder}</span>
-      <span className="hint">O‘tkazgach chekni {o.pickup ? 'kafega' : 'kuryerga'} ko‘rsating. Pul kafe hisobiga boradi.</span>
+      <span className="hint">{tj('O‘tkazgach chekni {0} ko‘rsating. Pul kafe hisobiga boradi.', o.pickup ? 'kafega' : 'kuryerga')}</span>
     </div>
   );
 }
@@ -53,7 +54,7 @@ function ReadyBox({ o }: { o: Order }) {
   return (
     <div className="co-ready" role="note"><TIcon name="clock" size={18} sw={2} />
       <span>
-        <strong className="tabular">{!n ? 'Tayyor turibdi' : !eta ? 'Tayyor bo‘ladi: ~' + n + ' daqiqa' : late ? 'Taxminiy vaqt ' + tashkentHHMM(eta) + ' edi, kafe hali tayyorlamoqda' : 'Tayyor bo‘ladi: ~' + tashkentHHMM(eta) + ' da (~' + n + ' daqiqa)'}</strong>
+        <strong className="tabular">{!n ? 'Tayyor turibdi' : !eta ? tf('Tayyor bo‘ladi: ~{0} daqiqa', n) : late ? tf('Taxminiy vaqt {0} edi, kafe hali tayyorlamoqda', tashkentHHMM(eta)) : tf('Tayyor bo‘ladi: ~{0} da (~{1} daqiqa)', tashkentHHMM(eta), n)}</strong>
         <small>{eta || !n ? '' : 'Vaqt kafe tasdiqlaganidan keyin boshlanadi. '}{o.pickup ? '' : 'Yetkazish vaqti bunga kirmaydi'}</small>
       </span>
     </div>
@@ -100,14 +101,14 @@ export function TrackingCard({ o, onCancel, onRate }: { o: Order; courierLoc?: C
           {o.status === 'AWAITING_PAYMENT' && (o.payment_method === 'CLICK' || o.payment_method === 'PAYME') && (
             <div className="col g-2">
               <div className="notice">Buyurtma to‘lovdan keyin kafega yuboriladi.</div>
-              <a className="btn btn-primary" href={paymentUrl(o.payment_method, o.id, o.total, o.tracking_token)}>{PAY_LABEL[o.payment_method]} orqali to‘lash — {fmt(o.total)}</a>
+              <a className="btn btn-primary" href={paymentUrl(o.payment_method, o.id, o.total, o.tracking_token)}>{tj('{0} orqali to‘lash — {1}', PAY_LABEL[o.payment_method], fmt(o.total))}</a>
             </div>
           )}
 
           {o.status === 'YANGI' && o.store_phone && (
             <div className="notice col g-2">
               <strong>Buyurtmangiz hali tasdiqlanmadi. Kafega qo‘ng‘iroq qiling</strong>
-              <a className="btn btn-primary call-store" href={'tel:' + o.store_phone}><TIcon name="phone" size={18} sw={2} />Kafega qo‘ng‘iroq <span className="tabular nowrap">{prettyPhone(o.store_phone)}</span></a>
+              <a className="btn btn-primary call-store" href={'tel:' + o.store_phone}>{tj('{0}Kafega qo‘ng‘iroq {1}', <TIcon name="phone" size={18} sw={2} />, <span className="tabular nowrap">{prettyPhone(o.store_phone)}</span>)}</a>
             </div>
           )}
 
@@ -131,22 +132,22 @@ export function TrackingCard({ o, onCancel, onRate }: { o: Order; courierLoc?: C
           <div className="col g-1" style={{ fontSize: 13, color: 'var(--muted)', }}>
             <strong style={{ fontSize: 15, color: 'var(--ink)' }}>{o.store_name}</strong>
             <OrderItems items={o.order_items} compact />
-            {o.discount > 0 && <div className="between" style={{ color: 'var(--green)' }}><span>{o.bonus_pct ? 'Bonus (' + o.bonus_pct + '%)' : 'Chegirma' + (o.promo_code ? ' (' + o.promo_code + ')' : '')}</span><span className="tabular">-{fmt(o.discount)}</span></div>}
+            {o.discount > 0 && <div className="between" style={{ color: 'var(--green)' }}><span>{o.bonus_pct ? tf('Bonus ({0}%)', o.bonus_pct) : tf('Chegirma{0}', (o.promo_code ? ' (' + o.promo_code + ')' : ''))}</span><span className="tabular">-{fmt(o.discount)}</span></div>}
             <div className="between"><span>{o.pickup ? 'Olib ketish' : 'Yetkazib berish'}</span><span className="tabular">{o.pickup ? '0 so‘m' : o.delivery_fee ? fmt(o.delivery_fee) : 'Bepul'}</span></div>
             {o.service_fee > 0 && <div className="between"><span>Xizmat haqi</span><span className="tabular">{fmt(o.service_fee)}</span></div>}
             <div className="between" style={{ color: 'var(--ink)', fontWeight: 750 }}><span>Jami</span><span className="tabular">{fmt(o.total)}</span></div>
           </div>
           <div style={{ fontSize: 12.5, color: 'var(--muted)' }}>
             {o.pickup ? 'Olib ketish joyi' : 'Manzil'}: <strong style={{ color: 'var(--ink)' }}>{[o.district, o.mfy, o.address].filter(Boolean).join(', ')}</strong>{o.landmark ? ' • ' + o.landmark : ''}
-            {o.pickup && !final && o.status !== 'YETKAZILDI' && <a className="btn btn-soft btn-sm" style={{ marginTop: 8, display: 'flex', width: 'fit-content' }} href={'https://yandex.uz/maps/?text=' + encodeURIComponent([o.district, o.mfy, o.address].filter(Boolean).join(', '))} target="_blank" rel="noopener noreferrer"><TIcon name="map-pin" size={16} sw={2} />Xaritada ochish</a>}
+            {o.pickup && !final && o.status !== 'YETKAZILDI' && <a className="btn btn-soft btn-sm" style={{ marginTop: 8, display: 'flex', width: 'fit-content' }} href={'https://yandex.uz/maps/?text=' + encodeURIComponent([o.district, o.mfy, o.address].filter(Boolean).join(', '))} target="_blank" rel="noopener noreferrer">{tj('{0}Xaritada ochish', <TIcon name="map-pin" size={16} sw={2} />)}</a>}
           </div>
-          <div style={{ fontSize: 12.5, color: 'var(--muted)' }}>Qabul qiluvchi: <strong style={{ color: 'var(--ink)' }}>{o.customer_name}, {prettyPhone(o.customer_phone)}</strong></div>
+          <div style={{ fontSize: 12.5, color: 'var(--muted)' }}>{tj('Qabul qiluvchi: {0}', <strong style={{ color: 'var(--ink)' }}>{o.customer_name}, {prettyPhone(o.customer_phone)}</strong>)}</div>
           <div className="row g-2 wrap">
-            {o.store_phone && o.status !== 'YANGI' && <a className="btn btn-soft btn-sm call-store" href={'tel:' + o.store_phone} aria-label={'Kafega qo‘ng‘iroq: ' + prettyPhone(o.store_phone)}><TIcon name="phone" size={16} sw={2} />Kafega qo‘ng‘iroq <span className="tabular nowrap">{prettyPhone(o.store_phone)}</span></a>}
+            {o.store_phone && o.status !== 'YANGI' && <a className="btn btn-soft btn-sm call-store" href={'tel:' + o.store_phone} aria-label={tf('Kafega qo‘ng‘iroq: {0}', prettyPhone(o.store_phone))}>{tj('{0}Kafega qo‘ng‘iroq {1}', <TIcon name="phone" size={16} sw={2} />, <span className="tabular nowrap">{prettyPhone(o.store_phone)}</span>)}</a>}
             {['AWAITING_PAYMENT', 'YANGI', 'TASDIQLANDI'].includes(o.status) && <button type="button" className="btn btn-danger-soft btn-sm" onClick={onCancel}>Bekor qilish</button>}
             {o.status === 'YETKAZILDI' && !o.rating && <button type="button" className="btn btn-primary btn-sm" onClick={onRate}>Buyurtmani baholash</button>}
             {isFinalStatus(o.status) && <ReorderButton o={o} />}
-            {o.rating ? <span className="badge badge-amber">Bahoyingiz: {'★'.repeat(o.rating)}</span> : null}
+            {o.rating ? <span className="badge badge-amber">{tj('Bahoyingiz: {0}', '★'.repeat(o.rating))}</span> : null}
           </div>
         </div>
       </div>
@@ -164,7 +165,7 @@ export function RateModal({ open, title, onClose, onSubmit }: { open: boolean; t
         <ModalHead title={title} onClose={onClose} />
         <div className="stars" style={{ justifyContent: 'center' }}>
           {[1, 2, 3, 4, 5].map((n) => (
-            <button key={n} type="button" className={'star-btn' + (n <= r ? ' on' : '')} onClick={() => setR(n)} aria-label={n + ' yulduz'}>★</button>
+            <button key={n} type="button" className={'star-btn' + (n <= r ? ' on' : '')} onClick={() => setR(n)} aria-label={tf('{0} yulduz', n)}>★</button>
           ))}
         </div>
         <textarea className="textarea" value={c} onChange={(e) => setC(e.target.value)} placeholder="Izoh (ixtiyoriy)" />

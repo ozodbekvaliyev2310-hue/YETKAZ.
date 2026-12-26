@@ -1,5 +1,6 @@
 'use client';
 
+import { tf, tj } from '@/lib/i18n';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -56,14 +57,14 @@ export function StoreDoor({ store, mini }: { mini?: boolean; store: { id: string
     const { data, error, note } = await signInPass(email, pass);
     if (error || !data.session) {
       setBusy(false);
-      setErr(note ? note : !isWrong(error) ? errText(error) : pick === 'pro' ? 'Raqam yoki parol noto‘g‘ri' : 'Parol noto‘g‘ri yoki hali qo‘yilmagan. ' + (pick === 'admin' ? 'Uni do‘kon egasi o‘z profilida qo‘yadi.' : 'Uni Admin paneli “Parollar”da qo‘yadi.'));
+      setErr(note ? note : !isWrong(error) ? errText(error) : pick === 'pro' ? 'Raqam yoki parol noto‘g‘ri' : tf('Parol noto‘g‘ri yoki hali qo‘yilmagan. {0}', (pick === 'admin' ? 'Uni do‘kon egasi o‘z profilida qo‘yadi.' : 'Uni Admin paneli “Parollar”da qo‘yadi.')));
       return;
     }
     const { data: p } = await supabase.from('profiles').select('role,store_id').eq('id', data.session.user.id).maybeSingle();
     await refreshProfile();
     const me = p as { role: Parameters<typeof panelPath>[0]; store_id: string | null } | null;
     if (me?.store_id === store.id || store.owner_id === data.session.user.id) lastPanel.set({ slug: store.slug, name: store.name, panel: pick });
-    else toast('Bu raqam «' + store.name + '»niki emas — o‘z panelingiz ochildi', 'info');
+    else toast(tf('Bu raqam «{0}»niki emas — o‘z panelingiz ochildi', store.name), 'info');
     go(panelPath(me?.role));
   };
 
@@ -71,7 +72,7 @@ export function StoreDoor({ store, mini }: { mini?: boolean; store: { id: string
   return (
     <>
       {mini ? (
-        <button type="button" className="door-mini" onClick={() => show(null)} aria-label="Do‘kon paneli"><TIcon name="lock" size={15} sw={2.2} />Panel</button>
+        <button type="button" className="door-mini" onClick={() => show(null)} aria-label="Do‘kon paneli">{tj('{0}Panel', <TIcon name="lock" size={15} sw={2.2} />)}</button>
       ) : (
       <button type="button" className="card door" onClick={() => show(null)}>
         <span className="door-ic"><TIcon name="building-store" size={21} sw={1.9} /></span>
@@ -96,10 +97,10 @@ export function StoreDoor({ store, mini }: { mini?: boolean; store: { id: string
           </div>
         ) : (
           <form className="col g-3" onSubmit={submit} noValidate>
-            <ModalHead title={info.title + ' paneli'} sub={store.name} onClose={() => setOpen(false)} />
-            {profile?.role === 'super_admin' && <div className="notice">Hozir sayt admini bo‘lib turibsiz. Kirsangiz, shu telefonda {info.title} paneli ochiladi. Qaytish: pastdagi 7.</div>}
+            <ModalHead title={tf('{0} paneli', info.title)} sub={store.name} onClose={() => setOpen(false)} />
+            {profile?.role === 'super_admin' && <div className="notice">{tj('Hozir sayt admini bo‘lib turibsiz. Kirsangiz, shu telefonda {0} paneli ochiladi. Qaytish: pastdagi 7.', info.title)}</div>}
             {pick === 'pro' && <div><label className="field-label" htmlFor="dr-phone">Egasining raqami</label><PhoneInput id="dr-phone" login value={phone} onChange={(v) => { setPhone(v); setErr(''); }} /></div>}
-            <PasswordInput id="dr-pass" label={info.title + ' paroli'} value={pass} onChange={(v) => { setPass(v); setErr(''); }} />
+            <PasswordInput id="dr-pass" label={tf('{0} paroli', info.title)} value={pass} onChange={(v) => { setPass(v); setErr(''); }} />
             <div className="op-err" aria-live="polite">{err}</div>
             <button type="submit" className="btn btn-primary btn-lg" disabled={busy || !!going}>{going ? 'Panel ochilmoqda...' : busy ? 'Tekshirilmoqda...' : 'Panelni ochish'}</button>
             <div className="door-foot">

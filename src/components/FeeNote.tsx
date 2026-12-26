@@ -1,5 +1,6 @@
 'use client';
 
+import { tj } from '@/lib/i18n';
 import { useApp } from '@/lib/app';
 import { fmt } from '@/lib/format';
 
@@ -7,6 +8,6 @@ import { fmt } from '@/lib/format';
 export function FeeNote() {
   const { settings } = useApp();
   return settings.service_fee_enabled && settings.service_fee_amount > 0
-    ? <>Har bir buyurtmaga {fmt(settings.service_fee_amount)} xizmat haqi qo‘shiladi. U buyurtma berishdan oldin alohida qatorda ko‘rinadi.</>
+    ? <>{tj('Har bir buyurtmaga {0} xizmat haqi qo‘shiladi. U buyurtma berishdan oldin alohida qatorda ko‘rinadi.', fmt(settings.service_fee_amount))}</>
     : <>Hozir xizmat haqi olinmaydi: taom va yetkazish narxini to‘laysiz.</>;
 }

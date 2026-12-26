@@ -1,3 +1,4 @@
+import { tf } from '@/lib/i18n';
 import { fmt } from './format';
 import type { CartItem, Option, Product } from './types';
 
@@ -36,10 +37,10 @@ export function readRows(rows: OptRow[], what: 'Porsiya' | 'Qo‘shimcha'): { li
   const min = what === 'Porsiya' ? 2 : 0, max = what === 'Porsiya' ? 6 : 15, low = what === 'Porsiya' ? 1 : 0;
   const list = rows.map((r) => ({ name: r.name.trim().replace(/\s+/g, ' '), price: r.price.trim() === '' ? NaN : Math.round(Number(r.price)) })).filter((r) => r.name || !Number.isNaN(r.price));
   const bad = (err: string) => ({ list, err });
-  if (list.some((r) => !r.name)) return bad(what + ' nomini yozing');
-  const np = list.find((r) => !(r.price >= low && r.price <= 100000000)); if (np) return bad(what + ' “' + np.name + '”: narxini yozing');
-  if (new Set(list.map((r) => r.name.toLowerCase())).size !== list.length) return bad(what + ' nomi takrorlangan');
+  if (list.some((r) => !r.name)) return bad(tf('{0} nomini yozing', what));
+  const np = list.find((r) => !(r.price >= low && r.price <= 100000000)); if (np) return bad(tf('{0} “{1}”: narxini yozing', what, np.name));
+  if (new Set(list.map((r) => r.name.toLowerCase())).size !== list.length) return bad(tf('{0} nomi takrorlangan', what));
   if (list.length && list.length < min) return bad('Porsiya kamida 2 ta bo‘lsin. Bitta bo‘lsa, oddiy narx yozing');
-  if (list.length > max) return bad(what + ' ko‘pi bilan ' + max + ' ta');
+  if (list.length > max) return bad(tf('{0} ko‘pi bilan {1} ta', what, max));
   return { list, err: '' };
 }

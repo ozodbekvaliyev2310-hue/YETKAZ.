@@ -1,5 +1,6 @@
 'use client';
 
+import { tf, tj } from '@/lib/i18n';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useApp } from '@/lib/app';
@@ -22,7 +23,7 @@ export function FavButton({ s, className = '' }: { s: Pick<Store, 'id' | 'name'>
   const { favorites, toggleFavorite } = useApp();
   const on = favorites.includes(s.id);
   return (
-    <button type="button" className={'fav-btn ' + className + (on ? ' on' : '')} aria-pressed={on} aria-label={s.name + (on ? ' — sevimlilardan olib tashlash' : ' — sevimlilarga qo‘shish')} onClick={() => toggleFavorite(s.id)}>
+    <button type="button" className={'fav-btn ' + className + (on ? ' on' : '')} aria-pressed={on} aria-label={on ? tf('{0} — sevimlilardan olib tashlash', s.name) : tf('{0} — sevimlilarga qo‘shish', s.name)} onClick={() => toggleFavorite(s.id)}>
       <TIcon name="heart" size={20} sw={2} />
     </button>
   );
@@ -46,15 +47,15 @@ export function StoreCard({ s, eager }: { s: Store; eager?: boolean }) {
           <div className="sc-row">
             <span className="rating-pill tabular"><TIcon name="star" size={13} sw={2.2} />{s.rating_count ? (s.rating_sum / s.rating_count).toFixed(1) : 'Yangi'}</span>
             <span className="truncate">{s.category}</span>
-            {open && s.prep_minutes ? <span className="tabular nowrap">~{s.prep_minutes} daq</span> : null}
+            {open && s.prep_minutes ? <span className="tabular nowrap">{tj('~{0} daq', s.prep_minutes)}</span> : null}
           </div>
           <div className="sc-foot">
             {!open ? <span className="sc-off">{nextOpenLabel(s)}</span>
-              : q.status !== 'ok' && s.pickup_enabled ? <span className="tabular"><TIcon name="building-store" size={15} sw={2} />O‘zingiz olib ketasiz</span>
+              : q.status !== 'ok' && s.pickup_enabled ? <span className="tabular">{tj('{0}O‘zingiz olib ketasiz', <TIcon name="building-store" size={15} sw={2} />)}</span>
               : q.status === 'off' ? <span className="sc-warn">Yetkazish yoqilmagan</span>
                 : q.status === 'outside' ? <span className="sc-warn">{q.mfyMiss ? 'Mahallangizga yetkazmaydi' : 'Tumaningizga yetkazmaydi'}</span>
-                  : <span className="tabular"><TIcon name="truck-delivery" size={15} sw={2} />{q.areaFee ? 'Yetkazish ' + fmt(q.areaFee) : 'Bepul yetkazish'}</span>}
-            {open && q.status === 'ok' && (q.areaFee && s.free_from ? <span className="sc-free">{freeLabel(s)}</span> : s.min_order > 0 ? <span className="sc-min tabular">Min. {fmt(s.min_order)}</span> : null)}
+                  : <span className="tabular"><TIcon name="truck-delivery" size={15} sw={2} />{q.areaFee ? tf('Yetkazish {0}', fmt(q.areaFee)) : 'Bepul yetkazish'}</span>}
+            {open && q.status === 'ok' && (q.areaFee && s.free_from ? <span className="sc-free">{freeLabel(s)}</span> : s.min_order > 0 ? <span className="sc-min tabular">{tj('Min. {0}', fmt(s.min_order))}</span> : null)}
           </div>
         </div>
       </StoreLink>
@@ -68,8 +69,8 @@ function useAdd() {
   const [conflict, setConflict] = useState<{ p: Product; storeName: string; pick?: Picked; qty?: number } | null>(null);
   const add = (p: Product, storeName: string, force = false, pick?: Picked, qty?: number) => {
     const r = addToCart(p, storeName, force, pick, qty);
-    if (r === 'ok') toast(((pick && pickOf(p, pick)?.name) || p.name) + ' savatga qo‘shildi', 'success', true);
-    else if (r === 'nostock') toast(p.stock > 0 && !p.sold_out ? 'Zaxirada jami ' + p.stock + ' ta mavjud' : 'Mahsulot tugagan', 'error');
+    if (r === 'ok') toast(tf('{0} savatga qo‘shildi', ((pick && pickOf(p, pick)?.name) || p.name)), 'success', true);
+    else if (r === 'nostock') toast(p.stock > 0 && !p.sold_out ? tf('Zaxirada jami {0} ta mavjud', p.stock) : 'Mahsulot tugagan', 'error');
     else setConflict({ p, storeName, pick, qty });
     return r;
   };
@@ -82,9 +83,7 @@ function ConflictModal({ c, onClose, onConfirm }: { c: { p: Product; storeName: 
     <Modal open={!!c} onClose={onClose}>
       <div className="col g-4">
         <h3 style={{ fontSize: 18, fontWeight: 800 }}>Savatni almashtirasizmi?</h3>
-        <p style={{ fontSize: 13.5, color: 'var(--muted)' }}>
-          Savatda <strong>{cartStoreName}</strong> mahsulotlari bor. <strong>{c?.storeName}</strong> mahsulotini qo‘shish uchun savat tozalanadi.
-        </p>
+        <p style={{ fontSize: 13.5, color: 'var(--muted)' }}>{tj('Savatda {0} mahsulotlari bor. {1} mahsulotini qo‘shish uchun savat tozalanadi.', <strong>{cartStoreName}</strong>, <strong>{c?.storeName}</strong>)}</p>
         <div className="grid-2">
           <button type="button" className="btn btn-outline" onClick={onClose}>Bekor qilish</button>
           <button type="button" className="btn btn-primary" onClick={onConfirm}>Savatni tozalab qo‘shish</button>
@@ -115,18 +114,18 @@ export function ProductCard({ p, storeName, storePrep, layout, demo }: { p: Prod
     <article className={'card pc' + (big ? ' pc-big' : '')} style={{ opacity: out ? 0.6 : 1 }}>
       <Gallery small={!big} urls={urls} alt={p.name} fallback={fb} onOpen={show}>
         {pct > 0 && <span className="badge badge-red" style={{ position: 'absolute', top: 8, left: 8 }}>-{pct}%</span>}
-        {!out && p.stock <= 5 && <span className="badge badge-amber tabular" style={{ position: 'absolute', bottom: 8, left: 8, fontSize: 10.5 }}>{p.stock} ta qoldi</span>}
+        {!out && p.stock <= 5 && <span className="badge badge-amber tabular" style={{ position: 'absolute', bottom: 8, left: 8, fontSize: 10.5 }}>{tj('{0} ta qoldi', p.stock)}</span>}
         {out && <span className="badge badge-ink" style={{ position: 'absolute', bottom: 8, left: 8 }}>Tugadi</span>}
       </Gallery>
       {!big && !inC && !out && (
-        <button type="button" className="pc-add" onClick={plus} aria-label={p.name + ' savatga qo‘shish'}>{picked || '+'}</button>
+        <button type="button" className="pc-add" onClick={plus} aria-label={tf('{0} savatga qo‘shish', p.name)}>{picked || '+'}</button>
       )}
       <div className="pc-body">
         <div className="tabular"><span className="pc-price">{priceText(p)}</span>{p.old_price ? <span className="pc-old">{fmt(p.old_price)}</span> : null}</div>
         <button type="button" className="pc-name" onClick={show}>{p.name}</button>
         <div className="pc-meta truncate">{p.unit}{storeName && !layout ? ' • ' + storeName : ''}</div>
         {time && <div className="pc-time tabular"><TIcon name="clock" size={14} sw={2.2} />{time}</div>}
-        {big && !inC && <button type="button" className="btn btn-primary pc-buy" disabled={out} onClick={plus} aria-label={p.name + ' savatga qo‘shish'}>{out ? 'Tugadi' : opts ? (picked ? 'Yana tanlash (' + picked + ')' : 'Tanlash') : 'Qo‘shish'}</button>}
+        {big && !inC && <button type="button" className="btn btn-primary pc-buy" disabled={out} onClick={plus} aria-label={tf('{0} savatga qo‘shish', p.name)}>{out ? 'Tugadi' : opts ? (picked ? tf('Yana tanlash ({0})', picked) : 'Tanlash') : 'Qo‘shish'}</button>}
         {inC && (
           <div className="pc-step"><Stepper qty={inC.qty} onMinus={() => setQty(p.id, inC.qty - 1)} onPlus={() => add(p, storeName)} /></div>
         )}
@@ -148,7 +147,7 @@ export function ProductCard({ p, storeName, storePrep, layout, demo }: { p: Prod
               <div style={{ fontSize: 12.5, color: 'var(--muted)' }}>{p.unit}</div>
               {time && <div className="pc-time"><TIcon name="clock" size={14} sw={2.2} />{time}</div>}
             </div>
-            <span className={'badge tabular ' + (!out ? 'badge-green' : 'badge-red')}>{!out ? 'Zaxirada: ' + p.stock + ' ta' : 'Tugadi'}</span>
+            <span className={'badge tabular ' + (!out ? 'badge-green' : 'badge-red')}>{!out ? tf('Zaxirada: {0} ta', p.stock) : 'Tugadi'}</span>
           </div>
           {opts && !out && <OptionPick p={p} left={p.stock - picked} onAdd={(v, n) => { if (add(p, storeName, false, v, n) !== 'nostock') setOpen(false); }} />}
           {!opts && <div className="grid-2">
@@ -423,7 +422,7 @@ export function useQrActions(store: QrStore) {
       } else {
         save(await qrPoster(store, link), store.slug + '-stol-kartasi.png');
       }
-      toast(format === 'card' ? 'QR vizitka yuklab olindi. Bosmaxonaga shu faylni bering' : format === 'poster' ? 'Chop etish kartasi yuklab olindi' : 'QR ' + format.toUpperCase() + ' yuklab olindi');
+      toast(format === 'card' ? 'QR vizitka yuklab olindi. Bosmaxonaga shu faylni bering' : format === 'poster' ? 'Chop etish kartasi yuklab olindi' : tf('QR {0} yuklab olindi', format.toUpperCase()));
     } catch { toast('Yuklab bo‘lmadi', 'error'); }
   };
   const copy = () => {
@@ -473,12 +472,12 @@ export function QrWelcome({ store }: { store: QrStore & Pick<Store, 'id'> }) {
       <button type="button" className="qr-welcome-close" onClick={close} aria-label="Yopish">✕</button>
       <div className="qr-welcome-code" dangerouslySetInnerHTML={{ __html: svg }} />
       <div className="qr-welcome-body">
-        <strong className="qr-welcome-title">Tabriklaymiz! «{store.name}» ochildi</strong>
+        <strong className="qr-welcome-title">{tj('Tabriklaymiz! «{0}» ochildi', store.name)}</strong>
         <p className="qr-welcome-sub">Bu sizning doimiy QR kodingiz. Mijoz skanerlasa — to‘g‘ri sizning menyuingiz ochiladi. Kafe nomini o‘zgartirsangiz ham QR ishlayveradi.</p>
         <ol className="qr-welcome-steps">
-          <li><span>1</span>Stol kartasini yuklab oling</li>
-          <li><span>2</span>Chop eting (A5 yoki A6)</li>
-          <li><span>3</span>Stol, eshik va kassaga qo‘ying</li>
+          <li>{tj('{0}Stol kartasini yuklab oling', <span>1</span>)}</li>
+          <li>{tj('{0}Chop eting (A5 yoki A6)', <span>2</span>)}</li>
+          <li>{tj('{0}Stol, eshik va kassaga qo‘ying', <span>3</span>)}</li>
         </ol>
         {local && <div className="notice red">Bu sinov manzili. Serverga qo‘yganda .env da NEXT_PUBLIC_SITE_URL ni haqiqiy domen qiling — QR o‘sha manzilga ishlaydi.</div>}
         <div className="qr-welcome-actions">
@@ -501,7 +500,7 @@ export function QrModal({ store, open, onClose }: { store: QrStore; open: boolea
   return (
     <Modal open={open} onClose={onClose}>
       <div className="col g-4" style={{ alignItems: 'center', textAlign: 'center' }}>
-        <div style={{ width: '100%' }}><ModalHead title={store.name + ' — QR kodi'} sub="Skanerlansa shu do‘konning menyusi ochiladi" onClose={onClose} /></div>
+        <div style={{ width: '100%' }}><ModalHead title={tf('{0} — QR kodi', store.name)} sub="Skanerlansa shu do‘konning menyusi ochiladi" onClose={onClose} /></div>
         <div className="qr-box" dangerouslySetInnerHTML={{ __html: svg }} />
         <div style={{ fontSize: 12, fontFamily: 'monospace', color: 'var(--muted)', wordBreak: 'break-all' }}>{link}</div>
         {local && <div className="notice red" style={{ width: '100%', textAlign: 'left' }}>Bu sinov manzili. Serverga qo‘yganda .env da NEXT_PUBLIC_SITE_URL ni haqiqiy domen qiling — QR o‘sha manzilga ishlaydi.</div>}

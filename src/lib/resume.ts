@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { langWaiting } from './i18n';
 import { ALIVE_KEY, HOUR, PATH_KEY, RESUME_HOURS } from './resume-script';
 
 /**
@@ -44,6 +45,8 @@ export function writeDraft(key: string, v: unknown) { try { localStorage.setItem
 export function clearDraft(key: string) { try { localStorage.removeItem(DRAFT + key); } catch { /* */ } }
 
 const taken = new Map<string, unknown>();
+/** Til almashganda sahifa qayta chiziladi: yozib turilgani qoralamadan qaytsin */
+export const retake = () => taken.clear();
 /**
  * Sayt qayta ochilgandagi holat — bir marta beriladi; sayt ichida yurganda odatdagi boshlang'ich holat qoladi.
  * React sahifani ochishda birinchi chizishni takrorlashi mumkin — shu bir soniya ichida o'sha qiymat qaytadi (aks holda yo'qolardi).
@@ -53,7 +56,8 @@ export function takeDraft<T>(key: string): T | null {
   if (taken.has(key)) return taken.get(key) as T | null;
   const v = readDraft<T>(key);
   taken.set(key, v);
-  setTimeout(() => taken.set(key, null), 1000);
+  const end = () => { if (langWaiting()) setTimeout(end, 500); else taken.set(key, null); }; // til yuklangach sahifa qayta chiziladi
+  setTimeout(end, 1000);
   return v;
 }
 

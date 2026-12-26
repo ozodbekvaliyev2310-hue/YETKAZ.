@@ -1,5 +1,6 @@
 'use client';
 
+import { tj } from '@/lib/i18n';
 import Link from 'next/link';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -184,7 +185,7 @@ function LoginInner() {
 
       {last && mode === 'in' && (
         <div className="card ow-mine">
-          <div><strong>{last.name}</strong><span>{panelInfo(last.panel).title} paneli</span></div>
+          <div><strong>{last.name}</strong><span>{tj('{0} paneli', panelInfo(last.panel).title)}</span></div>
           <Link href={doorPath(last.slug, last.panel)} className="btn btn-primary">Kirish</Link>
         </div>
       )}
@@ -198,8 +199,8 @@ function LoginInner() {
           <button type="button" className="auth-link" aria-expanded={forgot} onClick={() => setForgot(!forgot)}>Parolni unutdim</button>
           {forgot && (
             <div className="card col g-2" style={{ padding: 14, boxShadow: 'none' }}>
-              <p style={{ fontSize: 13, lineHeight: 1.5 }}><strong>Kuryer yoki menejer:</strong> do‘kon adminiga ayting — Jamoa bo‘limida yangi parol beradi.</p>
-              <p style={{ fontSize: 13, lineHeight: 1.5 }}><strong>Kafe egasi:</strong> Yordam sahifasidagi “Kafe egasiga” bo‘limidan bizga yozing, tekshirib vaqtinchalik parol beramiz.</p>
+              <p style={{ fontSize: 13, lineHeight: 1.5 }}>{tj('{0} do‘kon adminiga ayting — Jamoa bo‘limida yangi parol beradi.', <strong>Kuryer yoki menejer:</strong>)}</p>
+              <p style={{ fontSize: 13, lineHeight: 1.5 }}>{tj('{0} Yordam sahifasidagi “Kafe egasiga” bo‘limidan bizga yozing, tekshirib vaqtinchalik parol beramiz.', <strong>Kafe egasi:</strong>)}</p>
               <Link className="btn btn-soft" href="/yordam/#kafe">Yordam: kafe egasiga</Link>
             </div>
           )}

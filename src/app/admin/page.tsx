@@ -1,5 +1,6 @@
 'use client';
 
+import { tj } from '@/lib/i18n';
 import { Suspense, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useSection } from '@/lib/resume';
@@ -59,7 +60,7 @@ function AdminInner() {
   ];
   return (
     <PanelShell role={profile.role} nav={nav} section={sup && known ? 'more' : section} onSection={setSection} noGuide={sup}>
-      {sup && known && <button type="button" className="btn btn-outline btn-sm" style={{ marginBottom: 14 }} onClick={() => setSection('more')}><TIcon name="chevron-left" size={16} sw={2.2} />Yana</button>}
+      {sup && known && <button type="button" className="btn btn-outline btn-sm" style={{ marginBottom: 14 }} onClick={() => setSection('more')}>{tj('{0}Yana', <TIcon name="chevron-left" size={16} sw={2.2} />)}</button>}
       {section === 'shops' && sup && <AdminShops />}
       {section === 'more' && sup && <PanelGuide role="super_admin" title="Qo‘shimcha" keys={all.map((n) => n.key)} onPick={setSection} />}
       {section === 'apps' && sup && <AdminApplications key={couriers && !pending ? 'k' : 's'} stores={pending} couriers={couriers} onChange={() => setBump((n) => n + 1)} />}

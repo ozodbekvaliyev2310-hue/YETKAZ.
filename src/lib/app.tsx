@@ -1,5 +1,6 @@
 'use client';
 
+import { tf } from '@/lib/i18n';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { playTune, welcome, type Tune } from './sound';
 import type { Session } from '@supabase/supabase-js';
@@ -247,14 +248,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const saveAddress = useCallback(async (a: SavedAddress) => {
     const exists = addresses.some((x) => x.label === a.label);
-    if (!exists && addresses.length >= MAX_ADDRESSES) { toast('Ko‘pi bilan ' + MAX_ADDRESSES + ' ta manzil saqlash mumkin', 'error'); return false; }
+    if (!exists && addresses.length >= MAX_ADDRESSES) { toast(tf('Ko‘pi bilan {0} ta manzil saqlash mumkin', MAX_ADDRESSES), 'error'); return false; }
     const next = exists ? addresses.map((x) => (x.label === a.label ? a : x)) : [...addresses, a];
     if (uid) {
       const { error } = await supabase.from('saved_addresses').upsert({ user_id: uid, ...a }, { onConflict: 'user_id,label' });
       if (error) { toast(errText(error), 'error'); return false; }
     } else writeLS(ADDR_KEY, next);
     setAddresses(next);
-    toast('“' + a.label + '” manzili saqlandi');
+    toast(tf('“{0}” manzili saqlandi', a.label));
     return true;
   }, [addresses, uid, toast]);
 

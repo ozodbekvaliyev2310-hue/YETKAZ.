@@ -1,5 +1,6 @@
 'use client';
 
+import { tf } from '@/lib/i18n';
 import { useState } from 'react';
 import { useApp } from '@/lib/app';
 import { errText, supabase } from '@/lib/supabase';
@@ -47,7 +48,7 @@ export function LayoutModal({ s, onClose, onDone }: { s: Store; onClose: () => v
     const error = await saveLayout(s.id, v);
     setBusy(false);
     if (error) { toast(errText(error), 'error'); return; }
-    toast(s.name + ': ko‘rinish saqlandi');
+    toast(tf('{0}: ko‘rinish saqlandi', s.name));
     onDone();
   };
   return (

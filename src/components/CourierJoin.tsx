@@ -1,5 +1,6 @@
 'use client';
 
+import { tf, tj } from '@/lib/i18n';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useApp } from '@/lib/app';
@@ -27,7 +28,7 @@ export function CourierJoin() {
   // Mehmon tasdiqlangan arizadan keyin kirsa — oyna o'zi davom etadi
   useEffect(() => { if (session && read(RESUME_KEY)) { write(RESUME_KEY, null); setCourierOpen(true); } }, [session, setCourierOpen]);
   if (profile && profile.role !== 'customer') return null;
-  return <button type="button" className="cj-btn" onClick={() => setCourierOpen(true)}><TIcon name="motorbike" size={16} sw={2} />Kuryer bo‘lib ishlash</button>;
+  return <button type="button" className="cj-btn" onClick={() => setCourierOpen(true)}>{tj('{0}Kuryer bo‘lib ishlash', <TIcon name="motorbike" size={16} sw={2} />)}</button>;
 }
 
 export function CourierModal() {
@@ -87,7 +88,7 @@ function Inner({ onClose }: { onClose: () => void }) {
     if (error) { setErr(errText(error)); return; }
     write(TOKEN_KEY, String(data)); clearDraft('kuryer');
     setAgain(false); setSt({ status: 'NEW', claimed: false }); load();
-    toast('Ariza «' + picked.name + '»ga yuborildi');
+    toast(tf('Ariza «{0}»ga yuborildi', picked.name));
   };
 
   const start = async () => {
@@ -120,14 +121,14 @@ function Inner({ onClose }: { onClose: () => void }) {
         <div className="cj-state">
           <span className={'cj-ic' + (no ? ' no' : '')}><TIcon name={ok ? 'circle-check' : no ? 'x' : 'clock'} size={28} sw={2} /></span>
           <strong>{ok ? 'Qabul qilindingiz!' : no ? 'Bu safar qabul qilinmadi' : 'Arizangiz ko‘rib chiqilmoqda'}</strong>
-          <p>{ok ? (session ? (st.store ? '«' + st.store.name + '» sizni kuryer qilib oldi. ' : '') + 'Panelni oching — buyurtmalar shu yerda chiqadi.' : (st.store ? '«' + st.store.name + '» sizni kuryer qilib oldi. ' : '') + 'Hisob ochib, parol qo‘ying — panelingiz ochiladi.')
-            : no ? 'Boshqa do‘konni tanlab, qayta yuborishingiz mumkin.' : (st.store ? 'Arizangiz «' + st.store.name + '»da. ' : '') + 'U sizga qo‘ng‘iroq qiladi. Javobni shu yerda ham ko‘rasiz.'}</p>
+          <p>{ok ? (session ? tf('{0}Panelni oching — buyurtmalar shu yerda chiqadi.', (st.store ? tf('«{0}» sizni kuryer qilib oldi. ', st.store.name) : '')) : tf('{0}Hisob ochib, parol qo‘ying — panelingiz ochiladi.', (st.store ? tf('«{0}» sizni kuryer qilib oldi. ', st.store.name) : '')))
+            : no ? 'Boshqa do‘konni tanlab, qayta yuborishingiz mumkin.' : tf('{0}U sizga qo‘ng‘iroq qiladi. Javobni shu yerda ham ko‘rasiz.', (st.store ? tf('Arizangiz «{0}»da. ', st.store.name) : ''))}</p>
         </div>
         {err && <div className="notice red" role="alert">{err}</div>}
         {ok ? <button type="button" className="btn btn-primary" disabled={busy} onClick={start}>{session ? 'Kuryer panelini ochish' : 'Hisob ochish va boshlash'}</button>
           : no ? <button type="button" className="btn btn-primary" onClick={() => setAgain(true)}>Qayta ariza yuborish</button>
             : <div className="col g-2">
-              {st.store?.phone && <a className="btn btn-primary call-store" href={'tel:' + st.store.phone}><TIcon name="phone" size={18} sw={2} />Do‘konga qo‘ng‘iroq <span className="tabular nowrap">{prettyPhone(st.store.phone)}</span></a>}
+              {st.store?.phone && <a className="btn btn-primary call-store" href={'tel:' + st.store.phone}>{tj('{0}Do‘konga qo‘ng‘iroq {1}', <TIcon name="phone" size={18} sw={2} />, <span className="tabular nowrap">{prettyPhone(st.store.phone)}</span>)}</a>}
               <button type="button" className="btn btn-outline" onClick={load}>Holatni yangilash</button>
               <button type="button" className="btn btn-outline" disabled={busy} onClick={withdraw}>Boshqa do‘konni tanlash</button>
             </div>}
@@ -169,7 +170,7 @@ function Inner({ onClose }: { onClose: () => void }) {
       </div>
       <Pick label="Nimada yetkazasiz?" options={COURIER_TRANSPORT} value={f.transport} onChange={(transport) => set({ transport })} />
       <Pick label="Qancha bo‘sh vaqtingiz bor?" options={COURIER_HOURS} value={f.hours} onChange={(hours) => set({ hours })} />
-      <div><label className="field-label" htmlFor="cj-note">Izoh <span className="co-opt">(ixtiyoriy)</span></label>
+      <div><label className="field-label" htmlFor="cj-note">{tj('Izoh {0}', <span className="co-opt">(ixtiyoriy)</span>)}</label>
         <textarea id="cj-note" className="textarea" value={f.comment} maxLength={300} onChange={(e) => set({ comment: e.target.value })} placeholder="Tajribangiz, qaysi paytda bo‘shsiz" /></div>
       {err && <div className="notice red" role="alert">{err}</div>}
       <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? 'Yuborilmoqda...' : 'Arizani yuborish'}</button>

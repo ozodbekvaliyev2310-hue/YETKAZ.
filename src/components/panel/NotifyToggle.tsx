@@ -1,5 +1,6 @@
 'use client';
 
+import { tj } from '@/lib/i18n';
 import { useEffect, useState } from 'react';
 import { useApp } from '@/lib/app';
 import { notifyState, pushOn, showNotify, type NotifyState } from '@/lib/notify';
@@ -40,9 +41,9 @@ export function NotifyToggle({ testTitle, testUrl, wide }: { testTitle: string; 
       <div className="col g-3">
         <ModalHead title="iPhone’da yoqish" sub="Telefon qulflangan bo‘lsa ham xabar ovoz bilan keladi" onClose={() => setHelp(false)} />
         <ol className="ios-steps">
-          <li>Safari’da <strong>Ulashish</strong> belgisini bosing (kvadrat va tepaga strelka).</li>
-          <li><strong>Bosh ekranga qo‘shish</strong>ni tanlang.</li>
-          <li>Telefon ekranida paydo bo‘lgan <strong>YETKAZ</strong> belgisidan kiring.</li>
+          <li>{tj('Safari’da {0} belgisini bosing (kvadrat va tepaga strelka).', <strong>Ulashish</strong>)}</li>
+          <li>{tj('{0}ni tanlang.', <strong>Bosh ekranga qo‘shish</strong>)}</li>
+          <li>{tj('Telefon ekranida paydo bo‘lgan {0} belgisidan kiring.', <strong>YETKAZ</strong>)}</li>
           <li>Shu tugmani yana bosing va ruxsat bering.</li>
         </ol>
         <button type="button" className="btn btn-primary" onClick={() => setHelp(false)}>Tushundim</button>

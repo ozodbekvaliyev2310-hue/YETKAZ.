@@ -1,3 +1,4 @@
+import { tm } from './i18n';
 import { uz } from './format';
 import { createClient } from '@supabase/supabase-js';
 
@@ -27,7 +28,8 @@ export const supabase = createClient(url || 'https://placeholder.supabase.co', a
 });
 
 /** Supabase xatosidan foydalanuvchiga tushunarli matn chiqarish */
-export function errText(e: unknown): string {
+export const errText = (e: unknown): string => tm(rawErr(e));
+function rawErr(e: unknown): string {
   if (!e) return 'Noma’lum xato';
   if (typeof e === 'string') return uz(e);
   const m = (e as { message?: string }).message || '';

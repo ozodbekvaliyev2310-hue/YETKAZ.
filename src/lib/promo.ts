@@ -1,3 +1,4 @@
+import { tf } from '@/lib/i18n';
 import type { Store } from './types';
 
 const MONTHS = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'];
@@ -17,7 +18,7 @@ export function promoUntilLabel(iso: string | null | undefined, now = Date.now()
   const end = new Date(new Date(iso).getTime() - 1 + TZ_MS); // oxirgi daqiqa (yarim tun → kechagi 23:59)
   const today = new Date(now + TZ_MS);
   const same = end.toISOString().slice(0, 10) === today.toISOString().slice(0, 10);
-  return same ? 'bugun oxirigacha' : end.getUTCDate() + '-' + MONTHS[end.getUTCMonth()] + 'gacha';
+  return same ? 'bugun oxirigacha' : tf('{0}-{1}gacha', end.getUTCDate(), MONTHS[end.getUTCMonth()]);
 }
 
 /** Tanlangan kunlar sonidan keyin Toshkent yarim tuni (0 — bugun oxirigacha); null — muddatsiz */

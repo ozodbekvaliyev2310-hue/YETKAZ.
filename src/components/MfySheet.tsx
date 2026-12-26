@@ -1,5 +1,6 @@
 'use client';
 
+import { tf, tj } from '@/lib/i18n';
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { fmt, mfyKey } from '@/lib/format';
@@ -65,7 +66,7 @@ export function MfySheet({ open, onClose, districtId, districtName, value, fee, 
       <div className="mfs">
         <div className="mfs-head">
           <div className="mfs-top">
-            <div><h3>{districtName}</h3><p>{list === null ? 'Mahallalar yuklanmoqda...' : `${names.length} ta mahalla (MFY)`}</p></div>
+            <div><h3>{districtName}</h3><p>{list === null ? 'Mahallalar yuklanmoqda...' : tf('{0} ta mahalla (MFY)', names.length)}</p></div>
             <button type="button" className="mfs-x" aria-label="Yopish" onClick={onClose}><TIcon name="x" size={20} sw={2.2} /></button>
           </div>
           <button type="button" className={'mfs-whole' + (n === 0 ? ' on' : '')} aria-pressed={n === 0} onClick={() => setSel(new Map())}>
@@ -78,31 +79,31 @@ export function MfySheet({ open, onClose, districtId, districtName, value, fee, 
           </div>
           <div className="mfs-tools">
             <button type="button" className="dl-chip" disabled={!names.length} onClick={() => (allSel ? setSel(new Map()) : all())}>{allSel ? 'Belgilarni olish' : 'Hammasini belgilash'}</button>
-            {n > 0 && <button type="button" className={'dl-chip' + (prices ? ' on' : '')} aria-pressed={prices} onClick={() => setPrices(!prices)}>{prices && <TIcon name="check" size={15} sw={2.4} />}Alohida narx</button>}
+            {n > 0 && <button type="button" className={'dl-chip' + (prices ? ' on' : '')} aria-pressed={prices} onClick={() => setPrices(!prices)}>{tj('{0}Alohida narx', prices && <TIcon name="check" size={15} sw={2.4} />)}</button>}
           </div>
-          {prices && n > 0 && <p className="mfs-hint">Narxi bo‘sh qolgan mahallaga tuman narxi olinadi{fee === null ? '' : fee ? ': ' + fmt(fee) : ': bepul'}.</p>}
+          {prices && n > 0 && <p className="mfs-hint">{tj('Narxi bo‘sh qolgan mahallaga tuman narxi olinadi{0}.', fee === null ? '' : fee ? ': ' + fmt(fee) : ': bepul')}</p>}
         </div>
 
         <div className="mfs-list">
-          {list === null && <div className="mfy-empty"><span className="spinner" style={{ width: 16, height: 16, borderWidth: 2 }} />Yuklanmoqda...</div>}
+          {list === null && <div className="mfy-empty">{tj('{0}Yuklanmoqda...', <span className="spinner" style={{ width: 16, height: 16, borderWidth: 2 }} />)}</div>}
           {failed && <div className="mfs-none"><p>Ro‘yxat yuklanmadi. Internetni tekshiring.</p><button type="button" className="btn btn-outline btn-sm" onClick={load}>Qayta yuklash</button></div>}
           {shown.map((name) => {
             const m = sel.get(mfyKey(name));
             return (
               <div key={name} className={'mfs-row' + (m ? ' on' : '')}>
                 <label><input type="checkbox" checked={!!m} onChange={() => flip(name)} /><span>{mfyShort(name)}</span></label>
-                {m && prices && <MoneyInput value={m.fee} label={name + ' narxi'} placeholder={fee === null ? 'Narx' : fee ? fmt(fee).replace(' so‘m', '') : 'Bepul'} onChange={(f) => setFee(name, f)} />}
+                {m && prices && <MoneyInput value={m.fee} label={tf('{0} narxi', name)} placeholder={fee === null ? 'Narx' : fee ? fmt(fee).replace(/[^\d]+$/, '') : 'Bepul'} onChange={(f) => setFee(name, f)} />}
               </div>
             );
           })}
           {canAdd && !failed && (
-            <div className="mfs-none"><p>“{typed}” ro‘yxatda topilmadi.</p>
-              <button type="button" className="btn btn-soft btn-sm" onClick={() => { flip(/\b(mfy|qfy|ofy)\b/i.test(typed) ? typed : typed + ' MFY'); setQuery(''); }}><TIcon name="plus" size={16} sw={2.2} />Shu nom bilan qo‘shish</button></div>
+            <div className="mfs-none"><p>{tj('“{0}” ro‘yxatda topilmadi.', typed)}</p>
+              <button type="button" className="btn btn-soft btn-sm" onClick={() => { flip(/\b(mfy|qfy|ofy)\b/i.test(typed) ? typed : tf('{0} MFY', typed)); setQuery(''); }}>{tj('{0}Shu nom bilan qo‘shish', <TIcon name="plus" size={16} sw={2.2} />)}</button></div>
           )}
         </div>
 
         <div className="mfs-foot">
-          <button type="button" className="btn btn-primary btn-lg" onClick={save}>{n === 0 || (allSel && !(prices && own)) ? 'Tayyor: butun tuman' : `Tayyor: ${n} ta mahalla`}</button>
+          <button type="button" className="btn btn-primary btn-lg" onClick={save}>{n === 0 || (allSel && !(prices && own)) ? 'Tayyor: butun tuman' : tf('Tayyor: {0} ta mahalla', n)}</button>
         </div>
       </div>
     </Modal>, document.body);

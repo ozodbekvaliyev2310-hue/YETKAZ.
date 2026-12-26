@@ -1,5 +1,6 @@
 'use client';
 
+import { tj } from '@/lib/i18n';
 import Link from 'next/link';
 import { OrderThumbs } from '@/components/OrderItems';
 import { useRouter } from 'next/navigation';
@@ -85,7 +86,7 @@ export default function OrdersPage() {
           )}
           {!list.length && (
             <Empty>
-              {orders.length ? 'Bu bo‘limda buyurtma yo‘q.' : <>Bu qurilmada buyurtma yo‘q. <Link href="/" style={{ color: 'var(--green)', fontWeight: 700 }}>Kafelarni ko‘rish</Link></>}
+              {orders.length ? 'Bu bo‘limda buyurtma yo‘q.' : <>{tj('Bu qurilmada buyurtma yo‘q. {0}', <Link href="/" style={{ color: 'var(--green)', fontWeight: 700 }}>Kafelarni ko‘rish</Link>)}</>}
             </Empty>
           )}
           <div className="col g-3">

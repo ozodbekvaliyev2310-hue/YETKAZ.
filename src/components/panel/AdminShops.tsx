@@ -1,5 +1,6 @@
 'use client';
 
+import { tf, tj } from '@/lib/i18n';
 import { useCallback, useEffect, useState } from 'react';
 import { useApp } from '@/lib/app';
 import { supabase, errText } from '@/lib/supabase';
@@ -46,22 +47,22 @@ export function AdminShops() {
     setBusy('');
     if (error) { toast(errText(error), 'error'); return; }
     setSent((m) => ({ ...m, [s.id]: new Date().toISOString() }));
-    toast(Number(data) > 0 ? s.name + ' — eslatma paneliga va telefoniga yuborildi' : s.name + ' — eslatma paneliga yuborildi');
+    toast(Number(data) > 0 ? tf('{0} — eslatma paneliga va telefoniga yuborildi', s.name) : tf('{0} — eslatma paneliga yuborildi', s.name));
   };
   const setStatus = async (s: Row, status: 'APPROVED' | 'BLOCKED') => {
-    if (!(await ask(status === 'BLOCKED' ? s.name + ' yopilsinmi? Mijozlarga ko‘rinmay qoladi.' : s.name + ' qayta ochilsinmi?', status === 'BLOCKED' ? 'Yopish' : 'Ochish'))) return;
+    if (!(await ask(status === 'BLOCKED' ? tf('{0} yopilsinmi? Mijozlarga ko‘rinmay qoladi.', s.name) : tf('{0} qayta ochilsinmi?', s.name), status === 'BLOCKED' ? 'Yopish' : 'Ochish'))) return;
     const { error } = await supabase.rpc('admin_set_store_status', { p_store: s.id, p_status: status, p_months: 0 });
     if (error) { toast(errText(error), 'error'); return; }
-    toast(status === 'BLOCKED' ? s.name + ' yopildi' : s.name + ' ochildi'); load();
+    toast(status === 'BLOCKED' ? tf('{0} yopildi', s.name) : tf('{0} ochildi', s.name)); load();
   };
 
   const wipe = async (s: Row) => {
-    if (!(await ask(s.name + ' butunlay o‘chirilsinmi? Mahsulotlari, panellari va egasining hisobi o‘chadi. Buni qaytarib bo‘lmaydi. Egasining raqami bo‘shaydi — yangi do‘kon ochsa bo‘ladi.', 'Butunlay o‘chirish'))) return;
+    if (!(await ask(tf('{0} butunlay o‘chirilsinmi? Mahsulotlari, panellari va egasining hisobi o‘chadi. Buni qaytarib bo‘lmaydi. Egasining raqami bo‘shaydi — yangi do‘kon ochsa bo‘ladi.', s.name), 'Butunlay o‘chirish'))) return;
     setBusy(s.id);
     const error = await wipeStore(s);
     setBusy('');
     if (error) { toast(errText(error), 'error'); return; }
-    toast(s.name + ' o‘chirildi'); load();
+    toast(tf('{0} o‘chirildi', s.name)); load();
   };
 
   if (!rows) return failed ? <div className="card col g-3" style={{ padding: 20, textAlign: 'center' }}><strong>Do‘konlar yuklanmadi</strong><button type="button" className="btn btn-primary" onClick={load}>Qayta urinish</button></div> : <Loader kind="list" />;
@@ -89,18 +90,18 @@ export function AdminShops() {
                 <strong>{s.name}</strong>
                 <span>{s.owner?.full_name || 'Egasi'} • {plans.find((p) => p.id === s.plan_id)?.name || s.plan_id}</span>
               </div>
-              <span className={'badge ' + (s.status === 'BLOCKED' || over ? 'badge-red' : left <= 3 * DAY ? 'badge-amber' : 'badge-green')}>{s.status === 'BLOCKED' ? 'Yopilgan' : !s.plan_paid_until ? 'To‘lanmagan' : over ? 'Tugagan' : days + ' kun qoldi'}</span>
+              <span className={'badge ' + (s.status === 'BLOCKED' || over ? 'badge-red' : left <= 3 * DAY ? 'badge-amber' : 'badge-green')}>{s.status === 'BLOCKED' ? 'Yopilgan' : !s.plan_paid_until ? 'To‘lanmagan' : over ? 'Tugagan' : tf('{0} kun qoldi', days)}</span>
             </div>
             <div className="shop-when">
-              {s.plan_paid_until ? <>Tarif {over ? 'tugagan' : 'tugaydi'}: <strong>{expiryWhen(s.plan_paid_until)}</strong></> : 'Tarif to‘lanmagan'}
-              {sent[s.id] && <span>Oxirgi eslatma: {agoLabel(sent[s.id])}</span>}
+              {s.plan_paid_until ? <>{tj('Tarif {0}: {1}', over ? 'tugagan' : 'tugaydi', <strong>{expiryWhen(s.plan_paid_until)}</strong>)}</> : 'Tarif to‘lanmagan'}
+              {sent[s.id] && <span>{tj('Oxirgi eslatma: {0}', agoLabel(sent[s.id]))}</span>}
             </div>
             <div className="shop-acts">
               {s.status === 'APPROVED' && <button type="button" className="btn btn-primary" disabled={busy === s.id} onClick={() => remind(s)}><TIcon name="bell" size={17} sw={2} />{busy === s.id ? 'Yuborilmoqda...' : 'Eslatma yuborish'}</button>}
               {s.status === 'APPROVED' && <button type="button" className="btn btn-outline" onClick={() => setAct(s)}>To‘lov qildi — uzaytirish</button>}
               {s.status === 'BLOCKED' && <button type="button" className="btn btn-primary" onClick={() => setStatus(s, 'APPROVED')}>Qayta ochish</button>}
               {s.status === 'BLOCKED' && <button type="button" className="btn btn-danger-soft" disabled={busy === s.id} onClick={() => wipe(s)}><TIcon name="trash" size={17} sw={2} />{busy === s.id ? 'O‘chirilmoqda...' : 'Butunlay o‘chirish'}</button>}
-              <a className="btn btn-outline" href={'tel:' + phone} aria-label={'Qo‘ng‘iroq: ' + prettyPhone(phone)}><TIcon name="phone" size={17} sw={2} />Qo‘ng‘iroq</a>
+              <a className="btn btn-outline" href={'tel:' + phone} aria-label={tf('Qo‘ng‘iroq: {0}', prettyPhone(phone))}>{tj('{0}Qo‘ng‘iroq', <TIcon name="phone" size={17} sw={2} />)}</a>
               {s.status === 'APPROVED' && <button type="button" className="btn btn-danger-soft" onClick={() => setStatus(s, 'BLOCKED')}>Yopish</button>}
             </div>
           </div>

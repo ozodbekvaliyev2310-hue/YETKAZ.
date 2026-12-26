@@ -1,5 +1,6 @@
 'use client';
 
+import { tf, tj, tr } from '@/lib/i18n';
 import { addressProblem } from '@/lib/address';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -74,16 +75,16 @@ function PricingInner() {
   }, [redoId]);
   const reopen = async () => {
     if (!myStore || wiping) return;
-    if (!(await ask(myStore.name + ' qayta ochilsinmi? Mahsulot va buyurtmalari joyida.', 'Qayta ochish'))) return;
+    if (!(await ask(tf('{0} qayta ochilsinmi? Mahsulot va buyurtmalari joyida.', myStore.name), 'Qayta ochish'))) return;
     setWiping(true);
     const { error } = await supabase.rpc('admin_set_store_status', { p_store: myStore.id, p_status: 'APPROVED', p_months: 0 });
     setWiping(false);
     if (error) { toast(errText(error), 'error'); return; }
-    toast(myStore.name + ' ochildi'); setMyStore({ ...myStore, status: 'APPROVED' }); window.scrollTo({ top: 0 });
+    toast(tf('{0} ochildi', myStore.name)); setMyStore({ ...myStore, status: 'APPROVED' }); window.scrollTo({ top: 0 });
   };
   const restart = async (planId: string) => {
     if (!myStore || wiping) return;
-    if (!(await ask('Yopilgan «' + myStore.name + '» butunlay o‘chiriladi va yangi do‘kon arizasi ochiladi. O‘chgan do‘konni qaytarib bo‘lmaydi.', 'O‘chirib, yangisini ochish'))) return;
+    if (!(await ask(tf('Yopilgan «{0}» butunlay o‘chiriladi va yangi do‘kon arizasi ochiladi. O‘chgan do‘konni qaytarib bo‘lmaydi.', myStore.name), 'O‘chirib, yangisini ochish'))) return;
     setWiping(true);
     const error = await wipeStore(myStore);
     setWiping(false);
@@ -98,31 +99,27 @@ function PricingInner() {
         <span className="badge badge-green" style={{ width: 'fit-content', margin: '0 auto' }}>Biznes hamkorlik</span>
         <h1 style={{ fontSize: 30, fontWeight: 800 }}>Kafe va oshxonalar uchun tariflar</h1>
         <p style={{ fontSize: 14.5, color: 'var(--muted)' }}>Menyu, buyurtmalar, kuryer va hisobot — bitta panelda. Parol qo‘yib ariza yuborasiz, ariza tasdiqlangach panel ochiladi.</p>
-        <p style={{ fontSize: 14, color: 'var(--muted)' }}>Savolingiz bormi? Telegramda yozing: <a href={SUPPORT_TG_URL} target="_blank" rel="noopener noreferrer" className="warn-link">{SUPPORT_TG}</a></p>
+        <p style={{ fontSize: 14, color: 'var(--muted)' }}>{tj('Savolingiz bormi? Telegramda yozing: {0}', <a href={SUPPORT_TG_URL} target="_blank" rel="noopener noreferrer" className="warn-link">{SUPPORT_TG}</a>)}</p>
       </div>
 
       {myStore?.status === 'PENDING' && (
         <div className="card col g-3" style={{ padding: 18 }}>
-          <strong style={{ fontSize: 17 }}>{myStore.name} — ariza ko‘rib chiqilmoqda</strong>
+          <strong style={{ fontSize: 17 }}>{tj('{0} — ariza ko‘rib chiqilmoqda', myStore.name)}</strong>
           <OwnerSteps store={myStore} free={planDue(myStore, plans).amount === 0} />
           <Link href="/panel/" className="btn btn-soft">Ariza holati</Link>
         </div>
       )}
       {myStore === null && draft && !wizPlan && uid && (
         <div className="card wz-draft">
-          <div><strong>{draft.f.name.trim() || 'Kafe arizasi'} — tugallanmagan</strong><span>{draft.step}-bosqichda to‘xtagansiz. Yozganlaringiz saqlangan.</span></div>
+          <div><strong>{tj('{0} — tugallanmagan', draft.f.name.trim() || 'Kafe arizasi')}</strong><span>{tj('{0}-bosqichda to‘xtagansiz. Yozganlaringiz saqlangan.', draft.step)}</span></div>
           <button type="button" className="btn btn-primary" onClick={() => setWizPlan(draft.f.plan)}>Davom etish</button>
           <button type="button" className="btn btn-outline" onClick={() => { removeImages(draft.uploads); clearDraft(draftKey(uid)); setDraft(null); }}>O‘chirish</button>
         </div>
       )}
       {myStore && myStore.status !== 'PENDING' && (
-        <div className={'notice ' + (myStore.status === 'APPROVED' ? 'green' : myStore.status === 'BLOCKED' ? 'red' : '')}>
-          Do‘koningiz: <strong>{myStore.name}</strong> —{' '}
-          {myStore.status === 'APPROVED' && (myStore.plan_paid_until && new Date(myStore.plan_paid_until) > new Date()
-            ? <>faol, tarif {dateLabel(myStore.plan_paid_until)} gacha to‘langan. <Link href="/seller/" style={{ textDecoration: 'underline' }}>Panelga o‘tish</Link></>
-            : <>tasdiqlangan, lekin tarif to‘lanmagan — do‘kon mijozlarga ko‘rinmaydi. To‘lov: <a href={SUPPORT_TG_URL} target="_blank" rel="noopener noreferrer" className="warn-link">{SUPPORT_TG}</a></>)}
-          {myStore.status === 'BLOCKED' && (canRedo ? (hasOrders ? 'yopilgan. Unda buyurtmalar tarixi bor, shuning uchun o‘chirilmaydi — qayta ochishingiz mumkin. Alohida yangi do‘kon kerak bo‘lsa, boshqa raqam bilan oching.' : 'yopilgan. Pastdan tarif tanlasangiz, u o‘chiriladi va yangisi ochiladi.') : <>yopilgan. Ochish uchun adminga yozing: <a href={SUPPORT_TG_URL} target="_blank" rel="noopener noreferrer" className="warn-link">{SUPPORT_TG}</a></>)}
-        </div>
+        <div className={'notice ' + (myStore.status === 'APPROVED' ? 'green' : myStore.status === 'BLOCKED' ? 'red' : '')}>{tj('Do‘koningiz: {0} — {1}{2}', <strong>{myStore.name}</strong>, myStore.status === 'APPROVED' && (myStore.plan_paid_until && new Date(myStore.plan_paid_until) > new Date()
+            ? <>{tj('faol, tarif {0} gacha to‘langan. {1}', dateLabel(myStore.plan_paid_until), <Link href="/seller/" style={{ textDecoration: 'underline' }}>Panelga o‘tish</Link>)}</>
+            : <>{tj('tasdiqlangan, lekin tarif to‘lanmagan — do‘kon mijozlarga ko‘rinmaydi. To‘lov: {0}', <a href={SUPPORT_TG_URL} target="_blank" rel="noopener noreferrer" className="warn-link">{SUPPORT_TG}</a>)}</>), myStore.status === 'BLOCKED' && (canRedo ? (hasOrders ? 'yopilgan. Unda buyurtmalar tarixi bor, shuning uchun o‘chirilmaydi — qayta ochishingiz mumkin. Alohida yangi do‘kon kerak bo‘lsa, boshqa raqam bilan oching.' : 'yopilgan. Pastdan tarif tanlasangiz, u o‘chiriladi va yangisi ochiladi.') : <>{tj('yopilgan. Ochish uchun adminga yozing: {0}', <a href={SUPPORT_TG_URL} target="_blank" rel="noopener noreferrer" className="warn-link">{SUPPORT_TG}</a>)}</>))}</div>
       )}
       {myStore && (myStore.status === 'PENDING' || (myStore.status === 'APPROVED' && !(myStore.plan_paid_until && new Date(myStore.plan_paid_until) > new Date()))) && (() => {
         const due = planDue(myStore, plans);
@@ -133,8 +130,8 @@ function PricingInner() {
         const trial = plans.find((p) => p.is_trial); const monthly = plans.find((p) => !p.is_trial && !p.is_custom);
         return trial && monthly ? (
           <div className="plan-flow">
-            <span><b>{trial.period_days} kun sinov</b> — {trial.price ? fmt(trial.price) : 'bepul'}</span><TIcon name="arrow-right" size={16} />
-            <span>keyin <b>har oy {fmt(monthly.price)}</b> — {monthly.max_products} tagacha taom, narx oshmaydi</span>
+            <span><b>{tj('{0} kun sinov', trial.period_days)}</b> — {trial.price ? fmt(trial.price) : 'bepul'}</span><TIcon name="arrow-right" size={16} />
+            <span>{tj('keyin {0} — {1} tagacha taom, narx oshmaydi', <b>{tj('har oy {0}', fmt(monthly.price))}</b>, monthly.max_products)}</span>
           </div>
         ) : null;
       })()}
@@ -160,11 +157,11 @@ function PricingInner() {
                   <>
                     <div><TIcon name="check" size={16} sw={2.4} /><span>Taomlar soni — kelishuv bo‘yicha</span></div>
                     <div><TIcon name="check" size={16} sw={2.4} /><span>Filiallar va maxsus shartlar</span></div>
-                    <div><TIcon name="check" size={16} sw={2.4} /><span>Telegramda yozing: {SUPPORT_TG}</span></div>
+                    <div><TIcon name="check" size={16} sw={2.4} /><span>{tj('Telegramda yozing: {0}', SUPPORT_TG)}</span></div>
                   </>
                 ) : (
                   <>
-                    <div><TIcon name="check" size={16} sw={2.4} /><span>Menyu: <strong>{pl.max_products}</strong> tagacha taom</span></div>
+                    <div><TIcon name="check" size={16} sw={2.4} /><span>{tj('Menyu: {0} tagacha taom', <strong>{pl.max_products}</strong>)}</span></div>
                     <div><TIcon name="check" size={16} sw={2.4} /><span>4 ta panel: PRO, admin, sotuvchi, kuryer</span></div>
                     <div><TIcon name="check" size={16} sw={2.4} /><span>QR kod, promokod, o‘z yetkazish narxi</span></div>
                     <div><TIcon name="check" size={16} sw={2.4} /><span>Tugashidan 1 kun oldin eslatma</span></div>
@@ -172,9 +169,7 @@ function PricingInner() {
                 )}
               </div>
               {pl.is_custom ? (
-                <a href={SUPPORT_TG_URL} target="_blank" rel="noopener noreferrer" className="btn btn-telegram" style={{ marginTop: 'auto' }}>
-                  <TIcon name="brand-telegram" size={18} />Telegramda yozish
-                </a>
+                <a href={SUPPORT_TG_URL} target="_blank" rel="noopener noreferrer" className="btn btn-telegram" style={{ marginTop: 'auto' }}>{tj('{0}Telegramda yozish', <TIcon name="brand-telegram" size={18} />)}</a>
               ) : canRedo ? (
                 <button type="button" className={'btn ' + (featured ? 'btn-primary' : 'btn-outline')} style={{ marginTop: 'auto' }} disabled={wiping || hasOrders === null} onClick={() => (hasOrders ? reopen() : restart(pl.id))}>
                   {hasOrders ? (wiping ? 'Ochilmoqda...' : 'Do‘konni qayta ochish') : wiping ? 'O‘chirilmoqda...' : 'Yangi do‘kon ochish'}
@@ -264,7 +259,7 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
     if (step === 4) { const de = deliveryProblem(f.dl, districts, true); if (de) return de; }
     if (step === 5) {
       if (askPass && !passed.current) { const pe = passwordError(p1, p2); if (pe) return pe; }
-      for (const k of PANEL_KEYS) { const pe = passwordError(pw[k], pw[k]); if (pe) return panelInfo(k).title + ': ' + pe.charAt(0).toLowerCase() + pe.slice(1); }
+      for (const k of PANEL_KEYS) { const pe = passwordError(pw[k], pw[k]); if (pe) { const t = tr(pe); return tr(panelInfo(k).title) + ': ' + t.charAt(0).toLowerCase() + t.slice(1); } }
       const all = [...PANEL_KEYS.map((k) => pw[k]), ...(askPass ? [p1] : [])];
       if (new Set(all).size !== all.length) return 'Har panelning paroli boshqacha bo‘lsin';
       if (free && !card) return 'Bepul sinov uchun QR vizitka shartini belgilang';
@@ -324,7 +319,7 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
     removeImages(uploads.current.filter((u) => u !== f.logo && u !== f.banner && u !== f.storefront));
     const { data: s } = await supabase.from('stores').select('*').eq('id', data as string).single();
     setBusy(false);
-    if (ep) toast('Ariza yuborildi, lekin panel parollari saqlanmadi: ' + errText(ep) + '. Profil sahifasida Admin parolini qo‘ying, qolganini Admin panelda', 'error');
+    if (ep) toast(tf('Ariza yuborildi, lekin panel parollari saqlanmadi: {0}. Profil sahifasida Admin parolini qo‘ying, qolganini Admin panelda', errText(ep)), 'error');
     else toast(free ? 'Ariza yuborildi! Admin tasdiqlagach, 7 kun bepul boshlanadi.' : 'Ariza yuborildi! Endi to‘lov chekini Telegramda yuboring.');
     onDone(s as Store);
   };
@@ -364,7 +359,7 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
       <p className="hint">Rasmni tanlaganda joylash oynasi ochiladi: suring, kattalashtiring, “Tayyor”ni bosing. Ramkada ko‘ringani saytda chiqadi.</p>
       <ImagePicker label="Muqova surati *" hint="Eng chiroyli taomingiz yoki zal — sahifa tepasida turadi" tip="Pastki o‘rtasida logo turadi — muhim narsa tepada qolsin." ratio="16 / 7" value={f.banner} fallback={svgFallback('Muqova')}
         upload={(file) => track(uploadToImages(appFolder, file, 'banner'))} onChange={(banner) => set({ banner })} />
-      <ImagePicker label="Kafe kirish surati *" hint="Kirish eshigi va peshtaxta. Kuryer va mijoz shu bilan topadi." ratio="4 / 3" value={f.storefront} fallback={svgFallback('Kirish surati')}
+      <ImagePicker label="Kafe kirish surati *" hint="Kirish eshigi va peshlavha. Kuryer va mijoz shu bilan topadi." ratio="4 / 3" value={f.storefront} fallback={svgFallback('Kirish surati')}
         upload={(file) => track(uploadToImages(appFolder, file, 'storefront'))} onChange={(storefront) => set({ storefront })} />
       <div className="logo-pick" style={{ maxWidth: 220 }}><ImagePicker label="Logo (ixtiyoriy)" hint="Kvadrat" ratio="1 / 1" value={f.logo} fallback={svgFallback(f.name || 'Logo')}
         upload={(file) => track(uploadToImages(appFolder, file, 'logo'))} onChange={(logo) => set({ logo })} /></div>
@@ -394,19 +389,19 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
         return (
           <div key={k} className="wz-panel">
             <div className="pw-top"><span className="door-ic"><TIcon name={p.icon} size={20} sw={1.9} /></span><span className="door-txt"><strong>{p.title}</strong><span>{p.text}</span></span></div>
-            <PasswordInput id={'wz-' + k} label={p.title + ' paroli'} value={pw[k]} onChange={(v) => { setErr(''); setPw((x) => ({ ...x, [k]: v })); }} fresh hint="Kamida 8 belgi: harf va raqam" />
+            <PasswordInput id={'wz-' + k} label={tf('{0} paroli', p.title)} value={pw[k]} onChange={(v) => { setErr(''); setPw((x) => ({ ...x, [k]: v })); }} fresh hint="Kamida 8 belgi: harf va raqam" />
           </div>
         );
       })}
       {free && (
         <label className="row g-2" style={{ fontSize: 13.5, alignItems: 'flex-start' }}>
           <input id="wz-card" type="checkbox" checked={card} onChange={(e) => { setErr(''); setCard(e.target.checked); }} style={{ marginTop: 3 }} />
-          <span>Do‘konim QR kodini vizitka qilib chiqaraman va har bir zakazga qo‘shib beraman. <span style={{ color: 'var(--muted)' }}>Tayyor vizitkani Admin paneldan yuklab olasiz.</span></span>
+          <span>{tj('Do‘konim QR kodini vizitka qilib chiqaraman va har bir zakazga qo‘shib beraman. {0}', <span style={{ color: 'var(--muted)' }}>Tayyor vizitkani Admin paneldan yuklab olasiz.</span>)}</span>
         </label>
       )}
       <label className="row g-2" style={{ fontSize: 13.5, alignItems: 'flex-start' }}>
         <input id="wz-agree" type="checkbox" checked={agree} onChange={(e) => { setErr(''); setAgree(e.target.checked); }} style={{ marginTop: 3 }} />
-        <span>Ma’lumotlar va suratlar haqiqiy. {free ? 'To‘lov so‘ralmaydi: admin tasdiqlagach kafe darhol ishga tushadi va 7 kun bepul ishlaydi.' : 'Yuborgach to‘lov kartasi chiqadi — chekni Telegramda yuborasiz, tasdiqlangach kafe darhol ishga tushadi.'}</span>
+        <span>{tj('Ma’lumotlar va suratlar haqiqiy. {0}', free ? 'To‘lov so‘ralmaydi: admin tasdiqlagach kafe darhol ishga tushadi va 7 kun bepul ishlaydi.' : 'Yuborgach to‘lov kartasi chiqadi — chekni Telegramda yuborasiz, tasdiqlangach kafe darhol ishga tushadi.')}</span>
       </label>
     </div>
   );
@@ -414,7 +409,7 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
   return (
     <Modal open onClose={cancel} wide={step >= 2}>
       <div className="col g-4">
-        <ModalHead title={STEPS[step - 1]} sub={`${step}-bosqich, jami ${STEPS.length} ta`} onClose={cancel} />
+        <ModalHead title={STEPS[step - 1]} sub={tf('{0}-bosqich, jami {1} ta', step, STEPS.length)} onClose={cancel} />
         <div className="steps" aria-hidden="true">{STEPS.map((_, i) => <span key={i} className={i < step ? 'on' : ''} />)}</div>
         <form className="col g-4" onSubmit={(e) => { e.preventDefault(); if (step < STEPS.length) next(); else submit(); }}>
           {body}

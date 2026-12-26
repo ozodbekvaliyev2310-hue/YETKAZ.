@@ -1,5 +1,6 @@
 'use client';
 
+import { tj } from '@/lib/i18n';
 import { useApp } from '@/lib/app';
 import { fmt } from '@/lib/format';
 import type { DeliveryArea } from '@/lib/types';
@@ -8,7 +9,7 @@ import { mfyShort } from './MfyPicker';
 /** Mahallalar: ko'p bo'lsa — soni, bosilsa to'liq ro'yxat */
 function MfyNames({ items }: { items: string[] }) {
   if (items.length <= 6) return <small>{items.join(', ')}</small>;
-  return <details className="dl-more"><summary>Faqat {items.length} ta mahalla — ko‘rish</summary><small>{items.join(', ')}</small></details>;
+  return <details className="dl-more"><summary>{tj('Faqat {0} ta mahalla — ko‘rish', items.length)}</summary><small>{items.join(', ')}</small></details>;
 }
 
 /** Qayerlarga yetkaziladi va har birining narxi — aniq ro'yxat. mine — mijozning tumani (ajratib ko'rsatiladi) */
@@ -33,7 +34,7 @@ export function DeliveryList({ fee, freeFrom, areas, mine }: { fee: number | nul
           })}
         </div>
       ))}
-      {freeFrom ? <span className="dl-sum-free">{fmt(freeFrom)} va undan ko‘p buyurtmada yetkazish bepul</span> : null}
+      {freeFrom ? <span className="dl-sum-free">{tj('{0} va undan ko‘p buyurtmada yetkazish bepul', fmt(freeFrom))}</span> : null}
     </div>
   );
 }

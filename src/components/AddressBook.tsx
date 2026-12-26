@@ -1,5 +1,6 @@
 'use client';
 
+import { tf, tj } from '@/lib/i18n';
 import { addressProblem } from '@/lib/address';
 import { useState } from 'react';
 import { MAX_ADDRESSES, useApp } from '@/lib/app';
@@ -26,8 +27,8 @@ export function SavedPick({ value, onPick }: { value: UserLocation; onPick: (l: 
             <TIcon name={iconOf(a.label)} size={18} sw={2} />
             <span><strong>{a.label}</strong><small className="truncate">{a.mfy}, {a.address}</small></span>
           </button>
-          <button type="button" className="ab-x" aria-label={a.label + ' manzilini o‘chirish'}
-            onClick={async () => { if (await ask('“' + a.label + '” manzili ro‘yxatdan o‘chirilsinmi?', 'O‘chirish')) removeAddress(a.label); }}>
+          <button type="button" className="ab-x" aria-label={tf('{0} manzilini o‘chirish', a.label)}
+            onClick={async () => { if (await ask(tf('“{0}” manzili ro‘yxatdan o‘chirilsinmi?', a.label), 'O‘chirish')) removeAddress(a.label); }}>
             <TIcon name="x" size={15} sw={2.2} />
           </button>
         </div>
@@ -59,7 +60,7 @@ export function SaveAs({ value }: { value: UserLocation }) {
       {['Uy', 'Ish'].filter((l) => has(l) || room).map((l) => (
         <button key={l} type="button" className="chip" disabled={busy} onClick={() => save(l)}><TIcon name={iconOf(l)} size={15} sw={2} />{l}{has(l) ? ' (almashtirish)' : ''}</button>
       ))}
-      {room && other === null && <button type="button" className="chip" onClick={() => setOther('')}><TIcon name="plus" size={15} sw={2.2} />Boshqa</button>}
+      {room && other === null && <button type="button" className="chip" onClick={() => setOther('')}>{tj('{0}Boshqa', <TIcon name="plus" size={15} sw={2.2} />)}</button>}
       {other !== null && (
         <div className="row g-2" style={{ flexBasis: '100%' }}>
           <input className="input" value={other} maxLength={20} autoFocus onChange={(e) => setOther(e.target.value)} placeholder="Masalan: Onamnikida" aria-label="Manzil nomi"

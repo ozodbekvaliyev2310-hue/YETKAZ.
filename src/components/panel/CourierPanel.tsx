@@ -1,5 +1,6 @@
 'use client';
 
+import { tf, tj } from '@/lib/i18n';
 import { mapAddress } from '@/lib/address';
 import { OrderItems } from '@/components/OrderItems';
 import { useCallback, useEffect, useState } from 'react';
@@ -56,7 +57,7 @@ export function CourierPanel({ me }: { me: Profile }) {
 
   const claim = async (o: Order) => {
     const { error } = await supabase.rpc('claim_order', { p_order_id: o.id });
-    if (error) toast(errText(error), 'error'); else { toast(orderNo(o.id) + ' sizga biriktirildi'); setTab('mine'); load(); }
+    if (error) toast(errText(error), 'error'); else { toast(tf('{0} sizga biriktirildi', orderNo(o.id))); setTab('mine'); load(); }
   };
   const setStatus = async (o: Order, s: OrderStatus) => {
     const { error } = await supabase.rpc('set_order_status', { p_order_id: o.id, p_status: s });
@@ -80,7 +81,7 @@ export function CourierPanel({ me }: { me: Profile }) {
           <strong className="kr-id">{orderNo(o.id)}</strong>
           <span className="badge badge-green">{STATUS_LABEL[o.status]}</span>
         </div>
-        <span className="kr-meta">{dateTimeLabel(o.created_at)}{items ? ' • ' + items + ' dona' : ''}</span>
+        <span className="kr-meta">{dateTimeLabel(o.created_at)}{items ? tf(' • {0} dona', items) : ''}</span>
         <OrderItems items={o.order_items} compact prices={false} />
 
         <div className="kr-route">
@@ -90,16 +91,16 @@ export function CourierPanel({ me }: { me: Profile }) {
               <span className="kr-label">Olish — kafe</span>
               <strong>{st?.name || o.store_name}</strong>
               <span>{st ? where(st.district, st.mfy, st.address) : '—'}</span>
-              {st?.landmark && <span className="kr-land">Mo‘ljal: {st.landmark}</span>}
+              {st?.landmark && <span className="kr-land">{tj('Mo‘ljal: {0}', st.landmark)}</span>}
               {st?.storefront_url && (
                 <a className="kr-front" href={st.storefront_url} target="_blank" rel="noreferrer" title="Kafe kirishi — kattalashtirish">
-                  <img src={st.storefront_url} alt={(st.name || o.store_name) + ' kirishi'} loading="lazy" />
+                  <img src={st.storefront_url} alt={tf('{0} kirishi', (st.name || o.store_name))} loading="lazy" />
                   <span>Kafe kirishi</span>
                 </a>
               )}
               <div className="kr-acts">
                 {st?.phone && <a className="btn btn-soft btn-xs" href={'tel:' + st.phone}><TIcon name="phone" size={14} sw={2} />{prettyPhone(st.phone)}</a>}
-                <a className="btn btn-outline btn-xs" href={navLink(regionName(st?.region_id || o.region_id), st?.district, st?.mfy, mapAddress(st?.address))} target="_blank" rel="noreferrer"><TIcon name="map-pin" size={14} sw={2} />Yo‘l</a>
+                <a className="btn btn-outline btn-xs" href={navLink(regionName(st?.region_id || o.region_id), st?.district, st?.mfy, mapAddress(st?.address))} target="_blank" rel="noreferrer">{tj('{0}Yo‘l', <TIcon name="map-pin" size={14} sw={2} />)}</a>
               </div>
             </div>
           </div>
@@ -109,11 +110,11 @@ export function CourierPanel({ me }: { me: Profile }) {
               <span className="kr-label">Yetkazish — mijoz</span>
               <strong>{o.customer_name}</strong>
               <span>{where(o.district, o.mfy, o.address)}</span>
-              {o.landmark && <span className="kr-land">Mo‘ljal: {o.landmark}</span>}
-              {o.comment && <span className="kr-land">Izoh: {o.comment}</span>}
+              {o.landmark && <span className="kr-land">{tj('Mo‘ljal: {0}', o.landmark)}</span>}
+              {o.comment && <span className="kr-land">{tj('Izoh: {0}', o.comment)}</span>}
               <div className="kr-acts">
                 <a className="btn btn-soft btn-xs" href={'tel:' + o.customer_phone}><TIcon name="phone" size={14} sw={2} />{prettyPhone(o.customer_phone)}</a>
-                <a className="btn btn-outline btn-xs" href={navLink(regionName(o.region_id), o.district, o.mfy, mapAddress(o.address))} target="_blank" rel="noreferrer"><TIcon name="map-pin" size={14} sw={2} />Yo‘l</a>
+                <a className="btn btn-outline btn-xs" href={navLink(regionName(o.region_id), o.district, o.mfy, mapAddress(o.address))} target="_blank" rel="noreferrer">{tj('{0}Yo‘l', <TIcon name="map-pin" size={14} sw={2} />)}</a>
               </div>
             </div>
           </div>
@@ -121,9 +122,9 @@ export function CourierPanel({ me }: { me: Profile }) {
 
         <div className={'kr-money ' + (collect ? 'cash' : 'paid')}>
           <TIcon name={collect ? 'cash' : 'circle-check'} size={18} sw={2} />
-          <span>{collect ? <>Mijozdan naqd oling: <strong className="tabular">{fmt(o.total)}</strong></>
-            : o.payment_method === 'TRANSFER' && o.payment_status !== 'PAID' ? <>Mijoz kafe kartasiga o‘tkazadi (<span className="tabular">{fmt(o.total)}</span>) — naqd olinmaydi</>
-            : <>To‘langan ({PAY_LABEL[o.payment_method]}) — pul olinmaydi</>}</span>
+          <span>{collect ? <>{tj('Mijozdan naqd oling: {0}', <strong className="tabular">{fmt(o.total)}</strong>)}</>
+            : o.payment_method === 'TRANSFER' && o.payment_status !== 'PAID' ? <>{tj('Mijoz kafe kartasiga o‘tkazadi ({0}) — naqd olinmaydi', <span className="tabular">{fmt(o.total)}</span>)}</>
+            : <>{tj('To‘langan ({0}) — pul olinmaydi', PAY_LABEL[o.payment_method])}</>}</span>
         </div>
         {action}
       </div>
@@ -150,10 +151,10 @@ export function CourierPanel({ me }: { me: Profile }) {
         ))}
       </div>
 
-      {tab === 'free' && (free.length ? free.map((o) => card(o, <button type="button" className="btn btn-primary kr-main" onClick={() => claim(o)}>Qabul qilish</button>)) : <Empty>Hozir {me.store_id ? 'kafengizda' : 'hududingizda'} tayyor buyurtma yo‘q. Yangisi chiqsa signal beriladi.</Empty>)}
+      {tab === 'free' && (free.length ? free.map((o) => card(o, <button type="button" className="btn btn-primary kr-main" onClick={() => claim(o)}>Qabul qilish</button>)) : <Empty>{tj('Hozir {0} tayyor buyurtma yo‘q. Yangisi chiqsa signal beriladi.', me.store_id ? 'kafengizda' : 'hududingizda')}</Empty>)}
       {tab === 'mine' && (mine.length ? mine.map((o) => card(o, o.status === 'TAYYOR'
         ? <button type="button" className="btn btn-primary kr-main" onClick={() => setStatus(o, 'ON_THE_WAY')}>Oldim — yo‘ldaman</button>
-        : <button type="button" className="btn btn-primary kr-main" onClick={async () => { if (await ask(orderNo(o.id) + ' mijozga yetkazildimi?', 'Ha, yetkazildi')) setStatus(o, 'YETKAZILDI'); }}>Yetkazildi</button>)) : <Empty>Faol yetkazishingiz yo‘q.</Empty>)}
+        : <button type="button" className="btn btn-primary kr-main" onClick={async () => { if (await ask(tf('{0} mijozga yetkazildimi?', orderNo(o.id)), 'Ha, yetkazildi')) setStatus(o, 'YETKAZILDI'); }}>Yetkazildi</button>)) : <Empty>Faol yetkazishingiz yo‘q.</Empty>)}
       {tab === 'history' && (history.length ? (
         <div className="card kr-hist">
           {history.map((o) => (

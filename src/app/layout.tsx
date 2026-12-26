@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import { AppProvider } from '@/lib/app';
 import { FloatCart, Footer, Header, LocationModal, MobileNav } from '@/components/Chrome';
+import { LangGate } from '@/components/Lang';
+import { LANG_SCRIPT } from '@/lib/lang-script';
 import { OrderBell } from '@/components/OrderBell';
 import { Resume } from '@/components/Resume';
 import { earlyScript } from '@/lib/early';
@@ -38,15 +40,16 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="uz">
+    <html lang="uz" suppressHydrationWarning>
       <head>{SB && <link rel="preconnect" href={SB} crossOrigin="anonymous" />}</head>
       <body>
         {/* Chizilishdan oldin: oxirgi sahifaga qaytarish */}
+        <script dangerouslySetInnerHTML={{ __html: LANG_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: RESUME_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: RESCUE_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: INSTALL_SCRIPT }} />
         {EARLY && <script dangerouslySetInnerHTML={{ __html: EARLY }} />}
-        <AppProvider>
+        <AppProvider><LangGate>
           <Resume />
           <Toasts />
           <OrderBell />
@@ -59,7 +62,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <MobileNav />
           <LocationModal />
           <ConfirmHost />
-        </AppProvider>
+        </LangGate></AppProvider>
       </body>
     </html>
   );
