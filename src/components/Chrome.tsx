@@ -1,6 +1,6 @@
 'use client';
 
-import { tf, tj } from '@/lib/i18n';
+import { tf, tj, tr } from '@/lib/i18n';
 import Link from 'next/link';
 import { addressProblem } from '@/lib/address';
 import { HouseFields } from './HouseFields';
@@ -46,7 +46,7 @@ function logoTap() {
 export function Header() {
   const { cart, location, setLocOpen, search, setSearch, profile, session, regions, favorites, favOnly, setFavOnly } = useApp();
   const regionName = regions.find((r) => r.id === location.regionId)?.name || '';
-  const areaLabel = [location.city, regionName && regionName !== location.city ? regionName : ''].filter(Boolean).join(', ');
+  const areaLabel = [location.city, regionName && regionName !== location.city ? tr(regionName) : ''].filter(Boolean).join(', ');
   const path = usePathname();
   const router = useRouter();
   const key = routeKey(path);
