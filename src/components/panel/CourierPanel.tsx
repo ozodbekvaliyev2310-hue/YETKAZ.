@@ -8,7 +8,7 @@ import { orderNo, PAY_LABEL, STATUS_LABEL, dateTimeLabel, fmt, prettyPhone } fro
 import type { Order, OrderStatus, Profile, Store } from '@/lib/types';
 import { Empty, Loader } from '../ui';
 import { TIcon } from '../Icons';
-import { TelegramReminders } from './TelegramReminders';
+import { AlertSetup } from './AlertSetup';
 import { NotifyToggle } from './NotifyToggle';
 import { SoundButton } from '../OrderBell';
 
@@ -139,7 +139,7 @@ export function CourierPanel({ me }: { me: Profile }) {
         <SoundButton tune="ready" />
         <NotifyToggle testTitle="🛵 YETKAZ kuryer" testUrl="/courier/" />
       </div>
-      <TelegramReminders hideWhenLinked kind="courier" />
+      <AlertSetup place="top" courier />
 
       <div className="kr-tabs" role="tablist" aria-label="Yetkazishlar">
         {tabs.map(([k, l, n]) => (

@@ -7,10 +7,10 @@ export type Tune = 'order' | 'ready' | 'ok' | 'soft' | 'welcome';
 type AC = AudioContext;
 /** [boshlanishi (s), nota (Hz), balandligi, davomi] — marimba tovushi */
 const SCORE: Record<Tune, [number, number, number, number][]> = {
-  // yangi buyurtma: yorqin, ko'tariluvchi, ikki marta
-  order: [0, 1.25].flatMap((s): [number, number, number, number][] => [[s, 523.25, 0.55, 1.1], [s, 783.99, 0.75, 0.8], [s + 0.15, 1046.5, 0.8, 0.8], [s + 0.3, 1318.5, 0.85, 0.9], [s + 0.48, 1567.98, 0.95, 1.4]]),
+  // yangi buyurtma: telefon qo'ng'irog'idek, 10 soniya tanaffussiz
+  order: Array.from({ length: 12 }, (_, i) => i * 0.82).flatMap((s): [number, number, number, number][] => [[s, 1046.5, 1, 0.42], [s + 0.11, 1318.5, 1, 0.42], [s + 0.22, 1567.98, 1, 0.42], [s + 0.33, 2093, 1, 0.5]]),
   // kuryerga tayyor buyurtma: boshqacha ohang, chalkashmaydi
-  ready: [[0, 880, 0.85, 0.7], [0.16, 1174.66, 0.9, 0.7], [0.42, 880, 0.75, 0.7], [0.58, 1174.66, 0.9, 0.7], [0.76, 1479.98, 0.95, 1.4]],
+  ready: Array.from({ length: 12 }, (_, i) => i * 0.82).flatMap((s): [number, number, number, number][] => [[s, 1760, 1, 0.3], [s + 0.14, 1318.5, 1, 0.3], [s + 0.28, 1760, 1, 0.3], [s + 0.42, 2349.3, 1, 0.38]]),
   // saytga kirganda: iliq, sekin ochiladigan akkord (Do-major 9)
   welcome: [[0, 261.63, 0.5, 2.6], [0, 392, 0.35, 2.4], [0.1, 523.25, 0.55, 2], [0.24, 659.25, 0.55, 2], [0.38, 783.99, 0.6, 2], [0.54, 987.77, 0.55, 2], [0.74, 1174.66, 0.6, 2.4], [1, 1567.98, 0.4, 2.4]],
   ok: [[0, 783.99, 0.55, 0.6], [0.11, 987.77, 0.6, 0.6], [0.22, 1318.5, 0.7, 1.1]],
@@ -19,6 +19,8 @@ const SCORE: Record<Tune, [number, number, number, number][]> = {
 
 let ctx: AC | null = null;
 let out: AudioNode | null = null;
+let horn: AudioNode | null = null; // qo'ng'iroq yo'li: baland, aks-sadosiz
+let ringing: OscillatorNode[] = [];
 let pending: { tune: Tune; at: number } | null = null;
 let armed = false, loud = false;
 const subs = new Set<() => void>();
@@ -46,14 +48,46 @@ function open(): AC | null {
   const echo = c.createDelay(0.5), back = c.createGain(), soft = c.createBiquadFilter();
   echo.delayTime.value = 0.19; back.gain.value = 0.28; soft.type = 'lowpass'; soft.frequency.value = 2200;
   vol.connect(echo); echo.connect(soft); soft.connect(back); back.connect(echo); back.connect(lim);
-  ctx = c; out = vol;
+  // Qo'ng'iroq: tovush to'yintiriladi va chegaraga taqaladi — telefon karnayidan eng baland chiqadi
+  const drive = c.createGain(), sat = c.createWaveShaper(), top = c.createGain();
+  const curve = new Float32Array(1025); for (let i = 0; i < 1025; i++) curve[i] = Math.tanh(((i - 512) / 512) * 3);
+  drive.gain.value = 0.55; sat.curve = curve; top.gain.value = 0.98;
+  drive.connect(sat); sat.connect(top); top.connect(c.destination);
+  ctx = c; out = vol; horn = drive;
   c.onstatechange = () => { if (c.state === 'running') flush(); tell(); };
   return c;
 }
 
-function ring(tune: Tune) {
-  const c = ctx, o = out;
-  if (!c || !o) return;
+/** Buyurtma qabul qilindi yoki ko'rildi — qo'ng'iroq darhol to'xtaydi */
+export function stopTune() {
+  if (pending && (pending.tune === 'order' || pending.tune === 'ready')) pending = null;
+  try { navigator.vibrate?.(0); } catch { /* */ }
+  for (const r of ringing) { try { r.stop(); } catch { /* tugagan */ } }
+  ringing = [];
+}
+
+function ring(tune: Tune, short = false) {
+  const c = ctx, o = out, h = horn;
+  if (!c || !o || !h) return;
+  if (tune === 'order' || tune === 'ready') {
+    stopTune();
+    const t0 = c.currentTime + 0.03;
+    for (const [at, hz, v, len] of SCORE[tune]) {
+      if (short && at > 2.4) break;
+      for (const [mul, amp] of [[1, 1], [2, 0.55], [3, 0.35]] as const) {
+        const osc = c.createOscillator(), g = c.createGain(), t = t0 + at;
+        osc.type = 'sine'; osc.frequency.value = hz * mul;
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(v * amp, t + 0.005);
+        g.gain.exponentialRampToValueAtTime(v * amp * 0.3, t + len - 0.03);
+        g.gain.linearRampToValueAtTime(0.0001, t + len);
+        osc.connect(g); g.connect(h);
+        osc.start(t); osc.stop(t + len + 0.02);
+        ringing.push(osc);
+      }
+    }
+    return;
+  }
   const t0 = c.currentTime + 0.03;
   for (const [at, hz, v, len] of SCORE[tune]) {
     // asosiy ton + marimbaga xos qisqa yuqori tonlar
@@ -104,11 +138,12 @@ export function armSound(staff = false) {
   document.addEventListener('visibilitychange', () => { if (!document.hidden && ctx && ctx.state !== 'running') ctx.resume().catch(() => undefined); });
 }
 
-export function playTune(tune: Tune) {
+/** short — tugmadagi namuna (2 soniya); qo'ng'iroqning o'zi 10 soniya */
+export function playTune(tune: Tune, short = false) {
   try {
-    if (tune === 'order' || tune === 'ready') navigator.vibrate?.([180, 90, 180]);
+    if (tune === 'order' || tune === 'ready') navigator.vibrate?.(short ? [300, 100, 300] : [900, 250, 900, 250, 900, 250, 900, 250, 900, 250, 900]);
   } catch { /* */ }
-  if (soundReady()) { ring(tune); return; }
+  if (soundReady()) { ring(tune, short); return; }
   pending = { tune, at: Date.now() };
   if (ctx) ctx.resume().catch(() => undefined);
 }

@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
 import { useApp } from '@/lib/app';
 import { supabase } from '@/lib/supabase';
 import { fmt, orderNo } from '@/lib/format';
-import { armSound, onSound, playTune, soundReady } from '@/lib/sound';
+import { armSound, onSound, playTune, soundReady, stopTune } from '@/lib/sound';
 import { showNotify } from '@/lib/notify';
 import { writeDraft } from '@/lib/resume';
 import type { OrderItem } from '@/lib/types';
@@ -13,8 +13,10 @@ import { TIcon } from './Icons';
 import { OrderThumbs } from './OrderItems';
 
 interface Row { id: number; customer_name: string; store_name: string; total: number; order_items: OrderItem[] }
-const AGAIN = 15000;       // ochilmaguncha har 15 soniyada takrorlanadi
-const STOP = 5 * 60000;    // lekin 5 daqiqadan oshmaydi
+const AGAIN = 10500;        // qo'ng'iroq 10 soniya: qabul qilinmaguncha deyarli tanaffussiz
+const STOP = 30 * 60000;    // 30 daqiqada javobsiz buyurtma o'zi yopiladi (035)
+const STOP_COURIER = 10 * 60000;
+const HUSH = 60000;         // ekranga tegib ko'rgan bo'lsa — bir daqiqa jim, qabul qilinmasa yana chalinadi
 export const NEW_COUNT = 'yetkaz:yangi-soni';
 export const OPEN_ORDERS = 'yetkaz:buyurtmalar';
 
@@ -35,6 +37,7 @@ export function OrderBell() {
   const known = useRef<Set<number>>(new Set());
   const apps = useRef<Set<string>>(new Set());
   const ringing = useRef(0); // oxirgi yangi buyurtma vaqti; 0 — jim
+  const quiet = useRef(0);   // shu vaqtgacha jim
   const home = courier ? '/courier/' : '/seller/';
   const onBoard = path.replace(/\/?$/, '/') === home;
   const live = useRef({ sound, onBoard, courier }); live.current = { sound, onBoard, courier };
@@ -49,10 +52,10 @@ export function OrderBell() {
         window.dispatchEvent(new CustomEvent(NEW_COUNT, { detail: rows.length }));
         const fresh = rows.filter((r) => !known.current.has(r.id));
         known.current = new Set(rows.map((r) => r.id));
-        if (!rows.length) ringing.current = 0;
+        if (!rows.length && ringing.current) { ringing.current = 0; stopTune(); }
         setShow((s) => (fresh[0] || (s && rows.find((r) => r.id === s.id)) || null));
         if (fresh.length) {
-          ringing.current = Date.now();
+          ringing.current = Date.now(); quiet.current = Date.now() + AGAIN - 1000;
           if (live.current.sound) playTune(courier ? 'ready' : 'order');
           const what = (fresh[0].order_items || []).map((i) => i.name + ' × ' + i.qty).join(', ');
           if (document.hidden) showNotify((courier ? '🛵 Tayyor buyurtma ' : '🔔 Yangi buyurtma ') + orderNo(fresh[0].id), what + ' • ' + fmt(fresh[0].total), home);
@@ -65,13 +68,13 @@ export function OrderBell() {
         const rows = (data as { id: string; name: string }[]) || [];
         const fresh = rows.filter((r) => !apps.current.has(r.id));
         apps.current = new Set(rows.map((r) => r.id));
-        if (fresh.length) { setApp(fresh[0].name); if (live.current.sound) playTune('ready'); } else if (!rows.length) setApp(null);
+        if (fresh.length) { setApp(fresh[0].name); if (live.current.sound) playTune('ready', true); } else if (!rows.length) setApp(null);
       }
     }
   }, [me, store, courier, boss, home]);
 
   useEffect(() => {
-    known.current = new Set(); apps.current = new Set(); ringing.current = 0; setShow(null); setApp(null);
+    known.current = new Set(); apps.current = new Set(); ringing.current = 0; quiet.current = 0; setShow(null); setApp(null);
     if (!me) return;
     armSound(true);
     load();
@@ -80,19 +83,31 @@ export function OrderBell() {
       .subscribe();
     const t = setInterval(load, 15000); // zaxira: jonli aloqa uzilsa ham kechikmaydi
     const again = setInterval(() => {
-      if (!ringing.current || Date.now() - ringing.current > STOP) return;
+      if (!ringing.current || Date.now() < quiet.current || Date.now() - ringing.current > (live.current.courier ? STOP_COURIER : STOP)) return;
       if (live.current.sound) playTune(live.current.courier ? 'ready' : 'order');
     }, AGAIN);
     const back = () => { if (!document.hidden) load(); };
     document.addEventListener('visibilitychange', back);
-    // Buyurtmalar ro'yxati ochiq turib ekranga tegilsa — ko'rdi, takror chalinmaydi
-    const saw = () => { if (live.current.onBoard && soundReady()) ringing.current = 0; };
+    // Buyurtmalar ro'yxati ochiq turib ekranga tegilsa — ko'rdi: ovoz to'xtaydi, qabul qilinmasa bir daqiqadan keyin yana chalinadi
+    const saw = () => { if (live.current.onBoard && soundReady() && ringing.current) { quiet.current = Date.now() + HUSH; stopTune(); } };
     window.addEventListener('pointerup', saw);
-    return () => { supabase.removeChannel(ch); clearInterval(t); clearInterval(again); document.removeEventListener('visibilitychange', back); window.removeEventListener('pointerup', saw); };
+    return () => { supabase.removeChannel(ch); clearInterval(t); clearInterval(again); document.removeEventListener('visibilitychange', back); window.removeEventListener('pointerup', saw); stopTune(); };
   }, [me, store, load]);
 
+  // Sotuvchining buyurtmalar sahifasi ochiq tursa ekran o'chib qolmaydi: o'chsa brauzer ovozni ham to'xtatadi
+  useEffect(() => {
+    if (!store || !onBoard || !sound) return;
+    type Lock = { release: () => Promise<void> };
+    const wl = (navigator as unknown as { wakeLock?: { request: (t: 'screen') => Promise<Lock> } }).wakeLock;
+    if (!wl) return;
+    let lock: Lock | null = null, off = false;
+    const take = () => { if (!document.hidden) wl.request('screen').then((l) => { if (off) l.release().catch(() => undefined); else lock = l; }).catch(() => undefined); };
+    take(); document.addEventListener('visibilitychange', take);
+    return () => { off = true; document.removeEventListener('visibilitychange', take); lock?.release().catch(() => undefined); };
+  }, [store, onBoard, sound]);
+
   const go = () => {
-    ringing.current = 0; setShow(null);
+    quiet.current = Date.now() + HUSH; stopTune(); setShow(null);
     if (!courier) writeDraft('bolim_seller', 'orders');
     if (onBoard) window.dispatchEvent(new Event(OPEN_ORDERS)); else router.push(home);
   };
@@ -104,7 +119,7 @@ export function OrderBell() {
         <span>{(show.order_items || []).map((i) => i.name + ' × ' + i.qty).join(', ')} • <b className="tabular">{fmt(show.total)}</b></span>
       </button>
       <button type="button" className="btn btn-primary btn-sm" onClick={go}>Ochish</button>
-      <button type="button" className="bell-x" aria-label="Yopish" onClick={() => { ringing.current = 0; setShow(null); toast('Buyurtma panelda kutib turibdi', 'info'); }}><TIcon name="x" size={18} sw={2.2} /></button>
+      <button type="button" className="bell-x" aria-label="Yopish" onClick={() => { quiet.current = Date.now() + HUSH; stopTune(); setShow(null); toast('Buyurtma panelda kutib turibdi', 'info'); }}><TIcon name="x" size={18} sw={2.2} /></button>
     </div>
   );
   if (app && !path.startsWith('/admin')) return (
@@ -124,7 +139,7 @@ export function SoundButton({ tune }: { tune: 'order' | 'ready' }) {
   const ready = useSyncExternalStore(onSound, soundReady, () => true);
   return (
     <button type="button" className={'btn btn-sm ' + (sound ? 'btn-soft' : 'btn-outline')} aria-pressed={sound}
-      onClick={() => { const on = !sound; setSound(on); if (on) playTune(tune); }}>
+      onClick={() => { const on = !sound; setSound(on); if (on) playTune(tune, true); else stopTune(); }}>
       <TIcon name={sound ? 'volume' : 'volume-off'} size={17} sw={2} />{!sound ? 'Ovoz o‘chiq' : ready ? 'Ovoz yoniq' : 'Ovoz: ekranga bosing'}
     </button>
   );

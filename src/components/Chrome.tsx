@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { InstallButton } from './Install';
 import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { armSound } from '@/lib/sound';
@@ -245,6 +246,7 @@ export function Footer() {
           <Link href="/shartlar/" prefetch={false}>Shartlar</Link>
           <Link href="/maxfiylik/" prefetch={false}>Maxfiylik</Link>
           <CourierJoin />
+          <InstallButton className="foot-install" />
         </div>
       </div>
     </footer>

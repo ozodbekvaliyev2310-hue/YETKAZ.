@@ -12,6 +12,7 @@ import { CardButton, QrModal, QrWelcome } from '@/components/Catalog';
 import { storeCover } from '@/lib/art';
 import { dateLabel, planDue, planPrice, SUPPORT_TG, SUPPORT_TG_URL, expiryWhen, nextOpenLabel, storeOpenNow } from '@/lib/format';
 import { PanelPasswords } from '@/components/panel/PanelPasswords';
+import { AlertSetup, StoreAlertWarn } from '@/components/panel/AlertSetup';
 import { ProBoard, Reviews } from '@/components/panel/ProBoard';
 import { doorPath, panelHere, panelInfo } from '@/lib/panels';
 import { NEW_COUNT, OPEN_ORDERS } from '@/components/OrderBell';
@@ -171,9 +172,11 @@ export default function SellerPage() {
       )}
       {!isOwner && store.status === 'PENDING' && <div className="notice">Do‘kon hali tasdiqlanmagan. Tasdiqlangach buyurtmalar shu yerga tushadi.</div>}
       {section === 'orders' && sells && <FirstDish store={store} onGo={() => setSection('products')} />}
+      {section === 'orders' && sells && <AlertSetup place="top" />}
+      {section === 'orders' && boss && store.status === 'APPROVED' && <StoreAlertWarn />}
       {section === 'orders' && <OrdersBoard store={store} onNewCount={setNewCount} view={!sells} />}
       {/* Yordamchi kartalar buyurtmalardan keyin — ish paytida birinchi bo'lib buyurtma ko'rinadi */}
-      {section === 'orders' && <div className="after-orders"><TelegramReminders hideWhenLinked kind={boss ? 'admin' : 'orders'} />{boss && store.status === 'APPROVED' && !!paid && left > 0 && <QrWelcome store={store} />}</div>}
+      {section === 'orders' && <div className="after-orders">{boss ? <TelegramReminders hideWhenLinked kind="admin" /> : <AlertSetup place="bottom" />}{boss && store.status === 'APPROVED' && !!paid && left > 0 && <QrWelcome store={store} />}</div>}
       {section === 'products' && <ProductsAdmin store={store} plan={plan} />}
       {section === 'staff' && <StaffAdmin store={store} onChange={() => setBump((n) => n + 1)} />}
       {section === 'panels' && <PanelPasswords store={store} onChange={() => setBump((n) => n + 1)} />}

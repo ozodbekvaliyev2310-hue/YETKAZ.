@@ -40,7 +40,7 @@ export function NotifyToggle({ testTitle, testUrl, wide }: { testTitle: string; 
       <div className="col g-3">
         <ModalHead title="iPhone’da yoqish" sub="Telefon qulflangan bo‘lsa ham xabar ovoz bilan keladi" onClose={() => setHelp(false)} />
         <ol className="ios-steps">
-          <li>Brauzerda <strong>Ulashish</strong> belgisini bosing (kvadrat va tepaga strelka).</li>
+          <li>Safari’da <strong>Ulashish</strong> belgisini bosing (kvadrat va tepaga strelka).</li>
           <li><strong>Bosh ekranga qo‘shish</strong>ni tanlang.</li>
           <li>Telefon ekranida paydo bo‘lgan <strong>YETKAZ</strong> belgisidan kiring.</li>
           <li>Shu tugmani yana bosing va ruxsat bering.</li>

@@ -619,3 +619,12 @@ Arizada va Kafe sozlamalarida har tuman qatorida “Mahallani tanlash” bor: bu
 ## 47. Telegramni bitta tugma bilan ulash (034)
 
 10-bo‘limga qarang. `tg_links` — kim qaysi Telegramga ulangan, `tg_codes` — bir martalik havolalar, `yetkaz-bot` (cron) — bot kaliti qo‘yilgach uni o‘zi ishga tushiradi.
+
+## 48. Uzluksiz qo‘ng‘iroq, zaxira, o‘rnatish (035)
+
+- **Qo‘ng‘iroq:** yangi zakaz qabul qilinmaguncha sotuvchiga, tayyor taom olinmaguncha kuryerga har 15 soniyada xabar ketadi (sotuvchi: 10 daqiqadan, kuryer: 5 daqiqadan keyin daqiqada bir). Telegramda eskisi o‘chib, bittasi turadi. Baland ohang: botga `/ovoz`.
+- **Javobsiz zakaz:** 10 daqiqada sayt adminiga xabar, 30 daqiqada o‘zi yopiladi, taom zaxiraga qaytadi, mijozga xabar boradi.
+- **Soxta zakaz to‘foni:** bitta internet manzilidan bir soatda ko‘pi bilan 8 ta qabul qilinmagan va jami 40 ta zakaz. Manzilning o‘zi emas, izi saqlanadi, 2 kunda o‘chadi.
+- **Zaxira:** `zaxira` funksiyasi har kecha 02:30 da (Toshkent) yopiq `zaxira` papkasiga yozadi, 14 kun turadi. Sayt admini → Jurnal → Zaxira nusxa. Nusxa shu Supabase loyihasida turadi: vaqti-vaqti bilan yuklab oling.
+- **O‘rnatish:** `Install.tsx`. Android: telefonning o‘z oynasi. iPhone: Safari qadamlari (Apple boshqacha ruxsat bermaydi).
+- **Deploy tartibi:** baza (035) → `notify`, `admin-bot`, `zaxira` (`--no-verify-jwt`) → sayt.

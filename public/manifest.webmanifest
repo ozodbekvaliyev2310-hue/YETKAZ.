@@ -38,5 +38,28 @@
   "categories": [
     "food",
     "shopping"
+  ],
+  "id": "/",
+  "shortcuts": [
+    {
+      "name": "Buyurtmalarim",
+      "url": "/orders/",
+      "icons": [
+        {
+          "src": "/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Do‘kon paneli",
+      "url": "/panel/",
+      "icons": [
+        {
+          "src": "/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
   ]
 }

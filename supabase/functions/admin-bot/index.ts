@@ -144,6 +144,7 @@ async function setup() {
   if (!hook?.ok) return json({ ok: false, error: 'Webhook ulanmadi', telegram: hook?.description }, 502);
   await tg('setMyCommands', { commands: [
     { command: 'holat', description: 'Qaysi panellarga ulangan' },
+    { command: 'ovoz', description: 'Baland qo‘ng‘iroq ovozi' },
     { command: 'yordam', description: 'Bot nima qiladi' },
     { command: 'stop', description: 'Xabarlarni to‘xtatish' },
   ] });
@@ -166,7 +167,12 @@ const GETS: Record<string, string> = {
 };
 const TITLE: Record<string, string> = { super: 'YETKAZ boshqaruvi', pro: 'PRO', admin: 'Admin', sotuvchi: 'Sotuvchi', kuryer: 'Kuryer', ariza: 'Do‘kon egasi', mijoz: 'Mijoz' };
 const accLine = (a: Account) => `<b>${TITLE[a.kind] || 'YETKAZ'}</b>${a.store && a.kind !== 'super' ? ' • ' + esc(a.store) : ''}\nKeladi: ${GETS[a.kind] || 'xabarlar'}`;
-const HELP = 'Bu <b>YETKAZ</b> boti. Yangi buyurtma, tayyor taom, ariza va tarif xabarlari shu yerga keladi.\n\n<b>Ulash:</b> saytda o‘z panelingizga kiring va “Telegramni ulash”ni bosing. Bitta Telegramga bir nechta panel ulash mumkin.\n\n/holat — qayerga ulangansiz\n/stop — xabarlarni to‘xtatish';
+/** Baland qo'ng'iroq: Telegram shu chatga 5 soniyagacha o'z ovozini qo'yishga ruxsat beradi */
+async function sendTone(chat: number) {
+  await tg('sendAudio', { chat_id: chat, audio: SITE_URL + '/ovoz/yetkaz-qongiroq.mp3', title: 'YETKAZ qo‘ng‘iroq', performer: 'Zakaz ovozi', parse_mode: 'HTML',
+    caption: '🔊 <b>Zakaz baland ovoz bilan kelsin</b>\n\n1. Shu ovoz ustiga bosib turing → <b>Save for Notifications</b> (Сохранить для уведомлений).\n2. Tepadagi bot nomini bosing → <b>Mute</b> (Звук / Уведомления) → <b>Customize</b> → <b>Sound</b>.\n3. Ro‘yxatdan <b>YETKAZ qo‘ng‘iroq</b>ni tanlang va saqlang.\n\nTelefon ovozini oxirigacha ko‘taring, “Ovozsiz” va “Bezovta qilmang” rejimlarini o‘chiring.' });
+}
+const HELP = 'Bu <b>YETKAZ</b> boti. Yangi buyurtma, tayyor taom, ariza va tarif xabarlari shu yerga keladi.\n\n<b>Ulash:</b> saytda o‘z panelingizga kiring va “Telegramni ulash”ni bosing. Bitta Telegramga bir nechta panel ulash mumkin.\n\n/holat — qayerga ulangansiz\n/ovoz — baland qo‘ng‘iroq ovozi\n/stop — xabarlarni to‘xtatish';
 const uuidOf = (hex: string) => hex.replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5');
 
 async function onTelegram(u: Update) {
@@ -181,8 +187,10 @@ async function onTelegram(u: Update) {
       : r.ok ? `✅ <b>Ulandi!</b>\n\n${accLine(r.account!)}\n\nEndi sayt yopiq bo‘lsa ham xabar shu yerga keladi. Bu chat ovozini o‘chirib qo‘ymang.`
       : r.why === 'many' ? 'Bu panelga 5 ta Telegram ulangan. Avval birida /stop yozing.'
       : 'Havola eskirgan. Saytga qayting, sahifani yangilang va “Telegramni ulash”ni yana bosing.');
+    if (r?.ok && ['sotuvchi', 'kuryer'].includes(r.account!.kind)) await sendTone(u.message.chat.id);
     return json({ ok: true });
   }
+  if (u.message && /^\/ovoz\b/.test(text)) { await sendTone(u.message.chat.id); return json({ ok: true }); }
   if (u.message && /^\/stop\b/.test(text)) {
     const { data, error } = await db.rpc('bot_unlink_chat', { p_chat: u.message.chat.id });
     await say(u.message.chat.id, error ? 'Hozir bajarilmadi. Birozdan keyin yana yozing.' : Number(data) > 0 ? 'Xabarlar to‘xtatildi. Qayta yoqish: paneldagi “Telegramni ulash”.' : 'Siz hech qaysi panelga ulanmagansiz.');

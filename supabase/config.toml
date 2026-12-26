@@ -8,6 +8,8 @@ verify_jwt = false
 verify_jwt = false
 [functions.plan-reminders]
 verify_jwt = false
+[functions.zaxira]
+verify_jwt = false
 [functions.daily-report]
 verify_jwt = false
 [functions.click]

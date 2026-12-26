@@ -1,5 +1,6 @@
 'use client';
 
+import { InstallCard } from '@/components/Install';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useApp } from '@/lib/app';
@@ -251,6 +252,7 @@ export default function HomePage() {
             <div><strong>Kafe yoki oshxonangiz bormi?</strong><span>{trial && !trial.price ? 'Menyuni qo‘ying va buyurtma oling: ' + trial.period_days + ' kun bepul.' : 'Menyuni qo‘ying va onlayn buyurtma oling.'}</span></div>
             <Link href="/pricing/" className="btn btn-primary">Kafemni qo‘shish</Link>
           </section>
+          <InstallCard />
         </>
       )}
     </div>

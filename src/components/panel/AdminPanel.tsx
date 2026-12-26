@@ -719,6 +719,26 @@ const ENUM_LABEL: Record<string, string> = {
 /** Jurnal matnidagi texnik kodlarni o'zbekcha nomlarga almashtirish */
 function prettyAudit(t: string) { return uz(orderNoText(t).replace(ENUM_RE, (m) => ENUM_LABEL[m] || m)); }
 
+/** Kunlik zaxira (035): oxirgi 14 kun server papkasida; xohlasa telefoniga yuklab oladi */
+function BackupCard() {
+  const { toast } = useApp();
+  const [last, setLast] = useState<{ name: string; metadata?: { size?: number } | null } | null | undefined>(undefined);
+  useEffect(() => { supabase.storage.from('zaxira').list('malumot', { limit: 1, sortBy: { column: 'name', order: 'desc' } }).then(({ data }) => setLast((data || [])[0] || null)); }, []);
+  if (last === undefined) return null;
+  const get = async () => {
+    const { data, error } = await supabase.storage.from('zaxira').createSignedUrl('malumot/' + last!.name, 60, { download: 'yetkaz-zaxira-' + last!.name });
+    if (error || !data) { toast(errText(error), 'error'); return; }
+    window.location.assign(data.signedUrl);
+  };
+  return (
+    <div className="card col g-2" style={{ padding: 15 }}>
+      <strong>Zaxira nusxa</strong>
+      <span className="hint">{last ? 'Oxirgisi: ' + last.name.slice(0, 10).split('-').reverse().join('.') + '. Har kecha 02:30 da o‘zi olinadi, 14 kun saqlanadi. Ichida mijozlar telefoni bor — faylni hech kimga yubormang.' : 'Birinchi nusxa bugun kechasi 02:30 da olinadi.'}</span>
+      {last && <button type="button" className="btn btn-outline btn-sm" onClick={get}>Telefonga yuklab olish</button>}
+    </div>
+  );
+}
+
 export function AuditLog() {
   const [rows, setRows] = useState<{ id: number; role: string; text: string; created_at: string }[] | null>(null);
   useEffect(() => {
@@ -727,6 +747,7 @@ export function AuditLog() {
   if (!rows) return <Loader kind="list" />;
   return (
     <div className="col g-4">
+      <BackupCard />
       <h2 style={{ fontSize: 20, fontWeight: 800 }}>O‘zgarmas audit jurnal</h2>
       {!rows.length ? <Empty>Jurnal bo‘sh.</Empty> : (
         <div className="card" style={{ padding: 15 }}>

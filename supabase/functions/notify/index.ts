@@ -144,7 +144,10 @@ async function vapid(): Promise<{ publicKey: string; privateKey: string } | null
 
 async function sendPush(event: string, m: Msg, order?: number, store?: string): Promise<number> {
   const { data } = await db.rpc('push_targets', { p_event: event, p_order: order ?? null, p_store: store ?? null });
-  const list = (data as Dev[]) || [];
+  return pushTo((data as Dev[]) || [], m);
+}
+
+async function pushTo(list: Dev[], m: Msg): Promise<number> {
   if (!list.length) return 0;
   const k = await vapid();
   if (!k) return 0;
@@ -186,6 +189,77 @@ async function sendTelegram(chats: (number | string)[] | null, text: string | nu
 }
 
 const storeChats = async (store: string, who: 'egasi' | 'admin') => ((await db.rpc('store_chats', { p_store: store, p_who: who })).data as number[] | null) || [];
+
+/* ---------------- 035: qabul qilinmaguncha takrorlanadi ---------------- */
+async function tgCall(method: string, body: Record<string, unknown>): Promise<{ ok: boolean; status: number; id?: number }> {
+  if (!BOT_TOKEN) return { ok: false, status: 0 };
+  try {
+    const r = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/${method}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const d = await r.json().catch(() => null);
+    return { ok: r.ok, status: r.status, id: d?.result?.message_id };
+  } catch { return { ok: false, status: 0 }; }
+}
+const drop = (chat: number, message: number) => tgCall('deleteMessage', { chat_id: chat, message_id: message });
+
+type Ring = { order_id: number; kind: 'new' | 'ready'; since: string; cnt: number };
+async function ringOne(r: Ring): Promise<number> {
+  const { data } = await db.rpc('order_notify_payload', { p_order: r.order_id, p_event: r.kind });
+  const o = ((data as Payload[]) || [])[0];
+  if (!o || o.status !== (r.kind === 'new' ? 'YANGI' : 'TAYYOR') || (r.kind === 'ready' && o.courier_id)) return 0;
+  const min = Math.floor((Date.now() - new Date(r.since).getTime()) / 60000);
+  const more = r.cnt > 1 ? ` va yana ${r.cnt - 1} ta` : '';
+  const m: Msg = r.kind === 'new'
+    ? { title: `🔔 QABUL QILING: ${no(o.id)}${more} — ${som(o.total)}`, body: `${min ? min + ' daqiqadan beri' : 'Mijoz'} kutyapti.\n${items(o)}`, url: '/seller/', tag: 'yk-' + o.id, urgent: true }
+    : { title: `🛵 OLIB KETING: ${no(o.id)}${more}`, body: `${o.store_name} → ${place(o)}\n${min ? min + ' daqiqadan beri' : 'Taom tayyor,'} kuryer kutyapti.`, url: '/courier/', tag: 'yk-' + o.id, urgent: true };
+  const tg = (o.chats || []).map(async (c) => {
+    const chat = Number(c);
+    const { data: old } = await db.from('tg_rings').select('message_id').eq('order_id', o.id).eq('chat_id', chat).maybeSingle();
+    const s = await tgCall('sendMessage', { chat_id: chat, text: plain(m), parse_mode: 'HTML', reply_markup: { inline_keyboard: [[{ text: btnText(m.url), url: SITE_URL + m.url }]] } });
+    if (s.status === 403) await db.rpc('bot_unlink_chat', { p_chat: chat });
+    if (!s.ok || !s.id) return 0;
+    await db.from('tg_rings').upsert({ order_id: o.id, chat_id: chat, message_id: s.id, created_at: new Date().toISOString() });
+    if (old) await drop(chat, (old as { message_id: number }).message_id);
+    return 1;
+  });
+  const [push, ...sent] = await Promise.all([sendPush(r.kind, m, o.id), ...tg]);
+  return push + sent.reduce((a, b) => a + b, 0);
+}
+async function onRing() {
+  const [{ data: list }, { data: stale }] = await Promise.all([db.rpc('ring_list'), db.rpc('ring_stale')]);
+  const sent = await Promise.all(((list as Ring[]) || []).map((r) => ringOne(r).catch(() => 0)));
+  await Promise.all(((stale as { order_id: number; chat_id: number; message_id: number }[]) || []).map(async (s) => {
+    await drop(s.chat_id, s.message_id);
+    await db.from('tg_rings').delete().eq('order_id', s.order_id).eq('chat_id', s.chat_id);
+  }));
+  return json({ ring: sent.length, sent: sent.reduce((a, b) => a + b, 0), cleaned: (stale as unknown[] | null)?.length || 0 });
+}
+
+/** Xodim "Sinab ko'rish"ni bosdi: 8 soniyadan keyin 3 marta — telefonni qulflab ulguradi */
+async function onTest(user: string) {
+  if (!/^[0-9a-f-]{36}$/.test(user)) return json({ error: 'user_id kerak' }, 400);
+  const run = async () => {
+    const { data: p } = await db.from('profiles').select('role').eq('id', user).maybeSingle();
+    const url = (p as { role?: string } | null)?.role === 'courier' ? '/courier/' : '/seller/';
+    let last: Record<number, number> = {};
+    await new Promise((z) => setTimeout(z, TEST_WAIT));
+    for (let i = 1; i <= 3; i++) {
+      const m: Msg = { title: `🔔 Sinov ${i}/3: zakaz shunday keladi`, body: 'Haqiqiy zakazda qabul qilinmaguncha takrorlanadi.', url, tag: 'yk-sinov', urgent: true };
+      const [{ data: devs }, { data: links }] = await Promise.all([db.from('push_devices').select('endpoint,p256dh,auth').eq('user_id', user), db.from('tg_links').select('chat_id').eq('user_id', user)]);
+      const next: Record<number, number> = {};
+      await Promise.all([pushTo((devs as Dev[]) || [], m), ...((links as { chat_id: number }[]) || []).map(async ({ chat_id }) => {
+        const s = await tgCall('sendMessage', { chat_id, text: plain(m), parse_mode: 'HTML' });
+        if (s.id) next[chat_id] = s.id;
+        if (last[chat_id]) await drop(chat_id, last[chat_id]);
+      })]);
+      last = next;
+      if (i < 3) await new Promise((z) => setTimeout(z, TEST_WAIT));
+    }
+  };
+  const rt = (globalThis as unknown as { EdgeRuntime?: { waitUntil(p: Promise<unknown>): void } }).EdgeRuntime;
+  if (rt) rt.waitUntil(run().catch(() => undefined)); else await run();
+  return json({ ok: true });
+}
+const TEST_WAIT = Number(Deno.env.get('TEST_WAIT_MS') ?? 8000);
 
 /** Push kaliti. Telegram botni admin-bot o'zi ulaydi (034) */
 async function setup() {
@@ -237,6 +311,8 @@ Deno.serve(async (req) => {
   try { b = await req.json(); } catch { /* */ }
   const event = String(b.event || ''), status = String(b.status || ''), orderId = Number(b.order_id);
   if (event === 'setup') return setup();
+  if (event === 'ring') return onRing();
+  if (event === 'test') return onTest(String(b.user_id || ''));
   if (['app_new', 'app_ok', 'app_no', 'courier_new', 'courier_app', 'plan'].includes(event)) return onApp(event, b);
   if (!['new', 'waiting', 'late', 'ready', 'nocourier', 'cancelled', 'stopped', 'customer'].includes(event)) return json({ error: 'Noma’lum event' }, 400);
   if (!Number.isInteger(orderId) || orderId <= 0) return json({ error: 'order_id kerak' }, 400);

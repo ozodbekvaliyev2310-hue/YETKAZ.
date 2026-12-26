@@ -1,15 +1,30 @@
-// YETKAZ — bildirishnomalar uchun service worker (keshlamaydi: sayt har doim yangi versiyada ochiladi)
-self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
+// YETKAZ — bildirishnoma va o'rnatilgan ilova uchun service worker.
+// Sayt keshlanmaydi (har doim yangi versiya ochiladi), faqat "Internet yo'q" sahifasi saqlanadi
+const OFF = 'yetkaz-oflayn-1', PAGE = '/oflayn.html';
+self.addEventListener('install', (e) => { self.skipWaiting(); e.waitUntil(caches.open(OFF).then((c) => c.addAll([PAGE, '/icon-192.png'])).catch(() => undefined)); });
+self.addEventListener('activate', (e) => e.waitUntil((async () => {
+  for (const k of await caches.keys()) if (k !== OFF) await caches.delete(k);
+  await self.clients.claim();
+})()));
+self.addEventListener('fetch', (e) => {
+  const r = e.request, u = new URL(r.url);
+  if (r.mode === 'navigate') e.respondWith(fetch(r).catch(async () => (await caches.match(PAGE)) || Response.error()));
+  else if (u.origin === self.location.origin && u.pathname === '/icon-192.png') e.respondWith(fetch(r).catch(async () => (await caches.match('/icon-192.png')) || Response.error()));
+});
 
 // Serverdan kelgan xabar: sayt yopiq bo'lsa ham telefon ekraniga chiqadi
 self.addEventListener('push', (e) => {
   let m = {};
   try { m = e.data ? e.data.json() : {}; } catch (_) { /* */ }
-  e.waitUntil(self.registration.showNotification(m.title || 'YETKAZ', {
-    body: m.body || '', icon: '/icon-192.png', badge: '/icon-192.png', tag: m.tag || 'yetkaz', renotify: true,
-    requireInteraction: !!m.urgent, vibrate: m.urgent ? [250, 120, 250, 120, 250] : [200], data: { url: m.url || '/' },
-  }));
+  const tag = m.tag || 'yetkaz';
+  e.waitUntil((async () => {
+    // takroriy qo'ng'iroq: oldingisi yopiladi, shunda telefon har safar yangidan ovoz chiqaradi
+    try { for (const n of await self.registration.getNotifications({ tag })) n.close(); } catch (_) { /* */ }
+    await self.registration.showNotification(m.title || 'YETKAZ', {
+      body: m.body || '', icon: '/icon-192.png', badge: '/icon-192.png', tag, renotify: true, silent: false,
+      requireInteraction: !!m.urgent, vibrate: m.urgent ? [900, 250, 900, 250, 900, 250, 900, 250, 900] : [200], data: { url: m.url || '/' },
+    });
+  })());
 });
 
 // Bildirishnomani bosganda panel ochiladi (ochiq bo'lsa — o'sha oynaga o'tadi)

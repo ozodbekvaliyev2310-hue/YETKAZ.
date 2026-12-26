@@ -2100,3 +2100,12 @@ body { overflow: visible; }
 .help-list a.btn { text-decoration: none; width: 100%; max-width: 320px; margin: 12px 0 6px; min-height: 48px; } .help-list a.btn-telegram { color: #fff; }
 .help-list[id] { scroll-margin-top: 90px; }
 .co-shop { align-items: flex-start; min-width: 0; } .co-shop .rs-tel { min-height: 32px; font-size: 14px; }
+
+/* 035: zakaz ovozi kartasi */
+.al-box { padding: 16px; display: flex; flex-direction: column; gap: 12px; } .al-box.warn { border: 2px solid #E5484D; }
+.al-head { display: flex; flex-direction: column; gap: 4px; } .al-head strong { font-size: 17px; font-weight: 800; } .al-head span { font-size: 14px; line-height: 1.45; color: var(--ink-2); }
+.al-box ul { list-style: none; margin: 0; padding: 0; } .al-box li { display: flex; align-items: center; gap: 10px; padding: 11px 0; border-top: 1px solid var(--line); }
+.al-box li > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; } .al-box li strong { font-size: 14.5px; } .al-box li div span { font-size: 13px; color: var(--ink-2); }
+.al-ic { color: #C2410C; flex: none; display: inline-flex; } .al-box li.ok .al-ic { color: var(--green); } .al-box li .btn { flex: none; }
+.al-act { display: flex; gap: 8px; } .al-act .btn { flex: 1; min-height: 46px; }
+.foot-install { border: 0; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer; }
