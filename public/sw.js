@@ -1,14 +1,17 @@
 // YETKAZ — bildirishnoma va o'rnatilgan ilova uchun service worker.
 // Sayt keshlanmaydi (har doim yangi versiya ochiladi), faqat "Internet yo'q" sahifasi saqlanadi
-const OFF = 'yetkaz-oflayn-1', PAGE = '/oflayn.html';
-self.addEventListener('install', (e) => { self.skipWaiting(); e.waitUntil(caches.open(OFF).then((c) => c.addAll([PAGE, '/icon-192.png'])).catch(() => undefined)); });
+const OFF = 'yetkaz-oflayn-2';
+// Sahifa shu faylning ichida: alohida .html faylni hosting topolmay qolishi mumkin
+const PAGE = "<!doctype html><html lang=\"uz\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1,viewport-fit=cover\"><meta name=\"theme-color\" content=\"#119B55\"><title>YETKAZ — internet yo‘q<\/title>\n<style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;font-family:-apple-system,BlinkMacSystemFont,\"Segoe UI\",Roboto,sans-serif;background:#F5F8F6;color:#12241A;text-align:center}main{max-width:340px}img{width:84px;height:84px;border-radius:20px}h1{font-size:22px;margin:18px 0 8px}p{margin:0 0 20px;line-height:1.5;color:#4C5F54}button{width:100%;min-height:52px;border:0;border-radius:14px;background:#119B55;color:#fff;font:700 17px inherit;font-family:inherit}<\/style><\/head>\n<body><main><img src=\"/icon-192.png\" alt=\"YETKAZ\"><h1>Internet yo‘q<\/h1><p>Wi-Fi yoki mobil internetni yoqing. Aloqa tiklansa, sahifa o‘zi ochiladi.<\/p><button onclick=\"location.reload()\">Qayta urinish<\/button><\/main>\n<script>addEventListener('online',function(){location.reload()});setInterval(function(){fetch('/icon.svg?'+Date.now(),{cache:'no-store'}).then(function(r){if(r.ok)location.reload()}).catch(function(){})},7000)<\/script><\/body><\/html>";
+const offline = () => new Response(PAGE, { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+self.addEventListener('install', (e) => { self.skipWaiting(); e.waitUntil(caches.open(OFF).then((c) => c.addAll(['/icon-192.png'])).catch(() => undefined)); });
 self.addEventListener('activate', (e) => e.waitUntil((async () => {
   for (const k of await caches.keys()) if (k !== OFF) await caches.delete(k);
   await self.clients.claim();
 })()));
 self.addEventListener('fetch', (e) => {
   const r = e.request, u = new URL(r.url);
-  if (r.mode === 'navigate') e.respondWith(fetch(r).catch(async () => (await caches.match(PAGE)) || Response.error()));
+  if (r.mode === 'navigate') e.respondWith(fetch(r).catch(offline));
   else if (u.origin === self.location.origin && u.pathname === '/icon-192.png') e.respondWith(fetch(r).catch(async () => (await caches.match('/icon-192.png')) || Response.error()));
 });
 
