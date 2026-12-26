@@ -3,11 +3,11 @@
 create extension if not exists http with schema extensions;
 do $yetkaz$
 declare
-  manba text := 'https://raw.githubusercontent.com/ozodbekvaliyev2310-hue/YETKAZ./15a7bf86d486e8f3ad08c9d7d5950961d55023e0/supabase/ORNATISH/';
+  manba text := 'https://raw.githubusercontent.com/ozodbekvaliyev2310-hue/YETKAZ./1adbcfc008a523360d55f7bd8d2ab45b1d2bef38/supabase/ORNATISH/';
   r record; j record;
 begin
   perform extensions.http_set_curlopt('CURLOPT_TIMEOUT_MS', '40000');
-  for r in select * from (values (1, '1_asosiy.sql', 'd7b9ce449152281678f4f857b4f35214'), (2, '2_mahallalar.sql', '9f6404fcd0a1536ed41a908339aafe2c')) f(n, nom, izi) order by n loop
+  for r in select * from (values (1, '1_asosiy.sql', '4bfb6817249faf6f77028bb6cf5eb885'), (2, '2_mahallalar.sql', '9f6404fcd0a1536ed41a908339aafe2c')) f(n, nom, izi) order by n loop
     select status, content into j from extensions.http_get(manba || r.nom);
     if j.status <> 200 then raise exception '% yuklanmadi (javob %). Yana Run bosing', r.nom, j.status; end if;
     if md5(j.content) <> r.izi then raise exception '% buzilib keldi. Yana Run bosing', r.nom; end if;
@@ -29,7 +29,7 @@ exception when others then return 0; end $$;
 select tekshiruv, case when ok then '✅' when shart then '❌' else '⚠️' end as holat, case when ok then '' else izoh end as nima_qilish from (values
   (1, 'Viloyatlar (14 ta)',              (select count(*) from regions) = 14, true, '1_asosiy.sql ni ishga tushiring'),
   (2, 'Mahallalar yuklangan',            (select count(*) from mahallas) > 9000 and exists (select 1 from mahallas where name = 'Qumtepa MFY') and not exists (select 1 from districts d where not exists (select 1 from mahallas m where m.district_id = d.id)), true, '2_mahallalar.sql ni ishga tushiring'),
-  (3, 'Eng oxirgi baza (035)',           to_regprocedure('ring_list()') is not null and to_regprocedure('is_store_seller(uuid)') is not null and to_regprocedure('loyalty_status(uuid,uuid[],text)') is not null and to_regprocedure('admin_paid_months(uuid,integer)') is not null and to_regprocedure('order_item_photo()') is not null and to_regprocedure('admin_delete_store(uuid)') is not null and to_regprocedure('my_store_ids()') is not null and to_regprocedure('place_order_once(uuid,uuid,jsonb,double precision,double precision,text,text,text,text,text,text,text,text,payment_method,text,boolean)') is not null, true, 'Yangi 1_asosiy.sql ni ishga tushiring'),
+  (3, 'Eng oxirgi baza (036)',           to_regprocedure('drop_unpaid()') is not null and to_regprocedure('ring_list()') is not null and to_regprocedure('is_store_seller(uuid)') is not null and to_regprocedure('loyalty_status(uuid,uuid[],text)') is not null and to_regprocedure('admin_paid_months(uuid,integer)') is not null and to_regprocedure('order_item_photo()') is not null and to_regprocedure('admin_delete_store(uuid)') is not null and to_regprocedure('my_store_ids()') is not null and to_regprocedure('place_order_once(uuid,uuid,jsonb,double precision,double precision,text,text,text,text,text,text,text,text,payment_method,text,boolean)') is not null, true, 'Yangi 1_asosiy.sql ni ishga tushiring'),
   (4, 'Himoya hamma jadvalda yoqilgan',  not exists (select 1 from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r' and not relrowsecurity), true, 'Himoyasiz jadval bor: menga ayting'),
   (5, 'Ro''yxatdan o''tish ulangan',     exists (select 1 from pg_trigger where tgname = 'on_auth_user_created'), true, '1_asosiy.sql ni qayta ishga tushiring'),
   (6, 'Rasm ombori',                     (select count(*) from storage.buckets where id in ('images', 'docs')) = 2, true, '1_asosiy.sql ni qayta ishga tushiring'),
