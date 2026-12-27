@@ -143,11 +143,11 @@ img { display: block; max-width: 100%; }
 .cart-top-btn {
   display: inline-flex; align-items: center; gap: 8px;
   height: 40px; padding: 0 15px; border-radius: var(--r-pill);
-  background: var(--green); color: #FFFFFF;
+  background: var(--green-hover); color: #FFFFFF;
   font-size: 13px; font-weight: 700; white-space: nowrap; flex-shrink: 0;
   box-shadow: 0 2px 8px rgba(17, 155, 85, 0.22);
 }
-.cart-top-btn:hover { background: var(--green-hover); }
+.cart-top-btn:hover { background: #0C703D; }
 .cart-count-pill {
   min-width: 21px; height: 21px; padding: 0 6px; border-radius: var(--r-pill);
   background: #FFFFFF; color: var(--green);
@@ -174,8 +174,8 @@ img { display: block; max-width: 100%; }
 }
 .btn-sm { height: 34px; padding: 0 12px; border-radius: 9px; font-size: 12.5px; }
 .btn-xs { height: 29px; padding: 0 9px; border-radius: 8px; font-size: 11.5px; }
-.btn-primary { background: var(--green); color: #FFFFFF; }
-.btn-primary:hover { background: var(--green-hover); }
+.btn-primary { background: var(--green-hover); color: #FFFFFF; } /* oq yozuv quyoshda ham o'qilsin */
+.btn-primary:hover { background: #0C703D; }
 .btn-soft { background: var(--green-soft); color: var(--green); border: 1px solid var(--green-border); }
 .btn-soft:hover { background: #DFF2E8; }
 .btn-ink { background: var(--ink); color: #FFFFFF; }
@@ -228,7 +228,7 @@ img { display: block; max-width: 100%; }
   font-size: 15px; font-weight: 700;
 }
 .stepper .st-minus { background: #FFFFFF; color: var(--ink); border: 1px solid var(--line); }
-.stepper .st-plus { background: var(--green); color: #FFFFFF; }
+.stepper .st-plus { background: var(--green-hover); color: #FFFFFF; }
 .stepper .st-val { min-width: 22px; text-align: center; font-size: 12.5px; font-weight: 800; color: var(--ink); }
 
 /* Hero */
@@ -289,11 +289,11 @@ img { display: block; max-width: 100%; }
 }
 .float-cart-cta {
   height: 40px; padding: 0 16px; border-radius: 11px;
-  background: var(--green); color: #FFFFFF;
+  background: var(--green-hover); color: #FFFFFF;
   font-size: 13px; font-weight: 700;
   display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
 }
-.float-cart-cta:hover { background: var(--green-hover); }
+.float-cart-cta:hover { background: #0C703D; }
 
 /* Mobile Bottom Nav */
 .mobile-nav {
@@ -330,7 +330,7 @@ img { display: block; max-width: 100%; }
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
   font-size: 13px; font-weight: 600;
 }
-.toast.success { background: var(--green); }
+.toast.success { background: var(--green-hover); }
 .toast.error { background: var(--red); }
 .toast .row span:last-child { line-height: 1.35; overflow-wrap: anywhere; }
 .toast-x { width: 18px; height: 18px; border-radius: 50%; border: 2px solid currentColor; display: grid; place-items: center; font-size: 12px; line-height: 1; }
@@ -2135,3 +2135,4 @@ html:not([lang="uz"]) .panel-ttl { white-space: normal; line-height: 1.2; }
 .payout-said { display: flex; align-items: center; gap: 7px; font-size: 14px; color: var(--green-hover); }
 .pr-day { color: var(--muted); font-size: 12px; white-space: nowrap; }
 .payout-box .between { flex-wrap: wrap; }
+@media (max-width: 420px) { html[lang="uz"] .panel-lbl { font-size: clamp(9px, 2.95vw, 11.5px); letter-spacing: -0.03em; } html[lang="uz"] .panel-btn { padding: 8px 0; } }

@@ -2154,6 +2154,9 @@ const d: Record<string, string> = {
  "Keyin belgilandi": "Отмечено позже",
  "“{0}” promokodi o‘chirilsinmi?": "Удалить промокод «{0}»?",
  "{0} ta yetkazilgan zakazda karta o‘tkazmasi tasdiqlanmagan. Pul tushganini tekshiring.": "Доставлено без подтверждённого перевода: {0}. Проверьте, поступили ли деньги.",
- "Pul tushganini tekshiring": "Проверьте поступление денег"
+ "Pul tushganini tekshiring": "Проверьте поступление денег",
+ "Do‘kon vaqtincha yopilsinmi? Mijozlar buyurtma bera olmaydi. Ertalab 05:00 da o‘zi ochiladi.": "Временно закрыть магазин? Клиенты не смогут заказывать. Утром в 05:00 он откроется сам.",
+ "Admin paneli yopgan": "Закрыто в панели Админ",
+ "Do‘konni Admin paneli yopgan. Uni o‘sha yerdan ochadi": "Магазин закрыт в панели Админ. Открыть его можно только там"
 };
 export default d;

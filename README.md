@@ -665,3 +665,7 @@ Arizada va Kafe sozlamalarida har tuman qatorida “Mahallani tanlash” bor: bu
 - **Kuryer** tugmani ikki marta bossa xato chiqmaydi; kuryer almashsa “unutilgan” muddati qaytadan sanaladi.
 - **Sozlamalarni saqlash** tepada yopilgan do‘konni qayta ochib yubormaydi.
 - “Buyurtmalarim”, bosh sahifa va menyu ochiq turib qaytilganda o‘zi yangilanadi; savat ikki oynada bir xil; tarif muddati telefon soatiga emas, server vaqtiga qarab ko‘rsatiladi; promokod o‘chirishdan oldin so‘raladi.
+
+## 54. Sotuvchi qabulni to‘xtatadi, tugma rangi (040)
+- Sotuvchi paneli → **“Vaqtincha yopish”**. Ertalab 05:00 da (Toshkent) o‘zi ochiladi (`stores.paused_at`, `reopen_paused`). Admin paneli yopgan do‘konni sotuvchi ocholmaydi va u o‘zi ochilmaydi.
+- Asosiy yashil tugma `--green-hover` rangida: oq yozuv o‘qilishi me’yorda (4,5 dan yuqori). Logo va boshqa yashillar o‘zgarmagan.

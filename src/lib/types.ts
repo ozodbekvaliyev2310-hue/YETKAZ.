@@ -97,6 +97,8 @@ export interface Store {
   /** 009: aksiya banneri (migratsiya ishlamagan bo'lsa undefined) */
   promo_text?: string | null;
   promo_until?: string | null;
+  /** 040: sotuvchi vaqtincha yopgan payt; ertalab o'zi ochiladi */
+  paused_at?: string | null;
   is_open: boolean;
   prep_minutes: number | null;
   /** Bo'sh — eski ko'rinish */

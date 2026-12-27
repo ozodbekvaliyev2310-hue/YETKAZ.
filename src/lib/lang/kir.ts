@@ -2155,6 +2155,9 @@ const d: Record<string, string> = {
  "“{0}” promokodi o‘chirilsinmi?": "“{0}” промокоди ўчирилсинми?",
  "{0} ta yetkazilgan zakazda karta o‘tkazmasi tasdiqlanmagan. Pul tushganini tekshiring.": "{0} та етказилган заказда карта ўтказмаси тасдиқланмаган. Пул тушганини текширинг.",
  "Pul tushganini tekshiring": "Пул тушганини текширинг",
+ "Do‘kon vaqtincha yopilsinmi? Mijozlar buyurtma bera olmaydi. Ertalab 05:00 da o‘zi ochiladi.": "Дўкон вақтинча ёпилсинми? Мижозлар буюртма бера олмайди. Эрталаб 05:00 да ўзи очилади.",
+ "Admin paneli yopgan": "Админ панели ёпган",
+ "Do‘konni Admin paneli yopgan. Uni o‘sha yerdan ochadi": "Дўконни Админ панели ёпган. Уни ўша ердан очади",
  "Yangi hayot MFY\nMustaqillik MFY": "Янги ҳаёт МФЙ\nМустақиллик МФЙ"
 };
 export default d;

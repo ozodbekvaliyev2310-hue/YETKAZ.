@@ -26,17 +26,19 @@ import { OwnerPassword, needsPassword } from '@/components/panel/OwnerPassword';
 import { CustomersList, InventoryLog, OrdersBoard, PayoutSettings, ProductsAdmin, PromosAdmin, StaffAdmin, StoreSettings } from '@/components/panel/StorePanel';
 
 /** Panel tepasidagi aniq "qaysi kafedasiz" kartasi: surat, nom, holat, tezkor yopish/ochish (faqat Admin) */
-function StoreHero({ store, boss, planName, onChanged }: { store: Store; boss: boolean; planName?: string; onChanged: () => void }) {
-  const { toast } = useApp();
+function StoreHero({ store, boss, sells, planName, onChanged }: { store: Store; boss: boolean; sells: boolean; planName?: string; onChanged: () => void }) {
+  const { toast, ask } = useApp();
   const [busy, setBusy] = useState(false);
   const [qr, setQr] = useState(false);
   const live = store.status === 'APPROVED' && !!store.plan_paid_until && new Date(store.plan_paid_until).getTime() > nowMs(); // tarifi tugagan do'kon buyurtma olmaydi
   const open = live && storeOpenNow(store);
+  const byAdmin = !store.is_open && !store.paused_at; // Admin paneli yopgan: sotuvchi ocholmaydi
   const toggle = async () => {
+    if (!boss && store.is_open && !(await ask('Do‘kon vaqtincha yopilsinmi? Mijozlar buyurtma bera olmaydi. Ertalab 05:00 da o‘zi ochiladi.', 'Vaqtincha yopish'))) return;
     setBusy(true);
-    const { error } = await supabase.from('stores').update({ is_open: !store.is_open }).eq('id', store.id);
+    const { error } = boss ? await supabase.from('stores').update({ is_open: !store.is_open }).eq('id', store.id) : await supabase.rpc('seller_set_open', { p_open: !store.is_open });
     setBusy(false);
-    if (error) { toast(errText(error), 'error'); return; }
+    if (error) { toast(errText(error), 'error'); onChanged(); return; }
     toast(store.is_open ? 'Buyurtma qabul qilish to‘xtatildi' : 'Buyurtma qabul qilish yoqildi');
     onChanged();
   };
@@ -47,14 +49,14 @@ function StoreHero({ store, boss, planName, onChanged }: { store: Store; boss: b
         <span className="store-hero-kicker">{store.category}{planName ? ' • ' + planName : ''}</span>
         <strong className="truncate" style={{ fontSize: 18, letterSpacing: '-0.02em' }}>{store.name}</strong>
         <span className={'store-hero-status ' + (open ? 'on' : 'off')}>
-          <i />{open ? 'Hozir buyurtma qabul qilinmoqda' : !live ? 'Mijozlarga ko‘rinmaydi' : store.is_open ? tf('Ish vaqti emas — {0}', nextOpenShort(store)) : 'Buyurtma qabul qilish to‘xtatilgan'}
+          <i />{open ? 'Hozir buyurtma qabul qilinmoqda' : !live ? 'Mijozlarga ko‘rinmaydi' : store.is_open ? tf('Ish vaqti emas — {0}', nextOpenShort(store)) : sells && byAdmin ? 'Admin paneli yopgan' : 'Buyurtma qabul qilish to‘xtatilgan'}
         </span>
       </div>
       <div className="store-hero-actions">
         <Link href={'/store/?slug=' + encodeURIComponent(store.slug)} className="btn btn-outline btn-sm">Mijoz ko‘rinishi</Link>
         <button type="button" className="btn btn-outline btn-sm" onClick={() => setQr(true)}>QR kod</button>
         {boss && <CardButton store={store} />}
-        {boss && (
+        {(boss || (sells && live && !byAdmin)) && (
           <button type="button" className={'btn btn-sm ' + (store.is_open ? 'btn-outline' : 'btn-primary')} disabled={busy} onClick={toggle}>
             {store.is_open ? 'Vaqtincha yopish' : 'Qabulni yoqish'}
           </button>
@@ -159,7 +161,7 @@ export default function SellerPage() {
 
   return (
     <PanelShell role={isOwner ? 'seller' : profile.role} title={tf('{0} paneli', here.title)} icon={here.icon} subtitle={store.name} nav={nav} section={section} onSection={setSection} warn={warn} viewOrders={boss} noGuide={isOwner}
-      hero={(section === 'orders' || section === 'store') && <StoreHero store={store} boss={boss} planName={plan?.name} onChanged={loadStore} />}>
+      hero={(section === 'orders' || section === 'store') && <StoreHero store={store} boss={boss} sells={sells} planName={plan?.name} onChanged={loadStore} />}>
       {isOwner && (
         <div className="col g-4">
           <OwnerNotice storeId={store.id} />
