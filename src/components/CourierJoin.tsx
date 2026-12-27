@@ -1,5 +1,6 @@
 'use client';
 
+import { fold } from '@/lib/search';
 import { tf, tj } from '@/lib/i18n';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -137,7 +138,7 @@ function Inner({ onClose }: { onClose: () => void }) {
   }
 
   const t = find.trim().toLowerCase();
-  const list = (stores || []).filter((s) => !t || s.name.toLowerCase().includes(t) || s.district.toLowerCase().includes(t));
+  const list = (stores || []).filter((s) => !t || fold(s.name).includes(fold(t)) || fold(s.district).includes(fold(t)));
   const ds = districts.filter((d) => d.region_id === f.region);
   return (
     <form className="col g-4" onSubmit={send} noValidate>

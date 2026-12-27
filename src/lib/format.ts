@@ -1,4 +1,4 @@
-import { tf, tr } from '@/lib/i18n';
+import { joy, tf, tr } from '@/lib/i18n';
 import type { DaySchedule, DeliveryArea, District, OrderStatus, Plan, Store } from './types';
 
 /** Ovqatlanish joyi turlari (do'kon kategoriyasi) */
@@ -60,7 +60,7 @@ export const uz = (t: string) => t.replace(/([oOgG])['`ʻʼ]/g, '$1‘').replace
 
 /** Mahallalar qatori: ko'p bo'lsa bir nechtasi va qolganining soni */
 export function mfyLine(names: string[], max = 5): string {
-  const l = names.map((n) => n.replace(/\s+MFY$/i, ''));
+  const l = names.map((n) => joy(n.replace(/\s+MFY$/i, '')));
   return l.length <= max + 1 ? l.join(', ') : tf('{0} va yana {1} ta', l.slice(0, max).join(', '), (l.length - max));
 }
 

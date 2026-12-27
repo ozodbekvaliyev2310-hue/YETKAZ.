@@ -1,5 +1,6 @@
 'use client';
 
+import { hasCyr, lotin } from '@/lib/search';
 import { tf, tj } from '@/lib/i18n';
 import { InstallCard } from '@/components/Install';
 import Link from 'next/link';
@@ -56,10 +57,14 @@ export default function HomePage() {
   const favKey = favOnly ? favorites.join() : '';
   const key = JSON.stringify([location.regionId, location.city, location.mfy || '', sort, q, favOnly, favKey]);
 
-  const fetchPage = useCallback((from: number, limit: number) => fastRpc<HomeData>('home_stores', {
-    p_region: location.regionId, p_district: location.city, p_mfy: location.mfy || '', p_category: null,
-    p_q: q || null, p_sort: sort, p_ids: favOnly ? favorites : null, p_offset: from, p_limit: limit,
-  }), [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  const fetchPage = useCallback(async (from: number, limit: number) => {
+    const ask = (text: string) => fastRpc<HomeData>('home_stores', {
+      p_region: location.regionId, p_district: location.city, p_mfy: location.mfy || '', p_category: null,
+      p_q: text || null, p_sort: sort, p_ids: favOnly ? favorites : null, p_offset: from, p_limit: limit,
+    });
+    const r = await ask(lotin(q)); // "палов" → "palov"; topilmasa, yozilganicha ham qidiriladi (nomi kirillcha kafe)
+    return hasCyr(q) && !r.error && !(r.data as HomeData | null)?.total ? ask(q) : r;
+  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /** Ortga qaytganda eski ro'yxat darhol ko'rinadi, orqa fonda jimgina yangilanadi (yangi kafe, ochiq/yopiq, narx) */
   const refresh = useCallback(async (count: number) => {
@@ -144,7 +149,10 @@ export default function HomePage() {
     if (!has || favOnly) return;
     let on = true;
     const base = { p_region: location.regionId, p_district: location.city, p_mfy: location.mfy || '', p_category: null };
-    if (q.length >= 2) supabase.rpc('home_products', { ...base, p_q: q, p_limit: 12 }).then(({ data: r }) => { if (on) setProducts((r as SaleProduct[]) || []); });
+    if (q.length >= 2) {
+      const ask = (text: string) => supabase.rpc('home_products', { ...base, p_q: text, p_limit: 12 });
+      ask(lotin(q)).then((a) => (hasCyr(q) && !a.error && !a.data?.length ? ask(q) : a)).then(({ data: r }) => { if (on) setProducts((r as SaleProduct[]) || []); });
+    }
     else { setProducts([]); if (!q) supabase.rpc('home_products', base).then(({ data: r }) => { if (on) setSales((r as SaleProduct[]) || []); }); }
     return () => { on = false; };
   }, [has, q, favOnly, location.regionId, location.city, location.mfy]);

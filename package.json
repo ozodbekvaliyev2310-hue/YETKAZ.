@@ -10,6 +10,7 @@
     "start": "npx serve out",
     "lint": "tsc --noEmit",
     "til": "node scripts/check-lang.mjs",
+    "til:yig": "node scripts/kirill-lugat.mjs",
     "sql": "node scripts/bundle-sql.mjs",
     "preview": "node preview/build.mjs"
   },

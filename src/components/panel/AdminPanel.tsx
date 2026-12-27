@@ -1,5 +1,6 @@
 'use client';
 
+import { fold } from '@/lib/search';
 import { tf, tj, tr } from '@/lib/i18n';
 import { mapAddress } from '@/lib/address';
 import { OrderThumbs } from '@/components/OrderItems';
@@ -319,7 +320,7 @@ function StoreApplications() {
   if (!rows) return <Loader kind="list" />;
   const q = find.trim().replace(/^#/, '').toLowerCase();
   const qDigits = q.replace(/\D/g, '');
-  const shown = !q ? rows : rows.filter((s) => appCode(s).slice(1).toLowerCase().startsWith(q) || s.name.toLowerCase().includes(q)
+  const shown = !q ? rows : rows.filter((s) => appCode(s).slice(1).toLowerCase().startsWith(q) || fold(s.name).includes(fold(q))
     || (qDigits.length >= 4 && s.phone.replace(/\D/g, '').includes(qDigits)));
   return (
     <div className="col g-4">
@@ -418,7 +419,7 @@ export function AdminStores({ canEdit }: { canEdit: boolean }) {
 
   if (!rows) return <Loader kind="list" />;
   const needle = q.trim().toLowerCase();
-  const list = rows.filter((r) => r.status === tab && (!needle || r.name.toLowerCase().includes(needle) || (needle.replace(/\D/g, '').length > 2 && (r.phone + (r.owner?.email || '')).includes(needle.replace(/\D/g, '')))));
+  const list = rows.filter((r) => r.status === tab && (!needle || fold(r.name).includes(fold(needle)) || (needle.replace(/\D/g, '').length > 2 && (r.phone + (r.owner?.email || '')).includes(needle.replace(/\D/g, '')))));
   return (
     <div className="col g-4">
       <h2 style={{ fontSize: 20, fontWeight: 800 }}>{tj('Do‘konlar {0}', canEdit ? 'va moderatsiya' : '')}</h2>

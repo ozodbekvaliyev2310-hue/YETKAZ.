@@ -1,8 +1,9 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
+import { createPortal } from 'react-dom';
 import { Fragment, useCallback, useEffect, useLayoutEffect, useState, type ReactNode } from 'react';
-import { LANGS, LANG_KEY, activate, fetchDict, getLang, savedLang, stopWaiting, tr, type Lang } from '@/lib/i18n';
+import { LANGS, LANG_KEY, activate, fetchDict, getLang, htmlLang, savedLang, stopWaiting, tr, type Lang } from '@/lib/i18n';
 import { retake } from '@/lib/resume';
 import { TIcon } from './Icons';
 import { Modal, ModalHead } from './ui';
@@ -23,7 +24,7 @@ export function LangGate({ children }: { children: ReactNode }) {
     let on = true;
     if (first && getLang() === 'uz') first.then((d) => {
       if (!on) return;
-      if (d) { activate(savedLang(), d); document.documentElement.lang = savedLang(); setV(1); } else stopWaiting();
+      if (d) { activate(savedLang(), d); document.documentElement.lang = htmlLang(savedLang()); setV(1); } else stopWaiting();
       requestAnimationFrame(show);
     }); else show();
     const again = () => setV((x) => x + 1);
@@ -48,7 +49,7 @@ export function useSetLang() {
     try {
       const d = await fetchDict(l);
       try { localStorage.setItem(LANG_KEY, l); } catch { /* xotira yopiq: faqat shu safar */ }
-      activate(l, d); document.documentElement.lang = l; retake();
+      activate(l, d); document.documentElement.lang = htmlLang(l); retake();
       window.dispatchEvent(new Event(CHANGED));
       return true;
     } catch { return false; } finally { setBusy(null); }
@@ -56,21 +57,24 @@ export function useSetLang() {
   return { busy, pick };
 }
 
-/** Tepadagi til tugmasi: UZ / RU / EN */
+/** Tepadagi til tugmasi: UZ / ЎЗ / RU */
 export function LangButton() {
   const [open, setOpen] = useState(false);
+  const [used, setUsed] = useState(false);
   const [bad, setBad] = useState(false);
   const { busy, pick } = useSetLang();
   const now = LANGS.find((l) => l.id === getLang())!;
   return (
     <>
-      <button type="button" className="lang-btn" onClick={() => { setBad(false); setOpen(true); }} aria-label={'Til / Язык / Language: ' + now.name}>{now.short}</button>
+      <button type="button" className="lang-btn" onClick={() => { setBad(false); setUsed(true); setOpen(true); }} aria-label={'Til / Тил / Язык: ' + now.name}>{now.short}</button>
+      {/* tepadagi panel xira fonli: ichidagi oyna o'sha panelga qamalib, tepasi kesilib qoladi — shuning uchun body ga chiqariladi */}
+      {used && createPortal(
       <Modal open={open} onClose={() => setOpen(false)}>
         <div className="col g-3">
           <ModalHead title="Tilni tanlang" onClose={() => setOpen(false)} />
-          <div className="lang-list" role="radiogroup" aria-label="Til / Язык / Language">
+          <div className="lang-list" role="radiogroup" aria-label="Til / Тил / Язык">
             {LANGS.map((l) => (
-              <button key={l.id} type="button" role="radio" aria-checked={l.id === now.id} lang={l.id} disabled={!!busy}
+              <button key={l.id} type="button" role="radio" aria-checked={l.id === now.id} lang={htmlLang(l.id)} disabled={!!busy}
                 onClick={async () => { if (await pick(l.id)) setOpen(false); else setBad(true); }}>
                 <b>{l.short}</b><span data-raw="">{l.name}</span>{busy === l.id ? <span className="spinner" /> : l.id === now.id && <TIcon name="check" size={20} sw={2.4} />}
               </button>
@@ -78,7 +82,8 @@ export function LangButton() {
           </div>
           {bad && <div className="notice red">Til yuklanmadi. Internetni tekshirib, qayta bosing.</div>}
         </div>
-      </Modal>
+      </Modal>,
+        document.body)}
     </>
   );
 }
@@ -87,8 +92,8 @@ export function LangButton() {
 export function LangLinks() {
   const { busy, pick } = useSetLang();
   return (
-    <div className="lang-links" role="group" aria-label="Til / Язык / Language">
-      {LANGS.map((l) => <button key={l.id} type="button" lang={l.id} aria-pressed={l.id === getLang()} disabled={!!busy} onClick={() => pick(l.id)}>{l.name}</button>)}
+    <div className="lang-links" role="group" aria-label="Til / Тил / Язык">
+      {LANGS.map((l) => <button key={l.id} type="button" lang={htmlLang(l.id)} aria-pressed={l.id === getLang()} disabled={!!busy} onClick={() => pick(l.id)}>{l.name}</button>)}
     </div>
   );
 }

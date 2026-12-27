@@ -1,5 +1,6 @@
 'use client';
 
+import { fold } from '@/lib/search';
 import { tf, tj } from '@/lib/i18n';
 import { useCallback, useEffect, useState } from 'react';
 import { useApp } from '@/lib/app';
@@ -69,7 +70,7 @@ export function AdminShops() {
   const groups: Record<Tab, Row[]> = { soon: rows.filter(isSoon), on: rows.filter((s) => s.status === 'APPROVED'), off: rows.filter((s) => s.status === 'BLOCKED') };
   const cur: Tab = tab || (groups.soon.length ? 'soon' : 'on');
   const t = q.trim().toLowerCase(); const digits = t.replace(/\D/g, '');
-  const list = groups[cur].filter((s) => !t || s.name.toLowerCase().includes(t) || (digits.length > 3 && (s.phone + (s.owner?.email || '')).includes(digits)));
+  const list = groups[cur].filter((s) => !t || fold(s.name).includes(fold(t)) || (digits.length > 3 && (s.phone + (s.owner?.email || '')).includes(digits)));
   return (
     <div className="col g-3">
       <div className="row g-2 wrap" role="tablist" aria-label="Do‘konlar">

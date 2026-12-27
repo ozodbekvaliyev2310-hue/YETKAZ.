@@ -1,5 +1,6 @@
 'use client';
 
+import { fold } from '@/lib/search';
 import { tf, tj, tm, tr } from '@/lib/i18n';
 import { addressProblem } from '@/lib/address';
 import { OrderItems } from '@/components/OrderItems';
@@ -330,7 +331,7 @@ export function ProductsAdmin({ store, plan }: { store: Store; plan?: Plan }) {
   };
 
   if (!items) return <Loader kind="list" />;
-  const list = items.filter((p) => !q.trim() || p.name.toLowerCase().includes(q.trim().toLowerCase()));
+  const list = items.filter((p) => fold(p.name).includes(fold(q)));
   const low = items.filter((p) => p.stock <= 5).length;
   const timeOf = (p: Product) => prepLabel(prepOf(p.prep_minutes, store.prep_minutes));
 
@@ -371,7 +372,7 @@ export function ProductsAdmin({ store, plan }: { store: Store; plan?: Plan }) {
                 </div>
                 <button type="button" className={'so-btn' + (off ? ' off' : '')} aria-pressed={off} disabled={pending === p.id}
                   onClick={() => (none ? patch(p, { stock: 10, sold_out: false }, tf('{0}: yana 10 ta qo‘shildi', p.name)) : patch(p, { sold_out: !p.sold_out }, p.sold_out ? tf('{0} yana sotuvda', p.name) : tf('{0} — “Tugadi” qilindi', p.name)))}>
-                  <span>{off ? 'Tugagan' : 'Sotuvda'}</span><small>{none ? '+10 ta qo‘shish' : off ? 'Sotuvga qaytarish' : 'Tugadi qilish'}</small>
+                  <span>{off ? 'Tugagan' : 'Sotuvda'}</span><small>{none ? '+10 ta qo‘shish' : off ? 'Sotuvga qaytarish' : 'Tugadi'}</small>
                 </button>
                 <div className="pr-foot">
                   <div className="row g-2">
@@ -1003,7 +1004,7 @@ export function CustomersList() {
   if (!list) return <Loader kind="list" />;
   const loyal = list.filter((c) => c.orders >= 2).length;
   const t = q.trim().toLowerCase(), digits = t.replace(/\D/g, '');
-  const rows = list.filter((c) => (all || c.orders >= 2) && (!t || c.name.toLowerCase().includes(t) || (digits.length > 2 && c.phone.includes(digits))));
+  const rows = list.filter((c) => (all || c.orders >= 2) && (!t || fold(c.name).includes(fold(t)) || (digits.length > 2 && c.phone.includes(digits))));
   return (
     <div className="col g-3">
       <h2 style={{ fontSize: 20, fontWeight: 800 }}>Mijozlar</h2>

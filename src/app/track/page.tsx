@@ -98,7 +98,7 @@ function TrackInner() {
       <p style={{ fontSize: 12.5, color: 'var(--muted)', textAlign: 'center' }}>{tj('Sahifa o‘zi yangilanadi. Keyin “Buyurtmalar”dan yoki telefon va {0} raqami bilan topasiz.', orderNo(order.id))}</p>
       <RateModal open={rate} title={tf('{0} — baholash', orderNo(order.id))} onClose={() => setRate(false)} onSubmit={async (r, c) => {
         const { error } = await supabase.rpc('rate_order_by_token', { p_token: token, p_rating: r, p_comment: c });
-        if (error) toast(errText(error), 'error'); else { toast('Rahmat! Bahoyingiz saqlandi'); setRate(false); load(); }
+        if (error) toast(errText(error), 'error'); else { toast('Rahmat! Bahongiz saqlandi'); setRate(false); load(); }
       }} />
     </div>
   );

@@ -147,7 +147,7 @@ export function TrackingCard({ o, onCancel, onRate }: { o: Order; courierLoc?: C
             {['AWAITING_PAYMENT', 'YANGI', 'TASDIQLANDI'].includes(o.status) && <button type="button" className="btn btn-danger-soft btn-sm" onClick={onCancel}>Bekor qilish</button>}
             {o.status === 'YETKAZILDI' && !o.rating && <button type="button" className="btn btn-primary btn-sm" onClick={onRate}>Buyurtmani baholash</button>}
             {isFinalStatus(o.status) && <ReorderButton o={o} />}
-            {o.rating ? <span className="badge badge-amber">{tj('Bahoyingiz: {0}', '★'.repeat(o.rating))}</span> : null}
+            {o.rating ? <span className="badge badge-amber">{tj('Bahongiz: {0}', '★'.repeat(o.rating))}</span> : null}
           </div>
         </div>
       </div>

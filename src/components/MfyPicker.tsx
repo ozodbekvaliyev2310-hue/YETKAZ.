@@ -1,8 +1,9 @@
 'use client';
 
-import { tf, tj } from '@/lib/i18n';
+import { joy, tf, tj, tr } from '@/lib/i18n';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
+import { lotin } from '@/lib/search';
 import { TIcon } from './Icons';
 
 /** Tuman bo'yicha MFY ro'yxati — bir marta yuklanadi, keyin xotiradan olinadi */
@@ -26,15 +27,13 @@ export function loadMfys(districtId: number): Promise<string[]> {
   return req;
 }
 
-const CYR: Record<string, string> = { а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'yo', ж: 'j', з: 'z', и: 'i', й: 'y', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'x', ц: 's', ч: 'ch', ш: 'sh', ъ: '', ь: '', э: 'e', ю: 'yu', я: 'ya', ў: 'o', қ: 'q', ғ: 'g', ҳ: 'h', ы: 'i' };
-
 /**
  * Qidiruv uchun: katta-kichik harf, o‘/o'/o`/oʻ va "MFY" so'zi e'tiborga olinmaydi.
  * Ko'p adashiladigan harflar bir xil ko'riladi: q=k, h=x, o‘=o=u — "kumtepa" yozsa ham Qumtepa chiqadi. Kirillcha ham bo'ladi.
  */
-const fold = (s: string) => s.toLowerCase().replace(/[а-яёўқғҳ]/g, (c) => CYR[c] ?? c)
+const fold = (s: string) => lotin(s.replace(/мфй/gi, 'mfy')).toLowerCase()
   .replace(/[‘’ʻʼ`']/g, '')
-  .replace(/\b(mfy|qfy|ofy|mahalla(si)?|fuqarolar yigini)\b/g, ' ')
+  .replace(/\b(mfy|qfy|ofy|mahalla(si)?|fuqarolar yigini)\b/g, ' ').replace(/ye/g, 'e')
   .replace(/q/g, 'k').replace(/h/g, 'x').replace(/sx/g, 'sh').replace(/cx/g, 'ch').replace(/u/g, 'o')
   .replace(/[^a-z0-9]+/g, ' ').trim();
 
@@ -46,7 +45,7 @@ export function mfyMatch(name: string, query: string): boolean {
 }
 
 /** "Qumtepa MFY" → "Qumtepa" (sarlavhada MFY allaqachon yozilgan joylar uchun) */
-export const mfyShort = (name: string) => name.replace(/\s+MFY$/i, '');
+export const mfyShort = (name: string) => joy(name.replace(/\s+MFY$/i, ''));
 
 interface Props {
   districtId: number | null;
@@ -185,7 +184,7 @@ export function MfyPicker({ districtId, value, onChange, label = 'Mahalla (MFY)'
           aria-autocomplete="list"
           autoComplete="off"
           maxLength={120}
-          value={open || onPick ? query : value}
+          value={open || onPick ? query : tr(value)}
           placeholder={loading ? 'Yuklanmoqda...' : placeholder || (value ? value : list ? tf('Qidiring — {0} ta mahalla', list.length) : '')}
           onFocus={openList}
           onClick={() => { if (!open) openList(); }}

@@ -638,9 +638,10 @@ Arizada va Kafe sozlamalarida har tuman qatorida “Mahallani tanlash” bor: bu
 - **3 ta faol buyurtma cheklovi** faqat oxirgi 12 soatni sanaydi.
 - **Rasm:** bitta hisob ariza va avatar papkasiga ko‘pi bilan 40 tadan fayl yuklaydi.
 
-## 50. Uch til: o‘zbekcha, ruscha, inglizcha
+## 50. Uch til: o‘zbekcha, ўзбекча (kirill), ruscha
 
 - Birinchi kirishda sayt o‘zbekcha. Til tepadagi **UZ** tugmasi yoki pastdagi ro‘yxatdan almashadi va shu telefonda eslab qolinadi.
 - Kod o‘zbekcha yoziladi. Oddiy matn o‘zi tarjima bo‘ladi (`lib/jx`), ichida o‘zgaruvchi bo‘lsa `tf('… {0} …', x)`, teg bo‘lsa `tj(...)`.
-- Lug‘at: `src/lib/lang/ru.ts`, `en.ts`. Yangi matn qo‘shgach **`npm run til`** — tarjimasi yo‘q matnni ko‘rsatadi.
+- Lug‘at: `src/lib/lang/ru.ts`. Yangi matn qo‘shgach ruschasini shu yerga yozing, keyin **`npm run til:yig`** (kirillcha `kir.ts` o‘zi yig‘iladi, qoida: `kirill.ts`) va **`npm run til`** (tarjimasi yo‘q matnni ko‘rsatadi).
+- Kirillda tuman va mahalla nomi ham kirillcha ko‘rinadi, bazaga lotincha yoziladi. Qidiruv kirillcha so‘zni ham topadi (`lib/search.ts`).
 - Tarjima qilinmaydi: tuman va mahalla nomlari, do‘kon va taom nomi, tavsif, Telegram va telefon xabarlari, QR vizitka, audit jurnali.

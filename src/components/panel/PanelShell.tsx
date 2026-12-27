@@ -74,7 +74,7 @@ export function PanelShell({ role, title, icon, subtitle, nav, section, onSectio
             <TIcon name={icon || th.icon} size={22} />
           </span>
           <div className="col" style={{ minWidth: 0, flex: 1 }}>
-            <strong className="truncate" style={{ fontSize: 15, letterSpacing: '-0.02em' }}>{title || th.title}</strong>
+            <strong className="panel-ttl truncate" style={{ fontSize: 15, letterSpacing: '-0.02em' }}>{title || th.title}</strong>
             <span className="truncate" style={{ fontSize: 12, color: 'var(--muted)' }}>{subtitle || profile?.full_name}</span>
           </div>
           <Link href="/profile/" className="panel-me" aria-label="Profil: parol va chiqish">{tj('{0}Profil', <IconUser size={15} sw={2} />)}</Link>

@@ -1,5 +1,6 @@
 'use client';
 
+import { fold } from '@/lib/search';
 import { tf, tj } from '@/lib/i18n';
 import { mapAddress } from '@/lib/address';
 import Link from 'next/link';
@@ -26,7 +27,6 @@ import { activePromo, promoUntilLabel } from '@/lib/promo';
 const NO_CATS: Record<string, number> = {};
 const NO_PRODUCTS: Product[] = [];
 /** Qidiruvda o‘ / o' / oʻ farqi yo'q */
-const fold = (s: string) => s.toLowerCase().replace(/[‘’ʻʼ`']/g, '').trim();
 
 /** Do'kon mijozlarga ko'rinmayotganda ham (tarif tugagan, hali tasdiqlanmagan) egasi va xodimlari paneliga kira oladi */
 function HiddenDoor({ slug }: { slug: string }) {

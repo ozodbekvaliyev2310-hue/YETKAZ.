@@ -29,7 +29,7 @@ export function Body() {
       <p>Ism, telefon va manzilingizni faqat buyurtma bergan kafengiz, kuryer va YETKAZ administratori ko‘radi. Ma’lumotni sotmaymiz.</p>
       <p>Ma’lumotlar Supabase bulutli bazasida, sayt esa hosting xizmatida saqlanadi. Bildirishnomalar o‘zingiz yoqsangiz telefoningizga yoki Telegram orqali boradi. Onlayn to‘lov tanlansa, to‘lov Click yoki Payme sahifasida bo‘ladi — karta ma’lumotingiz bizga kelmaydi.</p>
       <h2>Telefoningizda nima saqlanadi</h2>
-      <p>Savat, manzil, buyurtmalaringiz ro‘yxati, oxirgi ochgan sahifangiz va yozib tugatmagan ma’lumotlaringiz shu qurilmaning o‘zida turadi. Parol saqlanmaydi. Brauzer yoki ilova ma’lumotlarini tozalasangiz, ular o‘chadi.</p>
+      <p>Savat, manzil, tanlangan til, buyurtmalaringiz ro‘yxati, oxirgi ochgan sahifangiz va yozib tugatmagan ma’lumotlaringiz shu qurilmaning o‘zida turadi. Parol saqlanmaydi. Brauzer yoki ilova ma’lumotlarini tozalasangiz, ular o‘chadi.</p>
       <h2>O‘chirish va o‘zgartirish</h2>
       <p>{tj('Hisobingizni istalgan payt o‘zingiz o‘chirasiz: {0}. Yakunlangan buyurtmalar hisob-kitob va qonun talablari uchun qoladi. Bepul sinov olgan kafe raqami ham qoladi: sinov bitta raqamga 1 marta beriladi.', <Link href="/hisobni-ochirish/">Hisobni o‘chirish</Link>)}</p>
       <p>Hisobsiz buyurtma bergan bo‘lsangiz, ma’lumotingizni ko‘rish, tuzatish yoki o‘chirishni bizga yozib so‘rang.</p>

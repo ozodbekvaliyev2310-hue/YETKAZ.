@@ -1,13 +1,15 @@
 import { Fragment, createElement, type ReactNode } from 'react';
 
 /**
- * Sayt tillari. Manba matn — o'zbekcha, lug'at kaliti ham o'zbekcha matnning o'zi (lib/lang/ru.ts, en.ts).
+ * Sayt tillari. Manba matn — o'zbekcha, lug'at kaliti ham o'zbekcha matnning o'zi (lib/lang/ru.ts, kir.ts).
  *  • Oddiy matn (<b>Savat</b>, placeholder, toast) hech narsa yozmasdan tarjima bo'ladi: lib/jx/jsx-runtime.ts
  *  • Ichida o'zgaruvchi bor matn: tf('Yana {0} qo‘shing', x); ichida teg bor bo'lsa: tj('… {0} …', <b/>)
  *  • O'zbekchada lug'at yuklanmaydi va matn aynan o'zi chiqadi
  */
-export type Lang = 'uz' | 'ru' | 'en';
-export const LANGS: { id: Lang; short: string; name: string }[] = [{ id: 'uz', short: 'UZ', name: 'O‘zbekcha' }, { id: 'ru', short: 'RU', name: 'Русский' }, { id: 'en', short: 'EN', name: 'English' }];
+export type Lang = 'uz' | 'kir' | 'ru';
+export const LANGS: { id: Lang; short: string; name: string }[] = [{ id: 'uz', short: 'UZ', name: 'O‘zbekcha' }, { id: 'kir', short: 'ЎЗ', name: 'Ўзбекча' }, { id: 'ru', short: 'RU', name: 'Русский' }];
+/** <html lang> va lang atributi uchun rasmiy belgi */
+export const htmlLang = (l: Lang) => (l === 'kir' ? 'uz-Cyrl' : l);
 export const LANG_KEY = 'yetkaz_til';
 
 type Dict = Record<string, string>;
@@ -17,11 +19,19 @@ let rules: { re: RegExp; to: string }[] | null = null;
 
 export const getLang = (): Lang => lang;
 export function savedLang(): Lang {
-  try { const v = localStorage.getItem(LANG_KEY); return v === 'ru' || v === 'en' ? v : 'uz'; } catch { return 'uz'; }
+  try { const v = localStorage.getItem(LANG_KEY); return v === 'ru' || v === 'kir' ? v : 'uz'; } catch { return 'uz'; }
 }
 export async function fetchDict(l: Lang): Promise<Dict | null> {
-  return l === 'ru' ? (await import('./lang/ru')).default : l === 'en' ? (await import('./lang/en')).default : null;
+  if (l === 'ru') return (await import('./lang/ru')).default;
+  if (l !== 'kir') return null;
+  const [d, k] = await Promise.all([import('./lang/kir'), import('./lang/kirill')]);
+  toKirill = k.kirill;
+  return d.default;
 }
+/** Kirillda tuman va mahalla nomi ham kirillcha ko'rinadi (bazaga lotincha saqlanadi). Do'kon, taom nomi va mijoz yozgan matn o'zgarmaydi */
+let toKirill: ((s: string) => string) | null = null;
+export const joy = (name: string): string => (lang === 'kir' && toKirill ? toKirill(name) : name);
+const PLACE = /^\S.* (MFY|QFY|OFY|tumani|shahri|viloyati)$|^[\w/-]+-(uy|xonadon)$|^uy raqamsiz$/;
 export function activate(l: Lang, d: Dict | null) { dict = d ? new Map(Object.entries(d)) : null; rules = null; lang = l; waiting = false; }
 /** Tanlangan til hali yuklanmagan (sahifa ochilishidagi qisqa payt) */
 let waiting = typeof window !== 'undefined' && savedLang() !== 'uz';
@@ -37,6 +47,10 @@ export function tr(s: string): string {
   if (!t) return s;
   const h = t === s ? undefined : dict.get(t);
   if (h !== undefined) return s.replace(t, () => h);
+  if (lang === 'kir' && !s.includes(' • ')) {
+    if (s.includes(', ')) return s.split(', ').map((x) => (PLACE.test(x) ? joy(x) : x)).join(', ');
+    return PLACE.test(t) ? joy(s) : s;
+  }
   return s.includes(' • ') ? s.split(' • ').map(tr).join(' • ') : s; // "Milliy taomlar • Farg‘ona shahri" 
 }
 

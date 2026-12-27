@@ -1,5 +1,6 @@
 'use client';
 
+import { fold } from '@/lib/search';
 import { tf, tj } from '@/lib/i18n';
 import { useCallback, useEffect, useState } from 'react';
 import { useApp } from '@/lib/app';
@@ -35,7 +36,7 @@ export function Blacklist({ all = false }: { all?: boolean }) {
 
   if (!list) return <Loader kind="list" />;
   const t = q.trim().toLowerCase(), digits = t.replace(/\D/g, '');
-  const rows = list.filter((r) => !t || r.name.toLowerCase().includes(t) || (digits.length > 2 && r.phone.includes(digits)));
+  const rows = list.filter((r) => !t || fold(r.name).includes(fold(t)) || (digits.length > 2 && r.phone.includes(digits)));
   return (
     <div className="col g-3">
       {list.length > 5 && <input className="input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ism yoki telefon" aria-label="Qora ro‘yxatdan qidirish" style={{ maxWidth: 240, height: 38 }} />}
