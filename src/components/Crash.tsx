@@ -1,5 +1,6 @@
 'use client';
 
+import { report } from '@/lib/report';
 import { useEffect, useState } from 'react';
 
 const KEY = 'yetkaz_reload_at';
@@ -9,7 +10,7 @@ const isOldFile = (e: Error) => /ChunkLoadError|Loading (CSS )?chunk|dynamically
 export function Crash({ error }: { error: Error }) {
   const [wait, setWait] = useState(() => isOldFile(error));
   useEffect(() => {
-    if (!isOldFile(error)) return;
+    if (!isOldFile(error)) { report('sahifa ochilmadi', error); return; }
     let last = 0;
     try { last = Number(sessionStorage.getItem(KEY)) || 0; sessionStorage.setItem(KEY, String(Date.now())); } catch { last = Date.now(); }
     if (Date.now() - last > 60_000) window.location.reload(); else setWait(false);

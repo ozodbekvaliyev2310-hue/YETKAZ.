@@ -742,6 +742,36 @@ function BackupCard() {
   );
 }
 
+interface SiteError { id: number; msg: string; stack: string; page: string; device: string; n: number; last_at: string }
+const phoneOf = (ua: string) => (/iPhone|iPad/.exec(ua)?.[0] || (/Android [\d.]+/.exec(ua)?.[0] ?? 'PC')) + (/OS (\d+)[_\d]* like/.exec(ua) ? ' iOS ' + /OS (\d+)/.exec(ua)![1] : '');
+/** Mijozlar telefonida chiqqan sayt xatolari. Bo'sh bo'lsa — hammasi joyida */
+function SiteErrors() {
+  const { toast, ask, profile } = useApp();
+  const [rows, setRows] = useState<SiteError[] | null>(null);
+  const sup = profile?.role === 'super_admin';
+  const load = useCallback(() => { supabase.from('client_errors').select('id,msg,stack,page,device,n,last_at').order('last_at', { ascending: false }).limit(50).then(({ data, error }) => { if (!error) setRows((data as SiteError[]) || []); }); }, []);
+  useEffect(() => { if (sup) load(); }, [load, sup]);
+  if (!sup || !rows) return null;
+  const copy = () => navigator.clipboard.writeText(rows.map((r) => [r.page, r.n + '×', r.msg, phoneOf(r.device), r.stack.split('\n').slice(0, 4).join(' ')].join(' | ')).join('\n')).then(() => toast('Nusxalandi ✓')).catch(() => toast('Nusxalab bo‘lmadi', 'error'));
+  const wipe = async () => {
+    if (!(await ask('Xatolar ro‘yxati tozalansinmi?', 'Tozalash'))) return;
+    const { error } = await supabase.from('client_errors').delete().lte('id', Math.max(...rows.map((r) => r.id)));
+    if (error) toast(errText(error), 'error'); else load();
+  };
+  return (
+    <div className="card col g-2" style={{ padding: 15 }}>
+      <strong>Saytdagi xatolar</strong>
+      {!rows.length ? <span className="hint">Xato yo‘q. Mijozda sahifa buzilsa, shu yerda chiqadi.</span> : <>
+        {rows.map((r) => (
+          <div key={r.id} style={{ fontSize: 12.5, padding: '7px 0', borderTop: '1px solid var(--line)', overflowWrap: 'anywhere' }}>
+            <strong>{r.page}</strong> <span data-raw="">{r.msg}</span><div style={{ color: 'var(--muted)' }}>{tf('{0} marta • {1}', r.n, dateTimeLabel(r.last_at))} • <span data-raw="">{phoneOf(r.device)}</span></div>
+          </div>
+        ))}
+        <div className="grid-2"><button type="button" className="btn btn-outline btn-sm" onClick={wipe}>Tozalash</button><button type="button" className="btn btn-soft btn-sm" onClick={copy}>Nusxalash</button></div></>}
+    </div>
+  );
+}
+
 export function AuditLog() {
   const [rows, setRows] = useState<{ id: number; role: string; text: string; created_at: string }[] | null>(null);
   useEffect(() => {
@@ -750,6 +780,7 @@ export function AuditLog() {
   if (!rows) return <Loader kind="list" />;
   return (
     <div className="col g-4">
+      <SiteErrors />
       <BackupCard />
       <h2 style={{ fontSize: 20, fontWeight: 800 }}>O‘zgarmas audit jurnal</h2>
       {!rows.length ? <Empty>Jurnal bo‘sh.</Empty> : (

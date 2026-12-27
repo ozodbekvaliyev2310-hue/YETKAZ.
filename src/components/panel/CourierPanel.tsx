@@ -1,12 +1,12 @@
 'use client';
 
-import { tf, tj } from '@/lib/i18n';
+import { tf, tj, tr } from '@/lib/i18n';
 import { mapAddress } from '@/lib/address';
 import { OrderItems } from '@/components/OrderItems';
 import { useCallback, useEffect, useState } from 'react';
 import { useApp } from '@/lib/app';
 import { supabase, errText } from '@/lib/supabase';
-import { orderNo, PAY_LABEL, STATUS_LABEL, dateTimeLabel, fmt, prettyPhone } from '@/lib/format';
+import { orderNo, PAY_LABEL, STATUS_LABEL, statusOf, dateTimeLabel, fmt, prettyPhone } from '@/lib/format';
 import type { Order, OrderStatus, Profile, Store } from '@/lib/types';
 import { Empty, Loader } from '../ui';
 import { TIcon } from '../Icons';
@@ -28,13 +28,13 @@ export function CourierPanel({ me }: { me: Profile }) {
   const [history, setHistory] = useState<Order[]>([]);
   const [stores, setStores] = useState<Record<string, StoreInfo>>({});
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (quiet = false) => {
     const [a, b, c] = await Promise.all([
       supabase.from('orders').select('*, order_items(*)').eq('status', 'TAYYOR').is('courier_id', null).order('created_at').limit(50),
       supabase.from('orders').select('*, order_items(*)').eq('courier_id', me.id).in('status', ['TAYYOR', 'ON_THE_WAY']).order('created_at'),
       supabase.from('orders').select('*').eq('courier_id', me.id).in('status', ['YETKAZILDI', 'BEKOR', 'RAD_ETILDI']).order('updated_at', { ascending: false }).limit(30),
     ]);
-    if (a.error) { toast(errText(a.error), 'error'); return; }
+    if (a.error || b.error) { if (!quiet) toast(errText(a.error || b.error), 'error'); return; } // uzilganda ochiq ro'yxat o'chib ketmaydi
     const f = (a.data as Order[]) || [], m = (b.data as Order[]) || [];
     setFree(f); setMine(m); setHistory((c.data as Order[]) || []);
     const ids = Array.from(new Set([...f, ...m].map((o) => o.store_id)));
@@ -49,9 +49,9 @@ export function CourierPanel({ me }: { me: Profile }) {
   useEffect(() => { load(); }, [load]);
   useEffect(() => {
     const ch = supabase.channel('courier-orders-' + me.id)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => load())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => load(true))
       .subscribe();
-    const t = setInterval(load, 20000);
+    const t = setInterval(() => load(true), 20000);
     return () => { supabase.removeChannel(ch); clearInterval(t); };
   }, [me.id, load]);
 
@@ -62,6 +62,19 @@ export function CourierPanel({ me }: { me: Profile }) {
   const setStatus = async (o: Order, s: OrderStatus) => {
     const { error } = await supabase.rpc('set_order_status', { p_order_id: o.id, p_status: s });
     if (error) toast(errText(error), 'error'); else { toast(orderNo(o.id) + ' → ' + STATUS_LABEL[s]); load(); }
+  };
+
+  const giveUp = async (o: Order) => {
+    if (!(await ask(tf('{0} dan voz kechasizmi? Buyurtma boshqa kuryerlarga o‘tadi. Taom sizda bo‘lsa, kafega qaytaring.', orderNo(o.id)), 'Voz kechish'))) return;
+    const { error } = await supabase.rpc('release_order', { p_order_id: o.id });
+    if (error) toast(errText(error), 'error'); else toast(tf('{0}: boshqa kuryerga o‘tdi', orderNo(o.id)), 'info');
+    load();
+  };
+  const refused = async (o: Order) => {
+    if (!(await ask(tf('{0}: mijoz olmadimi? Avval unga qo‘ng‘iroq qiling. Taomni kafega qaytarasiz.', orderNo(o.id)), 'Ha, olmadi'))) return;
+    const { error } = await supabase.rpc('set_order_status', { p_order_id: o.id, p_status: 'RAD_ETILDI' });
+    if (error) toast(errText(error), 'error'); else toast(orderNo(o.id) + ' → ' + tr('Mijoz olmadi'), 'info');
+    load();
   };
 
   if (!me.region_id) {
@@ -152,9 +165,10 @@ export function CourierPanel({ me }: { me: Profile }) {
       </div>
 
       {tab === 'free' && (free.length ? free.map((o) => card(o, <button type="button" className="btn btn-primary kr-main" onClick={() => claim(o)}>Qabul qilish</button>)) : <Empty>{tj('Hozir {0} tayyor buyurtma yo‘q. Yangisi chiqsa signal beriladi.', me.store_id ? 'kafengizda' : 'hududingizda')}</Empty>)}
-      {tab === 'mine' && (mine.length ? mine.map((o) => card(o, o.status === 'TAYYOR'
+      {tab === 'mine' && (mine.length ? mine.map((o) => card(o, <>{o.status === 'TAYYOR'
         ? <button type="button" className="btn btn-primary kr-main" onClick={() => setStatus(o, 'ON_THE_WAY')}>Oldim — yo‘ldaman</button>
-        : <button type="button" className="btn btn-primary kr-main" onClick={async () => { if (await ask(tf('{0} mijozga yetkazildimi?', orderNo(o.id)), 'Ha, yetkazildi')) setStatus(o, 'YETKAZILDI'); }}>Yetkazildi</button>)) : <Empty>Faol yetkazishingiz yo‘q.</Empty>)}
+        : <button type="button" className="btn btn-primary kr-main" onClick={async () => { if (await ask(tf('{0} mijozga yetkazildimi?', orderNo(o.id)), 'Ha, yetkazildi')) setStatus(o, 'YETKAZILDI'); }}>Yetkazildi</button>}
+        <div className="oc-more"><button type="button" onClick={() => giveUp(o)}>Voz kechish</button>{o.status === 'ON_THE_WAY' && <button type="button" className="red" onClick={() => refused(o)}>Mijoz olmadi</button>}</div></>)) : <Empty>Faol yetkazishingiz yo‘q.</Empty>)}
       {tab === 'history' && (history.length ? (
         <div className="card kr-hist">
           {history.map((o) => (
@@ -165,7 +179,7 @@ export function CourierPanel({ me }: { me: Profile }) {
               </div>
               <div className="col" style={{ alignItems: 'flex-end', flex: 'none' }}>
                 <strong className="tabular">{fmt(o.total)}</strong>
-                <span className={o.status === 'YETKAZILDI' ? 'kr-ok' : 'kr-bad'}>{STATUS_LABEL[o.status]}</span>
+                <span className={o.status === 'YETKAZILDI' ? 'kr-ok' : 'kr-bad'}>{statusOf(o)}</span>
               </div>
             </div>
           ))}

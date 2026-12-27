@@ -1,5 +1,6 @@
 'use client';
 
+import { nowMs } from '@/lib/clock';
 import { tf, tj } from '@/lib/i18n';
 import { OrderItems } from '@/components/OrderItems';
 import { useEffect, useState } from 'react';
@@ -50,7 +51,7 @@ function ReadyBox({ o }: { o: Order }) {
   if (n === null || n === undefined || !['AWAITING_PAYMENT', 'YANGI', 'TASDIQLANDI', 'TAYYORLANMOQDA'].includes(o.status)) return null;
   const ok = (o.order_events || []).find((e) => e.status === 'TASDIQLANDI') || (o.order_events || []).find((e) => e.status === 'TAYYORLANMOQDA');
   const eta = ok ? new Date(new Date(ok.created_at).getTime() + n * 60000) : null;
-  const late = !!eta && n > 0 && eta.getTime() < Date.now();
+  const late = !!eta && n > 0 && eta.getTime() < nowMs();
   return (
     <div className="co-ready" role="note"><TIcon name="clock" size={18} sw={2} />
       <span>

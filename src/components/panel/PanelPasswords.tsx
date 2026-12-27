@@ -42,7 +42,7 @@ export function PanelPasswords({ store, onChange }: { store: Store; onChange?: (
       window.location.assign(doorPath(store.slug, 'admin'));
       return;
     }
-    toast('Parol saqlandi. Uni o‘zingizga yozib oling'); setEdit(null); setPass(''); load(); onChange?.();
+    toast(set?.includes(edit as string) ? 'Parol almashdi. O‘sha telefonda Telegram va xabarni qayta ulang' : 'Parol saqlandi. Uni o‘zingizga yozib oling'); setEdit(null); setPass(''); load(); onChange?.();
   };
   const share = async (k: Key, title: string) => {
     const text = tf('«{0}» — {1} paneli: {2}{3}', store.name, title, siteUrl(), doorPath(store.slug, k));
@@ -56,7 +56,7 @@ export function PanelPasswords({ store, onChange }: { store: Store; onChange?: (
     <div className="col g-3">
       <div className="col g-1">
         <h2 style={{ fontSize: 20, fontWeight: 800 }}>Parollar</h2>
-        <p className="hint">Har panelning o‘z paroli bor. Parol almashtirilsa, eski parol bilan ochiq turgan telefon qayta kirishi kerak bo‘ladi.</p>
+        <p className="hint">Har panelning o‘z paroli bor. Parol almashtirilsa, eski telefon darhol yopiladi va unga buyurtma xabari bormaydi. Yangi parol bilan kirib, Telegram va telefon xabarini qayta ulang.</p>
       </div>
       {rows.map((p) => {
         const has = set.includes(p.key);

@@ -1,3 +1,4 @@
+import { report } from './report';
 import { tm } from './i18n';
 import { uz } from './format';
 import { createClient } from '@supabase/supabase-js';
@@ -51,6 +52,6 @@ function rawErr(e: unknown): string {
   if (code === '22003' || code === '22P02' || code === '22007' || code === '22008') return 'Raqam yoki sana noto‘g‘ri yozilgan. Tekshirib qayta yozing';
   if (code === '23514' || code === '22001' || code === '23502') return 'Ma’lumot to‘liq emas yoki juda uzun. Tekshirib qayta urining';
   if (code === '23505') return 'Bunday yozuv allaqachon bor';
-  if (/^(PGRST|[0-9A-Z]{5}$)/.test(code) && code !== 'P0001') { console.warn(code, m); return 'Server xatosi. Birozdan keyin qayta urinib ko‘ring'; }
+  if (/^(PGRST|[0-9A-Z]{5}$)/.test(code) && code !== 'P0001') { console.warn(code, m); report('baza', code + ' ' + m); return 'Server xatosi. Birozdan keyin qayta urinib ko‘ring'; }
   return uz(m) || 'Xato yuz berdi';
 }

@@ -645,3 +645,10 @@ Arizada va Kafe sozlamalarida har tuman qatorida “Mahallani tanlash” bor: bu
 - Lug‘at: `src/lib/lang/ru.ts`. Yangi matn qo‘shgach ruschasini shu yerga yozing, keyin **`npm run til:yig`** (kirillcha `kir.ts` o‘zi yig‘iladi, qoida: `kirill.ts`) va **`npm run til`** (tarjimasi yo‘q matnni ko‘rsatadi).
 - Kirillda tuman va mahalla nomi ham kirillcha ko‘rinadi, bazaga lotincha yoziladi. Qidiruv kirillcha so‘zni ham topadi (`lib/search.ts`).
 - Tarjima qilinmaydi: tuman va mahalla nomlari, do‘kon va taom nomi, tavsif, Telegram va telefon xabarlari, QR vizitka, audit jurnali.
+
+## 51. Ommaga chiqish oldidan 10 ta tuzatish (037)
+- Kuryer bo‘lmasa sotuvchi **“O‘zimiz yetkazamiz”** bosadi; kuryer javob bermasa **“Kuryerni almashtirish”**; kuryerda **“Voz kechish”** va **“Mijoz olmadi”** bor.
+- Panel paroli almashsa eski telefon darhol yopiladi, Telegram va telefon xabari uziladi: yangi parol bilan kirib qayta ulanadi.
+- **Saytdagi xatolar**: Super Admin → Yana → Audit jurnal. Ism, raqam, manzil yozilmaydi, 30 kunda o‘chadi (`lib/report.ts`, `client_errors`).
+- Eski telefonlar: `package.json` dagi `browserslist` (Chrome 87+, iOS 14+). Olib tashlansa eski telefonlarda sayt ochilmaydi.
+- Vaqt serverdan olinadi (`lib/clock.ts`): telefon soati noto‘g‘ri bo‘lsa ham kafe holati to‘g‘ri chiqadi.

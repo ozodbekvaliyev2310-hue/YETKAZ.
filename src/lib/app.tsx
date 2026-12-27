@@ -7,6 +7,8 @@ import type { Session } from '@supabase/supabase-js';
 import { errText, supabase } from './supabase';
 import { fastRpc } from './fast';
 import { pushOff } from './notify';
+import { setServerTime } from './clock';
+import { watchErrors } from './report';
 import { clearResume } from './resume';
 import { sortDistricts } from './geo';
 import { lineKey, pickOf, type Picked } from './options';
@@ -132,6 +134,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [favOnly, setFavOnly] = useState(false);
   const [addresses, setAddresses] = useState<SavedAddress[]>([]);
   const toastId = useRef(0);
+  const want = useRef<string | undefined>(undefined); // kimning profili kerak (chiqib ketsa eski so'rov to'xtaydi)
   const [confirmState, setConfirmState] = useState<{ message: string; okLabel: string } | null>(null);
   const confirmResolve = useRef<((v: boolean) => void) | null>(null);
   const ask = useCallback((message: string, okLabel = 'Ha, davom etish') => new Promise<boolean>((resolve) => {
@@ -153,9 +156,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const dismissToast = useCallback((id: number) => setToasts((t) => t.filter((x) => x.id !== id)), []);
 
   const loadProfile = useCallback(async (uid: string | undefined) => {
+    want.current = uid;
     if (!uid) { setProfile(null); return; }
-    const { data } = await supabase.from('profiles').select('*').eq('id', uid).maybeSingle();
-    setProfile((data as Profile) || null);
+    // Internet bir lahza uzilsa panel yopilib qolmasin: eski ma'lumot turadi, o'zi qayta so'raydi
+    for (let i = 0; want.current === uid; i++) {
+      const { data, error } = await supabase.from('profiles').select('*').eq('id', uid).maybeSingle();
+      if (want.current !== uid) return;
+      if (!error) { setProfile((p) => (p && data && JSON.stringify(p) === JSON.stringify(data) ? p : (data as Profile) || null)); return; }
+      if (i === 0) setProfile((p) => (p && p.id !== uid ? null : p));
+      await Promise.race([new Promise((r) => setTimeout(r, Math.min(3000 * 2 ** i, 30000))), new Promise((r) => window.addEventListener('yetkaz:online', r, { once: true }))]);
+    }
   }, []);
 
   // Boshlang'ich yuklash
@@ -173,6 +183,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setGuestState(readLS<GuestInfo>(GUEST_KEY, { name: '', phone: '+998 ' }));
 
     let active = true;
+    watchErrors();
     // Viloyat, tuman, tarif va sozlamalar: telefondagi nusxasi darhol, yangisi orqa fonda bitta so'rov bilan
     const apply = (b: Boot) => {
       if (b.settings) setSettings(b.settings);
@@ -181,8 +192,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const kept = readLS<Boot | null>(BOOT_KEY, null);
     if (kept?.regions?.length) apply(kept);
     const pull = async () => {
-      const { data } = await fastRpc<Boot>('app_boot', {});
+      const asked = Date.now();
+      const { data } = await fastRpc<Boot & { now?: number }>('app_boot', {});
       if (!active || !data) return false;
+      setServerTime(data.now, asked);
       apply(data); writeLS(BOOT_KEY, data);
       return true;
     };
@@ -192,7 +205,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const { data: s } = await supabase.auth.getSession();
       if (!active) return;
       setSession(s.session);
-      await Promise.all([loadProfile(s.session?.user.id), kept?.regions?.length ? null : fresh]);
+      await Promise.all([Promise.race([loadProfile(s.session?.user.id), new Promise((r) => setTimeout(r, 6000))]), kept?.regions?.length ? null : fresh]);
       if (active) setReady(true);
     })().catch(() => setReady(true));
 

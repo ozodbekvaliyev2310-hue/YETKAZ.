@@ -38,7 +38,7 @@ const word = (w: string): string => {
   if (r === undefined) { const h = ROOT.find(([a]) => l.startsWith(a)); r = h ? h[1] + plain('b' + l.slice(h[0].length)).slice(1) : plain(l); }
   return up ? r.toUpperCase() : first ? cap(r) : r;
 };
-const SKIP = /Uzcard \/ Humo|Add to Home Screen|App Store|Play Market|NEXT_PUBLIC_\w+|\.env(?:\.\w+)?|HH:MM|[A-Z]{3,}\d+|X{3,}|https?:\/\/\S+|[\w.-]+@[\w.-]+|@\w+|(?<![\w‘’])\/[a-z]+(?![\w‘’])|\b[\w-]+\.(?:uz|com|app|me|ru)\b(?:\/\S*)?|\{\d\}|&\w+;/.source;
+const SKIP = /Uzcard \/ Humo|Add to Home Screen|App Store|Play Market|NEXT_PUBLIC_\w+|\.env(?:\.\w+)?|HH:MM|[A-Z]{3,}\d+|X{3,}|https?:\/\/\S+|[\w.-]+@[\w.-]+|@\w+|\B\/[a-z]+(?![\w‘’])|\b[\w-]+\.(?:uz|com|app|me|ru)\b(?:\/\S*)?|\{\d\}|&\w+;/.source;
 const TOKEN = new RegExp('(' + SKIP + ')|[A-Za-z‘’]+', 'g');
 const KEEPS = new Map(KEEP.map((k) => [k, k]));
 

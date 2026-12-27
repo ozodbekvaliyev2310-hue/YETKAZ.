@@ -1,10 +1,11 @@
 'use client';
 
+import { ErrorBox } from '@/components/ui';
 import { tf, tj } from '@/lib/i18n';
 import { useSection } from '@/lib/resume';
 import { useCallback, useEffect, useState } from 'react';
 import { useApp } from '@/lib/app';
-import { supabase } from '@/lib/supabase';
+import { errText, supabase } from '@/lib/supabase';
 import type { Store } from '@/lib/types';
 import { AccessDenied, PanelLoading, PanelShell, usePanelAccess, type NavItem } from '@/components/panel/PanelShell';
 import Link from 'next/link';
@@ -110,19 +111,22 @@ export default function SellerPage() {
     f(); const t = setInterval(f, 60000); return () => clearInterval(t);
   }, [ownStore, picked, bump]);
 
+  const [loadErr, setLoadErr] = useState('');
   const loadStore = useCallback(async () => {
     if (!profile) return;
     const q = profile.store_id
       ? supabase.from('stores').select('*').eq('id', profile.store_id).maybeSingle()
       : supabase.from('stores').select('*').eq('owner_id', profile.id).maybeSingle();
-    const { data } = await q;
-    setStore((data as Store) || null);
+    const { data, error } = await q;
+    if (error) { setLoadErr(errText(error)); return; } // internet uzildi: ochiq panel joyida turadi
+    setLoadErr(''); setStore((data as Store) || null);
   }, [profile]);
   useEffect(() => { if (status === 'ok') loadStore(); }, [status, loadStore]);
+  useEffect(() => { if (!loadErr) return; window.addEventListener('yetkaz:online', loadStore); const t = setTimeout(loadStore, 8000); return () => { window.removeEventListener('yetkaz:online', loadStore); clearTimeout(t); }; }, [loadErr, loadStore]);
 
   if (status === 'loading') return <PanelLoading />;
   if (status === 'denied' || !profile || (profile.role === 'super_admin' && !profile.store_id)) return <AccessDenied profile={profile!} need="do‘kon egalari va menejerlar" />;
-  if (store === undefined) return <PanelLoading />;
+  if (store === undefined) return loadErr ? <ErrorBox text={loadErr} onRetry={loadStore} /> : <PanelLoading />;
   if (!store) return <div className="notice red">Sizga do‘kon biriktirilmagan. Administrator bilan bog‘laning.</div>;
 
   const nav: NavItem[] = isOwner ? [{ key: 'stats', label: 'Tushum', icon: 'chart-bar' }]

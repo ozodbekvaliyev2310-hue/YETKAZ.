@@ -1,3 +1,4 @@
+import { nowDate, nowMs } from './clock';
 import { joy, tf, tr } from '@/lib/i18n';
 import type { DaySchedule, DeliveryArea, District, OrderStatus, Plan, Store } from './types';
 
@@ -29,7 +30,7 @@ export function trackState(status: OrderStatus, courier?: string | null, pickup?
     case 'ON_THE_WAY': return { step: 3, title: 'Kuryerda', sub: courier ? tf('{0} sizga olib boryapti', courier) : 'Kuryer sizga olib boryapti' };
     case 'YETKAZILDI': return { step: 4, title: 'Yetkazildi', sub: 'Yoqimli ishtaha!' };
     case 'BEKOR': return { step: -1, title: 'Bekor qilindi', sub: '' };
-    default: return { step: -1, title: 'Kafe qabul qila olmadi', sub: '' };
+    default: return { step: -1, title: /^Mijoz buyurtmani olmadi/.test(reason || '') ? 'Buyurtma topshirilmadi' : 'Kafe qabul qila olmadi', sub: '' };
   }
 }
 
@@ -47,7 +48,7 @@ export const STATUS_LABEL: Record<OrderStatus, string> = {
 
 /** Panel uchun holat nomi: olib ketishda "Yetkazildi" o'rniga "Olib ketildi" */
 export const statusOf = (o: { status: OrderStatus; pickup?: boolean; reject_reason?: string | null }, s: OrderStatus = o.status): string =>
-  o.pickup && s === 'YETKAZILDI' ? 'Olib ketildi' : o.pickup && s === 'RAD_ETILDI' && /olib ketmadi/.test(o.reject_reason || '') ? 'Kelmadi' : STATUS_LABEL[s];
+  o.pickup && s === 'YETKAZILDI' ? 'Olib ketildi' : o.pickup && s === 'RAD_ETILDI' && /olib ketmadi/.test(o.reject_reason || '') ? 'Kelmadi' : s === 'RAD_ETILDI' && /^Mijoz buyurtmani olmadi/.test(o.reject_reason || '') ? 'Mijoz olmadi' : STATUS_LABEL[s];
 
 export const PAY_LABEL = { CASH: 'Naqd pul', TRANSFER: 'Kafe kartasiga o‘tkazma', CLICK: 'Click', PAYME: 'Payme' } as const;
 export const PAY_STATUS_LABEL = { PENDING: 'To‘lanmagan', PAID: 'To‘langan', REFUND_NEEDED: 'Qaytarish kerak', REFUNDED: 'Qaytarildi' } as const;
@@ -104,11 +105,11 @@ export function haversineKm(lat1: number, lng1: number, lat2: number, lng2: numb
 }
 
 /** Toshkent vaqti bo'yicha "HH:MM" */
-export function tashkentHHMM(d = new Date()): string {
+export function tashkentHHMM(d = nowDate()): string {
   return new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Tashkent', hour: '2-digit', minute: '2-digit', hour12: false }).format(d);
 }
 
-export function tashkentDate(d = new Date()): string {
+export function tashkentDate(d = nowDate()): string {
   // YYYY-MM-DD
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tashkent', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
 }
@@ -117,7 +118,7 @@ export const WEEKDAYS = ['Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Jum
 export const WEEKDAYS_SHORT = ['Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh', 'Ya'];
 
 /** Toshkent bo'yicha hafta kuni: 0 = Dushanba ... 6 = Yakshanba */
-export function tashkentWeekday(d = new Date()): number {
+export function tashkentWeekday(d = nowDate()): number {
   const w = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Tashkent', weekday: 'short' }).format(d);
   return ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(w);
 }
@@ -193,7 +194,7 @@ export function mfyKey(s: string): string {
 }
 
 /** Bazadagi store_open_at() bilan bir xil mantiq (tungi smena va tanaffus bilan) */
-export function storeOpenNow(s: Pick<Store, 'schedule' | 'is_open'>, at = new Date()): boolean {
+export function storeOpenNow(s: Pick<Store, 'schedule' | 'is_open'>, at = nowDate()): boolean {
   if (!s.is_open || !Array.isArray(s.schedule) || s.schedule.length !== 7) return false;
   const t = tashkentHHMM(at), i = tashkentWeekday(at);
   const d = s.schedule[i], y = s.schedule[(i + 6) % 7];
@@ -227,7 +228,7 @@ export function hoursLabel(s: Pick<Store, 'schedule'>): string {
 /** Yopiq bo'lsa qachon ochilishi: "14:00 da ochiladi", "Ertaga 09:00 da", "Dushanba 09:00 da" */
 /** Yuqoridagining "Yopiq • "siz qismi: "14:00 da ochiladi", "Ertaga 09:00 da" */
 export const nextOpenShort = (s: Pick<Store, 'schedule' | 'is_open'>): string => nextOpenLabel(s).replace(/^[^•]+• /, '');
-export function nextOpenLabel(s: Pick<Store, 'schedule' | 'is_open'>, at = new Date()): string {
+export function nextOpenLabel(s: Pick<Store, 'schedule' | 'is_open'>, at = nowDate()): string {
   if (!s.is_open) return 'Vaqtincha yopiq';
   const sc = s.schedule; if (!sc || sc.length !== 7) return 'Yopiq';
   const t = tashkentHHMM(at), i = tashkentWeekday(at), d = sc[i];
@@ -304,7 +305,7 @@ export function freeLabel(s: Pick<Store, 'free_from'>): string {
 
 export function dateTimeLabel(iso: string): string {
   const d = new Date(iso);
-  const day = tashkentDate(d), today = tashkentDate(), yest = tashkentDate(new Date(Date.now() - 864e5));
+  const day = tashkentDate(d), today = tashkentDate(), yest = tashkentDate(new Date(nowMs() - 864e5));
   const hm = tashkentHHMM(d);
   if (day === today) return tf('Bugun, {0}', hm);
   if (day === yest) return tf('Kecha, {0}', hm);
@@ -388,7 +389,7 @@ export function planLimits(store: Pick<Store, 'custom_max_products' | 'custom_pr
 }
 
 /** Toshkent vaqti: "bugun soat 20:21" / "ertaga soat 20:21" / "23-dekabr soat 20:21" */
-export function expiryWhen(iso: string, now: Date = new Date()): string {
+export function expiryWhen(iso: string, now: Date = nowDate()): string {
   const d = new Date(iso);
   const tz = 'Asia/Tashkent';
   const day = (x: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(x);
@@ -410,7 +411,7 @@ export function fullDateTime(iso: string): string {
   return tf('{0}-{1} {2}, {3}', dd, OY[m - 1], y, tashkentHHMM(d));
 }
 /** "hozirgina" / "5 daqiqa oldin" / "3 soat oldin" / "2 kun oldin" */
-export function agoLabel(iso: string, now = Date.now()): string {
+export function agoLabel(iso: string, now = nowMs()): string {
   const s = Math.max(0, Math.round((now - new Date(iso).getTime()) / 1000));
   if (s < 60) return 'hozirgina';
   if (s < 3600) return tf('{0} daqiqa oldin', Math.floor(s / 60));

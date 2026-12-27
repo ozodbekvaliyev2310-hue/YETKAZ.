@@ -29,5 +29,13 @@
     "@types/react-dom": "19.3.0",
     "esbuild": "^0.25.12",
     "typescript": "5.9.3"
-  }
+  },
+  "browserslist": [
+    "chrome >= 87",
+    "edge >= 87",
+    "firefox >= 78",
+    "safari >= 14",
+    "ios_saf >= 14",
+    "samsung >= 14"
+  ]
 }

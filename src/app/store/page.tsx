@@ -1,6 +1,6 @@
 'use client';
 
-import { fold } from '@/lib/search';
+import { fold, lotin } from '@/lib/search';
 import { tf, tj } from '@/lib/i18n';
 import { mapAddress } from '@/lib/address';
 import Link from 'next/link';
@@ -114,7 +114,7 @@ function StoreInner() {
     setBusy(true); setErr(null);
     let query = supabase.from('products').select('*').eq('store_id', storeId).eq('is_active', true);
     if (cat !== 'Barchasi') query = query.eq('category', cat);
-    if (qd) query = query.ilike('name', '%' + qd.replace(/[%_\\]/g, '') + '%');
+    if (qd) query = query.ilike('name', '%' + lotin(qd).replace(/[%_\\]/g, '') + '%');
     const { data, error } = await query.order('popular', { ascending: false }).order('name').order('id').range(from, from + PAGE - 1);
     if (my !== gen.current) return;
     setBusy(false);
