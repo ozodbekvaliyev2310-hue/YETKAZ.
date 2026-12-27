@@ -7,6 +7,8 @@ import { fmt } from '@/lib/format';
 import { errText, supabase } from '@/lib/supabase';
 import { clearDraft, readDraft, writeDraft } from '@/lib/resume';
 import { PREP_CHOICES, PREP_ERR, prepLabel, readPrep } from '@/lib/prep';
+import { StockPick } from '../StockPick';
+import type { StockMode } from '@/lib/types';
 import { MoneyInput } from '../MoneyInput';
 import { PrepInput, PrepPick } from '../PrepPick';
 import { Modal, ModalHead } from '../ui';
@@ -31,7 +33,9 @@ export function QuickMenu({ storeId, storePrep, have, onClose, onDone }: { store
   const { toast } = useApp();
   const dk = 'menyu_' + storeId;
   const [price, setPrice] = useState<Record<string, number | null>>(() => readDraft(dk) || {});
-  const [stock, setStock] = useState<number | null>(50);
+  const [stock, setStock] = useState('50');
+  const [mode, setMode] = useState<StockMode>('KUNLIK');
+  const left = Math.round(Number(stock)) || 0;
   const tk = 'menyu_vaqt_' + storeId;
   const [times, setTimes] = useState<{ all: Prep; own: Record<string, Prep> }>(() => readDraft(tk) || { all: { v: '', other: false }, own: {} });
   const keep = (x: { all: Prep; own: Record<string, Prep> }) => { setTimes(x); writeDraft(tk, x); };
@@ -40,11 +44,11 @@ export function QuickMenu({ storeId, storePrep, have, onClose, onDone }: { store
   const [busy, setBusy] = useState(false);
   const had = new Set(have.map((x) => x.trim().toLowerCase()));
   const groups = DISHES.map(([c, l]) => [c, l.filter(([n]) => !had.has(n.toLowerCase()))] as const).filter(([, l]) => l.length);
-  const rows = groups.flatMap(([category, l]) => l.filter(([n]) => price[n]).map(([name, unit]) => ({ store_id: storeId, category, name, unit, price: price[name] as number, stock: stock ?? 0, prep_minutes: prepFor(name).value })));
+  const rows = groups.flatMap(([category, l]) => l.filter(([n]) => price[n]).map(([name, unit]) => ({ store_id: storeId, category, name, unit, price: price[name] as number, stock_mode: mode, stock: mode === 'CHEKSIZ' ? 1 : left, ...(mode === 'KUNLIK' ? { daily_stock: left } : {}), prep_minutes: prepFor(name).value })));
   const set = (n: string, v: number | null) => setPrice((p) => { const x = { ...p, [n]: v }; writeDraft(dk, x); return x; });
   const save = async () => {
     if (!rows.length) { toast('Kamida bitta taom narxini yozing', 'error'); return; }
-    if (!stock) { toast('Har taomdan nechta borligini yozing', 'error'); return; }
+    if (mode !== 'CHEKSIZ' && !left) { toast('Har taomdan nechta borligini yozing', 'error'); return; }
     const bad = rows.find((r) => !prepFor(r.name).ok);
     if (bad) { toast(bad.name + ': ' + tr(PREP_ERR).toLowerCase(), 'error'); return; }
     setBusy(true);
@@ -60,7 +64,7 @@ export function QuickMenu({ storeId, storePrep, have, onClose, onDone }: { store
     <Modal open onClose={onClose} wide>
       <div className="col g-4">
         <ModalHead title="Tez menyu" sub="O‘zingizda bor taomning narxini yozing. Bo‘sh qolgani qo‘shilmaydi" onClose={onClose} />
-        <div><label className="field-label" htmlFor="qm-stock">Bugun har biridan nechta bor</label><MoneyInput id="qm-stock" value={stock} onChange={setStock} label="Har biridan nechta" /></div>
+        <StockPick id="qm-stock" mode={mode} value={stock} onChange={(m, v) => { setMode(m); setStock(v); }} />
         <div><span className="field-label">Tayyor bo‘lish vaqti: hammasiga (ixtiyoriy)</span>
           <PrepPick id="qm-prep" value={times.all.v} other={times.all.other} onChange={(v, other) => keep({ ...times, all: { v, other } })} hint="Narx yozgan taomingiz ostida uning vaqtini alohida o‘zgartirasiz" /></div>
         {groups.map(([c, l]) => (

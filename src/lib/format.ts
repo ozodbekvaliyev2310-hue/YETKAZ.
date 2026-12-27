@@ -30,7 +30,7 @@ export function trackState(status: OrderStatus, courier?: string | null, pickup?
     case 'ON_THE_WAY': return { step: 3, title: 'Kuryerda', sub: courier ? tf('{0} sizga olib boryapti', courier) : 'Kuryer sizga olib boryapti' };
     case 'YETKAZILDI': return { step: 4, title: 'Yetkazildi', sub: 'Yoqimli ishtaha!' };
     case 'BEKOR': return { step: -1, title: 'Bekor qilindi', sub: '' };
-    default: return { step: -1, title: /^Mijoz buyurtmani olmadi/.test(reason || '') ? 'Buyurtma topshirilmadi' : 'Kafe qabul qila olmadi', sub: '' };
+    default: return { step: -1, title: /^Mijoz buyurtmani olmadi/.test(reason || '') ? 'Buyurtma topshirilmadi' : /natijasini belgilamadi/.test(reason || '') ? 'Buyurtma yopildi' : 'Kafe qabul qila olmadi', sub: '' };
   }
 }
 

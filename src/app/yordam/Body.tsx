@@ -20,7 +20,7 @@ export function Body() {
       <section className="card help-list">
         <h2>Buyurtma beruvchiga</h2>
         <Q q="Qanday buyurtma beraman?">Kafeni tanlaysiz, taomlarni savatga qo‘shasiz, ism, telefon va manzilingizni yozasiz. Ro‘yxatdan o‘tish shart emas.</Q>
-        <Q q="Qanday to‘layman?">Naqd pulni kuryerga berasiz. Kafe yoqqan bo‘lsa, uning kartasiga o‘tkazsangiz ham bo‘ladi: karta raqami buyurtmadan keyin chiqadi.</Q>
+        <Q q="Qanday to‘layman?">Naqd pulni kuryerga berasiz. Kafe yoqqan bo‘lsa, uning kartasiga o‘tkazsangiz ham bo‘ladi: karta raqami kafe buyurtmani qabul qilgach chiqadi. O‘tkazgach “Pulni o‘tkazdim”ni bosing: buyurtma yopilsa, pulni kafe qaytaradi.</Q>
         <Q q="Yetkazish qancha turadi?">{tj('Narxni har bir kafe o‘zi belgilaydi. {0}', <FeeNote />)}</Q>
         <Q q="O‘zim olib ketsam bo‘ladimi?">Kafe yoqqan bo‘lsa — ha. Savatda “O‘zim olib ketaman”ni tanlaysiz, yetkazish puli olinmaydi. Taom tayyor bo‘lganda holatida ko‘rinadi.</Q>
         <Q q="Buyurtmam qayerda ekanini qanday bilaman?">{tj('{0} sahifasida holati ko‘rinadi: qabul qilindi, tayyorlanmoqda, kuryerda, yetkazildi. Boshqa telefondan telefon va buyurtma raqami bilan topasiz.', <Link href="/orders/">Buyurtmalar</Link>)}</Q>

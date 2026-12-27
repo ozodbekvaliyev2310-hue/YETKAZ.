@@ -652,3 +652,9 @@ Arizada va Kafe sozlamalarida har tuman qatorida “Mahallani tanlash” bor: bu
 - **Saytdagi xatolar**: Super Admin → Yana → Audit jurnal. Ism, raqam, manzil yozilmaydi, 30 kunda o‘chadi (`lib/report.ts`, `client_errors`).
 - Eski telefonlar: `package.json` dagi `browserslist` (Chrome 87+, iOS 14+). Olib tashlansa eski telefonlarda sayt ochilmaydi.
 - Vaqt serverdan olinadi (`lib/clock.ts`): telefon soati noto‘g‘ri bo‘lsa ham kafe holati to‘g‘ri chiqadi.
+
+## 52. Taom soni, kartaga o‘tkazma, unutilgan zakaz (038)
+- **Taom soni** (`products.stock_mode`, `StockPick.tsx`): `KUNLIK` — har kuni 05:00 da (Toshkent) `daily_stock` ga qaytadi, “Tugadi” ham ochiladi; `CHEKSIZ` — sanalmaydi (bazada doim 9999 turadi, saytda ko‘rinmaydi); `QOLDIQ` — do‘kon mahsuloti, o‘zi to‘lmaydi.
+- **Kartaga o‘tkazma**: karta raqami faqat kafe qabul qilgach chiqadi. Mijoz “Pulni o‘tkazdim”, sotuvchi “Pul tushdi” yoki “Tushmagan”ni bosadi. Buyurtma yopilsa, “Pulni qaytarish kerak” ro‘yxatida turadi, qaytargach “Pulni qaytardim” bosiladi. Pulni sayt o‘tkazmaydi.
+- **Unutilgan zakaz** (`nag_stuck`, har daqiqada; muddatlar `stuck_minutes` va `lib/stuck.ts` da bir xil bo‘lsin): sotuvchiga 15 daqiqa oralab ko‘pi bilan 3 ta eslatma, 12 soat natijasiz tursa yopiladi. Sotuvchi 7 kun ichida “Aslida yetkazilgan edi” deb tuzata oladi.
+- Tartib: baza (038) → `notify` → sayt.

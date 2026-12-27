@@ -136,7 +136,7 @@ export function CourierPanel({ me }: { me: Profile }) {
         <div className={'kr-money ' + (collect ? 'cash' : 'paid')}>
           <TIcon name={collect ? 'cash' : 'circle-check'} size={18} sw={2} />
           <span>{collect ? <>{tj('Mijozdan naqd oling: {0}', <strong className="tabular">{fmt(o.total)}</strong>)}</>
-            : o.payment_method === 'TRANSFER' && o.payment_status !== 'PAID' ? <>{tj('Mijoz kafe kartasiga o‘tkazadi ({0}) — naqd olinmaydi', <span className="tabular">{fmt(o.total)}</span>)}</>
+            : o.payment_method === 'TRANSFER' && o.payment_status !== 'PAID' ? <>{tj('Kartaga o‘tkazma ({0}): chekini so‘rang, naqd olinmaydi', <span className="tabular">{fmt(o.total)}</span>)}</>
             : <>{tj('To‘langan ({0}) — pul olinmaydi', PAY_LABEL[o.payment_method])}</>}</span>
         </div>
         {action}

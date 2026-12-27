@@ -415,7 +415,7 @@ export default function CartPage() {
             <div className="col g-2" role="radiogroup" aria-label="To‘lov usuli">
               <PayOption icon="cash" title="Naqd pul" sub={pickup ? 'Olib ketayotganda to‘laysiz' : 'Kuryerga to‘laysiz'} on={pay === 'CASH'} onClick={() => setPay('CASH')} />
               <PayOption icon="arrows-exchange" title="Kafe kartasiga o‘tkazma"
-                sub={acceptsTransfer ? 'Karta raqami buyurtmadan keyin beriladi' : 'Bu kafe hali yoqmagan'}
+                sub={acceptsTransfer ? 'Karta raqami kafe qabul qilgach chiqadi' : 'Bu kafe hali yoqmagan'}
                 on={pay === 'TRANSFER'} disabled={!acceptsTransfer} onClick={() => setPay('TRANSFER')} />
               {PAYME_ON && <PayOption icon="credit-card" title="Payme" sub="Uzcard / Humo — hozir onlayn to‘laysiz" on={pay === 'PAYME'} onClick={() => setPay('PAYME')} />}
               {CLICK_ON && <PayOption icon="credit-card" title="Click" sub="Uzcard / Humo — hozir onlayn to‘laysiz" on={pay === 'CLICK'} onClick={() => setPay('CLICK')} />}

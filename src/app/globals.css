@@ -997,7 +997,7 @@ body { overflow: visible; }
 .sc .sc-body { padding-top: 36px; }
 .payout-box { border: 1.5px solid var(--green-border); background: var(--green-soft); border-radius: 14px; padding: 14px; }
 .payout-title { font-size: 13px; font-weight: 700; color: var(--ink-2); }
-.payout-num { font-size: 19px; letter-spacing: .04em; color: var(--ink); }
+.payout-num { font-size: 17.5px; letter-spacing: .01em; color: var(--ink); white-space: nowrap; }
 .payout-holder { font-size: 12.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; }
 
 /* v16 — 3 bosqichli buyurtma: Savat → Manzil → Tasdiqlash (rasmdagidek) */
@@ -2126,3 +2126,12 @@ html:not([lang="uz"]) .rs-acts .btn { font-size: 12.5px; padding: 0 4px; } @medi
 @media (max-width: 920px) { html:not([lang="uz"]) .panel-lbl { font-size: clamp(9px, 2.75vw, 11.5px); letter-spacing: -0.03em; } html:not([lang="uz"]) .panel-btn { padding: 8px 0; } }
 html:not([lang="uz"]) .panel-ttl { white-space: normal; line-height: 1.2; }
 @media (max-width: 350px) { html:not([lang="uz"]) .btn { white-space: normal; line-height: 1.15; } html:not([lang="uz"]) .badge-solid { font-size: 10.5px; padding-left: 7px; padding-right: 7px; } }
+
+/* 038: o'tkazma, unutilgan zakaz, kunlik son */
+.oc-call { display: flex; align-items: center; justify-content: space-between; gap: 10px; } .oc-call .btn { flex-shrink: 0; }
+.oc-pay { display: flex; flex-direction: column; gap: 10px; } .oc-pay .btn { min-height: 44px; }
+.oc-late { display: flex; align-items: center; gap: 6px; color: var(--red); } .oc-late svg { flex-shrink: 0; }
+.oc-h { font-size: 17px; font-weight: 800; }
+.payout-said { display: flex; align-items: center; gap: 7px; font-size: 14px; color: var(--green-hover); }
+.pr-day { color: var(--muted); font-size: 12px; white-space: nowrap; }
+.payout-box .between { flex-wrap: wrap; }

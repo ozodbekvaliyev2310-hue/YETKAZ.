@@ -147,7 +147,7 @@ export function ProductCard({ p, storeName, storePrep, layout, demo }: { p: Prod
               <div style={{ fontSize: 12.5, color: 'var(--muted)' }}>{p.unit}</div>
               {time && <div className="pc-time"><TIcon name="clock" size={14} sw={2.2} />{time}</div>}
             </div>
-            <span className={'badge tabular ' + (!out ? 'badge-green' : 'badge-red')}>{!out ? tf('Zaxirada: {0} ta', p.stock) : 'Tugadi'}</span>
+            <span className={'badge tabular ' + (!out ? 'badge-green' : 'badge-red')}>{out ? 'Tugadi' : p.stock_mode === 'CHEKSIZ' ? 'Sotuvda' : tf('Zaxirada: {0} ta', p.stock)}</span>
           </div>
           {opts && !out && <OptionPick p={p} left={p.stock - picked} onAdd={(v, n) => { if (add(p, storeName, false, v, n) !== 'nostock') setOpen(false); }} />}
           {!opts && <div className="grid-2">

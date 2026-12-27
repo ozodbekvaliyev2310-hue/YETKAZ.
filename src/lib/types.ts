@@ -118,6 +118,9 @@ export interface Store {
 /** Porsiya yoki qo'shimcha (032) */
 export interface Option { name: string; price: number }
 
+/** 038: KUNLIK — har kuni daily_stock ga qaytadi; CHEKSIZ — sanalmaydi; QOLDIQ — ombordagi son */
+export type StockMode = 'KUNLIK' | 'CHEKSIZ' | 'QOLDIQ';
+
 export interface Product {
   id: string;
   store_id: string;
@@ -130,6 +133,8 @@ export interface Product {
   stock: number;
   popular: boolean;
   is_active: boolean;
+  stock_mode?: StockMode;
+  daily_stock?: number | null;
   /** Kafe bir bosishda "Tugadi" qilgan — zaxira soniga qaramay sotilmaydi */
   sold_out?: boolean;
   image_url: string | null;
@@ -154,6 +159,12 @@ export interface Order {
   /** Kafe yangi raqam bilan gaplashgan bo'lsa: kim va qachon (019) */
   call_checked_at?: string | null;
   call_checked_name?: string | null;
+  /** 038: hozirgi holat qachon boshlangan; mijoz "o'tkazdim" dedi; kafe "tushdi" / "tushmagan" dedi; 12 soatda o'zi yopilgan */
+  status_at?: string | null;
+  transfer_at?: string | null;
+  transfer_ok_at?: string | null;
+  transfer_no_at?: string | null;
+  auto_closed?: boolean;
   id: number;
   tracking_token: string;
   customer_id?: string | null;

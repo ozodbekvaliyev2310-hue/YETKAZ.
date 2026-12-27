@@ -87,6 +87,7 @@ function TrackInner() {
           if (error) toast(errText(error), 'error'); else { toast('Buyurtma bekor qilindi', 'info'); load(); }
         }}
         onRate={() => setRate(true)}
+        onChange={load}
       />
       {!isFinalStatus(order.status) && <OrderAlerts token={token} pickup={order.pickup} />}
       {order.status === 'YETKAZILDI' && <LoyaltyNote info={loyalty} />}
