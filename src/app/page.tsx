@@ -121,6 +121,16 @@ export default function HomePage() {
     load(0);
   }, [key, load, refresh, locSaved, first]);
 
+  // Ilova orqa fonda turib qaytganda (5 daqiqadan keyin) ro'yxat o'zi yangilanadi: ochiq/yopiq, yangi kafe, narx
+  const shownAt = useRef(0);
+  useEffect(() => { shownAt.current = Date.now(); }, [data]);
+  const count = data?.items.length || 0;
+  useEffect(() => {
+    const on = () => { if (!document.hidden && count && Date.now() - shownAt.current > MEMO_MS) { shownAt.current = Date.now(); refresh(count); } };
+    document.addEventListener('visibilitychange', on);
+    return () => document.removeEventListener('visibilitychange', on);
+  }, [count, refresh]);
+
   // Asosiy ro'yxat (filtrsiz) telefonda saqlanadi
   useEffect(() => {
     if (!data || sort !== 'near' || q || favOnly) return;

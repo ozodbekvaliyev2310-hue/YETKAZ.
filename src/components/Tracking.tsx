@@ -83,7 +83,7 @@ function TransferInfo({ o, onDone }: { o: Order; onDone: () => void }) {
     return <div className="notice col g-2"><span>Kafe kartasiga pul o‘tkazib bo‘lganmidingiz?</span><SaidButton o={o} onDone={onDone}>Ha, o‘tkazganman</SaidButton></div>;
   }
   if (o.payment_status === 'PAID') return o.status === 'YETKAZILDI' ? null : <div className="notice green">Pul kafe kartasiga tushdi. Boshqa to‘lov yo‘q.</div>;
-  return o.status === 'YETKAZILDI' ? null : <PayoutBox o={o} onDone={onDone} />;
+  return o.status === 'YETKAZILDI' && !o.payout ? null : <PayoutBox o={o} onDone={onDone} />;
 }
 
 const STEP_ICONS = ['circle-check', 'chef-hat', 'motorbike', 'home'];

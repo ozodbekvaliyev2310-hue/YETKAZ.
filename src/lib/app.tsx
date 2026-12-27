@@ -182,6 +182,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setSavedOrders(Array.isArray(so) ? so : []);
     setGuestState(readLS<GuestInfo>(GUEST_KEY, { name: '', phone: '+998 ' }));
 
+    // Sayt ikki oynada ochiq bo'lsa savat bir xil turadi
+    const other = (e: StorageEvent) => {
+      if (e.key !== CART_KEY) return;
+      const c = readLS<{ items: CartItem[]; storeName: string }>(CART_KEY, { items: [], storeName: '' });
+      setCart(Array.isArray(c.items) ? c.items : []); setCartStoreName(c.storeName || '');
+    };
+    window.addEventListener('storage', other);
     let active = true;
     watchErrors();
     // Viloyat, tuman, tarif va sozlamalar: telefondagi nusxasi darhol, yangisi orqa fonda bitta so'rov bilan
@@ -213,7 +220,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setSession(sess);
       loadProfile(sess?.user.id);
     });
-    return () => { active = false; window.removeEventListener('yetkaz:online', again); sub.subscription.unsubscribe(); };
+    return () => { active = false; window.removeEventListener('storage', other); window.removeEventListener('yetkaz:online', again); sub.subscription.unsubscribe(); };
   }, [loadProfile]);
 
   // Sevimlilar va manzillar: mehmonniki qurilmada; hisobga kirganda hisobiga ko'chiriladi va qurilmadan o'chiriladi
@@ -289,7 +296,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(async () => {
     await Promise.race([pushOff(), new Promise((r) => setTimeout(r, 2000))]); // tarmoq sekin bo'lsa chiqish kutib qolmasin
-    await supabase.auth.signOut();
+    clearResume();
+    await supabase.auth.signOut({ scope: 'local' }); // faqat shu telefon: panel boshqa telefonlarda ochiq qoladi
     setProfile(null); clearResume();
     toast('Tizimdan chiqdingiz', 'info');
   }, [toast]);

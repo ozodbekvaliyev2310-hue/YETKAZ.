@@ -49,6 +49,15 @@ export default function OrdersPage() {
   }, [session, savedOrders]);
 
   useEffect(() => { if (ready) load(); }, [ready, load]);
+  // Holat o'zi yangilanadi: faol buyurtma bo'lsa har 20 soniyada, sahifaga qaytganda — darhol
+  const going = !!orders?.some((o) => !isFinalStatus(o.status));
+  useEffect(() => {
+    if (!ready) return;
+    const again = () => { if (!document.hidden) load(); };
+    document.addEventListener('visibilitychange', again);
+    const t = going ? setInterval(again, 20000) : undefined;
+    return () => { document.removeEventListener('visibilitychange', again); clearInterval(t); };
+  }, [ready, load, going]);
 
   const find = async (e: React.FormEvent) => {
     e.preventDefault();

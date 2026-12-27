@@ -1,5 +1,6 @@
 'use client';
 
+import { nowMs } from '@/lib/clock';
 import { ErrorBox } from '@/components/ui';
 import { tf, tj } from '@/lib/i18n';
 import { useSection } from '@/lib/resume';
@@ -29,13 +30,13 @@ function StoreHero({ store, boss, planName, onChanged }: { store: Store; boss: b
   const { toast } = useApp();
   const [busy, setBusy] = useState(false);
   const [qr, setQr] = useState(false);
-  const live = store.status === 'APPROVED' && !!store.plan_paid_until && new Date(store.plan_paid_until) > new Date(); // tarifi tugagan do'kon buyurtma olmaydi
+  const live = store.status === 'APPROVED' && !!store.plan_paid_until && new Date(store.plan_paid_until).getTime() > nowMs(); // tarifi tugagan do'kon buyurtma olmaydi
   const open = live && storeOpenNow(store);
   const toggle = async () => {
     setBusy(true);
     const { error } = await supabase.from('stores').update({ is_open: !store.is_open }).eq('id', store.id);
     setBusy(false);
-    if (error) { toast(tf('Saqlanmadi: {0}', error.message)); return; }
+    if (error) { toast(errText(error), 'error'); return; }
     toast(store.is_open ? 'Buyurtma qabul qilish to‘xtatildi' : 'Buyurtma qabul qilish yoqildi');
     onChanged();
   };
@@ -147,7 +148,7 @@ export default function SellerPage() {
   const plan = plans.find((p) => p.id === store.plan_id);
   const due = planDue(store, plans);
   const paid = store.plan_paid_until ? new Date(store.plan_paid_until) : null;
-  const left = paid ? paid.getTime() - Date.now() : -1;
+  const left = paid ? paid.getTime() - nowMs() : -1;
   const pay = <a href={SUPPORT_TG_URL} target="_blank" rel="noopener noreferrer" className="warn-link">{SUPPORT_TG}</a>;
   const warn = store.status === 'BLOCKED' ? 'Do‘kon bloklangan — mijozlarga ko‘rinmaydi.'
     : !paid || left <= 0 ? <>{tj('{0} tugagan — do‘kon mijozlarga ko‘rinmaydi. Mahsulot va buyurtmalaringiz joyida. To‘lov: {1}', plan?.is_trial ? 'Sinov muddati' : 'Tarif muddati', pay)}</>

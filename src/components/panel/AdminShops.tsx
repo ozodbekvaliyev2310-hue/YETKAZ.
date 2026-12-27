@@ -1,5 +1,6 @@
 'use client';
 
+import { nowMs } from '@/lib/clock';
 import { fold } from '@/lib/search';
 import { tf, tj } from '@/lib/i18n';
 import { useCallback, useEffect, useState } from 'react';
@@ -16,7 +17,7 @@ import { ApproveModal } from './AdminPanel';
 type Row = Store & { owner: Pick<Profile, 'email' | 'full_name' | 'phone'> | null };
 type Tab = 'soon' | 'on' | 'off';
 const DAY = 864e5;
-const leftMs = (s: Store) => (s.plan_paid_until ? new Date(s.plan_paid_until).getTime() - Date.now() : -Infinity);
+const leftMs = (s: Store) => (s.plan_paid_until ? new Date(s.plan_paid_until).getTime() - nowMs() : -Infinity);
 const isSoon = (s: Store) => s.status === 'APPROVED' && leftMs(s) <= 3 * DAY;
 
 /** Super Admin uchun oddiy ro'yxat: qaysi do'kon tarifi qachon tugaydi, eslatma yuborish va uzaytirish. Muddati yaqini tepada */

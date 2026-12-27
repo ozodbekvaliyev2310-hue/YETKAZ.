@@ -109,7 +109,7 @@ export function Modal({ open, onClose, wide, children }: { open: boolean; onClos
   if (!open && !shown) return null;
   return (
     <div className={'backdrop' + (open ? '' : ' closing')} onMouseDown={(e) => { if (open && e.target === e.currentTarget) onClose(); }}>
-      <div className={'modal' + (wide ? ' wide' : '')} role="dialog" aria-modal="true">{open ? children : last.current}</div>
+      <div className={'modal' + (wide ? ' wide' : '')} role="dialog" aria-modal="true" ref={(el) => { const t = el?.querySelector('h2,h3')?.textContent; if (el && t) el.setAttribute('aria-label', t); }}>{open ? children : last.current}</div>
     </div>
   );
 }

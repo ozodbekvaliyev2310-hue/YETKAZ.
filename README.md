@@ -658,3 +658,10 @@ Arizada va Kafe sozlamalarida har tuman qatorida “Mahallani tanlash” bor: bu
 - **Kartaga o‘tkazma**: karta raqami faqat kafe qabul qilgach chiqadi. Mijoz “Pulni o‘tkazdim”, sotuvchi “Pul tushdi” yoki “Tushmagan”ni bosadi. Buyurtma yopilsa, “Pulni qaytarish kerak” ro‘yxatida turadi, qaytargach “Pulni qaytardim” bosiladi. Pulni sayt o‘tkazmaydi.
 - **Unutilgan zakaz** (`nag_stuck`, har daqiqada; muddatlar `stuck_minutes` va `lib/stuck.ts` da bir xil bo‘lsin): sotuvchiga 15 daqiqa oralab ko‘pi bilan 3 ta eslatma, 12 soat natijasiz tursa yopiladi. Sotuvchi 7 kun ichida “Aslida yetkazilgan edi” deb tuzata oladi.
 - Tartib: baza (038) → `notify` → sayt.
+
+## 53. Birma-bir tekshiruvda topilgan xatolar (039)
+- **Chiqish faqat shu telefonda** (`signOut({ scope: 'local' })`): oldin bitta telefon chiqsa, o‘sha panel ochiq hamma telefon yopilardi. Hammasini yopish kerak bo‘lsa — Parollar bo‘limida parolni almashtiring.
+- **O‘tkazma**: “Yetkazildi” pul tushdi degani emas. Sotuvchi “Pul tushdi”ni bosmaguncha to‘lanmagan turadi va panelda eslatiladi (7 kun).
+- **Kuryer** tugmani ikki marta bossa xato chiqmaydi; kuryer almashsa “unutilgan” muddati qaytadan sanaladi.
+- **Sozlamalarni saqlash** tepada yopilgan do‘konni qayta ochib yubormaydi.
+- “Buyurtmalarim”, bosh sahifa va menyu ochiq turib qaytilganda o‘zi yangilanadi; savat ikki oynada bir xil; tarif muddati telefon soatiga emas, server vaqtiga qarab ko‘rsatiladi; promokod o‘chirishdan oldin so‘raladi.

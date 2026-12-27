@@ -1,5 +1,6 @@
 'use client';
 
+import { nowMs } from '@/lib/clock';
 import { fold } from '@/lib/search';
 import { tf, tj, tm, tr } from '@/lib/i18n';
 import { addressProblem } from '@/lib/address';
@@ -46,15 +47,16 @@ import { INVITE_ROLE, prettyCode } from '../Invite';
 /* ------------------------------------------------------------------ */
 /* Buyurtmalar (sotuvchi / menejer)                                    */
 /* ------------------------------------------------------------------ */
-type OFilter = 'new' | 'work' | 'done' | 'refund';
+type OFilter = 'new' | 'work' | 'done' | 'refund' | 'owed';
 const GROUPS: Record<OFilter, OrderStatus[]> = {
   new: ['YANGI'],
   work: ['TASDIQLANDI', 'TAYYORLANMOQDA', 'TAYYOR', 'ON_THE_WAY'],
   refund: ['BEKOR', 'RAD_ETILDI'],
+  owed: ['YETKAZILDI'],
   done: ['YETKAZILDI', 'BEKOR', 'RAD_ETILDI'],
 };
 const PAGE = 30;
-type Counts = { new: number; work: number; done: number; today: number; refund?: number; stuck?: number };
+type Counts = { new: number; work: number; done: number; today: number; refund?: number; stuck?: number; owed?: number };
 
 /** view — Admin: buyurtmalarni faqat ko'radi. Qabul qilish va holatlar sotuvchida (baza ham tekshiradi) */
 export function OrdersBoard({ store, onNewCount, view = false }: { store: Store; onNewCount?: (n: number) => void; view?: boolean }) {
@@ -85,6 +87,7 @@ export function OrdersBoard({ store, onNewCount, view = false }: { store: Store;
     const my = ++gen.current;
     let query = supabase.from('orders').select('*, order_items(*)').eq('store_id', store.id).in('status', GROUPS[filter]);
     if (filter === 'refund') query = query.eq('payment_status', 'REFUND_NEEDED');
+    if (filter === 'owed') query = query.eq('payment_method', 'TRANSFER').eq('payment_status', 'PENDING').gt('status_at', new Date(nowMs() - 7 * 864e5).toISOString());
     const t = q.trim().replace(/^#/, '');
     if (/^\d{3}\s?\d{3}$|^\d{6,9}$/.test(t)) query = query.eq('id', Number(t.replace(/\s/g, '')));
     else if (/^[+\d\s]{5,}$/.test(t)) query = query.ilike('customer_phone', '%' + t.replace(/\s/g, '') + '%');
@@ -192,7 +195,11 @@ export function OrdersBoard({ store, onNewCount, view = false }: { store: Store;
       {!!counts.stuck && filter !== 'work' && (
         <div className="notice oc-call"><span>{tj('{0} ta zakaz joyida turib qoldi. Holatini belgilang.', counts.stuck)}</span><button type="button" className="btn btn-outline btn-sm" onClick={() => goto('work')}>Ko‘rish</button></div>
       )}
+      {!!counts.owed && filter !== 'owed' && (
+        <div className="notice oc-call"><span>{tj('{0} ta yetkazilgan zakazda karta o‘tkazmasi tasdiqlanmagan. Pul tushganini tekshiring.', counts.owed)}</span><button type="button" className="btn btn-outline btn-sm" onClick={() => goto('owed')}>Ko‘rish</button></div>
+      )}
       {filter === 'refund' && <h3 className="oc-h">Pulni qaytarish kerak</h3>}
+      {filter === 'owed' && <h3 className="oc-h">Pul tushganini tekshiring</h3>}
       {orders === null ? <Loader kind="list" /> : !orders.length ? <Empty>{q ? 'Qidiruv bo‘yicha buyurtma topilmadi.' : 'Bu bo‘limda buyurtma yo‘q.'}</Empty> : orders.map((o) => (
         <article key={o.id} className={'card oc' + (o.status === 'YANGI' ? ' new' : '')} style={busyId === o.id ? { opacity: 0.6 } : undefined}>
           <header className="oc-head">
@@ -219,7 +226,7 @@ export function OrdersBoard({ store, onNewCount, view = false }: { store: Store;
             <em className={o.payment_status === 'PAID' ? 'ok' : ''}>{PAY_LABEL[o.payment_method]} • {PAY_STATUS_LABEL[o.payment_status]}</em>
           </div>
           {stuckMinutes(o) > 0 && (() => { const [n, u] = spentParts(stuckMinutes(o)); return <p className="oc-tip oc-late"><TIcon name="clock" size={16} sw={2.2} /> {u === 'soat' ? tf('{0} soatdan beri “{1}” holatida. Unutilmadimi?', n, statusOf(o)) : tf('{0} daqiqadan beri “{1}” holatida. Unutilmadimi?', n, statusOf(o))}</p>; })()}
-          {o.payment_method === 'TRANSFER' && o.payment_status === 'PENDING' && GROUPS.work.includes(o.status) && (
+          {o.payment_method === 'TRANSFER' && o.payment_status === 'PENDING' && (GROUPS.work.includes(o.status) || o.status === 'YETKAZILDI') && (
             <div className={'notice oc-pay' + (o.transfer_at && !o.transfer_no_at ? ' green' : '')}>
               <span>{o.transfer_no_at ? 'Pul tushmagan deb belgilangan. Tushsa, belgilang.' : o.transfer_at ? tj('Mijoz {0} o‘tkazdim dedi • {1}. Kartangizni tekshiring.', <strong className="tabular">{fmt(o.total)}</strong>, dateTimeLabel(o.transfer_at)) : 'Mijoz hali pul o‘tkazmadi.'}</span>
               {!view && <div className="row g-2 wrap">
@@ -682,6 +689,9 @@ export function StoreSettings({ store, onSaved }: { store: Store; onSaved: () =>
   // Saqlamay chiqib ketgan bo'lsa — yozganlari joyida
   const [back] = useState(() => takeDraft<{ f: typeof initial; uploads: string[] }>(dk));
   const [f, setF] = useState(back?.f || initial);
+  // "Qabul" tepadagi tugma yoki boshqa telefondan ham almashadi: shu yerda bosilmagan bo'lsa, eski holat bilan bosib yozilmaydi
+  const touched = useRef(false);
+  useEffect(() => { touched.current = false; setF((x) => (x.is_open === store.is_open ? x : { ...x, is_open: store.is_open })); }, [store.is_open]);
   const uploads = useRef<string[]>(back?.uploads || []);
   useEffect(() => { if (back) toast('Saqlanmagan o‘zgarishlaringiz tiklandi', 'info'); return () => clearDraft(dk); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const started = useRef(false);
@@ -715,7 +725,7 @@ export function StoreSettings({ store, onSaved }: { store: Store; onSaved: () =>
     const { error } = await supabase.from('stores').update({
       name: f.name.trim(), category: f.category, description: f.description.trim(), phone: tel,
       region_id: f.loc.regionId, district: f.loc.district, mfy: f.loc.mfy.trim(), address: f.loc.address.trim(), landmark: f.loc.landmark.trim(), lat: f.loc.lat, lng: f.loc.lng,
-      schedule: f.schedule, delivery_fee: dl.fee, free_from: f.dl.freeFrom, delivery_areas: dl.areas, min_order: minOrder, is_open: f.is_open,
+      schedule: f.schedule, delivery_fee: dl.fee, free_from: f.dl.freeFrom, delivery_areas: dl.areas, min_order: minOrder, ...(f.is_open !== store.is_open && touched.current ? { is_open: f.is_open } : {}),
       banner_url: f.banner_url, logo_url: f.logo_url, storefront_url: f.storefront_url, prep_minutes: prep,
       ...(store.pickup_enabled !== undefined ? { pickup_enabled: f.pickup, loyalty_every: f.loyalty ? every : null, loyalty_pct: f.loyalty ? lpct : null } : {}),
       ...(store.needs_courier !== undefined && f.needCourier !== store.needs_courier ? { needs_courier: f.needCourier } : {}),
@@ -738,7 +748,7 @@ export function StoreSettings({ store, onSaved }: { store: Store; onSaved: () =>
       <div className="between wrap">
         <h2 style={{ fontSize: 20, fontWeight: 800 }}>Kafe sozlamalari</h2>
         <div className="row g-2">
-          <button type="button" className={'btn btn-sm ' + (f.is_open ? 'btn-soft' : 'btn-danger-soft')} onClick={() => setF({ ...f, is_open: !f.is_open })}>{f.is_open ? 'Buyurtma qabul qilinadi' : 'Qabul to‘xtatilgan'}</button>
+          <button type="button" className={'btn btn-sm ' + (f.is_open ? 'btn-soft' : 'btn-danger-soft')} onClick={() => { touched.current = true; setF({ ...f, is_open: !f.is_open }); }}>{f.is_open ? 'Buyurtma qabul qilinadi' : 'Qabul to‘xtatilgan'}</button>
           <button type="button" className="btn btn-outline btn-sm" onClick={() => setQr(true)}>QR kod</button>
           <CardButton store={store} />
         </div>
@@ -942,7 +952,7 @@ interface Promo { id: string; code: string; pct: number; min_amount: number; max
 const emptyPromo = { code: '', pct: '10', min: '0', max: '', until: '' };
 
 export function PromosAdmin({ store }: { store: Store }) {
-  const { toast } = useApp();
+  const { toast, ask } = useApp();
   const [items, setItems] = useState<Promo[] | null>(null);
   const [np, setNp] = useState(emptyPromo);
   const [busy, setBusy] = useState(false);
@@ -961,7 +971,7 @@ export function PromosAdmin({ store }: { store: Store }) {
     if (!(pct >= 1 && pct <= 90)) { toast('Chegirma 1% dan 90% gacha', 'error'); return; }
     if (items?.some((x) => x.code === code)) { toast('Bu kod allaqachon bor', 'error'); return; }
     const until = np.until ? new Date(np.until + 'T23:59:59+05:00').toISOString() : null;
-    if (until && new Date(until) < new Date()) { toast('Tugash sanasi o‘tib ketgan', 'error'); return; }
+    if (until && new Date(until).getTime() < nowMs()) { toast('Tugash sanasi o‘tib ketgan', 'error'); return; }
     setBusy(true);
     const { error } = await supabase.from('promos').insert({
       store_id: store.id, code, pct, min_amount: Math.max(0, Math.round(Number(np.min) || 0)),
@@ -975,12 +985,13 @@ export function PromosAdmin({ store }: { store: Store }) {
     if (error) toast(errText(error), 'error'); else load();
   };
   const remove = async (p: Promo) => {
+    if (!(await ask(tf('“{0}” promokodi o‘chirilsinmi?', p.code), 'O‘chirish'))) return;
     const { error } = await supabase.from('promos').delete().eq('id', p.id);
     if (error) toast(errText(error), 'error'); else { toast(tf('{0} o‘chirildi', p.code), 'info'); load(); }
   };
   const state = (p: Promo) => {
     if (!p.active) return { t: 'O‘chiq', c: 'badge-amber' };
-    if (p.expires_at && new Date(p.expires_at) < new Date()) return { t: 'Muddati tugagan', c: 'badge-red' };
+    if (p.expires_at && new Date(p.expires_at).getTime() < nowMs()) return { t: 'Muddati tugagan', c: 'badge-red' };
     if (p.max_uses && p.used_count >= p.max_uses) return { t: 'Limit tugagan', c: 'badge-red' };
     return { t: 'Faol', c: 'badge-green' };
   };

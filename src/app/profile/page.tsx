@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ownerKey } from '@/components/OwnerFlow';
 import { InviteBox } from '@/components/Invite';
@@ -36,7 +36,8 @@ function ProfileInner() {
   const [addr, setAddr] = useState({ regionId: 'fergana', district: '', mfy: '' });
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => { if (ready && !session) router.replace(taklif ? '/login/?taklif=' + taklif : '/login/?next=/profile/'); }, [ready, session, router, taklif]);
+  const leaving = useRef(false); // o'zi chiqyapti: kirish sahifasiga emas, bosh sahifaga o'tadi
+  useEffect(() => { if (ready && !session && !leaving.current) router.replace(taklif ? '/login/?taklif=' + taklif : '/login/?next=/profile/'); }, [ready, session, router, taklif]);
   useEffect(() => {
     if (profile) {
       setName(profile.full_name); setPhone(profile.phone);
@@ -116,7 +117,7 @@ function ProfileInner() {
       {profile.role === 'customer' && !taklif && <InviteBox />}
       <div className="grid-2">
         <Link href="/orders/" className="btn btn-soft">Buyurtmalarim</Link>
-        <button type="button" className="btn btn-danger-soft" onClick={async () => { await signOut(); router.replace('/'); }}>Chiqish</button>
+        <button type="button" className="btn btn-danger-soft" onClick={async () => { leaving.current = true; await signOut(); router.replace('/'); }}>Chiqish</button>
       </div>
       {!profile.panel && <DeleteAccount profile={profile} />}
     </div>

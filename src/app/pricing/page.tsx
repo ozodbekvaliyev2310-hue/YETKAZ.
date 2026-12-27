@@ -1,5 +1,6 @@
 'use client';
 
+import { nowMs } from '@/lib/clock';
 import { tf, tj, tr } from '@/lib/i18n';
 import { addressProblem } from '@/lib/address';
 import Link from 'next/link';
@@ -117,11 +118,11 @@ function PricingInner() {
         </div>
       )}
       {myStore && myStore.status !== 'PENDING' && (
-        <div className={'notice ' + (myStore.status === 'APPROVED' ? 'green' : myStore.status === 'BLOCKED' ? 'red' : '')}>{tj('Do‘koningiz: {0} — {1}{2}', <strong>{myStore.name}</strong>, myStore.status === 'APPROVED' && (myStore.plan_paid_until && new Date(myStore.plan_paid_until) > new Date()
+        <div className={'notice ' + (myStore.status === 'APPROVED' ? 'green' : myStore.status === 'BLOCKED' ? 'red' : '')}>{tj('Do‘koningiz: {0} — {1}{2}', <strong>{myStore.name}</strong>, myStore.status === 'APPROVED' && (myStore.plan_paid_until && new Date(myStore.plan_paid_until).getTime() > nowMs()
             ? <>{tj('faol, tarif {0} gacha to‘langan. {1}', dateLabel(myStore.plan_paid_until), <Link href="/seller/" style={{ textDecoration: 'underline' }}>Panelga o‘tish</Link>)}</>
             : <>{tj('tasdiqlangan, lekin tarif to‘lanmagan — do‘kon mijozlarga ko‘rinmaydi. To‘lov: {0}', <a href={SUPPORT_TG_URL} target="_blank" rel="noopener noreferrer" className="warn-link">{SUPPORT_TG}</a>)}</>), myStore.status === 'BLOCKED' && (canRedo ? (hasOrders ? 'yopilgan. Unda buyurtmalar tarixi bor, shuning uchun o‘chirilmaydi — qayta ochishingiz mumkin. Alohida yangi do‘kon kerak bo‘lsa, boshqa raqam bilan oching.' : 'yopilgan. Pastdan tarif tanlasangiz, u o‘chiriladi va yangisi ochiladi.') : <>{tj('yopilgan. Ochish uchun adminga yozing: {0}', <a href={SUPPORT_TG_URL} target="_blank" rel="noopener noreferrer" className="warn-link">{SUPPORT_TG}</a>)}</>))}</div>
       )}
-      {myStore && (myStore.status === 'PENDING' || (myStore.status === 'APPROVED' && !(myStore.plan_paid_until && new Date(myStore.plan_paid_until) > new Date()))) && (() => {
+      {myStore && (myStore.status === 'PENDING' || (myStore.status === 'APPROVED' && !(myStore.plan_paid_until && new Date(myStore.plan_paid_until).getTime() > nowMs()))) && (() => {
         const due = planDue(myStore, plans);
         return due.amount === 0 ? null : <PlatformPay amount={due.amount} planName={due.plan?.name} storeName={myStore.name} app={myStore} phone={myStore.phone} renew={myStore.status === 'APPROVED'} />;
       })()}

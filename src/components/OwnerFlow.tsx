@@ -1,5 +1,6 @@
 'use client';
 
+import { nowMs } from '@/lib/clock';
 import { TIcon } from './Icons';
 import type { Store } from '@/lib/types';
 
@@ -16,7 +17,7 @@ export const ownerKey = {
   fresh(): string { const b = crypto.getRandomValues(new Uint8Array(24)); return 'Yk7-' + Array.from(b, (x) => x.toString(16).padStart(2, '0')).join(''); },
 };
 
-const isPaid = (s: Store) => !!s.plan_paid_until && new Date(s.plan_paid_until) > new Date();
+const isPaid = (s: Store) => !!s.plan_paid_until && new Date(s.plan_paid_until).getTime() > nowMs();
 const STEPS: [string, string][] = [
   ['Parollar qo‘yildi', 'PRO panelga raqamingiz va parolingiz bilan kirasiz'],
   ['Ariza yuborildi', 'Kafe ma’lumotlari bizda'],

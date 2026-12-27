@@ -196,7 +196,7 @@ function AdminGate({ open, onClose }: { open: boolean; onClose: () => void }) {
     }
     const { data: prof } = await supabase.from('profiles').select('role').eq('id', data.session.user.id).maybeSingle();
     if ((prof as { role?: string } | null)?.role !== 'super_admin') {
-      await supabase.auth.signOut();
+      await supabase.auth.signOut({ scope: 'local' });
       setBusy(false); setErr('Bu hisob administrator emas');
       return;
     }
@@ -240,7 +240,7 @@ export function Footer() {
             <span className="brand-mark foot-logo" onClick={logoTap} style={{ width: 28, height: 28, borderRadius: 8, boxShadow: 'none' }}><IconSend size={14} sw={2.2} /></span>
             <strong style={{ fontSize: 15 }}>YETKAZ</strong>
           </div>
-          <span style={{ fontSize: 12.5, color: 'var(--muted)' }}>{tj('© {0} YETKAZ — Har bir do‘kon — bitta platformada.', Math.max(2027, new Date().getFullYear()))}</span>
+          <span suppressHydrationWarning style={{ fontSize: 12.5, color: 'var(--muted)' }}>{tj('© {0} YETKAZ — Har bir do‘kon — bitta platformada.', Math.max(2027, new Date().getFullYear()))}</span>
           <span className="foot-partner"><Link href="/pricing/">Do‘kon ochish</Link></span>
           <LangLinks />
         </div>

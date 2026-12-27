@@ -87,6 +87,15 @@ function StoreInner() {
     return () => window.removeEventListener('yetkaz:online', r);
   }, [loadErr]);
 
+  // Menyu ochiq qolib, 5 daqiqadan keyin qaytilsa: tugagan taom va narx o'zi yangilanadi
+  const seenAt = useRef(0);
+  useEffect(() => { seenAt.current = Date.now(); }, [bundle]);
+  useEffect(() => {
+    const on = () => { if (!document.hidden && Date.now() - seenAt.current > 5 * 60000) { seenAt.current = Date.now(); setTryNo((n) => n + 1); } };
+    document.addEventListener('visibilitychange', on);
+    return () => document.removeEventListener('visibilitychange', on);
+  }, []);
+
   // QR orqali birinchi marta kirgan mijoz: manzili hali yo'q — kafe tumani taxminiy olinadi
   // (Farg'ona markazi emas), aniq narx uchun manzilni belgilash taklif qilinadi
   useEffect(() => {

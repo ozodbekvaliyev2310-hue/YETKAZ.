@@ -357,7 +357,6 @@ const d: Record<string, string> = {
  "Parolni almashtirish": "Сменить пароль",
  "Chiqish": "Выйти",
  "Kafe paneli — YETKAZ": "Панель кафе — YETKAZ",
- "Saqlanmadi: {0}": "Не сохранено: {0}",
  "Buyurtma qabul qilish to‘xtatildi": "Приём заказов остановлен",
  "Buyurtma qabul qilish yoqildi": "Приём заказов включён",
  "Hozir buyurtma qabul qilinmoqda": "Сейчас принимает заказы",
@@ -2152,6 +2151,9 @@ const d: Record<string, string> = {
  "Do‘kon 12 soat ichida natijasini belgilamadi": "Магазин не отметил результат за 12 часов",
  "Do'kon 12 soat ichida natijasini belgilamadi": "Магазин не отметил результат за 12 часов",
  "Bu buyurtmada o‘tkazma kutilmayapti": "По этому заказу перевод не ожидается",
- "Keyin belgilandi": "Отмечено позже"
+ "Keyin belgilandi": "Отмечено позже",
+ "“{0}” promokodi o‘chirilsinmi?": "Удалить промокод «{0}»?",
+ "{0} ta yetkazilgan zakazda karta o‘tkazmasi tasdiqlanmagan. Pul tushganini tekshiring.": "Доставлено без подтверждённого перевода: {0}. Проверьте, поступили ли деньги.",
+ "Pul tushganini tekshiring": "Проверьте поступление денег"
 };
 export default d;

@@ -1,5 +1,6 @@
 'use client';
 
+import { nowMs } from '@/lib/clock';
 import { fold } from '@/lib/search';
 import { tf, tj, tr } from '@/lib/i18n';
 import { mapAddress } from '@/lib/address';
@@ -439,7 +440,7 @@ export function AdminStores({ canEdit }: { canEdit: boolean }) {
             <tbody>
               {list.map((s) => {
                 const paid = s.plan_paid_until ? new Date(s.plan_paid_until) : null;
-                const active = paid && paid > new Date();
+                const active = paid && paid.getTime() > nowMs();
                 return (
                   <tr key={s.id}>
                     <td className="td-qr"><QrThumb slug={s.slug} name={s.name} onOpen={() => setQr(s)} /></td>

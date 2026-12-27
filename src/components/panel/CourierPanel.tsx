@@ -55,13 +55,18 @@ export function CourierPanel({ me }: { me: Profile }) {
     return () => { supabase.removeChannel(ch); clearInterval(t); };
   }, [me.id, load]);
 
+  const [busyId, setBusyId] = useState<number | null>(null); // bir bosish — bir amal
   const claim = async (o: Order) => {
+    setBusyId(o.id);
     const { error } = await supabase.rpc('claim_order', { p_order_id: o.id });
-    if (error) toast(errText(error), 'error'); else { toast(tf('{0} sizga biriktirildi', orderNo(o.id))); setTab('mine'); load(); }
+    if (error) toast(errText(error), 'error'); else { toast(tf('{0} sizga biriktirildi', orderNo(o.id))); setTab('mine'); }
+    await load(true); setBusyId(null);
   };
   const setStatus = async (o: Order, s: OrderStatus) => {
+    setBusyId(o.id);
     const { error } = await supabase.rpc('set_order_status', { p_order_id: o.id, p_status: s });
-    if (error) toast(errText(error), 'error'); else { toast(orderNo(o.id) + ' → ' + STATUS_LABEL[s]); load(); }
+    if (error) toast(errText(error), 'error'); else toast(orderNo(o.id) + ' → ' + tr(STATUS_LABEL[s]));
+    await load(true); setBusyId(null);
   };
 
   const giveUp = async (o: Order) => {
@@ -164,10 +169,10 @@ export function CourierPanel({ me }: { me: Profile }) {
         ))}
       </div>
 
-      {tab === 'free' && (free.length ? free.map((o) => card(o, <button type="button" className="btn btn-primary kr-main" onClick={() => claim(o)}>Qabul qilish</button>)) : <Empty>{tj('Hozir {0} tayyor buyurtma yo‘q. Yangisi chiqsa signal beriladi.', me.store_id ? 'kafengizda' : 'hududingizda')}</Empty>)}
+      {tab === 'free' && (free.length ? free.map((o) => card(o, <button type="button" className="btn btn-primary kr-main" disabled={busyId === o.id} onClick={() => claim(o)}>Qabul qilish</button>)) : <Empty>{tj('Hozir {0} tayyor buyurtma yo‘q. Yangisi chiqsa signal beriladi.', me.store_id ? 'kafengizda' : 'hududingizda')}</Empty>)}
       {tab === 'mine' && (mine.length ? mine.map((o) => card(o, <>{o.status === 'TAYYOR'
-        ? <button type="button" className="btn btn-primary kr-main" onClick={() => setStatus(o, 'ON_THE_WAY')}>Oldim — yo‘ldaman</button>
-        : <button type="button" className="btn btn-primary kr-main" onClick={async () => { if (await ask(tf('{0} mijozga yetkazildimi?', orderNo(o.id)), 'Ha, yetkazildi')) setStatus(o, 'YETKAZILDI'); }}>Yetkazildi</button>}
+        ? <button type="button" className="btn btn-primary kr-main" disabled={busyId === o.id} onClick={() => setStatus(o, 'ON_THE_WAY')}>Oldim — yo‘ldaman</button>
+        : <button type="button" className="btn btn-primary kr-main" disabled={busyId === o.id} onClick={async () => { if (await ask(tf('{0} mijozga yetkazildimi?', orderNo(o.id)), 'Ha, yetkazildi')) setStatus(o, 'YETKAZILDI'); }}>Yetkazildi</button>}
         <div className="oc-more"><button type="button" onClick={() => giveUp(o)}>Voz kechish</button>{o.status === 'ON_THE_WAY' && <button type="button" className="red" onClick={() => refused(o)}>Mijoz olmadi</button>}</div></>)) : <Empty>Faol yetkazishingiz yo‘q.</Empty>)}
       {tab === 'history' && (history.length ? (
         <div className="card kr-hist">
