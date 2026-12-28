@@ -115,7 +115,7 @@ export function ProductCard({ p, storeName, storePrep, layout, demo }: { p: Prod
 
   return (
     <article className={'card pc' + (big ? ' pc-big' : '')} style={{ opacity: out ? 0.6 : 1 }}>
-      <Gallery small={!big} urls={urls} alt={p.name} fallback={fb} onOpen={show}>
+      <Gallery small urls={urls} alt={p.name} fallback={fb} onOpen={show}>
         {pct > 0 && <span className="badge badge-red" style={{ position: 'absolute', top: 8, left: 8 }}>-{pct}%</span>}
         {!out && p.stock <= 5 && <span className="badge badge-amber tabular" style={{ position: 'absolute', bottom: 8, left: 8, fontSize: 10.5 }}>{tj('{0} ta qoldi', p.stock)}</span>}
         {out && <span className="badge badge-ink" style={{ position: 'absolute', bottom: 8, left: 8 }}>Tugadi</span>}

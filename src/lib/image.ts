@@ -6,21 +6,21 @@ export type ImageKind = 'product' | 'banner' | 'avatar' | 'logo' | 'storefront' 
 
 /**
  * O'lcham va hajm chegarasi. 100 000+ rasmda ham ombor va trafik kichik qolishi uchun:
- * mahsulot ≤ 1080 px va ≤ 240 KB (kartadagi nusxasi 600 px, 75 KB), muqova ≤ 1600 px va ≤ 340 KB, profil ≤ 320 px va ≤ 40 KB.
+ * mahsulot ≤ 1080 px va ≤ 170 KB (kartadagi nusxasi 720 px, 70 KB), muqova ≤ 1600 px va ≤ 240 KB, profil ≤ 320 px va ≤ 40 KB.
  */
 const SPEC: Record<ImageKind, { ratio: number | null; maxW: number; maxBytes: number }> = {
-  product: { ratio: 1, maxW: 1080, maxBytes: 240 * 1024 },       // 1:1 kvadrat
-  banner: { ratio: 16 / 7, maxW: 1600, maxBytes: 340 * 1024 },   // do'kon muqovasi
+  product: { ratio: 1, maxW: 1080, maxBytes: 170 * 1024 },       // 1:1 kvadrat
+  banner: { ratio: 16 / 7, maxW: 1600, maxBytes: 240 * 1024 },   // do'kon muqovasi
   avatar: { ratio: 1, maxW: 320, maxBytes: 40 * 1024 },
-  logo: { ratio: 1, maxW: 480, maxBytes: 80 * 1024 },
-  storefront: { ratio: 4 / 3, maxW: 1280, maxBytes: 260 * 1024 }, // kafening tashqi ko'rinishi
+  logo: { ratio: 1, maxW: 480, maxBytes: 50 * 1024 },
+  storefront: { ratio: 4 / 3, maxW: 1280, maxBytes: 200 * 1024 }, // kafening tashqi ko'rinishi
   document: { ratio: null, maxW: 1600, maxBytes: 450 * 1024 },    // guvohnoma — kesilmaydi, matn o'qiladigan bo'lib qoladi
 };
 /** Kartalar uchun kichik nusxa: ro'yxat tez ochiladi, to'liq rasm faqat kattalashtirilganda yuklanadi */
 const SMALL: Partial<Record<ImageKind, { maxW: number; maxBytes: number }>> = {
-  product: { maxW: 600, maxBytes: 75 * 1024 },
-  banner: { maxW: 1080, maxBytes: 140 * 1024 },
-  storefront: { maxW: 600, maxBytes: 75 * 1024 },
+  product: { maxW: 720, maxBytes: 70 * 1024 },
+  banner: { maxW: 1080, maxBytes: 90 * 1024 },
+  storefront: { maxW: 600, maxBytes: 50 * 1024 },
 };
 export const hasSmall = (kind: ImageKind) => !!SMALL[kind];
 
@@ -115,7 +115,8 @@ export async function prepareImage(file: File, kind: ImageKind, small = false): 
     for (let attempt = 0; attempt < 4 && (!blob || blob.size > maxBytes); attempt++) {
       const outH = Math.round(outW / r);
       const c = shrink(src.img, sx, sy, sw, sh, outW, outH);
-      for (const q of [0.88, 0.82, 0.76, 0.7]) {
+      // Zich ekranda 0.76 dan yuqorisi ko'zga bilinmaydi, hajmi esa ikki barobar: tiniqlikni o'lcham beradi, sifat raqami emas
+      for (const q of [0.76, 0.7, 0.64]) {
         blob = await toBlob(c, type, q);
         if (blob && blob.size <= maxBytes) break;
       }
