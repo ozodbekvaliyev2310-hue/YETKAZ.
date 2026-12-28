@@ -328,7 +328,7 @@ export function siteUrl(): string {
   const env = process.env.NEXT_PUBLIC_SITE_URL;
   if (env) return env.replace(/\/$/, '');
   if (typeof window !== 'undefined') return window.location.origin;
-  return 'https://app.yetkaz.workers.dev';
+  return 'https://yetkazgo.com';
 }
 
 export const PAYME_MERCHANT_ID = process.env.NEXT_PUBLIC_PAYME_MERCHANT_ID || '';

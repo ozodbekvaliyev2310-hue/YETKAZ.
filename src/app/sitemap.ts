@@ -2,7 +2,7 @@ import type { MetadataRoute } from 'next';
 
 export const dynamic = 'force-static';
 
-const SITE = (process.env.NEXT_PUBLIC_SITE_URL || 'https://app.yetkaz.workers.dev').replace(/\/$/, '');
+const SITE = (process.env.NEXT_PUBLIC_SITE_URL || 'https://yetkazgo.com').replace(/\/$/, '');
 
 export default function sitemap(): MetadataRoute.Sitemap {
   return [

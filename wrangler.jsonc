@@ -1,9 +1,10 @@
 {
-  // Cloudflare: https://app.yetkaz.workers.dev — statik sayt, so'rovlar bepul va cheklanmagan; kod faqat video uchun ishlaydi
+  // Cloudflare: https://yetkazgo.com — statik sayt, so'rovlar bepul va cheklanmagan; kod faqat video uchun ishlaydi
   "name": "app",
   "main": "worker/index.js",
   "compatibility_date": "2026-11-01",
-  "workers_dev": true,
+  "workers_dev": true, // eski manzil: undagi sahifalar o'zi yangi domenga o'tkazadi (lib/domain-script.ts)
+  "routes": [{ "pattern": "yetkazgo.com", "custom_domain": true }],
   "preview_urls": false,
   "assets": { "directory": "./out", "binding": "ASSETS", "html_handling": "auto-trailing-slash", "not_found_handling": "404-page", "run_worker_first": ["/qollanma/*.mp4"] }
 }

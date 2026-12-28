@@ -3,7 +3,7 @@
   "redirects": [
     {
       "source": "/(.*)",
-      "destination": "https://app.yetkaz.workers.dev/$1",
+      "destination": "https://yetkazgo.com/$1",
       "permanent": false
     }
   ],

@@ -736,7 +736,7 @@ Arizada va Kafe sozlamalarida har tuman qatorida “Mahallani tanlash” bor: bu
 - **Boshlash varag‘i:** Admin → QR kodlar → “Boshlash varag‘i”, A4 300 dpi, uch tilda (`lib/start-sheet.ts`). Tugma nomlari o‘zgarsa varaq matnini ham yangilang.
 
 ## 65. Cloudflare
-- Asosiy manzil: https://app.yetkaz.workers.dev (Worker `app`, `wrangler.jsonc`). Kod (`worker/index.js`) faqat video uchun: iPhone videoni bo‘laklab so‘raydi, Cloudflare statik fayli esa bunga javob bermaydi. Sarlavhalar `public/_headers` da.
+- Asosiy manzil: https://yetkazgo.com (Namecheap, 2027-12-28 gacha; nameserver Cloudflare’da; `www` → asosiy domenga). Eski https://app.yetkaz.workers.dev ham ishlaydi va o‘zi yangi domenga o‘tkazadi (`lib/domain-script.ts`). Worker `app`, `wrangler.jsonc`. Kod (`worker/index.js`) faqat video uchun: iPhone videoni bo‘laklab so‘raydi, Cloudflare statik fayli esa bunga javob bermaydi. Sarlavhalar `public/_headers` da.
 - Domen olinsa: Cloudflare → Workers → app → Domains, keyin `.env.production` dagi `NEXT_PUBLIC_SITE_URL` va Supabase secret `SITE_URL`.
 - Eski `yetkaz-delta.vercel.app` faqat yangi manzilga yo‘naltiradi (`vercel.json`).
 

@@ -7,13 +7,14 @@ import { LANG_SCRIPT } from '@/lib/lang-script';
 import { OrderBell } from '@/components/OrderBell';
 import { Resume } from '@/components/Resume';
 import { earlyScript } from '@/lib/early';
+import { DOMAIN_SCRIPT } from '@/lib/domain-script';
 import { RESUME_SCRIPT } from '@/lib/resume-script';
 import { RESCUE_SCRIPT } from '@/lib/rescue-script';
 import { INSTALL_SCRIPT } from '@/lib/install-script';
 import { OLD_SCRIPT } from '@/lib/old-script';
 import { ConfirmHost, RouteFade, Toasts } from '@/components/ui';
 
-const SITE = (process.env.NEXT_PUBLIC_SITE_URL || 'https://app.yetkaz.workers.dev').replace(/\/$/, '');
+const SITE = (process.env.NEXT_PUBLIC_SITE_URL || 'https://yetkazgo.com').replace(/\/$/, '');
 const SB = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
 const EARLY = earlyScript(SB, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '');
 const DESC = 'Kafe va oshxonalardan tezkor yetkazib berish. Ro‘yxatdan o‘tmasdan buyurtma bering, holatini kuzatib boring.';
@@ -45,6 +46,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>{SB && <link rel="preconnect" href={SB} crossOrigin="anonymous" />}</head>
       <body>
         {/* Chizilishdan oldin: oxirgi sahifaga qaytarish */}
+        {DOMAIN_SCRIPT && <script dangerouslySetInnerHTML={{ __html: DOMAIN_SCRIPT }} />}
         <script dangerouslySetInnerHTML={{ __html: OLD_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: LANG_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: RESUME_SCRIPT }} />

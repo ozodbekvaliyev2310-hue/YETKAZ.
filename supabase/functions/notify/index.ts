@@ -11,7 +11,7 @@ import * as webpush from 'npm:web-push@4.0.0';
 
 const BOT_TOKEN = Deno.env.get('TELEGRAM_BOT_TOKEN') ?? '';
 const CRON_SECRET = Deno.env.get('CRON_SECRET') ?? '';
-const SITE_URL = (Deno.env.get('SITE_URL') || 'https://app.yetkaz.workers.dev').replace(/\/$/, '');
+const SITE_URL = (Deno.env.get('SITE_URL') || 'https://yetkazgo.com').replace(/\/$/, '');
 
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
   auth: { persistSession: false, autoRefreshToken: false },
