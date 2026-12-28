@@ -38,10 +38,11 @@ export function CourierPanel({ me }: { me: Profile }) {
     if (a.error || b.error) { setBad(errText(a.error || b.error)); if (!quiet) toast(errText(a.error || b.error), 'error'); return; } // uzilganda ochiq ro'yxat o'chib ketmaydi
     setBad('');
     const f = (a.data as Order[]) || [], m = (b.data as Order[]) || [];
-    setFree(f); setMine(m); setHistory((c.data as Order[]) || []);
+    setFree(f); setMine(m); if (!c.error) setHistory((c.data as Order[]) || []);
     const ids = Array.from(new Set([...f, ...m].map((o) => o.store_id)));
     if (ids.length) {
-      const { data } = await supabase.from('stores').select('id,name,region_id,district,mfy,address,phone,landmark,storefront_url').in('id', ids);
+      const { data, error } = await supabase.from('stores').select('id,name,region_id,district,mfy,address,phone,landmark,storefront_url').in('id', ids);
+      if (error) return; // internet uzildi: ekrandagi kafe manzili va telefoni o'chib ketmaydi
       const map: Record<string, StoreInfo> = {};
       (data as StoreInfo[] | null)?.forEach((s) => { map[s.id] = s; });
       setStores(map);

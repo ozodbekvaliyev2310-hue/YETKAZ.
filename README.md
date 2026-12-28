@@ -747,3 +747,16 @@ Arizada va Kafe sozlamalarida har tuman qatorida “Mahallani tanlash” bor: bu
 - Joylar soni va narxlar: Super Admin → Sozlamalar. O‘zgarsa, video ham qayta yig‘iladi.
 
 - **Kesh:** `_headers` dagi vaqt Cloudflare’da 404 javobiga ham qo‘yiladi, shuning uchun `/_next/static/*` 1 kun (immutable emas). Yangilanish paytida fayl topilmay qolsa, `rescue-script.ts` uni keshni chetlab qayta oladi va sahifani o‘zi ochadi (`sb/qotish.py`).
+
+## 67. 28-dekabr: 10 ta xato tuzatildi (049)
+
+1. Sayt fayli kelmay qolsa sahifa bo‘sh turib qolardi: endi 9 soniyada o‘zi qayta ochiladi yoki “Qayta ochish” chiqadi (`rescue-script.ts`).
+2. Telegram va push xabarlari eski manzilga olib borardi: `notify`, `admin-bot`, `daily-report` yetkazgo.com bilan qayta joylandi.
+3. Sahifalarda asosiy manzil (canonical) yo‘q edi. `/store/` da ataylab yo‘q: hamma do‘kon bitta sahifada.
+4. Buyurtmalarim: uzilishda zakaz ro‘yxatdan yo‘qolardi, tugaganlari har 20 soniyada qayta so‘ralardi.
+5. Kuryer paneli: uzilishda kafe manzili va tarix o‘chib ketardi. Admin va do‘kon panelidagi sonlar ham nolga tushmaydi.
+6. Sotuvchi qidiruvi faqat ochiq bo‘limdan izlardi: endi hamma bo‘limdan.
+7. Savatda taom kamaysa ham promokod chegirmasi ko‘rinib turardi.
+8. Saqlash ketayotganda oyna yopilsa yangi rasm ombordan o‘chib ketardi.
+9. Aksiya muddati har saqlashda uzayib ketardi; rad etish ikki marta yuborilishi mumkin edi.
+10. Bepul joy tugab arizasi 15 kunlikka o‘tgan (yoki bepulga qaytgan) egasiga xabar bormasdi (049).

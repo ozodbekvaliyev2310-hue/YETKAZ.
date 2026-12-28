@@ -4,7 +4,7 @@ import { tj } from '@/lib/i18n';
 import Link from 'next/link';
 import { OrderThumbs } from '@/components/OrderItems';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useApp } from '@/lib/app';
 import { PhoneInput } from '@/components/PhoneInput';
 import { supabase, errText } from '@/lib/supabase';
@@ -28,6 +28,7 @@ export default function OrdersPage() {
   useEffect(() => { setPhone((v) => v || guest.phone || '+998 '); }, [guest]);
 
   const [loadErr, setLoadErr] = useState<string | null>(null);
+  const seen = useRef(new Map<string, Order>()); // kuzatish kaliti bo'yicha oxirgi kelgani: tugagan zakaz qayta so'ralmaydi, uzilganda ro'yxatdan yo'qolmaydi
   const load = useCallback(async () => {
     const map = new Map<number, Order>();
     let fail: unknown = null;
@@ -39,12 +40,23 @@ export default function OrdersPage() {
       (data as Order[] | null)?.forEach((o) => map.set(o.id, o));
     }
     // 2) Shu qurilmadan berilgan buyurtmalar (havola orqali)
-    const rest = savedOrders.filter((s) => !map.has(s.id)).slice(0, 20);
+    if (fail) seen.current.forEach((o) => { if (o.customer_id === session?.user.id) map.set(o.id, o); });
+    const rest = savedOrders.filter((s) => !map.has(s.id)).slice(0, 20).filter((s) => {
+      const old = seen.current.get(s.token);
+      if (!old || !isFinalStatus(old.status)) return true;
+      map.set(old.id, old); return false;
+    });
     const results = await Promise.all(rest.map((s) => supabase.rpc('track_order', { p_token: s.token })));
-    results.forEach((r) => { if (r.error) fail = r.error; const t = fromTrack(r.data); if (t) map.set(t.order.id, t.order); });
+    results.forEach((r, i) => {
+      const old = r.error ? seen.current.get(rest[i].token) : undefined;
+      if (r.error) fail = r.error;
+      const o = fromTrack(r.data)?.order || old;
+      if (o) map.set(o.id, o);
+    });
     // hech narsa kelmagan va xato bo'lsa — "buyurtma yo'q" deb aldamaymiz
     if (fail && map.size === 0) { setLoadErr(errText(fail)); return; }
     setLoadErr(null);
+    map.forEach((o) => { if (o.tracking_token) seen.current.set(o.tracking_token, o); });
     setOrders(Array.from(map.values()).sort((a, b) => b.created_at.localeCompare(a.created_at)));
   }, [session, savedOrders]);
 

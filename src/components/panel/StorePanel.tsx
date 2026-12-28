@@ -57,6 +57,7 @@ const GROUPS: Record<OFilter, OrderStatus[]> = {
   owed: ['YETKAZILDI'],
   done: ['YETKAZILDI', 'BEKOR', 'RAD_ETILDI'],
 };
+const ALL: OrderStatus[] = [...GROUPS.new, ...GROUPS.work, ...GROUPS.done];
 const PAGE = 30;
 type Counts = { new: number; work: number; done: number; today: number; refund?: number; stuck?: number; owed?: number };
 
@@ -88,16 +89,18 @@ export function OrdersBoard({ store, onNewCount, view = false }: { store: Store;
   const gen = useRef(0); // sekin internetda eski bo'lim javobi yangisining ustiga tushmasin
   const load = useCallback(async (quiet = false) => {
     const my = ++gen.current;
-    let query = supabase.from('orders').select('*, order_items(*)').eq('store_id', store.id).in('status', GROUPS[filter]);
+    const t = q.trim().replace(/^#/, '');
+    // Raqam, telefon yoki ism yozilsa hamma bo'limdan qidiriladi: zakaz qaysi bo'limda turgani bilinmaydi
+    const everywhere = !!t && filter !== 'refund' && filter !== 'owed';
+    let query = supabase.from('orders').select('*, order_items(*)').eq('store_id', store.id).in('status', everywhere ? ALL : GROUPS[filter]);
     if (filter === 'refund') query = query.eq('payment_status', 'REFUND_NEEDED');
     if (filter === 'owed') query = query.eq('payment_method', 'TRANSFER').eq('payment_status', 'PENDING').gt('status_at', new Date(nowMs() - 7 * 864e5).toISOString());
-    const t = q.trim().replace(/^#/, '');
     if (/^\d{3}\s?\d{3}$|^\d{6,9}$/.test(t)) query = query.eq('id', Number(t.replace(/\s/g, '')));
     else if (/^[+\d\s]{5,}$/.test(t)) query = query.ilike('customer_phone', '%' + t.replace(/\s/g, '') + '%');
     else if (t) query = query.ilike('customer_name', '%' + t + '%');
     const [{ data, error }, calls] = await Promise.all([
-      query.order('created_at', { ascending: filter !== 'done' ? true : false }).limit(limit),
-      filter === 'new' && !view ? supabase.rpc('store_need_calls', { p_store: store.id }) : null,
+      query.order('created_at', { ascending: filter !== 'done' && !everywhere }).limit(limit),
+      (filter === 'new' || everywhere) && !view ? supabase.rpc('store_need_calls', { p_store: store.id }) : null,
     ]);
     if (my !== gen.current) return;
     if (error) { setBad(errText(error)); if (!quiet) toast(errText(error), 'error'); return; }
@@ -290,7 +293,7 @@ export function OrdersBoard({ store, onNewCount, view = false }: { store: Store;
           <input className="input" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Sabab (masalan: mahsulot tugagan)" autoFocus />
           <div className="grid-2">
             <button type="button" className="btn btn-outline" onClick={() => setRejectFor(null)}>Bekor</button>
-            <button type="button" className="btn btn-danger" onClick={async () => { if (rejectFor && (await setStatus(rejectFor, 'RAD_ETILDI', reason))) setRejectFor(null); }}>Rad etish</button>
+            <button type="button" className="btn btn-danger" disabled={busyId !== null} onClick={async () => { if (rejectFor && (await setStatus(rejectFor, 'RAD_ETILDI', reason))) setRejectFor(null); }}>Rad etish</button>
           </div>
         </div>
       </Modal>
@@ -325,14 +328,15 @@ export function ProductsAdmin({ store, plan }: { store: Store; plan?: Plan }) {
   const uploads = useRef<string[]>(back?.uploads || []);
   const origImages = useRef<string[]>(back?.orig || []);
   const turn = useRef(0); // oyna raqami: yopilgandan keyin yuklanib bo'lgan rasm ham o'chiriladi
+  const saving = useRef(false); // saqlash ketayotganda oyna yopilsa, endigina yuklangan rasm o'chirib yuborilmaydi
   const [photoBusy, setPhotoBusy] = useState(false);
   const shop = store.category === 'Do‘kon';
   const layout = store.layout || null;
   useEffect(() => { if (form) writeDraft(dk, { form, uploads: uploads.current, orig: origImages.current }); else clearDraft(dk); }, [form, dk]);
   // Panelning boshqa bo'limiga o'tilsa ham saqlanmagan rasmlar omborda qolmaydi
-  useEffect(() => () => { turn.current++; removeImages(uploads.current); uploads.current = []; clearDraft(dk); }, [dk]);
+  useEffect(() => () => { turn.current++; if (!saving.current) removeImages(uploads.current); uploads.current = []; clearDraft(dk); }, [dk]);
   const openForm = (f: PForm) => { turn.current++; uploads.current = []; origImages.current = f.photos; setPhotoBusy(false); setForm({ ...f, costWas: f.cost, ...(f.id ? {} : { newId: uuid() }) }); };
-  const closeForm = () => { turn.current++; removeImages(uploads.current); uploads.current = []; setForm(null); };
+  const closeForm = () => { if (saving.current) return; turn.current++; removeImages(uploads.current); uploads.current = []; setForm(null); };
 
   const load = useCallback(async () => {
     const { data, error } = await fetchAll<Product>((a, z) => supabase.from('products').select('*').eq('store_id', store.id).order('created_at', { ascending: false }).order('id').range(a, z));
@@ -367,8 +371,9 @@ export function ProductsAdmin({ store, plan }: { store: Store; plan?: Plan }) {
     return u;
   };
 
-  const save = async () => {
-    if (!form || photoBusy) return;
+  const save = async () => { try { await saveNow(); } finally { saving.current = false; } };
+  const saveNow = async () => {
+    if (!form || photoBusy || saving.current) return;
     const vs = readRows(form.variants || [], 'Porsiya'), es = readRows(form.extras || [], 'Qo‘shimcha');
     if (vs.err || es.err) { toast(vs.err || es.err, 'error'); return; }
     const price = vs.list.length ? Math.min(...vs.list.map((x) => x.price)) : Math.round(Number(form.price)), stock = Math.round(Number(form.stock)), cost = Math.round(Number(form.cost || 0));
@@ -381,7 +386,8 @@ export function ProductsAdmin({ store, plan }: { store: Store; plan?: Plan }) {
     if (!(cost >= 0)) { toast('Tannarx 0 yoki ko‘p bo‘lsin', 'error'); return; }
     const prep = readPrep(form.prep, form.prepOther);
     if (!prep.ok) { toast(PREP_ERR, 'error'); return; }
-    setBusy(true);
+    setBusy(true); saving.current = true;
+    const mine = [...uploads.current]; // sahifadan chiqilsa ro'yxat bo'shatiladi, tozalash esa shu nusxa bo'yicha
     const row = {
       store_id: store.id, name: form.name.trim(), category: layout === 'A' && !form.id ? guessSection(form.name, base) : form.category, unit: form.unit.trim() || '1 dona',
       description: form.description.trim(), price, old_price: old, popular: form.popular, is_active: form.is_active,
@@ -406,7 +412,7 @@ export function ProductsAdmin({ store, plan }: { store: Store; plan?: Plan }) {
     }
     // saqlangan rasmdan boshqa barcha vaqtinchalik va eski rasmlarni o'chiramiz
     turn.current++;
-    removeImages([...uploads.current, ...origImages.current].filter((u) => !form.photos.includes(u)));
+    removeImages([...mine, ...origImages.current].filter((u) => !form.photos.includes(u)));
     uploads.current = [];
     setBusy(false);
     setForm(null);
@@ -607,7 +613,7 @@ export function StaffAdmin({ store, onChange }: { store: Store; onChange?: () =>
     ]);
     if (a.error || b.error) { setBad(errText(a.error || b.error)); return; }
     setBad('');
-    setStaff((a.data as Profile[]) || []); setInvites((b.data as Invite[]) || []); setApps((c.data as CourierApplication[]) || []);
+    setStaff((a.data as Profile[]) || []); setInvites((b.data as Invite[]) || []); if (!c.error) setApps((c.data as CourierApplication[]) || []);
   }, [store.id, toast]);
   useEffect(() => { load(); const t = setInterval(() => { if (!document.hidden) load(); }, 20000); return () => clearInterval(t); }, [load]);
 
@@ -726,7 +732,10 @@ export function StoreSettings({ store, onSaved }: { store: Store; onSaved: () =>
   const touched = useRef(false);
   useEffect(() => { touched.current = false; setF((x) => (x.is_open === store.is_open ? x : { ...x, is_open: store.is_open })); }, [store.is_open]);
   const uploads = useRef<string[]>(back?.uploads || []);
-  useEffect(() => { if (back) toast('Saqlanmagan o‘zgarishlaringiz tiklandi', 'info'); return () => clearDraft(dk); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (back) toast('Saqlanmagan o‘zgarishlaringiz tiklandi', 'info'); return () => { if (!saving.current) removeImages(uploads.current); uploads.current = []; clearDraft(dk); }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const saving = useRef(false);
+  const until = useRef(store.promo_until); // aksiya tugashi: “7 kun” bir marta sanaladi, keyingi saqlashlarda uzayib ketmaydi
+  useEffect(() => { until.current = store.promo_until; }, [store.promo_until]);
   const started = useRef(false);
   useEffect(() => { if (!started.current) { started.current = true; return; } writeDraft(dk, { f, uploads: uploads.current }); }, [f, dk]);
   const [busy, setBusy] = useState(false);
@@ -752,9 +761,10 @@ export function StoreSettings({ store, onSaved }: { store: Store; onSaved: () =>
     const promoText = f.promo.trim().replace(/\s+/g, ' ');
     if (promoText && promoText.length < 3) { toast('Aksiya matni kamida 3 ta belgi bo‘lsin', 'error'); return; }
     const promoPatch = () => promoText
-      ? { promo_text: promoText, promo_until: f.promoDays === 'keep' ? store.promo_until : promoEnd(f.promoDays === 'none' ? null : Number(f.promoDays)) }
+      ? { promo_text: promoText, promo_until: f.promoDays === 'keep' ? until.current : promoEnd(f.promoDays === 'none' ? null : Number(f.promoDays)) }
       : { promo_text: null, promo_until: null };
-    setBusy(true);
+    setBusy(true); saving.current = true;
+    const promo = promoPatch(), mine = [...uploads.current];
     const { error } = await supabase.from('stores').update({
       name: f.name.trim(), category: f.category, description: f.description.trim(), phone: tel,
       region_id: f.loc.regionId, district: f.loc.district, mfy: f.loc.mfy.trim(), address: f.loc.address.trim(), landmark: f.loc.landmark.trim(), lat: f.loc.lat, lng: f.loc.lng,
@@ -764,13 +774,15 @@ export function StoreSettings({ store, onSaved }: { store: Store; onSaved: () =>
       ...(store.needs_courier !== undefined && f.needCourier !== store.needs_courier ? { needs_courier: f.needCourier } : {}),
       // faqat 008 ishga tushgan bo'lsa va o'zgargan bo'lsa (aks holda saqlash buzilmasin)
       ...(store.daily_report !== undefined && f.report !== store.daily_report ? { daily_report: f.report } : {}),
-      ...(store.promo_text !== undefined ? promoPatch() : {}),
+      ...(store.promo_text !== undefined ? promo : {}),
     }).eq('id', store.id);
-    setBusy(false);
+    setBusy(false); saving.current = false;
     if (error) { toast(errText(error), 'error'); return; }
     const keep = [f.banner_url, f.logo_url, f.storefront_url];
-    removeImages([...uploads.current, store.banner_url, store.logo_url, store.storefront_url].filter((u) => u && !keep.includes(u)));
+    removeImages([...mine, store.banner_url, store.logo_url, store.storefront_url].filter((u) => u && !keep.includes(u)));
     uploads.current = []; clearDraft(dk);
+    until.current = promo.promo_until;
+    started.current = false; setF((x) => ({ ...x, promoDays: promo.promo_until ? 'keep' : 'none' })); // qoralama qayta yozilmaydi
     toast('Kafe ma’lumotlari saqlandi'); onSaved();
   };
 

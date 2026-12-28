@@ -176,6 +176,20 @@ export default function CartPage() {
     toast(tf('{0} qo‘llandi: -{1}%', code, data));
   };
 
+  // Taom olib tashlansa promokodning eng kam summasi buzilishi mumkin: noto'g'ri “Jami” ko'rinib turmasin
+  useEffect(() => {
+    if (!promo || !cartStoreId || !subtotal) return;
+    let on = true;
+    const t = setTimeout(async () => {
+      const { data, error } = await supabase.rpc('check_promo', { p_store: cartStoreId, p_code: promo.code, p_subtotal: subtotal });
+      if (!on) return;
+      if (!error) { if (Number(data) !== promo.pct) setPromo({ code: promo.code, pct: Number(data) }); return; }
+      if (error.code !== 'P0001') return; // internet uzildi: promokod turadi, server baribir tekshiradi
+      setPromo(null); setPromoOpen(true); setPromoErr(errText(error)); toast(errText(error), 'info');
+    }, 400);
+    return () => { on = false; clearTimeout(t); };
+  }, [subtotal]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Savat bosqichida faqat kafega bog'liq to'siqlar (manzil keyingi bosqichda tanlanadi)
   const cartBlock = !store ? '' : quote.status === 'off' ? 'Bu kafe hozir yetkazib bermayapti' : !open ? 'Kafe hozir yopiq' : short > 0 ? tf('Yana {0} qo‘shing', fmt(short)) : '';
   const addressError = (): string => {

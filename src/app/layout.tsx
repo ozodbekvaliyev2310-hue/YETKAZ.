@@ -23,11 +23,13 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE),
   title: 'YETKAZ — kafe va oshxonalardan yetkazib berish',
   description: DESC,
+  // Har sahifaning asosiy manzili — o'zi (yetkazgo.com da): eski manzildagi nusxasi Google'da alohida sayt bo'lib chiqmaydi
+  alternates: { canonical: './' },
   applicationName: 'YETKAZ',
   manifest: '/manifest.webmanifest',
   icons: { icon: [{ url: '/icon.svg', type: 'image/svg+xml' }, { url: '/icon-192.png', sizes: '192x192', type: 'image/png' }], apple: '/apple-touch-icon.png' },
   // Telegram, Instagram, WhatsApp'da havola ulashilganda chiqadigan rasm va matn
-  openGraph: { type: 'website', locale: 'uz_UZ', siteName: 'YETKAZ', url: SITE + '/', title: 'YETKAZ — kafe va oshxonalardan yetkazib berish', description: DESC, images: [{ url: '/og.png', width: 1200, height: 630, alt: 'YETKAZ' }] },
+  openGraph: { type: 'website', locale: 'uz_UZ', siteName: 'YETKAZ', title: 'YETKAZ — kafe va oshxonalardan yetkazib berish', description: DESC, images: [{ url: '/og.png', width: 1200, height: 630, alt: 'YETKAZ' }] },
   twitter: { card: 'summary_large_image', title: 'YETKAZ', description: DESC, images: ['/og.png'] },
   appleWebApp: { capable: true, title: 'YETKAZ', statusBarStyle: 'default' },
   formatDetection: { telephone: false },

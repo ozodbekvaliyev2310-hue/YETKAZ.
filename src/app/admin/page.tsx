@@ -26,10 +26,10 @@ function AdminInner() {
 
   useEffect(() => {
     if (status !== 'ok') return;
-    supabase.from('stores').select('id').eq('status', 'PENDING').limit(500).then(({ data }) => setPending((data || []).length));
-    supabase.from('courier_applications').select('id').eq('status', 'NEW').limit(500).then(({ data }) => setCouriers((data || []).length));
-    supabase.from('stores').select('id').eq('status', 'APPROVED').lte('plan_paid_until', new Date(Date.now() + 3 * 864e5).toISOString()).limit(500).then(({ data }) => setEnding((data || []).length));
-    supabase.rpc('order_counts', {}).then(({ data }) => setRefunds(Number((data as { refund?: number } | null)?.refund || 0)));
+    supabase.from('stores').select('id').eq('status', 'PENDING').limit(500).then(({ data }) => { if (data) setPending(data.length); });
+    supabase.from('courier_applications').select('id').eq('status', 'NEW').limit(500).then(({ data }) => { if (data) setCouriers(data.length); });
+    supabase.from('stores').select('id').eq('status', 'APPROVED').lte('plan_paid_until', new Date(Date.now() + 3 * 864e5).toISOString()).limit(500).then(({ data }) => { if (data) setEnding(data.length); });
+    supabase.rpc('order_counts', {}).then(({ data }) => { if (data) setRefunds(Number((data as { refund?: number }).refund || 0)); });
   }, [status, picked, bump]);
 
   // Yangi ariza soni panel ochiq turganda ham yangilanadi

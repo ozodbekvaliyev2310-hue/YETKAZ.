@@ -109,7 +109,7 @@ export default function SellerPage() {
   const ownStore = boss ? store?.id : undefined;
   useEffect(() => {
     if (!ownStore) return;
-    const f = () => { if (!document.hidden) supabase.from('courier_applications').select('id').eq('store_id', ownStore).eq('status', 'NEW').limit(100).then(({ data }) => setApps((data || []).length)); };
+    const f = () => { if (!document.hidden) supabase.from('courier_applications').select('id').eq('store_id', ownStore).eq('status', 'NEW').limit(100).then(({ data }) => { if (data) setApps(data.length); }); };
     supabase.from('profiles').select('panel').eq('store_id', ownStore).not('panel', 'is', null).then(({ data, error }) => { if (!error) { const has = ((data as { panel: string }[]) || []).map((p) => p.panel); setNoPass(['sotuvchi', 'kuryer'].filter((k) => !has.includes(k)).length); } });
     f(); const t = setInterval(f, 60000); return () => clearInterval(t);
   }, [ownStore, picked, bump]);
