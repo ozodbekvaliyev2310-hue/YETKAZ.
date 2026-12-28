@@ -244,12 +244,13 @@ Ulash: panelda “Telegramni ulash” → Telegram → **Start**. Bitta Telegram
 
 | Tarif | Narx | Taom | Muddat |
 |---|---|---|---|
-| Bepul sinov — 7 kun | bepul | 100 ta | tasdiqlangandan 7 kun, bitta raqamga **1 marta** (031) |
+| Bepul sinov — 7 kun | bepul | 100 ta | birinchi **5 ta** do‘konga, tasdiqlangandan 7 kun (048) |
+| Sinov — 15 kun | 77 000 so‘m | 100 ta | bepul joylar tugagach ochiladi, tasdiqlangandan 15 kun (048) |
 | Oylik | 199 000 so‘m / oy | 100 ta (narx oshmaydi) | har oy |
 | Individual | kelishiladi | kelishiladi | Telegram: @ozodbekvaliyevv |
 
-- Kafe egasi arizada “Sinov” yoki “Oylik”ni tanlaydi. Individual — “Telegramda yozish” tugmasi orqali.
-- Super Admin → Do‘konlar: **Tasdiqlash** (bepul sinov → +7 kun, oylik → +N oy). Sinovdan keyin “To‘lov qildi — uzaytirish” do‘konni o‘zi **Oylik**ka o‘tkazadi.
+- Kafe egasi arizada sinov yoki “Oylik”ni tanlaydi. Sinov (bepuli ham, pullisi ham) bitta raqamga **1 marta**: 7 kun ishlatgan do‘kon 15 kunlikni ololmaydi. Individual — “Telegramda yozish” tugmasi orqali.
+- Super Admin → Do‘konlar: **Tasdiqlash** (bepul sinov → +7 kun, 77 000 lik sinov → chekdan keyin +15 kun, oylik → +N oy). Sinovdan keyin “To‘lov qildi — uzaytirish” do‘konni o‘zi **Oylik**ka o‘tkazadi.
   Individual tanlansa, kelishilgan oylik narx va mahsulot limiti so‘raladi.
 - Muddat tugasa kafe mijozlarga avtomatik ko‘rinmay qoladi.
 
@@ -670,8 +671,8 @@ Arizada va Kafe sozlamalarida har tuman qatorida “Mahallani tanlash” bor: bu
 - Sotuvchi paneli → **“Vaqtincha yopish”**. Ertalab 05:00 da (Toshkent) o‘zi ochiladi (`stores.paused_at`, `reopen_paused`). Admin paneli yopgan do‘konni sotuvchi ocholmaydi va u o‘zi ochilmaydi.
 - Asosiy yashil tugma `--green-hover` rangida: oq yozuv o‘qilishi me’yorda (4,5 dan yuqori). Logo va boshqa yashillar o‘zgarmagan.
 
-## 55. Bepul sinov 10 ta do‘konga, QR shartlari (041)
-- Bepul sinov faqat **10 ta do‘konga** (`settings.trial_slots`, Super Admin → Sozlamalar). Joy faqat admin **tasdiqlaganda** band bo‘ladi (`trial_left()`, `free_trials_slot_trg`), hisob 041 o‘rnatilgan kundan boshlanadi. Joy tugasa sinov arizasi qabul qilinmaydi, oylik tarif ishlayveradi.
+## 55. Bepul sinov joylari, QR shartlari (041, soni 048 dan 5 ta)
+- Bepul sinov faqat **5 ta do‘konga** (`settings.trial_slots`, Super Admin → Sozlamalar). Joy faqat admin **tasdiqlaganda** band bo‘ladi (`trial_left()`, `free_trials_slot_trg`), hisob 041 o‘rnatilgan kundan boshlanadi. Joy tugasa sinov arizasi qabul qilinmaydi, oylik tarif ishlayveradi.
 - Sinov arizasidan keyin egasi Telegramga yozadi: do‘kon qayerda, nima sotadi, yetkazish qanday, rasm va video. Admin “ko‘rdim” belgisini qo‘ymaguncha do‘kon ochilmaydi.
 - Bepul va oylik do‘konga **bir xil shart** (`lib/rules.ts`): kamida 2 ta QR (eshik, kassa), har stolga QR, kamida 500 ta vizitka. Rozilik vaqti `stores.card_agreed_at`, bajarilgani `stores.qr_done`.
 - QR fayllar (`QrKit`, Admin paneli): eshik/kassa plakati, 4 tadan stol kartasi (A4), vizitka.
@@ -702,7 +703,7 @@ Arizada va Kafe sozlamalarida har tuman qatorida “Mahallani tanlash” bor: bu
 
 ## 60. Video qo‘llanma
 - “Do‘kon ochish” (Tariflar) va “Kafe ochish” sahifalarida karta turadi (`components/GuideVideo.tsx`). Ixtiyoriy: bosilmaguncha video yuklanmaydi. Ichida 12 ta bo‘limga o‘tish tugmasi bor.
-- Fayl: `public/qollanma/dokon-ochish-2.mp4`. Almashtirilsa raqami oshiriladi (`-3`), `GuideVideo.tsx` da nom, uzunlik va bo‘lim soniyalari yangilanadi. Tarif narxi, sinov kuni yoki joylar soni o‘zgarsa, video ham eskiradi.
+- Fayl: `public/qollanma/dokon-ochish-3.mp4`. Almashtirilsa raqami oshiriladi (`-4`), `GuideVideo.tsx` da nom, uzunlik va bo‘lim soniyalari yangilanadi. Tarif narxi, sinov kuni yoki joylar soni o‘zgarsa, video ham eskiradi.
 - Ariza oynasida har bosqich endi tepasidan ochiladi.
 
 ## 61. Jonli sayt tekshiruvi (045)
@@ -739,3 +740,8 @@ Arizada va Kafe sozlamalarida har tuman qatorida “Mahallani tanlash” bor: bu
 - Domen olinsa: Cloudflare → Workers → app → Domains, keyin `.env.production` dagi `NEXT_PUBLIC_SITE_URL` va Supabase secret `SITE_URL`.
 - Eski `yetkaz-delta.vercel.app` faqat yangi manzilga yo‘naltiradi (`vercel.json`).
 
+## 66. Sinov: 5 ta bepul, keyin 77 000 (048)
+- Birinchi 5 do‘kon: 7 kun bepul. Joy tugagach yangi do‘konlarga “Sinov — 15 kun”, 77 000 so‘m ochiladi (bepul joy bor payt yopiq turadi). Ikkalasidan keyin ham oylik 199 000 so‘m.
+- Faqat bepul sinov joyni band qiladi (`free_trials.paid`). Qoida serverda: `store_trial_guard`, `trial_slot_guard`.
+- Oxirgi bepul joy band bo‘lganda kutib turgan bepul arizalar 15 kunlikka o‘tadi (`stores.trial_moved`, `trial_move_pending`), egasi panelida sababi yoziladi. Admin joyni ko‘paytirsa, bepulga qaytadi. Botdagi eski “bepul” xabar bosilsa, avval chek so‘raladi.
+- Joylar soni va narxlar: Super Admin → Sozlamalar. O‘zgarsa, video ham qayta yig‘iladi.

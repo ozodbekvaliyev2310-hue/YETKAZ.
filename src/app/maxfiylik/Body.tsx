@@ -32,7 +32,7 @@ export function Body() {
       <h2>Telefoningizda nima saqlanadi</h2>
       <p>Savat, manzil, tanlangan til, buyurtmalaringiz ro‘yxati, oxirgi ochgan sahifangiz va yozib tugatmagan ma’lumotlaringiz shu qurilmaning o‘zida turadi. Parol saqlanmaydi. Brauzer yoki ilova ma’lumotlarini tozalasangiz, ular o‘chadi.</p>
       <h2>O‘chirish va o‘zgartirish</h2>
-      <p>{tj('Hisobingizni istalgan payt o‘zingiz o‘chirasiz: {0}. Yakunlangan buyurtmalar hisob-kitob va qonun talablari uchun qoladi. Bepul sinov olgan kafe raqami ham qoladi: sinov bitta raqamga 1 marta beriladi.', <Link href="/hisobni-ochirish/">Hisobni o‘chirish</Link>)}</p>
+      <p>{tj('Hisobingizni istalgan payt o‘zingiz o‘chirasiz: {0}. Yakunlangan buyurtmalar hisob-kitob va qonun talablari uchun qoladi. Sinov olgan kafe raqami ham qoladi: sinov bitta raqamga 1 marta beriladi.', <Link href="/hisobni-ochirish/">Hisobni o‘chirish</Link>)}</p>
       <p>Hisobsiz buyurtma bergan bo‘lsangiz, ma’lumotingizni ko‘rish, tuzatish yoki o‘chirishni bizga yozib so‘rang.</p>
       <h2>Aloqa</h2>
       <p>{tj('Mas’ul: Ozodbek Valiyev. Telegram: {0}', <a href="https://t.me/ozodbekvaliyevv" target="_blank" rel="noopener noreferrer">@ozodbekvaliyevv</a>)}</p>

@@ -108,6 +108,8 @@ export interface Store {
   prep_minutes: number | null;
   /** Bo'sh — eski ko'rinish */
   layout?: StoreLayout | null;
+  /** 048: bepul joy yetmay, 15 kunlik to'lovli sinovga o'tgan ariza */
+  trial_moved?: boolean;
   status: StoreStatus;
   plan_id: string;
   plan_paid_until: string | null;

@@ -3,9 +3,9 @@
 import { tf, tj } from '@/lib/i18n';
 import { useState } from 'react';
 import { CARDS_MIN, QR_MIN } from '@/lib/rules';
-import { SUPPORT_TG, appCode, areasLabel, freeLabel, prettyPhone, supportTgLink } from '@/lib/format';
+import { SUPPORT_TG, appCode, areasLabel, fmt, freeLabel, prettyPhone, supportTgLink } from '@/lib/format';
 import { useApp } from '@/lib/app';
-import type { Store } from '@/lib/types';
+import type { Plan, Store } from '@/lib/types';
 import { TIcon } from './Icons';
 
 /** Hamma do'kon uchun shartlar. trial — bepul sinovda Telegramga ma'lumot yuborish ham shart */
@@ -56,4 +56,10 @@ export function TrialSend({ store }: { store: Store }) {
       <span className="hint" role="status">{copied ? 'Xabar nusxalandi — Telegramda matn chiqmasa, yozish maydoniga joylashtiring.' : 'Ariza raqami va manzilingiz xabarda tayyor yozilgan bo‘ladi.'}</span>
     </section>
   );
+}
+
+/** Bepul joy yetmadi: ariza 15 kunlik to'lovli sinovga o'tgan (048). Egasi kutilmagan summa ko'rib adashmasin */
+export function TrialMoved({ plan }: { plan?: Plan }) {
+  if (!plan) return null;
+  return <div className="notice">{tj('Bepul joylar tugadi, shuning uchun arizangiz {0} kunlik sinovga o‘tdi: {1}. Xohlasangiz to‘laysiz va do‘kon ochiladi. To‘lamasangiz, hech narsa yechilmaydi.', plan.period_days, <strong>{fmt(plan.price)}</strong>)}</div>;
 }

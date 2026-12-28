@@ -367,6 +367,15 @@ export const orderNoText = (t: string) => t.replace(/#(\d{6,})/g, (_, n) => orde
 /** Telegramda @ozodbekvaliyevv bilan chatni tayyor xabar bilan ochadigan havola */
 export const supportTgLink = (text: string) => tf('{0}?text=', SUPPORT_TG_URL) + encodeURIComponent(text);
 
+/** Bepul sinov (birinchi do'konlar), to'lovli sinov (bepul joy tugagach) va oylik tarif */
+export const freeTrial = (ps: Plan[]) => ps.find((p) => p.is_trial && !p.price);
+export const paidTrial = (ps: Plan[]) => ps.find((p) => p.is_trial && p.price > 0);
+export const monthlyPlan = (ps: Plan[]) => ps.find((p) => !p.is_trial && !p.is_custom);
+/** Hozir tanlab bo'lmaydi: bepulida joy tugagan, to'lovlisi esa bepul joy bor payt yopiq turadi. seats — qolgan bepul joylar (undefined — hali noma'lum) */
+export const planShut = (p: Plan, seats: number | undefined, ps: Plan[]) => p.is_trial && (p.price ? !!seats && !!freeTrial(ps) : seats === 0);
+/** Sinovga kelgan odamga hozir ochig'i: bepul → to'lovli sinov → oylik */
+export const openTrial = (seats: number | undefined, ps: Plan[]) => [freeTrial(ps), paidTrial(ps), monthlyPlan(ps)].find((p) => p && !planShut(p, seats, ps));
+
 /** "Bepul / 7 kun", "199 000 so‘m / oy", individual — "Kelishiladi" */
 export function planPrice(p: Plan, customPrice?: number | null): { amount: string; per: string } {
   if (p.is_custom) return customPrice != null ? { amount: fmt(customPrice), per: tr('/ oy') } : { amount: tr('Kelishiladi'), per: '' };
@@ -376,7 +385,7 @@ export function planPrice(p: Plan, customPrice?: number | null): { amount: strin
 /** Shu do'kon hozir qancha to'laydi. Bepul sinovga ariza — 0 (to'lov so'ralmaydi); sinovdan keyin — oylik tarif narxi; individual — kelishilgani */
 export function planDue(s: Pick<Store, 'plan_id' | 'status' | 'trial_used' | 'custom_price'>, plans: Plan[]): { plan?: Plan; amount: number | null } {
   let plan = plans.find((p) => p.id === s.plan_id);
-  if (plan?.is_trial && (s.trial_used || s.status === 'APPROVED')) plan = plans.find((p) => !p.is_trial && !p.is_custom) || plan;
+  if (plan?.is_trial && (s.trial_used || s.status === 'APPROVED')) plan = monthlyPlan(plans) || plan;
   return { plan, amount: s.custom_price ?? (plan && !plan.is_custom ? plan.price : null) };
 }
 

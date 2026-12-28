@@ -8,7 +8,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useApp } from '@/lib/app';
 import { supabase, errText } from '@/lib/supabase';
-import { fmt } from '@/lib/format';
+import { fmt, freeTrial, paidTrial } from '@/lib/format';
 import { productArt } from '@/lib/art';
 import { useRouter } from 'next/navigation';
 import { fastRpc } from '@/lib/fast';
@@ -170,7 +170,7 @@ export default function HomePage() {
 
   const stores = data?.items || [];
   const total = data?.total || 0;
-  const trial = plans.find((p) => p.is_trial);
+  const trial = freeTrial(plans), paid = paidTrial(plans);
   const anyStore = (data?.cats || []).length > 0;
 
   return (
@@ -270,7 +270,7 @@ export default function HomePage() {
             </ol>
           </section>
           <section className="card partner">
-            <div><strong>Kafe yoki oshxonangiz bormi?</strong><span>{trial && !trial.price && settings.trial_left !== 0 ? tf('Menyuni qo‘ying va buyurtma oling: {0} kun bepul.', trial.period_days) : 'Menyuni qo‘ying va onlayn buyurtma oling.'}</span></div>
+            <div><strong>Kafe yoki oshxonangiz bormi?</strong><span>{trial && settings.trial_left !== 0 ? tf('Menyuni qo‘ying va buyurtma oling: {0} kun bepul.', trial.period_days) : paid ? tf('Menyuni qo‘ying va buyurtma oling: {0} kun sinov — {1}.', paid.period_days, fmt(paid.price)) : 'Menyuni qo‘ying va onlayn buyurtma oling.'}</span></div>
             <Link href="/pricing/" className="btn btn-primary">Kafemni qo‘shish</Link>
           </section>
           <InstallCard />

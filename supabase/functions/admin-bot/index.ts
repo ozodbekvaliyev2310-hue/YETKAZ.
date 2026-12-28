@@ -253,9 +253,15 @@ async function onTelegram(u: Update) {
     await tg('answerCallbackQuery', { callback_query_id: q.id });
     return json({ ok: true });
   }
-  if (act === 'ok') {
+  if (act === 'ok' || act === 'ox') {
     const t = await loadApp(id);
-    if (t && t.status === 'PENDING' && t.is_trial && !t.amount) {
+    // Xabar bepul sinov deb kelgan, lekin bepul joy tugab ariza to'lovli sinovga o'tgan (048): chek so'ralmasdan ochilib ketmasin
+    if (t && t.status === 'PENDING' && t.amount && /— bepul/.test(q.message.text || '')) {
+      await tg('editMessageText', { chat_id: chat, message_id: mid, text: appText(t) + '\n\nBepul joylar tugadi, ariza to‘lovli sinovga o‘tdi.', parse_mode: 'HTML', disable_web_page_preview: true, reply_markup: { inline_keyboard: appKeyboard(id) } });
+      await tg('answerCallbackQuery', { callback_query_id: q.id, text: 'Bepul joy tugagan. Endi bu ariza to‘lovli: ' + som(t.amount) + '. Chek kelgach qayta bosing.', show_alert: true });
+      return json({ ok: true });
+    }
+    if (act === 'ok' && t && t.status === 'PENDING' && t.is_trial && !t.amount) {
       await tg('editMessageReplyMarkup', { chat_id: chat, message_id: mid, reply_markup: { inline_keyboard: confirmTrialKeyboard(id) } });
       await tg('answerCallbackQuery', { callback_query_id: q.id, text: 'Do‘kon joylashuvi, rasmi va videosini ko‘rdingizmi?' });
       return json({ ok: true });

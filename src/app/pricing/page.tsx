@@ -1,6 +1,6 @@
 'use client';
 
-import { StoreRules, TrialSend } from '@/components/StoreRules';
+import { StoreRules, TrialMoved, TrialSend } from '@/components/StoreRules';
 import { GuideVideo } from '@/components/GuideVideo';
 import { nowMs } from '@/lib/clock';
 import { tf, tj, tr } from '@/lib/i18n';
@@ -10,7 +10,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { useApp } from '@/lib/app';
 import { supabase, errText } from '@/lib/supabase';
-import { STORE_TYPES, defaultSchedule, fmt, normalizePhone, scheduleError, svgFallback, cleanDelivery, deliveryProblem, districtIdOf, planDue, planPrice, dateLabel, SUPPORT_TG, SUPPORT_TG_URL } from '@/lib/format';
+import { STORE_TYPES, defaultSchedule, fmt, normalizePhone, scheduleError, svgFallback, cleanDelivery, deliveryProblem, districtIdOf, planDue, planPrice, freeTrial, monthlyPlan, openTrial, paidTrial, planShut, dateLabel, SUPPORT_TG, SUPPORT_TG_URL } from '@/lib/format';
 import { TIcon } from '@/components/Icons';
 import { OwnerSteps, ownerKey } from '@/components/OwnerFlow';
 import { PlatformPay } from '@/components/PlatformPay';
@@ -30,7 +30,6 @@ import { DeliveryEditor, LocationPicker, type DeliveryValue, type LocValue } fro
 function PricingInner() {
   const { plans, settings, session, profile, ready, ask, toast } = useApp();
   const seats = settings.trial_left; // qolgan bepul joylar; undefined — hali noma'lum
-  const noTrial = seats === 0;
   const router = useRouter();
   const [myStore, setMyStore] = useState<Store | null | undefined>(undefined);
   const [wizPlan, setWizPlan] = useState<string | null>(null);
@@ -59,10 +58,10 @@ function PricingInner() {
   const wanted = useSearchParams().get('ulanish');
   useEffect(() => {
     if (!wanted || !ready || !session || !profile || myStore !== null || !plans.length || worker) return;
-    let p = plans.find((x) => x.id === wanted && !x.is_custom) || plans.find((x) => x.is_trial);
-    if (p?.is_trial && noTrial) p = plans.find((x) => !x.is_trial && !x.is_custom); // bepul joy tugagan
+    let p = plans.find((x) => x.id === wanted && !x.is_custom);
+    if (!p || planShut(p, seats, plans)) p = openTrial(seats, plans); // bepul joy tugagan bo'lsa — to'lovli sinov
     if (p) setWizPlan(p.id);
-  }, [wanted, ready, session, profile, myStore, plans, worker, noTrial]);
+  }, [wanted, ready, session, profile, myStore, plans, worker, seats]);
 
   // Yarim qolgan ariza: oyna ochiq turganda chiqib ketilgan bo'lsa — o'sha bosqichda o'zi ochiladi
   const uid = profile?.id;
@@ -126,6 +125,7 @@ function PricingInner() {
       {myStore?.status === 'PENDING' && (
         <div className="card col g-3" style={{ padding: 18 }}>
           <strong style={{ fontSize: 17 }}>{tj('{0} — ariza ko‘rib chiqilmoqda', myStore.name)}</strong>
+          {myStore.trial_moved && myStore.plan_id === paidTrial(plans)?.id && <TrialMoved plan={paidTrial(plans)} />}
           <OwnerSteps store={myStore} free={planDue(myStore, plans).amount === 0} />
           <Link href="/panel/" className="btn btn-soft">Ariza holati</Link>
         </div>
@@ -149,31 +149,36 @@ function PricingInner() {
       })()}
 
       {(() => {
-        const trial = plans.find((p) => p.is_trial); const monthly = plans.find((p) => !p.is_trial && !p.is_custom);
-        return trial && monthly && !noTrial ? (
+        const free = freeTrial(plans), paid = paidTrial(plans), monthly = monthlyPlan(plans);
+        return monthly && (free || paid) ? (
           <div className="plan-flow">
-            <span><b>{tj('{0} kun sinov', trial.period_days)}</b> — {trial.price ? fmt(trial.price) : 'bepul'}</span><TIcon name="arrow-right" size={16} />
+            <span className="plan-ways">
+              {free && <span className={seats === 0 ? 'off' : ''}><b>{tj('{0} kun bepul', free.period_days)}</b> — {settings.trial_slots ? tf('birinchi {0} ta do‘konga', settings.trial_slots) : 'birinchi do‘konlarga'}</span>}
+              {paid && <span><b>{tj('{0} kun — {1}', paid.period_days, fmt(paid.price))}</b> — bepul joy tugagach</span>}
+            </span><TIcon name="arrow-right" size={16} />
             <span>{tj('keyin {0} — {1} tagacha taom, narx oshmaydi', <b>{tj('har oy {0}', fmt(monthly.price))}</b>, monthly.max_products)}</span>
           </div>
         ) : null;
       })()}
 
-      <div className="grid-3">
+      <div className="plan-grid">
         {plans.length === 0 && (ready
           ? <ErrorBox text="Tariflar yuklanmadi. Internetni tekshirib, qayta urinib ko‘ring." onRetry={() => window.location.reload()} />
           : <Loader kind="cards" />)}
         {plans.map((pl) => {
           const featured = !pl.is_trial && !pl.is_custom;
           const pr = planPrice(pl);
+          const shut = planShut(pl, seats, plans); const gratis = pl.is_trial && !pl.price;
           return (
             <div key={pl.id} className={'card col g-4 plan-card' + (featured ? ' featured' : '')}>
               <div className="between">
                 <strong style={{ fontSize: 19 }}>{pl.name}</strong>
-                {pl.is_trial && <span className={'badge ' + (noTrial ? 'badge-red' : 'badge-green')}>{noTrial ? 'Joy tugadi' : seats !== undefined ? tf('{0} ta joy qoldi', seats) : 'Boshlash uchun'}</span>}
+                {gratis && <span className={'badge ' + (shut ? 'badge-red' : 'badge-green')}>{shut ? 'Joy tugadi' : seats !== undefined ? tf('{0} ta joy qoldi', seats) : 'Boshlash uchun'}</span>}
+                {pl.is_trial && !gratis && <span className={'badge ' + (shut ? 'badge-amber' : 'badge-green')}>{shut ? 'Keyingi navbat' : 'Hozir ochiq'}</span>}
                 {featured && <span className="badge badge-solid">Sinovdan keyin</span>}
               </div>
               <div className="tabular plan-price">{pr.amount}{pr.per && <small> {pr.per}</small>}</div>
-              <p style={{ fontSize: 13, color: 'var(--muted)' }}>{pl.is_trial && settings.trial_slots ? tf('Faqat {0} ta do‘konga: 7 kun to‘liq ishlab ko‘ring, to‘lovsiz. Bitta raqamga 1 marta.', settings.trial_slots) : pl.description}</p>
+              <p style={{ fontSize: 13, color: 'var(--muted)' }}>{gratis && settings.trial_slots ? tf('Faqat birinchi {0} ta do‘konga: 7 kun to‘liq ishlab ko‘ring, to‘lovsiz. Bitta raqamga 1 marta.', settings.trial_slots) : pl.description}</p>
               <div className="plan-feats col g-2">
                 {pl.is_custom ? (
                   <>
@@ -204,8 +209,8 @@ function PricingInner() {
                 </a>
               ) : (
                 <button type="button" className={'btn ' + (featured ? 'btn-primary' : 'btn-outline')} style={{ marginTop: 'auto' }}
-                  disabled={wait || (pl.is_trial && noTrial)} onClick={() => start(pl.id)}>
-                  {wait ? 'Tekshirilmoqda...' : pl.is_trial ? (noTrial ? 'Bepul joylar tugadi' : 'Sinovdan boshlash') : 'Ulanish'}
+                  disabled={wait || shut} onClick={() => start(pl.id)}>
+                  {wait ? 'Tekshirilmoqda...' : shut ? (gratis ? 'Bepul joylar tugadi' : 'Bepul joylar tugagach ochiladi') : pl.is_trial ? 'Sinovdan boshlash' : 'Ulanish'}
                 </button>
               )}
             </div>
@@ -214,7 +219,7 @@ function PricingInner() {
       </div>
 
       <section className="card col g-3 rules-card">
-        <div><h2>Do‘kon ochish shartlari</h2><p>Bepul sinovda ham, oylik tarifda ham bir xil. Tayyor QR fayllarni panelingizdan bepul yuklab olasiz, chop etish do‘kon hisobidan.</p></div>
+        <div><h2>Do‘kon ochish shartlari</h2><p>Hamma tarifda bir xil. Tayyor QR fayllarni panelingizdan bepul yuklab olasiz, chop etish do‘kon hisobidan.</p></div>
         <StoreRules />
         <p className="hint">{tj('Bepul sinovda yana: ariza yuborgach {0} ga joylashuv, taomlar, yetkazish, rasm va videoni yuborasiz. Shundan keyin do‘kon ochiladi.', <a href={SUPPORT_TG_URL} target="_blank" rel="noopener noreferrer" className="warn-link">{SUPPORT_TG}</a>)}</p>
       </section>
@@ -237,7 +242,8 @@ const draftKey = (uid: string) => 'ariza_' + uid;
 
 function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose: () => void; onDone: (s: Store | null) => void }) {
   const { plans, settings, districts, profile, location, toast, refreshProfile } = useApp();
-  const noTrial = settings.trial_left === 0;
+  const [seats, setSeats] = useState(settings.trial_left);
+  useEffect(() => { setSeats(settings.trial_left); }, [settings.trial_left]);
   const uid = profile?.id || 'anon';
   const [saved] = useState(() => readDraft<WizDraft>(draftKey(uid)));
   const [step, setStep] = useState(saved ? Math.min(STEPS.length, Math.max(1, saved.step)) : 1);
@@ -303,12 +309,15 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
   const next = async () => {
     const e = validate(); setErr(e); if (e) return;
     // Bepul sinov bitta raqamga 1 marta: 5 bosqichni to'ldirib bo'lgach emas, shu yerning o'zida aytamiz (server baribir tekshiradi)
-    if (step === 1 && free && noTrial) { setErr('Bepul sinov joylari tugagan. Yuqoridan “Oylik” tarifni tanlang'); return; }
-    if (step === 1 && plans.find((p) => p.id === f.plan)?.is_trial) {
+    const pl = plans.find((p) => p.id === f.plan);
+    if (step === 1 && pl?.is_trial) {
       setBusy(true);
-      const { data, error } = await supabase.rpc('trial_available', { p_phone: normalizePhone(f.phone) || f.phone });
+      const [{ data, error }, n] = await Promise.all([supabase.rpc('trial_available', { p_phone: normalizePhone(f.phone) || f.phone }), supabase.rpc('trial_left', {})]);
       setBusy(false);
-      if (!error && data === false) { setErr('Bu raqam bilan bepul sinov ishlatilgan. Yuqoridan “Oylik” tarifni tanlang'); return; }
+      const now = n.error ? seats : Number(n.data); // sahifa ochiq turganda joy tugagan bo'lishi mumkin
+      setSeats(now);
+      if (!error && data === false) { setErr('Bu raqam bilan sinov ishlatilgan. Yuqoridan “Oylik” tarifni tanlang'); return; }
+      if (planShut(pl, now, plans)) { setErr(pl.price ? 'Hozir bepul joy bor: yuqoridan 7 kunlik bepul sinovni tanlang' : 'Bepul joylar tugadi. Yuqoridan “Sinov — 15 kun” yoki “Oylik” tarifni tanlang'); return; }
     }
     // Kafe o'z tumaniga yetkazadi deb belgilab qo'yamiz; boshqasini egasi o'zi tanlaydi
     if (step === 2 && f.home !== homeDistrict && homeDistrict !== null && f.dl.areas.every((a) => a.district_id === f.home)) set({ home: homeDistrict, dl: { ...f.dl, areas: [{ district_id: homeDistrict, fee: null }] } });
@@ -373,8 +382,8 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
     <div className="col g-3">
       <div className="plan-pick">
         {plans.filter((p) => !p.is_custom).map((p) => (
-          <button key={p.id} type="button" className={'plan-opt' + (f.plan === p.id ? ' active' : '')} onClick={() => set({ plan: p.id })} aria-pressed={f.plan === p.id} disabled={p.is_trial && noTrial}>
-            <strong>{p.name}</strong><span className="tabular">{p.is_trial && noTrial ? 'Joylar tugadi' : <>{planPrice(p).amount} {planPrice(p).per}</>}</span>
+          <button key={p.id} type="button" className={'plan-opt' + (f.plan === p.id ? ' active' : '')} onClick={() => set({ plan: p.id })} aria-pressed={f.plan === p.id} disabled={planShut(p, seats, plans)}>
+            <strong>{p.name}</strong><span className="tabular">{planShut(p, seats, plans) ? (p.price ? 'Bepul joy tugagach' : 'Joylar tugadi') : <>{planPrice(p).amount} {planPrice(p).per}</>}</span>
           </button>
         ))}
       </div>
