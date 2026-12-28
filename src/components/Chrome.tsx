@@ -194,8 +194,9 @@ function AdminGate({ open, onClose }: { open: boolean; onClose: () => void }) {
       setErr('Parol noto‘g‘ri');
       return;
     }
-    const { data: prof } = await supabase.from('profiles').select('role').eq('id', data.session.user.id).maybeSingle();
-    if ((prof as { role?: string } | null)?.role !== 'super_admin') {
+    const { data: prof, error: pe } = await supabase.from('profiles').select('role').eq('id', data.session.user.id).maybeSingle();
+    // Internet uzilsa admin chiqarib yuborilmaydi: panelning o'zi rolni baribir tekshiradi
+    if (!pe && (prof as { role?: string } | null)?.role !== 'super_admin') {
       await supabase.auth.signOut({ scope: 'local' });
       setBusy(false); setErr('Bu hisob administrator emas');
       return;

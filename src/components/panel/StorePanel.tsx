@@ -15,7 +15,7 @@ import {
   planLimits, siteUrl, dateLabel,
 } from '@/lib/format';
 import type { CourierApplication, Order, OrderStatus, Plan, Product, Profile, StockMode, Store } from '@/lib/types';
-import { Empty, Img, Loader, Modal, ModalHead, StatCard } from '../ui';
+import { Empty, ErrorBox, Img, Loader, Modal, ModalHead, StatCard } from '../ui';
 import { CardButton, ProductCard, QrModal } from '../Catalog';
 import { removeImages, uploadToImages } from '@/lib/upload';
 import { promoEnd, promoUntilLabel } from '@/lib/promo';
@@ -36,6 +36,8 @@ import { getPaper, printTicket, setPaper, type Paper } from '@/lib/ticket';
 import { TIcon } from '../Icons';
 import { QuickMenu } from './QuickMenu';
 import { fetchAll } from '@/lib/all';
+import { copyText } from '@/lib/copy';
+import { alreadySaved, uuid } from '@/lib/sure';
 import { Blacklist } from './Blacklist';
 import { CourierCard } from './CourierCard';
 import { WindowList } from '../WindowList';
@@ -70,6 +72,7 @@ export function OrdersBoard({ store, onNewCount, view = false }: { store: Store;
   const [rejectFor, setRejectFor] = useState<Order | null>(null);
   const [reason, setReason] = useState('');
   const [busyId, setBusyId] = useState<number | null>(null);
+  const [bad, setBad] = useState('');
   const [paper, setPaperState] = useState<Paper>(80);
   useEffect(() => { setPaperState(getPaper()); }, []);
 
@@ -97,7 +100,8 @@ export function OrdersBoard({ store, onNewCount, view = false }: { store: Store;
       filter === 'new' && !view ? supabase.rpc('store_need_calls', { p_store: store.id }) : null,
     ]);
     if (my !== gen.current) return;
-    if (error) { if (!quiet) toast(errText(error), 'error'); return; }
+    if (error) { setBad(errText(error)); if (!quiet) toast(errText(error), 'error'); return; }
+    setBad('');
     if (calls?.data) setNeedCall((calls.data as (number | string)[]).map(Number));
     setOrders((data as Order[]) || []);
   }, [store.id, filter, q, limit, view, toast]);
@@ -200,7 +204,7 @@ export function OrdersBoard({ store, onNewCount, view = false }: { store: Store;
       )}
       {filter === 'refund' && <h3 className="oc-h">Pulni qaytarish kerak</h3>}
       {filter === 'owed' && <h3 className="oc-h">Pul tushganini tekshiring</h3>}
-      {orders === null ? <Loader kind="list" /> : !orders.length ? <Empty>{q ? 'Qidiruv bo‘yicha buyurtma topilmadi.' : 'Bu bo‘limda buyurtma yo‘q.'}</Empty> : orders.map((o) => (
+      {orders === null ? (bad ? <ErrorBox text={bad} onRetry={() => load()} /> : <Loader kind="list" />) : !orders.length ? <Empty>{q ? 'Qidiruv bo‘yicha buyurtma topilmadi.' : 'Bu bo‘limda buyurtma yo‘q.'}</Empty> : orders.map((o) => (
         <article key={o.id} className={'card oc' + (o.status === 'YANGI' ? ' new' : '')} style={busyId === o.id ? { opacity: 0.6 } : undefined}>
           <header className="oc-head">
             <div><strong>{orderNo(o.id)}</strong><span>{dateTimeLabel(o.created_at)}</span></div>
@@ -301,7 +305,8 @@ export function OrdersBoard({ store, onNewCount, view = false }: { store: Store;
 /* ------------------------------------------------------------------ */
 /* Mahsulotlar                                                         */
 /* ------------------------------------------------------------------ */
-interface PForm { id?: string; name: string; category: string; unit: string; description: string; price: string; old_price: string; cost: string; stock: string; mode: StockMode; was?: { mode: StockMode; stock: string }; popular: boolean; is_active: boolean; photos: string[]; prep: string; prepOther: boolean; variants?: OptRow[]; extras?: OptRow[] }
+interface PForm { id?: string; name: string; category: string; unit: string; description: string; price: string; old_price: string; cost: string; stock: string; mode: StockMode; was?: { mode: StockMode; stock: string }; popular: boolean; is_active: boolean; photos: string[]; prep: string; prepOther: boolean; variants?: OptRow[]; extras?: OptRow[];
+  /** yangi taomning raqami telefonda beriladi: internet uzilib qayta bosilsa ikki marta qo'shilmaydi */ newId?: string; costWas?: string }
 const emptyForm = (cat: string, unit: string, shop = false): PForm => ({ name: '', category: cat, unit, description: '', price: '', old_price: '', cost: '', stock: '10', mode: shop ? 'QOLDIQ' : 'KUNLIK', popular: false, is_active: true, photos: [], prep: '', prepOther: false });
 
 export function ProductsAdmin({ store, plan }: { store: Store; plan?: Plan }) {
@@ -315,6 +320,7 @@ export function ProductsAdmin({ store, plan }: { store: Store; plan?: Plan }) {
   const [q, setQ] = useState('');
   const [quick, setQuick] = useState(false);
   const [pending, setPending] = useState<string | null>(null);
+  const [bad, setBad] = useState('');
   // Oynada yuklangan, lekin saqlanmagan rasmlar — bekor qilinsa ombordan o'chiriladi (ortiqcha fayl qolmaydi)
   const uploads = useRef<string[]>(back?.uploads || []);
   const origImages = useRef<string[]>(back?.orig || []);
@@ -325,22 +331,32 @@ export function ProductsAdmin({ store, plan }: { store: Store; plan?: Plan }) {
   useEffect(() => { if (form) writeDraft(dk, { form, uploads: uploads.current, orig: origImages.current }); else clearDraft(dk); }, [form, dk]);
   // Panelning boshqa bo'limiga o'tilsa ham saqlanmagan rasmlar omborda qolmaydi
   useEffect(() => () => { turn.current++; removeImages(uploads.current); uploads.current = []; clearDraft(dk); }, [dk]);
-  const openForm = (f: PForm) => { turn.current++; uploads.current = []; origImages.current = f.photos; setPhotoBusy(false); setForm(f); };
+  const openForm = (f: PForm) => { turn.current++; uploads.current = []; origImages.current = f.photos; setPhotoBusy(false); setForm({ ...f, costWas: f.cost, ...(f.id ? {} : { newId: uuid() }) }); };
   const closeForm = () => { turn.current++; removeImages(uploads.current); uploads.current = []; setForm(null); };
 
   const load = useCallback(async () => {
     const { data, error } = await fetchAll<Product>((a, z) => supabase.from('products').select('*').eq('store_id', store.id).order('created_at', { ascending: false }).order('id').range(a, z));
-    if (error) { toast(errText(error), 'error'); return; }
+    if (error) { setBad(errText(error)); return; }
+    setBad('');
     const list = (data as Product[]) || [];
     setItems(list);
     if (list.length) {
-      const { data: c } = await supabase.from('product_costs').select('product_id,cost_price').in('product_id', list.map((p) => p.id));
+      const { data: c, error: ce } = await supabase.from('product_costs').select('product_id,cost_price').in('product_id', list.map((p) => p.id));
+      if (ce) return; // tannarx kelmadi: borlari turaveradi
       const m: Record<string, number> = {};
       (c || []).forEach((r: { product_id: string; cost_price: number }) => { m[r.product_id] = r.cost_price; });
       setCosts(m);
     }
-  }, [store.id, toast]);
+  }, [store.id]);
   useEffect(() => { load(); }, [load]);
+  // Ro'yxat ochiq turganda sotilgani ko'rinib borsin: 30 soniyada va panelga qaytganda
+  const editing = !!form || quick;
+  useEffect(() => {
+    if (editing) return;
+    const f = () => { if (!document.hidden) load(); };
+    const t = setInterval(f, 30000); document.addEventListener('visibilitychange', f);
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', f); };
+  }, [load, editing]);
 
   const base = shop ? SHOP_SECTIONS : MENU_SECTIONS;
   const upload = async (f: File) => {
@@ -379,11 +395,15 @@ export function ProductsAdmin({ store, plan }: { store: Store; plan?: Plan }) {
       const { error } = await supabase.from('products').update({ ...row, ...count }).eq('id', id);
       if (error) { setBusy(false); toast(errText(error), 'error'); return; }
     } else {
-      const { data, error } = await supabase.from('products').insert({ ...row, ...count }).select('id').single();
-      if (error) { setBusy(false); toast(errText(error), 'error'); return; }
-      id = (data as { id: string }).id;
+      id = form.newId || uuid();
+      const { error } = await supabase.from('products').insert({ ...row, ...count, id });
+      if (error && !(await alreadySaved([id], error))) { setBusy(false); toast(errText(error), 'error'); return; }
     }
-    await supabase.from('product_costs').upsert({ product_id: id, cost_price: Math.max(0, cost) });
+    // Tannarx faqat o'zgargan bo'lsa yoziladi: yuklanmay qolgan tannarx nolga aylanib qolmasin
+    if (form.cost !== (form.costWas ?? '')) {
+      const { error } = await supabase.from('product_costs').upsert({ product_id: id, cost_price: Math.max(0, cost) });
+      if (error) toast(tf('Taom saqlandi, tannarxi saqlanmadi: {0}', errText(error)), 'error');
+    }
     // saqlangan rasmdan boshqa barcha vaqtinchalik va eski rasmlarni o'chiramiz
     turn.current++;
     removeImages([...uploads.current, ...origImages.current].filter((u) => !form.photos.includes(u)));
@@ -403,6 +423,17 @@ export function ProductsAdmin({ store, plan }: { store: Store; plan?: Plan }) {
     load();
   };
 
+  /** Songa qo'shish yoki ayirish bazada bajariladi: shu orada sotilgani hisobdan chiqib ketmaydi */
+  const addStock = async (p: Product, n: number, done?: string) => {
+    setPending(p.id);
+    const { data, error } = await supabase.rpc('stock_add', { p_product: p.id, p_delta: n });
+    setPending(null);
+    if (error) { toast(errText(error), 'error'); return; }
+    setItems((l) => (l || []).map((x) => (x.id === p.id ? { ...x, stock: Number(data) } : x)));
+    if (done) toast(done, 'info');
+    load();
+  };
+
   const del = async (p: Product) => {
     if (!(await ask(tf('"{0}" butunlay o‘chirilsinmi? Buni qaytarib bo‘lmaydi.', p.name), 'O‘chirish'))) return;
     const { error } = await supabase.from('products').delete().eq('id', p.id);
@@ -410,7 +441,7 @@ export function ProductsAdmin({ store, plan }: { store: Store; plan?: Plan }) {
     else { removeImages([p.image_url, ...(p.extra_images || [])]); toast('Mahsulot o‘chirildi', 'info'); load(); }
   };
 
-  if (!items) return <Loader kind="list" />;
+  if (!items) return bad ? <ErrorBox text={bad} onRetry={load} /> : <Loader kind="list" />;
   const list = items.filter((p) => fold(p.name).includes(fold(q)));
   const low = items.filter((p) => p.stock <= 5).length;
   const timeOf = (p: Product) => prepLabel(prepOf(p.prep_minutes, store.prep_minutes));
@@ -451,15 +482,15 @@ export function ProductsAdmin({ store, plan }: { store: Store; plan?: Plan }) {
                   {costs[p.id] ? <small className="tabular">{tj('Tannarx {0}', fmt(costs[p.id]))}</small> : null}
                 </div>
                 <button type="button" className={'so-btn' + (off ? ' off' : '')} aria-pressed={off} disabled={pending === p.id}
-                  onClick={() => (none ? patch(p, { stock: 10, sold_out: false }, tf('{0}: yana 10 ta qo‘shildi', p.name)) : patch(p, { sold_out: !p.sold_out }, p.sold_out ? tf('{0} yana sotuvda', p.name) : p.stock_mode === 'QOLDIQ' ? tf('{0} — “Tugadi” qilindi', p.name) : tf('{0} — “Tugadi” qilindi. Ertalab 05:00 da o‘zi ochiladi', p.name)))}>
+                  onClick={() => (none ? addStock(p, 10, tf('{0}: yana 10 ta qo‘shildi', p.name)) : patch(p, { sold_out: !p.sold_out }, p.sold_out ? tf('{0} yana sotuvda', p.name) : p.stock_mode === 'QOLDIQ' ? tf('{0} — “Tugadi” qilindi', p.name) : tf('{0} — “Tugadi” qilindi. Ertalab 05:00 da o‘zi ochiladi', p.name)))}>
                   <span>{off ? 'Tugab qolgan' : 'Sotuvda'}</span><small>{none ? '+10 ta qo‘shish' : off ? 'Sotuvga qaytarish' : 'Tugadi'}</small>
                 </button>
                 <div className="pr-foot">
                   <div className="row g-2">
                     <span className="pr-k">{p.stock_mode === 'CHEKSIZ' ? 'Soni: cheksiz' : p.stock_mode === 'KUNLIK' ? 'Bugun qoldi' : 'Zaxira'}</span>
-                    {p.stock_mode !== 'CHEKSIZ' && <><button type="button" className="btn btn-outline btn-xs" aria-label={tf('{0} zaxirasini 1 ta kamaytirish', p.name)} onClick={() => patch(p, { stock: Math.max(0, p.stock - 1) })}>-1</button>
+                    {p.stock_mode !== 'CHEKSIZ' && <><button type="button" className="btn btn-outline btn-xs" aria-label={tf('{0} zaxirasini 1 ta kamaytirish', p.name)} disabled={pending === p.id || p.stock <= 0} onClick={() => addStock(p, -1)}>-1</button>
                     <strong className="tabular" style={{ color: p.stock <= 5 ? 'var(--amber)' : undefined }}>{p.stock}</strong>
-                    <button type="button" className="btn btn-outline btn-xs" onClick={() => patch(p, { stock: p.stock + 10 })}>+10</button></>}
+                    <button type="button" className="btn btn-outline btn-xs" disabled={pending === p.id} onClick={() => addStock(p, 10)}>+10</button></>}
                     {p.stock_mode === 'KUNLIK' && p.daily_stock ? <small className="pr-day tabular">{tj('har kuni {0} ta', p.daily_stock)}</small> : null}
                   </div>
                   <label className="check-row">{tj('{0} Ko‘rinadi', <input type="checkbox" checked={p.is_active} onChange={(e) => patch(p, { is_active: e.target.checked })} />)}</label>
@@ -562,6 +593,7 @@ export function StaffAdmin({ store, onChange }: { store: Store; onChange?: () =>
   const [invites, setInvites] = useState<Invite[]>([]);
   const [apps, setApps] = useState<CourierApplication[]>([]);
   const [deciding, setDeciding] = useState(0);
+  const [bad, setBad] = useState('');
   const [role, setRole] = useState<'manager' | 'courier'>('courier');
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
@@ -573,7 +605,8 @@ export function StaffAdmin({ store, onChange }: { store: Store; onChange?: () =>
       supabase.from('store_invites').select('id,role,name,code,expires_at').eq('store_id', store.id).is('used_at', null).gt('expires_at', new Date().toISOString()).order('created_at', { ascending: false }),
       supabase.from('courier_applications').select('*').eq('store_id', store.id).in('status', ['NEW', 'APPROVED']).is('claimed_at', null).order('created_at', { ascending: false }).limit(100),
     ]);
-    if (a.error || b.error) { toast(errText(a.error || b.error), 'error'); setStaff((x) => x || []); return; }
+    if (a.error || b.error) { setBad(errText(a.error || b.error)); return; }
+    setBad('');
     setStaff((a.data as Profile[]) || []); setInvites((b.data as Invite[]) || []); setApps((c.data as CourierApplication[]) || []);
   }, [store.id, toast]);
   useEffect(() => { load(); const t = setInterval(() => { if (!document.hidden) load(); }, 20000); return () => clearInterval(t); }, [load]);
@@ -599,8 +632,8 @@ export function StaffAdmin({ store, onChange }: { store: Store; onChange?: () =>
   const send = async (i: Invite) => {
     const text = `${i.name}, sizni «${store.name}» kafesiga ${INVITE_ROLE[i.role]} qilib taklif qilamiz.\nTaklif kodi: ${prettyCode(i.code)}\nOching, ro‘yxatdan o‘ting va o‘zingiz parol qo‘ying: ${siteUrl()}/login/?taklif=${i.code}`;
     if (navigator.share) { try { await navigator.share({ text }); return; } catch (e) { if ((e as Error).name === 'AbortError') return; } }
-    try { await navigator.clipboard.writeText(text); toast('Taklif matni nusxalandi — Telegramda yuboring'); }
-    catch { toast(tf('Nusxalab bo‘lmadi. Kodni o‘zingiz yuboring: {0}', prettyCode(i.code)), 'info'); }
+    if (await copyText(text)) toast('Taklif matni nusxalandi — Telegramda yuboring');
+    else toast(tf('Nusxalab bo‘lmadi. Kodni o‘zingiz yuboring: {0}', prettyCode(i.code)), 'info');
   };
   const cancel = async (i: Invite) => {
     if (!(await ask(tf('{0} uchun taklif bekor qilinsinmi?', i.name), 'Bekor qilish'))) return;
@@ -654,7 +687,7 @@ export function StaffAdmin({ store, onChange }: { store: Store; onChange?: () =>
 
       <section className="col g-2">
         <h3 className="tm-h">Ishlayotganlar</h3>
-        {!staff ? <Loader kind="list" /> : !staff.length ? <Empty>Hali hech kim yo‘q. Kuryer qo‘shmasangiz, buyurtmani hududdagi platforma kuryerlari oladi.</Empty> : staff.map((p) => (
+        {!staff ? (bad ? <ErrorBox text={bad} onRetry={load} /> : <Loader kind="list" />) : !staff.length ? <Empty>Hali hech kim yo‘q. Kuryer qo‘shmasangiz, buyurtmani hududdagi platforma kuryerlari oladi.</Empty> : staff.map((p) => (
           <div key={p.id} className="card tm-row">
             <div className="tm-main"><strong>{p.full_name || prettyPhone(p.phone)}</strong><span>{TEAM[p.role as 'manager' | 'courier'].title}{p.phone ? ' • ' + prettyPhone(p.phone) : ''}</span></div>
             <div className="tm-acts">{p.phone && <a href={'tel:' + p.phone} className="btn btn-soft btn-sm">Qo‘ng‘iroq</a>}<ResetPassword p={p} /><button type="button" className="btn btn-danger-soft btn-sm" onClick={() => remove(p)}>Jamoadan olish</button></div>
@@ -894,16 +927,19 @@ export function PayoutSettings({ storeId }: { storeId: string }) {
   const [holder, setHolder] = useState('');
   const [has, setHas] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
+  const [bad, setBad] = useState('');
+  const [tryNo, setTryNo] = useState(0);
   useEffect(() => {
     let on = true;
+    setBad('');
     supabase.from('store_payout').select('card_number, card_holder').eq('store_id', storeId).maybeSingle().then(({ data, error }) => {
       if (!on) return;
-      if (error) { toast(errText(error), 'error'); setHas(false); return; }
+      if (error) { setBad(errText(error)); return; } // “O‘tkazma yopiq” deb aldamaydi
       setHas(!!data);
       if (data) { setCard(data.card_number); setHolder(data.card_holder); }
     });
     return () => { on = false; };
-  }, [storeId, toast]);
+  }, [storeId, tryNo]);
   const digits = card.replace(/\D/g, '').slice(0, 16);
   const show = digits.replace(/(\d{4})(?=\d)/g, '$1 ');
   const save = async () => {
@@ -926,7 +962,7 @@ export function PayoutSettings({ storeId }: { storeId: string }) {
     <section className="card col g-3 set-sec">
       <h3>Kartaga o‘tkazma</h3>
       <p className="hint">Mijoz “Kafe kartasiga o‘tkazma”ni tanlasa, buyurtmani qabul qilganingizdan keyin faqat o‘sha mijozga shu karta ko‘rsatiladi. Karta kiritilmasa — bu usul yopiq.</p>
-      {has === null ? <Loader kind="inline" /> : (
+      {has === null ? (bad ? <ErrorBox text={bad} onRetry={() => setTryNo((n) => n + 1)} /> : <Loader kind="inline" />) : (
         <>
           <div className="grid-2">
             <div><label className="field-label" htmlFor="po-card">Karta raqami</label>
@@ -955,12 +991,13 @@ export function PromosAdmin({ store }: { store: Store }) {
   const { toast, ask } = useApp();
   const [items, setItems] = useState<Promo[] | null>(null);
   const [np, setNp] = useState(emptyPromo);
+  const [bad, setBad] = useState('');
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
     const { data, error } = await supabase.from('promos').select('*').eq('store_id', store.id).order('created_at', { ascending: false });
-    if (error) { toast(errText(error), 'error'); setItems([]); return; }
-    setItems((data as Promo[]) || []);
+    if (error) { setBad(errText(error)); return; }
+    setBad(''); setItems((data as Promo[]) || []);
   }, [store.id, toast]);
   useEffect(() => { load(); }, [load]);
 
@@ -1000,7 +1037,7 @@ export function PromosAdmin({ store }: { store: Store }) {
     <div className="col g-4">
       <div className="between wrap g-2">
         <h2 style={{ fontSize: 20, fontWeight: 800 }}>Promokodlar</h2>
-        <span className="badge badge-white tabular">{items?.length ?? 0} / 30</span>
+        <span className="badge badge-white tabular">{items?.length ?? '…'} / 30</span>
       </div>
       <div className="notice">{tj('Promokod faqat {0} buyurtmalariga amal qiladi. Chegirma sizning daromadingizdan chiqadi.', <strong>{store.name}</strong>)}</div>
       <div className="card col g-3" style={{ padding: 15 }}>
@@ -1013,7 +1050,7 @@ export function PromosAdmin({ store }: { store: Store }) {
         </div>
         <button type="button" className="btn btn-primary" style={{ width: 'fit-content' }} disabled={busy} onClick={add}>Promokod qo‘shish</button>
       </div>
-      {items === null ? <Loader kind="list" /> : items.length === 0 ? <Empty>Hali promokod yo‘q. Masalan, yangi mijozlar uchun 10% chegirma yarating.</Empty> : (
+      {items === null ? (bad ? <ErrorBox text={bad} onRetry={load} /> : <Loader kind="list" />) : items.length === 0 ? <Empty>Hali promokod yo‘q. Masalan, yangi mijozlar uchun 10% chegirma yarating.</Empty> : (
         <div className="card" style={{ overflowX: 'auto' }}>
           <table className="t-cards">
             <thead><tr><th>Kod</th><th>Chegirma</th><th>Min. summa</th><th>Ishlatildi</th><th>Muddat</th><th>Holat</th><th /></tr></thead>
@@ -1044,11 +1081,13 @@ export function PromosAdmin({ store }: { store: Store }) {
 /* ------------------------------------------------------------------ */
 export function InventoryLog({ store }: { store: Store }) {
   const [rows, setRows] = useState<{ id: number; type: string; text: string; created_at: string }[] | null>(null);
-  useEffect(() => {
+  const [bad, setBad] = useState('');
+  const load = useCallback(() => {
     supabase.from('inventory_logs').select('*').eq('store_id', store.id).order('created_at', { ascending: false }).limit(150)
-      .then(({ data }) => setRows(data || []));
+      .then(({ data, error }) => { if (error) setBad(errText(error)); else { setBad(''); setRows(data || []); } });
   }, [store.id]);
-  if (!rows) return <Loader kind="list" />;
+  useEffect(() => { load(); }, [load]);
+  if (!rows) return bad ? <ErrorBox text={bad} onRetry={load} /> : <Loader kind="list" />;
   return (
     <div className="col g-4">
       <h2 style={{ fontSize: 20, fontWeight: 800 }}>Ombor harakatlari jurnali</h2>
@@ -1073,18 +1112,19 @@ export function InventoryLog({ store }: { store: Store }) {
 interface CustomerRow { phone: string; name: string; orders: number; total: number; last_at: string }
 
 export function CustomersList() {
-  const { toast } = useApp();
   const [list, setList] = useState<CustomerRow[] | null>(null);
   const [all, setAll] = useState(false);
   const [black, setBlack] = useState(false);
   const [q, setQ] = useState('');
-  useEffect(() => {
+  const [bad, setBad] = useState('');
+  const load = useCallback(() => {
     supabase.rpc('store_customers').then(({ data, error }) => {
-      if (error) { toast(errText(error), 'error'); setList([]); return; }
-      setList((data as CustomerRow[]) || []);
+      if (error) { setBad(errText(error)); return; }
+      setBad(''); setList((data as CustomerRow[]) || []);
     });
-  }, [toast]);
-  if (!list) return <Loader kind="list" />;
+  }, []);
+  useEffect(() => { load(); }, [load]);
+  if (!list) return bad ? <ErrorBox text={bad} onRetry={load} /> : <Loader kind="list" />;
   const loyal = list.filter((c) => c.orders >= 2).length;
   const t = q.trim().toLowerCase(), digits = t.replace(/\D/g, '');
   const rows = list.filter((c) => (all || c.orders >= 2) && (!t || fold(c.name).includes(fold(t)) || (digits.length > 2 && c.phone.includes(digits))));

@@ -3,6 +3,8 @@
 import { tf, tj } from '@/lib/i18n';
 import { useState } from 'react';
 import { PLATFORM_CARD, SUPPORT_TG, appCode, cardGroups, fmt, prettyPhone, supportTgLink } from '@/lib/format';
+import { copyText } from '@/lib/copy';
+import { useApp } from '@/lib/app';
 import { TIcon } from './Icons';
 
 /** Telegramga ketadigan tayyor xabar: admin qaysi ariza ekanini raqamidan darhol topadi */
@@ -26,10 +28,11 @@ export function PlatformPay({ amount, planName, storeName, app, phone, renew = f
   amount: number | null; planName?: string; storeName?: string; app?: { id: string; app_no?: number | null }; phone?: string; renew?: boolean; compact?: boolean;
 }) {
   const [copied, setCopied] = useState(false);
+  const { toast } = useApp();
   const [msgCopied, setMsgCopied] = useState(false);
   const text = payMessage({ app, storeName, planName, amount, phone, renew });
   const copy = async () => {
-    try { await navigator.clipboard.writeText(PLATFORM_CARD.number); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { /* */ }
+    if (await copyText(PLATFORM_CARD.number)) { setCopied(true); setTimeout(() => setCopied(false), 1800); } else toast('Nusxalab bo‘lmadi', 'error');
   };
   const openTg = () => {
     navigator.clipboard?.writeText(text).then(() => { setMsgCopied(true); setTimeout(() => setMsgCopied(false), 6000); }).catch(() => undefined);

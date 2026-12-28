@@ -8,7 +8,7 @@ import { useApp } from '@/lib/app';
 import { supabase, errText } from '@/lib/supabase';
 import { orderNo, PAY_LABEL, STATUS_LABEL, statusOf, dateTimeLabel, fmt, prettyPhone } from '@/lib/format';
 import type { Order, OrderStatus, Profile, Store } from '@/lib/types';
-import { Empty, Loader } from '../ui';
+import { Empty, ErrorBox, Loader } from '../ui';
 import { TIcon } from '../Icons';
 import { AlertSetup } from './AlertSetup';
 import { NotifyToggle } from './NotifyToggle';
@@ -24,6 +24,7 @@ export function CourierPanel({ me }: { me: Profile }) {
   const { toast, regions, ask } = useApp();
   const [tab, setTab] = useState<Tab>('free');
   const [free, setFree] = useState<Order[] | null>(null);
+  const [bad, setBad] = useState('');
   const [mine, setMine] = useState<Order[]>([]);
   const [history, setHistory] = useState<Order[]>([]);
   const [stores, setStores] = useState<Record<string, StoreInfo>>({});
@@ -34,7 +35,8 @@ export function CourierPanel({ me }: { me: Profile }) {
       supabase.from('orders').select('*, order_items(*)').eq('courier_id', me.id).in('status', ['TAYYOR', 'ON_THE_WAY']).order('created_at'),
       supabase.from('orders').select('*').eq('courier_id', me.id).in('status', ['YETKAZILDI', 'BEKOR', 'RAD_ETILDI']).order('updated_at', { ascending: false }).limit(30),
     ]);
-    if (a.error || b.error) { if (!quiet) toast(errText(a.error || b.error), 'error'); return; } // uzilganda ochiq ro'yxat o'chib ketmaydi
+    if (a.error || b.error) { setBad(errText(a.error || b.error)); if (!quiet) toast(errText(a.error || b.error), 'error'); return; } // uzilganda ochiq ro'yxat o'chib ketmaydi
+    setBad('');
     const f = (a.data as Order[]) || [], m = (b.data as Order[]) || [];
     setFree(f); setMine(m); setHistory((c.data as Order[]) || []);
     const ids = Array.from(new Set([...f, ...m].map((o) => o.store_id)));
@@ -85,7 +87,7 @@ export function CourierPanel({ me }: { me: Profile }) {
   if (!me.region_id) {
     return <div className="notice">Sizga hali hudud biriktirilmagan. Super admin “Foydalanuvchilar” bo‘limida hududingizni belgilashi kerak.</div>;
   }
-  if (!free) return <Loader kind="list" />;
+  if (!free) return bad ? <ErrorBox text={bad} onRetry={() => load()} /> : <Loader kind="list" />;
 
   const regionName = (id?: string | null) => regions.find((r) => r.id === id)?.name;
   const card = (o: Order, action: React.ReactNode) => {

@@ -74,6 +74,9 @@ export function Loader({ kind = 'page' }: { kind?: LoaderKind }) {
 
 /** Server/internet xatosi: tushunarli matn va "Qayta urinish" (cheksiz yuklanish o'rniga) */
 export function ErrorBox({ text, onRetry }: { text: string; onRetry: () => void }) {
+  const again = useRef(onRetry);
+  again.current = onRetry;
+  useEffect(() => { const f = () => again.current(); window.addEventListener('yetkaz:online', f); return () => window.removeEventListener('yetkaz:online', f); }, []); // internet qaytsa o'zi yuklaydi
   return (
     <div className="card col g-3" role="alert" style={{ padding: 28, maxWidth: 460, margin: '0 auto', textAlign: 'center', alignItems: 'center', width: '100%' }}>
       <strong style={{ fontSize: 17 }}>Ma’lumot yuklanmadi</strong>
@@ -87,6 +90,9 @@ export function Empty({ children }: { children: ReactNode }) {
   return <div className="card empty-box" style={{ gridColumn: '1/-1' }}>{children}</div>;
 }
 
+/** Ochiq oynalar navbati. Fon faqat oxirgisi yopilganda bo'shaydi; Escape faqat eng ustidagisini yopadi */
+const opened: symbol[] = [];
+
 export function Modal({ open, onClose, wide, children }: { open: boolean; onClose: () => void; wide?: boolean; children: ReactNode }) {
   // Yopilganda 160 ms silliq yo'qolish uchun oyna biroz saqlanib turadi
   const [shown, setShown] = useState(open);
@@ -97,15 +103,21 @@ export function Modal({ open, onClose, wide, children }: { open: boolean; onClos
     const t = setTimeout(() => setShown(false), 160);
     return () => clearTimeout(t);
   }, [open]);
+  const close = useRef(onClose);
+  close.current = onClose;
   useEffect(() => {
     if (!open) return;
-    const h = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    const me = Symbol('oyna');
+    const h = (e: KeyboardEvent) => { if (e.key === 'Escape' && opened[opened.length - 1] === me) close.current(); };
+    opened.push(me);
     window.addEventListener('keydown', h);
-    // orqa fon aylanmasin
-    const prev = document.documentElement.style.overflow;
-    document.documentElement.style.overflow = 'hidden';
-    return () => { window.removeEventListener('keydown', h); document.documentElement.style.overflow = prev; };
-  }, [open, onClose]);
+    document.documentElement.style.overflow = 'hidden'; // orqa fon aylanmasin
+    return () => {
+      window.removeEventListener('keydown', h);
+      opened.splice(opened.indexOf(me), 1);
+      if (!opened.length) document.documentElement.style.overflow = '';
+    };
+  }, [open]);
   if (!open && !shown) return null;
   return (
     <div className={'backdrop' + (open ? '' : ' closing')} onMouseDown={(e) => { if (open && e.target === e.currentTarget) onClose(); }}>

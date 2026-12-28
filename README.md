@@ -704,3 +704,14 @@ Arizada va Kafe sozlamalarida har tuman qatorida “Mahallani tanlash” bor: bu
 - “Do‘kon ochish” (Tariflar) va “Kafe ochish” sahifalarida karta turadi (`components/GuideVideo.tsx`). Ixtiyoriy: bosilmaguncha video yuklanmaydi. Ichida 12 ta bo‘limga o‘tish tugmasi bor.
 - Fayl: `public/qollanma/dokon-ochish-1.mp4`. Almashtirilsa raqami oshiriladi (`-2`), `GuideVideo.tsx` da nom, uzunlik va bo‘lim soniyalari yangilanadi. Tarif narxi, sinov kuni yoki joylar soni o‘zgarsa, video ham eskiradi.
 - Ariza oynasida har bosqich endi tepasidan ochiladi.
+
+## 61. Jonli sayt tekshiruvi (045)
+- **Internet uzilsa** hech bir sahifa “bo‘sh”, “faol emas” yoki “kafengiz yo‘q” demaydi: `ErrorBox` chiqadi va internet qaytsa o‘zi yuklaydi. Yangi ro‘yxat qo‘shilsa, xatoda `[]` qo‘yilmasin, `bad` holati qo‘yilsin.
+- **Ikki marta yozilmaydi:** zakaz (`place_order_once`), taom va Tez menyu (raqami telefonda beriladi, `lib/sure.ts`), do‘kon arizasi. Oldingi zakaz taqdiri noma’lum bo‘lsa, yangisi yuborilmaydi.
+- **Zaxira** `stock_add()` bilan qo‘shiladi yoki ayiriladi: tayyor son yozilmaydi.
+- **Qidiruv** `search_key()` bilan: `lag‘mon`, `lag'mon`, `lagmon` bir xil. Katta menyuda `name_key` ustuni.
+- **Promokod** limiti zakaz bekor yoki rad bo‘lsa qaytadi (`orders_promo_back`).
+- **Oynalar** (`Modal`): fon faqat oxirgi oyna yopilganda bo‘shaydi, Escape faqat eng ustidagisini yopadi.
+- **Tozalash** (`clean_old_logs`, har kecha): ombor jurnali 60 kun, audit 1 yil, eski ulanishlar. Zakazlarga tegilmaydi.
+- Nusxalash hamma joyda `lib/copy.ts` orqali: eski va ilova ichidagi brauzerlarda ham ishlaydi.
+- Sinov: `sb/yigirma.py` (e2e dan keyin).

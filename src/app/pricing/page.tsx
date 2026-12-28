@@ -16,6 +16,7 @@ import { OwnerSteps, ownerKey } from '@/components/OwnerFlow';
 import { PlatformPay } from '@/components/PlatformPay';
 import { removeImages, uploadToImages } from '@/lib/upload';
 import { wipeStore } from '@/lib/wipe';
+import { isLost } from '@/lib/sure';
 import { clearDraft, readDraft, writeDraft } from '@/lib/resume';
 import type { Store } from '@/lib/types';
 import { ErrorBox, Loader, Modal, ModalHead } from '@/components/ui';
@@ -33,13 +34,24 @@ function PricingInner() {
   const router = useRouter();
   const [myStore, setMyStore] = useState<Store | null | undefined>(undefined);
   const [wizPlan, setWizPlan] = useState<string | null>(null);
+  const [bad, setBad] = useState(false);
+  const uidNow = session?.user.id;
 
   useEffect(() => {
     if (!ready) return;
-    if (!session) { setMyStore(null); return; }
-    supabase.from('stores').select('*').eq('owner_id', session.user.id).maybeSingle()
-      .then(({ data }) => setMyStore((data as Store) || null));
-  }, [ready, session]);
+    if (!uidNow) { setMyStore(null); setBad(false); return; }
+    let on = true; let t: ReturnType<typeof setTimeout> | undefined;
+    const ask = async () => {
+      clearTimeout(t);
+      const { data, error } = await supabase.from('stores').select('*').eq('owner_id', uidNow).maybeSingle();
+      if (!on) return;
+      if (error) { setBad(true); t = setTimeout(ask, 5000); return; } // internet uzildi: “do‘koningiz yo‘q” deb o'ylamaydi, o'zi qayta so'raydi
+      setBad(false); setMyStore((data as Store) || null);
+    };
+    ask(); window.addEventListener('yetkaz:online', ask);
+    return () => { on = false; clearTimeout(t); window.removeEventListener('yetkaz:online', ask); };
+  }, [ready, uidNow]);
+  const wait = !!session && myStore === undefined; // do'koni bor-yo'qligi hali noma'lum
 
   // Panel yoki xodim hisobidan do'kon ochilmaydi (server ham to'xtatadi)
   const worker = profile?.role === 'manager' || profile?.role === 'courier';
@@ -110,6 +122,7 @@ function PricingInner() {
 
       <GuideVideo />
 
+      {wait && bad && <div className="notice red" role="alert">Internet uzildi. Do‘koningiz ma’lumoti o‘zi qayta so‘ralmoqda...</div>}
       {myStore?.status === 'PENDING' && (
         <div className="card col g-3" style={{ padding: 18 }}>
           <strong style={{ fontSize: 17 }}>{tj('{0} — ariza ko‘rib chiqilmoqda', myStore.name)}</strong>
@@ -191,8 +204,8 @@ function PricingInner() {
                 </a>
               ) : (
                 <button type="button" className={'btn ' + (featured ? 'btn-primary' : 'btn-outline')} style={{ marginTop: 'auto' }}
-                  disabled={pl.is_trial && noTrial} onClick={() => start(pl.id)}>
-                  {pl.is_trial ? (noTrial ? 'Bepul joylar tugadi' : 'Sinovdan boshlash') : 'Ulanish'}
+                  disabled={wait || (pl.is_trial && noTrial)} onClick={() => start(pl.id)}>
+                  {wait ? 'Tekshirilmoqda...' : pl.is_trial ? (noTrial ? 'Bepul joylar tugadi' : 'Sinovdan boshlash') : 'Ulanish'}
                 </button>
               )}
             </div>
@@ -207,7 +220,7 @@ function PricingInner() {
       </section>
 
       {wizPlan && profile && (
-        <Wizard initialPlan={wizPlan} onClose={() => setWizPlan(null)} onDone={(s) => { setMyStore(s); setWizPlan(null); setDraft(null); window.scrollTo({ top: 0 }); }} />
+        <Wizard initialPlan={wizPlan} onClose={() => setWizPlan(null)} onDone={(s) => { if (!s) { window.location.assign('/panel/'); return; } setMyStore(s); setWizPlan(null); setDraft(null); window.scrollTo({ top: 0 }); }} />
       )}
     </div>
   );
@@ -222,7 +235,7 @@ interface WizForm {
 interface WizDraft { f: WizForm; step: number; open: boolean; uploads: string[] }
 const draftKey = (uid: string) => 'ariza_' + uid;
 
-function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose: () => void; onDone: (s: Store) => void }) {
+function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose: () => void; onDone: (s: Store | null) => void }) {
   const { plans, settings, districts, profile, location, toast, refreshProfile } = useApp();
   const noTrial = settings.trial_left === 0;
   const uid = profile?.id || 'anon';
@@ -332,16 +345,27 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
       p_logo: f.logo, p_banner: f.banner, p_storefront: f.storefront, p_license: null,
       p_card_agreed: card, p_need_courier: f.needCourier,
     });
-    if (error) { setBusy(false); setErr(errText(error)); return; }
+    let id = data as string | null;
+    if (error) {
+      // Javob yo'lda uzilgan bo'lsa ariza o'tgan bo'lishi mumkin: “xato” demasdan oldin bazadan so'raymiz
+      const maybe = isLost(error) || /allaqachon kafe arizasi/.test(error.message || '');
+      if (maybe && profile) { const { data: got } = await supabase.from('stores').select('id').eq('owner_id', profile.id).maybeSingle(); id = (got as { id: string } | null)?.id || null; }
+      if (!maybe || !id) { setBusy(false); setErr(errText(error)); return; }
+    }
     done.current = true; clearDraft(draftKey(uid));
     // Do'kon ochildi. Parol yozilmay qolsa, ariza yo'qolmaydi: egasi Profilda Admin parolini qo'yadi, qolganini Admin
-    const { error: ep } = await supabase.rpc('set_panel_passwords', pws);
+    let { error: ep } = await supabase.rpc('set_panel_passwords', pws);
+    for (let i = 0; ep && isLost(ep) && i < 3; i++) {
+      await new Promise((r) => setTimeout(r, 1500 * (i + 1)));
+      ({ error: ep } = await supabase.rpc('set_panel_passwords', pws));
+      if (ep && /Parollar qo.yilgan/.test(ep.message || '')) ep = null; // birinchi urinishning o'zi o'tgan ekan
+    }
     removeImages(uploads.current.filter((u) => u !== f.logo && u !== f.banner && u !== f.storefront));
-    const { data: s } = await supabase.from('stores').select('*').eq('id', data as string).single();
+    const { data: s } = await supabase.from('stores').select('*').eq('id', id as string).maybeSingle();
     setBusy(false);
     if (ep) toast(tf('Ariza yuborildi, lekin panel parollari saqlanmadi: {0}. Profil sahifasida Admin parolini qo‘ying, qolganini Admin panelda', errText(ep)), 'error');
     else toast(free ? 'Ariza yuborildi! Endi rasm, video va joylashuvni Telegramga yuboring.' : 'Ariza yuborildi! Endi to‘lov chekini Telegramda yuboring.');
-    onDone(s as Store);
+    onDone((s as Store) || null);
   };
 
   let body: React.ReactNode = null;

@@ -2255,6 +2255,9 @@ const d: Record<string, string> = {
  "Zakaz qabul qilish": "Приём заказа",
  "Kuryer ishi": "Работа курьера",
  "QR kodlar": "QR-коды",
- "Admin panel va tushum": "Админ-панель и выручка"
+ "Admin panel va tushum": "Админ-панель и выручка",
+ "Taom saqlandi, tannarxi saqlanmadi: {0}": "Блюдо сохранено, себестоимость не сохранена: {0}",
+ "Internet uzildi. Do‘koningiz ma’lumoti o‘zi qayta so‘ralmoqda...": "Нет интернета. Данные вашего магазина загружаются повторно...",
+ "Buyurtma holati allaqachon o‘zgargan. Yangilangan holatini ko‘ring": "Статус заказа уже изменился. Посмотрите обновлённый статус"
 };
 export default d;

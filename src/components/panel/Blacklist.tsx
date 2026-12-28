@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useApp } from '@/lib/app';
 import { supabase, errText } from '@/lib/supabase';
 import { dateTimeLabel, prettyPhone } from '@/lib/format';
-import { Empty, Loader } from '../ui';
+import { Empty, ErrorBox, Loader } from '../ui';
 import { TIcon } from '../Icons';
 
 interface FlagRow { phone: string; name: string; marks: number; last_at: string; blocked: 'store' | 'all' | null; stores: string | null }
@@ -17,11 +17,13 @@ export function Blacklist({ all = false }: { all?: boolean }) {
   const [list, setList] = useState<FlagRow[] | null>(null);
   const [q, setQ] = useState('');
   const [busy, setBusy] = useState('');
+  const [bad, setBad] = useState('');
   const load = useCallback(async () => {
     const { data, error } = await supabase.rpc('blacklist', { p_all: all });
-    if (error) { toast(errText(error), 'error'); setList((v) => v || []); return; }
+    if (error) { setBad(errText(error)); return; }
+    setBad('');
     setList((data as FlagRow[]) || []);
-  }, [all, toast]);
+  }, [all]);
   useEffect(() => { load(); }, [load]);
 
   const free = async (r: FlagRow) => {
@@ -34,7 +36,7 @@ export function Blacklist({ all = false }: { all?: boolean }) {
     load();
   };
 
-  if (!list) return <Loader kind="list" />;
+  if (!list) return bad ? <ErrorBox text={bad} onRetry={load} /> : <Loader kind="list" />;
   const t = q.trim().toLowerCase(), digits = t.replace(/\D/g, '');
   const rows = list.filter((r) => !t || fold(r.name).includes(fold(t)) || (digits.length > 2 && r.phone.includes(digits)));
   return (

@@ -60,9 +60,11 @@ export function StoreDoor({ store, mini }: { mini?: boolean; store: { id: string
       setErr(note ? note : !isWrong(error) ? errText(error) : pick === 'pro' ? 'Raqam yoki parol noto‘g‘ri' : tf('Parol noto‘g‘ri yoki hali qo‘yilmagan. {0}', (pick === 'admin' ? 'Uni do‘kon egasi o‘z profilida qo‘yadi.' : 'Uni Admin paneli “Parollar”da qo‘yadi.')));
       return;
     }
-    const { data: p } = await supabase.from('profiles').select('role,store_id').eq('id', data.session.user.id).maybeSingle();
+    const { data: p, error: pe } = await supabase.from('profiles').select('role,store_id').eq('id', data.session.user.id).maybeSingle();
     await refreshProfile();
     const me = p as { role: Parameters<typeof panelPath>[0]; store_id: string | null } | null;
+    // Parol to'g'ri, faqat internet uzildi: o'sha panel ochiladi, “bu raqam bu do‘konniki emas” deb adashtirmaydi
+    if (pe) { if (pick !== 'pro') lastPanel.set({ slug: store.slug, name: store.name, panel: pick }); go(pick === 'pro' ? '/panel/' : pick === 'kuryer' ? '/courier/' : '/seller/'); return; }
     if (me?.store_id === store.id || store.owner_id === data.session.user.id) lastPanel.set({ slug: store.slug, name: store.name, panel: pick });
     else toast(tf('Bu raqam «{0}»niki emas — o‘z panelingiz ochildi', store.name), 'info');
     go(panelPath(me?.role));

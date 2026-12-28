@@ -1,3 +1,4 @@
+import { isLost as lost, uuid } from './sure';
 import { supabase } from './supabase';
 
 /**
@@ -13,36 +14,30 @@ const read = (): Pending | null => {
 };
 const write = (p: Pending | null) => { try { if (p) localStorage.setItem(KEY, JSON.stringify(p)); else localStorage.removeItem(KEY); } catch { /* */ } };
 
-function uuid(): string {
-  if (typeof crypto.randomUUID === 'function') return crypto.randomUUID();
-  const b = crypto.getRandomValues(new Uint8Array(16)); b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128;
-  const h = Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
-  return [h.slice(0, 8), h.slice(8, 12), h.slice(12, 16), h.slice(16, 20), h.slice(20)].join('-');
-}
-
-/** Javob kelmagan (server rad etmagan): buyurtma o'tgan bo'lishi ham mumkin */
-const lost = (e: { message?: string; code?: string } | null) => !!e && /Failed to fetch|NetworkError|Load failed|timeout|abort|network connection/i.test(e.message || '');
 const retryable = (e: { message?: string; code?: string } | null) => lost(e) || e?.code === '40P01' || e?.code === '40001';
 
-/** Oldingi urinish aslida o'tganmi? true/false aniq javob; null — hali bilib bo'lmadi */
-export async function findPending(): Promise<Placed | null> {
+/** Oldingi urinish aslida o'tganmi? unknown — internet yo'q, hali bilib bo'lmadi */
+async function askPending(): Promise<{ order: Placed | null; unknown?: { message?: string } }> {
   const p = read();
-  if (!p) return null;
+  if (!p) return { order: null };
   const { data, error } = await supabase.rpc('track_order', { p_token: p.key });
-  if (error) return null;
+  if (error) return { order: null, unknown: error };
   const o = (data as { order?: { id: number } } | null)?.order;
-  if (!o) { if (Date.now() - p.at > 60_000) write(null); return null; } // yaqinda yuborilgan bo'lsa server hali yozayotgan bo'lishi mumkin
+  if (!o) { if (Date.now() - p.at > 60_000) write(null); return { order: null }; } // yaqinda yuborilgan bo'lsa server hali yozayotgan bo'lishi mumkin
   write(null);
-  return { id: Number(o.id), token: p.key };
+  return { order: { id: Number(o.id), token: p.key } };
 }
+export const findPending = async (): Promise<Placed | null> => (await askPending()).order;
 
 export async function placeOrderOnce(args: Record<string, unknown>): Promise<{ data: Placed | null; error: { message?: string } | null; lost: boolean; earlier?: boolean }> {
   const sig = JSON.stringify(args);
   let p = read();
   if (p && p.sig !== sig) {
     // savat o'zgargan, lekin oldingi urinish javobsiz qolgan edi: avval o'shani aniqlaymiz
-    const was = await findPending();
-    if (was) return { data: was, error: null, lost: false, earlier: true };
+    const was = await askPending();
+    if (was.order) return { data: was.order, error: null, lost: false, earlier: true };
+    // Bilib bo'lmasa yangisi yuborilmaydi: aks holda kafega ikkita zakaz tushib qolardi
+    if (was.unknown) return { data: null, error: was.unknown, lost: true };
     p = null;
   }
   if (!p) p = { key: uuid(), sig, at: Date.now() };

@@ -7,6 +7,7 @@ import { useSearchParams } from 'next/navigation';
 import { useApp } from '@/lib/app';
 import { supabase, errText } from '@/lib/supabase';
 import { armSound } from '@/lib/sound';
+import { copyText } from '@/lib/copy';
 import { orderNo, isFinalStatus, siteUrl, trackState } from '@/lib/format';
 import type { Order } from '@/lib/types';
 import { Empty, ErrorBox, Loader } from '@/components/ui';
@@ -93,7 +94,7 @@ function TrackInner() {
       {order.status === 'YETKAZILDI' && <LoyaltyNote info={loyalty} />}
       {profile?.role === 'customer' && !isFinalStatus(order.status) && <TelegramReminders hideWhenLinked kind="customer" />}
       <div className="row g-2 wrap" style={{ justifyContent: 'center' }}>
-        <button type="button" className="btn btn-soft btn-sm" onClick={() => navigator.clipboard?.writeText(link).then(() => toast('Kuzatish havolasi nusxalandi')).catch(() => toast('Nusxalab bo‘lmadi', 'error'))}>Havolani nusxalash</button>
+        <button type="button" className="btn btn-soft btn-sm" onClick={async () => { const ok = await copyText(link); toast(ok ? 'Kuzatish havolasi nusxalandi' : 'Nusxalab bo‘lmadi', ok ? 'success' : 'error'); }}>Havolani nusxalash</button>
         <Link href="/orders/" className="btn btn-outline btn-sm">Barcha buyurtmalar</Link>
       </div>
       <p style={{ fontSize: 12.5, color: 'var(--muted)', textAlign: 'center' }}>{tj('Sahifa o‘zi yangilanadi. Keyin “Buyurtmalar”dan yoki telefon va {0} raqami bilan topasiz.', orderNo(order.id))}</p>

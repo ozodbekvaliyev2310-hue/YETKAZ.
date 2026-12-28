@@ -14,7 +14,7 @@ import {
   deliveryQuote, districtIdOf, fmt, nextOpenShort, normalizePhone, paymentUrl, prettyPhone, storeOpenNow, todayHours, PAYME_ON, CLICK_ON,
 } from '@/lib/format';
 import type { CartItem, PaymentMethod, Product, Store } from '@/lib/types';
-import { Img, Loader, Stepper } from '@/components/ui';
+import { ErrorBox, Img, Loader, Stepper } from '@/components/ui';
 import { AddressFields } from '@/components/AddressFields';
 import { SaveAs, SavedPick } from '@/components/AddressBook';
 import { DeliveryPick } from '@/components/DeliveryPick';
@@ -42,7 +42,9 @@ export default function CartPage() {
   const [step, setStep] = useState<1 | 2 | 3>(back?.step || 1);
   const [pay, setPay] = useState<PaymentMethod>(back?.pay || 'CASH');
   const [wantPickup, setWantPickup] = useState(!!back?.pickup);
-  const [acceptsTransfer, setAcceptsTransfer] = useState(false);
+  const [acceptsTransfer, setAcceptsTransfer] = useState<boolean | null>(null); // null — hali noma'lum
+  const [storeErr, setStoreErr] = useState('');
+  const [tryNo, setTryNo] = useState(0);
   const [promoOpen, setPromoOpen] = useState(false);
   const [promoInput, setPromoInput] = useState('');
   const [promo, setPromo] = useState<{ code: string; pct: number } | null>(null);
@@ -86,7 +88,9 @@ export default function CartPage() {
       supabase.from('stores').select('*').eq('id', cartStoreId as string).maybeSingle(),
       supabase.from('products').select('*').in('id', ids),
     ]);
-    if (!alive() || se) return false;
+    if (!alive()) return false;
+    if (se) { setStoreErr(errText(se)); return false; } // internet uzildi: “faol emas” emas, qayta urinish
+    setStoreErr('');
     const key = (x: Store | null | undefined) => x ? JSON.stringify([x.delivery_fee, x.free_from, x.delivery_areas, x.min_order, x.is_open, x.schedule, x.pickup_enabled, x.loyalty_every, x.loyalty_pct]) : '';
     const terms = !!store && key(store) !== key(s as Store | null);
     setStore((s as Store) || null);
@@ -114,13 +118,21 @@ export default function CartPage() {
     return terms || changed || !!gone;
   };
   useEffect(() => {
-    if (!cartStoreId) { setStore(null); return; }
+    setStore((s) => (s && s.id === cartStoreId ? s : undefined)); setStoreErr('');
+    if (!cartStoreId) return;
     let on = true;
     sync(() => on);
-    supabase.rpc('store_accepts_transfer', { p_store: cartStoreId }).then(({ data: ok }) => { if (on) setAcceptsTransfer(ok === true); });
+    (async () => {
+      for (let i = 0; on; i++) {
+        const { data: ok, error } = await supabase.rpc('store_accepts_transfer', { p_store: cartStoreId });
+        if (!on) return;
+        if (!error) { setAcceptsTransfer(ok === true); if (ok !== true) setPay((v) => (v === 'TRANSFER' ? 'CASH' : v)); return; }
+        await new Promise((r) => setTimeout(r, Math.min(2000 * 2 ** i, 20000)));
+      }
+    })();
     return () => { on = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cartStoreId]);
+  }, [cartStoreId, tryNo]);
 
   const subtotal = cart.reduce((s, i) => s + i.price * i.qty, 0);
   // Bonus va promokod qo'shilmaydi: kattarog'i olinadi. Yakuniy hisob — bazada
@@ -209,7 +221,7 @@ export default function CartPage() {
     const ph = normalizePhone(phone);
     const ae = addressError();
     if (ae || !ph) { setErr(ae || 'Telefon raqamini to‘liq kiriting'); go(2); return; }
-    if (pay === 'TRANSFER' && !acceptsTransfer) { setErr('Bu kafe karta orqali o‘tkazmani yoqmagan — naqd pulni tanlang'); return; }
+    if (pay === 'TRANSFER' && acceptsTransfer === false) { setErr('Bu kafe karta orqali o‘tkazmani yoqmagan — naqd pulni tanlang'); return; }
     if (blockReason) { setErr(blockReason === 'Kafe hozir yopiq' ? 'Kafe hozir yopiq' : short > 0 ? tf('Bu kafeda eng kam buyurtma {0}. Yana {1}lik taom qo‘shing.', fmt(minOrder), fmt(short)) : blockReason); return; }
 
     setBusy(true);
@@ -258,7 +270,7 @@ export default function CartPage() {
       </div>
     );
   }
-  if (store === undefined) return <Loader kind="list" />;
+  if (store === undefined) return storeErr ? <ErrorBox text={storeErr} onRetry={() => setTryNo((n) => n + 1)} /> : <Loader kind="list" />;
   if (store === null) {
     return (
       <div className="card col g-3 empty-box" style={{ alignItems: 'center' }}>
@@ -415,7 +427,7 @@ export default function CartPage() {
             <div className="col g-2" role="radiogroup" aria-label="To‘lov usuli">
               <PayOption icon="cash" title="Naqd pul" sub={pickup ? 'Olib ketayotganda to‘laysiz' : 'Kuryerga to‘laysiz'} on={pay === 'CASH'} onClick={() => setPay('CASH')} />
               <PayOption icon="arrows-exchange" title="Kafe kartasiga o‘tkazma"
-                sub={acceptsTransfer ? 'Karta raqami kafe qabul qilgach chiqadi' : 'Bu kafe hali yoqmagan'}
+                sub={acceptsTransfer ? 'Karta raqami kafe qabul qilgach chiqadi' : acceptsTransfer === null ? 'Tekshirilmoqda...' : 'Bu kafe hali yoqmagan'}
                 on={pay === 'TRANSFER'} disabled={!acceptsTransfer} onClick={() => setPay('TRANSFER')} />
               {PAYME_ON && <PayOption icon="credit-card" title="Payme" sub="Uzcard / Humo — hozir onlayn to‘laysiz" on={pay === 'PAYME'} onClick={() => setPay('PAYME')} />}
               {CLICK_ON && <PayOption icon="credit-card" title="Click" sub="Uzcard / Humo — hozir onlayn to‘laysiz" on={pay === 'CLICK'} onClick={() => setPay('CLICK')} />}

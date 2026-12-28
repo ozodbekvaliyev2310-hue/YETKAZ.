@@ -15,6 +15,7 @@ import { hasOptions, pickOf, priceText, type Picked } from '@/lib/options';
 import { OptionPick } from './OptionPick';
 import { photosOf, prepLabel, prepOf } from '@/lib/prep';
 import type { Product, Store, StoreLayout } from '@/lib/types';
+import { copyText } from '@/lib/copy';
 import { Gallery } from './Gallery';
 import { Img, Modal, ModalHead, Stepper } from './ui';
 
@@ -451,10 +452,7 @@ export function useQrActions(store: QrStore) {
       toast(format === 'card' ? 'QR vizitka yuklab olindi. Bosmaxonaga shu faylni bering' : format === 'poster' ? 'Eshik va kassa uchun QR yuklab olindi. A5 yoki A4 qilib chiqaring' : format === 'sheet' ? 'Stol QR varag‘i yuklab olindi. A4 da chiqarib, chiziqdan kesing' : tf('QR {0} yuklab olindi', format.toUpperCase()));
     } catch { toast('Yuklab bo‘lmadi', 'error'); }
   };
-  const copy = () => {
-    if (!navigator.clipboard) { toast('Nusxalab bo‘lmadi', 'error'); return; }
-    navigator.clipboard.writeText(link).then(() => toast('Havola nusxalandi')).catch(() => toast('Nusxalab bo‘lmadi', 'error'));
-  };
+  const copy = async () => { const ok = await copyText(link); toast(ok ? 'Havola nusxalandi' : 'Nusxalab bo‘lmadi', ok ? 'success' : 'error'); };
   const shareTelegram = () => {
     const url = 'https://t.me/share/url?url=' + encodeURIComponent(link) + '&text=' + encodeURIComponent(store.name + ' — menyu va yetkazib berish YETKAZ’da');
     window.open(url, '_blank', 'noopener,noreferrer');

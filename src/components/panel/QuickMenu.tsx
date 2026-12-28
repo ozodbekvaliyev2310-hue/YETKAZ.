@@ -1,7 +1,8 @@
 'use client';
 
 import { tf, tj, tr } from '@/lib/i18n';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { alreadySaved, uuid } from '@/lib/sure';
 import { useApp } from '@/lib/app';
 import { fmt } from '@/lib/format';
 import { errText, supabase } from '@/lib/supabase';
@@ -42,6 +43,7 @@ export function QuickMenu({ storeId, storePrep, have, onClose, onDone }: { store
   const setOwn = (n: string, t: Prep | null) => { const own = { ...times.own }; if (t) own[n] = t; else delete own[n]; keep({ ...times, own }); };
   const prepFor = (n: string) => { const t = times.own[n] || times.all; return readPrep(t.v, t.other); };
   const [busy, setBusy] = useState(false);
+  const ids = useRef<Record<string, string>>({});
   const had = new Set(have.map((x) => x.trim().toLowerCase()));
   const groups = DISHES.map(([c, l]) => [c, l.filter(([n]) => !had.has(n.toLowerCase()))] as const).filter(([, l]) => l.length);
   const rows = groups.flatMap(([category, l]) => l.filter(([n]) => price[n]).map(([name, unit]) => ({ store_id: storeId, category, name, unit, price: price[name] as number, stock_mode: mode, stock: mode === 'CHEKSIZ' ? 1 : left, ...(mode === 'KUNLIK' ? { daily_stock: left } : {}), prep_minutes: prepFor(name).value })));
@@ -52,9 +54,11 @@ export function QuickMenu({ storeId, storePrep, have, onClose, onDone }: { store
     const bad = rows.find((r) => !prepFor(r.name).ok);
     if (bad) { toast(bad.name + ': ' + tr(PREP_ERR).toLowerCase(), 'error'); return; }
     setBusy(true);
-    const { error } = await supabase.from('products').insert(rows);
+    const ready = rows.map((r) => ({ ...r, id: (ids.current[r.name] ??= uuid()) })); // qayta bosilsa ham o'sha raqamlar: ikki marta qo'shilmaydi
+    const { error } = await supabase.from('products').insert(ready);
+    const saved = !error || (await alreadySaved(ready.map((r) => r.id), error));
     setBusy(false);
-    if (error) { toast(errText(error), 'error'); return; }
+    if (error && !saved) { toast(errText(error), 'error'); return; }
     clearDraft(dk); clearDraft(tk);
     toast(tf('{0} ta taom qo‘shildi. Endi rasm qo‘ying', rows.length));
     onDone();

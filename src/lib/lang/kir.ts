@@ -2256,6 +2256,9 @@ const d: Record<string, string> = {
  "Kuryer ishi": "Курьер иши",
  "QR kodlar": "QR кодлар",
  "Admin panel va tushum": "Админ панел ва тушум",
+ "Taom saqlandi, tannarxi saqlanmadi: {0}": "Таом сақланди, таннархи сақланмади: {0}",
+ "Internet uzildi. Do‘koningiz ma’lumoti o‘zi qayta so‘ralmoqda...": "Интернет узилди. Дўконингиз маълумоти ўзи қайта сўралмоқда...",
+ "Buyurtma holati allaqachon o‘zgargan. Yangilangan holatini ko‘ring": "Буюртма ҳолати аллақачон ўзгарган. Янгиланган ҳолатини кўринг",
  "Yangi hayot MFY\nMustaqillik MFY": "Янги ҳаёт МФЙ\nМустақиллик МФЙ"
 };
 export default d;

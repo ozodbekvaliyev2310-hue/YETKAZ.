@@ -5,7 +5,8 @@ import { fold } from '@/lib/search';
 import { tf, tj, tr } from '@/lib/i18n';
 import { mapAddress } from '@/lib/address';
 import { OrderThumbs } from '@/components/OrderItems';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { copyText } from '@/lib/copy';
 import { useApp } from '@/lib/app';
 import { supabase, errText } from '@/lib/supabase';
 import { statusOf, roleName, uz, planDue, orderNo, orderNoText, COURIER_HOURS, COURIER_TRANSPORT, PAY_LABEL, PAY_STATUS_LABEL, ROLE_LABEL, STATUS_LABEL, WEEKDAYS_SHORT, dateTimeLabel, dayLabel, fmt, isFinalStatus, prettyPhone, svgFallback, tashkentDate, areasLabel, freeLabel, fullDateTime, agoLabel, dateLabel, loginPhone, normalizePhone, phoneEmail, hoursLabel, appCode } from '@/lib/format';
@@ -13,7 +14,7 @@ import { useSection } from '@/lib/resume';
 import { suggestLayout } from '@/lib/prep';
 import { LayoutModal, LayoutPick, saveLayout } from './LayoutPick';
 import type { StoreLayout, CourierApplication, Order, OrderStatus, Plan, Profile, Role, Settings, Store } from '@/lib/types';
-import { Empty, Img, Loader, Modal, ModalHead, StatCard } from '../ui';
+import { Empty, ErrorBox, Img, Loader, Modal, ModalHead, StatCard } from '../ui';
 import QRCode from 'qrcode';
 import { QrModal, storeLink } from '../Catalog';
 import { TIcon } from '../Icons';
@@ -40,14 +41,19 @@ export function AdminStats() {
   const [from, setFrom] = useState(tashkentDate(new Date(Date.now() - 29 * 864e5)));
   const [to, setTo] = useState(tashkentDate());
   const [s, setS] = useState<AStats | null>(null);
+  const [bad, setBad] = useState('');
+  const [tryNo, setTryNo] = useState(0);
 
   useEffect(() => {
     if (!from || !to) return; // sana tozalangan — yangisi tanlanguncha eski hisobot turadi
-    setS(null);
+    let on = true; // sana ikki marta almashsa, eski sananing kechikkan javobi tushib qolmaydi
+    setS(null); setBad('');
     supabase.rpc('admin_stats', { p_from: from, p_to: to }).then(({ data, error }) => {
-      if (error) toast(errText(error), 'error'); else setS(data as AStats);
+      if (!on) return;
+      if (error) setBad(errText(error)); else setS(data as AStats);
     });
-  }, [from, to, toast]);
+    return () => { on = false; };
+  }, [from, to, tryNo]);
 
   const exportCsv = async () => {
     if (!from || !to) { toast('Sanani tanlang', 'error'); return; }
@@ -81,7 +87,7 @@ export function AdminStats() {
           <button type="button" className="btn btn-ink btn-sm" onClick={exportCsv}>CSV eksport</button>
         </div>
       </div>
-      {!s || !t ? <Loader kind="list" /> : (
+      {!s || !t ? (bad ? <ErrorBox text={bad} onRetry={() => setTryNo((n) => n + 1)} /> : <Loader kind="list" />) : (
         <>
           <div className="stat-grid">
             <StatCard label="Umumiy tushum" value={fmt(t.revenue)} />
@@ -248,17 +254,22 @@ function CourierApplications({ onChange }: { onChange: () => void }) {
   const [need, setNeed] = useState<{ id: string; name: string; region_id: string; district: string; phone: string }[]>([]);
   const [busy, setBusy] = useState(0);
   const [names, setNames] = useState<Record<string, string>>({});
+  const [bad, setBad] = useState('');
+  const gen = useRef(0);
   const load = useCallback(async () => {
+    const my = ++gen.current;
     let q = supabase.from('courier_applications').select('*').eq('status', st);
     if (region) q = q.eq('region_id', region);
     if (transport) q = q.eq('transport', transport);
     const { data, error } = await q.order('created_at', { ascending: false }).limit(limit);
-    if (error) { toast(errText(error), 'error'); setRows([]); } else {
+    if (my !== gen.current) return;
+    if (error) { setBad(errText(error)); setRows(null); } else {
+      setBad('');
       const list = (data as CourierApplication[]) || []; setRows(list);
       const ids = [...new Set(list.map((a) => a.store_id).filter(Boolean))] as string[];
       if (ids.length) { const { data: ss } = await supabase.from('stores').select('id,name').in('id', ids); setNames(Object.fromEntries(((ss as { id: string; name: string }[]) || []).map((s) => [s.id, s.name]))); }
     }
-  }, [st, region, transport, limit, toast]);
+  }, [st, region, transport, limit]);
   useEffect(() => { load(); }, [load]);
   useEffect(() => {
     supabase.from('stores').select('id,name,region_id,district,phone').eq('needs_courier', true).eq('status', 'APPROVED').limit(30).then(({ data }) => setNeed((data as typeof need) || []));
@@ -285,7 +296,7 @@ function CourierApplications({ onChange }: { onChange: () => void }) {
       </div>
       <p className="hint">Kuryerni har bir do‘kon o‘zi tanlaydi (Admin paneli, Jamoa bo‘limi). Bu yerda siz kuzatasiz.</p>
       {shownNeed.length > 0 && <div className="notice">{tj('Kuryer kerak: {0}', shownNeed.map((s) => s.name + ' (' + s.district + ')').join(', '))}</div>}
-      {!rows ? <Loader kind="list" /> : !rows.length ? <Empty>{st === 'NEW' ? 'Yangi kuryer arizasi yo‘q.' : 'Bu bo‘limda ariza yo‘q.'}</Empty> : rows.map((a) => (
+      {!rows ? (bad ? <ErrorBox text={bad} onRetry={load} /> : <Loader kind="list" />) : !rows.length ? <Empty>{st === 'NEW' ? 'Yangi kuryer arizasi yo‘q.' : 'Bu bo‘limda ariza yo‘q.'}</Empty> : rows.map((a) => (
         <CourierCard key={a.id} a={a} store={a.store_id ? names[a.store_id] || 'Do‘kon' : undefined} busy={busy === a.id} onDecide={a.store_id ? undefined : (ok) => decide(a, ok)} />
       ))}
       {rows && rows.length >= limit && <div className="load-more"><button type="button" className="btn btn-outline" onClick={() => setLimit((n) => n + CA_PAGE)}>{tj('Yana {0} ta', CA_PAGE)}</button></div>}
@@ -300,12 +311,13 @@ function StoreApplications() {
   const [view, setView] = useState<StoreRow | null>(null);
   const [, tick] = useState(0);
   const [find, setFind] = useState('');
+  const [bad, setBad] = useState('');
   const [left, setLeft] = useState<number | null>(null); // bepul sinov: qolgan joy
 
   const load = useCallback(async () => {
     const { data, error } = await supabase.from('stores').select('*, owner:profiles!stores_owner_id_fkey(email,full_name,phone)')
       .eq('status', 'PENDING').order('created_at', { ascending: false });
-    if (error) toast(errText(error), 'error'); else setRows((data as StoreRow[]) || []);
+    if (error) setBad(errText(error)); else { setBad(''); setRows((data as StoreRow[]) || []); }
     const n = await supabase.rpc('trial_left', {});
     if (!n.error) setLeft(Number(n.data));
   }, [toast]);
@@ -323,7 +335,7 @@ function StoreApplications() {
     if (error) toast(errText(error), 'error'); else { toast(tf('{0} — ariza rad etildi', s.name)); load(); }
   };
 
-  if (!rows) return <Loader kind="list" />;
+  if (!rows) return bad ? <ErrorBox text={bad} onRetry={load} /> : <Loader kind="list" />;
   const q = find.trim().replace(/^#/, '').toLowerCase();
   const qDigits = q.replace(/\D/g, '');
   const shown = !q ? rows : rows.filter((s) => appCode(s).slice(1).toLowerCase().startsWith(q) || fold(s.name).includes(fold(q))
@@ -394,12 +406,13 @@ export function AdminStores({ canEdit }: { canEdit: boolean }) {
   const [qr, setQr] = useState<StoreRow | null>(null);
   const [view, setView] = useState<StoreRow | null>(null);
   const [lay, setLay] = useState<StoreRow | null>(null);
+  const [bad, setBad] = useState('');
   const [q, setQ] = useState('');
 
   const load = useCallback(async () => {
     const { data, error } = await fetchAll<Store>((a, z) => supabase.from('stores').select('*, owner:profiles!stores_owner_id_fkey(email,full_name,phone)').order('created_at', { ascending: false }).order('id').range(a, z));
-    if (error) toast(errText(error), 'error'); else setRows((data as StoreRow[]) || []);
-  }, [toast]);
+    if (error) setBad(errText(error)); else { setBad(''); setRows((data as StoreRow[]) || []); }
+  }, []);
   useEffect(() => { load(); }, [load]);
 
   const setStatus = async (s: StoreRow, status: Store['status'], m = 0) => {
@@ -424,7 +437,7 @@ export function AdminStores({ canEdit }: { canEdit: boolean }) {
     if (pl) changePlan(custom.s, pl.id, { price, products, staff: pl.max_staff }); // xodim soniga cheklov yo'q (012)
   };
 
-  if (!rows) return <Loader kind="list" />;
+  if (!rows) return bad ? <ErrorBox text={bad} onRetry={load} /> : <Loader kind="list" />;
   const needle = q.trim().toLowerCase();
   const list = rows.filter((r) => r.status === tab && (!needle || fold(r.name).includes(fold(needle)) || (needle.replace(/\D/g, '').length > 2 && (r.phone + (r.owner?.email || '')).includes(needle.replace(/\D/g, '')))));
   return (
@@ -509,7 +522,10 @@ export function AdminOrders({ canEdit }: { canEdit: boolean }) {
   const [limit, setLimit] = useState(50);
   const [counts, setCounts] = useState<{ new: number; work: number; done: number; unpaid: number; refund: number; today: number } | null>(null);
 
+  const [bad, setBad] = useState('');
+  const gen = useRef(0); // sekin internetda eski bo'lim javobi yangisining ustiga tushmasin
   const load = useCallback(async () => {
+    const my = ++gen.current;
     let query = supabase.from('orders').select('*, order_items(*)');
     if (f === 'refund') query = query.eq('payment_status', 'REFUND_NEEDED');
     if (f === 'active') query = query.in('status', ['YANGI', 'TASDIQLANDI', 'TAYYORLANMOQDA', 'TAYYOR', 'ON_THE_WAY']);
@@ -519,10 +535,11 @@ export function AdminOrders({ canEdit }: { canEdit: boolean }) {
     else if (/^[+\d\s]{5,}$/.test(t)) query = query.ilike('customer_phone', '%' + t.replace(/\s/g, '') + '%');
     else if (t) query = query.ilike('store_name', '%' + t + '%');
     const { data, error } = await query.order('created_at', { ascending: false }).limit(limit);
-    if (error) toast(errText(error), 'error'); else setRows((data as Order[]) || []);
+    if (my !== gen.current) return;
+    if (error) setBad(errText(error)); else { setBad(''); setRows((data as Order[]) || []); }
     const c = await supabase.rpc('order_counts', {});
     if (c.data) setCounts(c.data as typeof counts);
-  }, [f, q, limit, toast]);
+  }, [f, q, limit]);
   useEffect(() => { const t = setTimeout(load, q ? 250 : 0); return () => clearTimeout(t); }, [load, q]);
   useEffect(() => { const t = setInterval(() => { if (document.visibilityState === 'visible') load(); }, 20000); return () => clearInterval(t); }, [load]);
   useEffect(() => { setLimit(50); }, [f, q]);
@@ -557,7 +574,7 @@ export function AdminOrders({ canEdit }: { canEdit: boolean }) {
         <button type="button" className="btn btn-outline btn-sm" onClick={load}>Yangilash</button>
         {counts && <span style={{ fontSize: 12.5, color: 'var(--muted)', fontWeight: 650 }}>{tj('Bugun: {0} ta buyurtma', counts.today)}</span>}
       </div>
-      {!rows ? <Loader kind="list" /> : !rows.length ? <Empty>Buyurtma topilmadi.</Empty> : (
+      {!rows ? (bad ? <ErrorBox text={bad} onRetry={load} /> : <Loader kind="list" />) : !rows.length ? <Empty>Buyurtma topilmadi.</Empty> : (
         <div className="card" style={{ overflowX: 'auto' }}>
           <table className="t-cards">
             <thead><tr><th>#</th><th>Do‘kon</th><th>Mijoz</th><th>Holat</th><th>To‘lov</th><th>Jami</th><th>Vaqt</th>{canEdit && <th>Amal</th>}</tr></thead>
@@ -599,11 +616,12 @@ export function AdminUsers() {
   const [phone, setPhone] = useState('+998 ');
   const [role, setRole] = useState<Role>('courier');
   const [region, setRegion] = useState('fergana');
+  const [bad, setBad] = useState('');
 
   const load = useCallback(async () => {
     const { data, error } = await supabase.from('profiles').select('*').neq('role', 'customer').order('role');
-    if (error) { toast(errText(error), 'error'); return; }
-    setRows((data as Profile[]) || []);
+    if (error) { setBad(errText(error)); return; }
+    setBad(''); setRows((data as Profile[]) || []);
     const st = await supabase.from('stores').select('id,name');
     if (st.data) setShops(Object.fromEntries((st.data as { id: string; name: string }[]).map((s) => [s.id, s.name])));
   }, []);
@@ -631,7 +649,7 @@ export function AdminUsers() {
           <button type="button" className="btn btn-primary" onClick={save}>Saqlash</button>
         </div>
       </div>
-      {!rows ? <Loader kind="list" /> : (
+      {!rows ? (bad ? <ErrorBox text={bad} onRetry={load} /> : <Loader kind="list" />) : (
         <div className="card" style={{ overflowX: 'auto' }}>
           <table className="t-cards">
             <thead><tr><th>Ism</th><th>Telefon</th><th>Rol</th><th>Kafe / hudud</th><th /></tr></thead>
@@ -654,16 +672,21 @@ export function AdminSettings() {
   const { toast, settings: initial } = useApp();
   const [s, setS] = useState<Settings>(initial);
   const [plans, setPlans] = useState<Plan[]>([]);
+  const [ok, setOk] = useState(false);
+  const [bad, setBad] = useState('');
 
   const load = useCallback(async () => {
     const [a, b] = await Promise.all([
       supabase.from('settings').select('*').eq('id', 1).single(),
       supabase.from('plans').select('*').order('sort'),
     ]);
-    if (a.data) setS(a.data as Settings);
-    setPlans((b.data as Plan[]) || []);
+    // Yuklanmagan sozlama ustidan “Saqlash” bosilsa, eski yoki boshlang'ich sonlar yozilib qolardi
+    if (a.error || b.error) { setBad(errText(a.error || b.error)); return; }
+    setBad(''); setS(a.data as Settings); setPlans((b.data as Plan[]) || []); setOk(true);
   }, []);
   useEffect(() => { load(); }, [load]);
+
+  if (!ok) return bad ? <ErrorBox text={bad} onRetry={load} /> : <Loader kind="list" />;
 
   const saveSettings = async () => {
     const n = (v: number) => Math.max(0, Math.round(Number(v) || 0));
@@ -722,7 +745,7 @@ export function AdminSettings() {
 /* ------------------------------------------------------------------ */
 /* Audit jurnal                                                        */
 /* ------------------------------------------------------------------ */
-const ENUM_RE = /\b(AWAITING_PAYMENT|YANGI|TASDIQLANDI|TAYYORLANMOQDA|TAYYOR|ON_THE_WAY|YETKAZILDI|BEKOR|RAD_ETILDI|PENDING|APPROVED|BLOCKED|courier|pro_admin|super_admin|seller|manager|customer|CASH|CLICK|PAYME)\b/g;
+const ENUM_RE = /\b(AWAITING_PAYMENT|YANGI|TASDIQLANDI|TAYYORLANMOQDA|TAYYOR|ON_THE_WAY|YETKAZILDI|BEKOR|RAD_ETILDI|PENDING|APPROVED|BLOCKED|courier|pro_admin|super_admin|seller|manager|customer|CASH|TRANSFER|CLICK|PAYME)\b/g;
 const ENUM_LABEL: Record<string, string> = {
   ...STATUS_LABEL, PENDING: 'Ko‘rib chiqilmoqda', APPROVED: 'Tasdiqlandi', BLOCKED: 'Bloklandi',
   ...ROLE_LABEL, CASH: 'Naqd', TRANSFER: 'Kartaga o‘tkazma', CLICK: 'Click', PAYME: 'Payme',
@@ -760,7 +783,7 @@ function SiteErrors() {
   const load = useCallback(() => { supabase.from('client_errors').select('id,msg,stack,page,device,n,last_at').order('last_at', { ascending: false }).limit(50).then(({ data, error }) => { if (!error) setRows((data as SiteError[]) || []); }); }, []);
   useEffect(() => { if (sup) load(); }, [load, sup]);
   if (!sup || !rows) return null;
-  const copy = () => navigator.clipboard.writeText(rows.map((r) => [r.page, r.n + '×', r.msg, phoneOf(r.device), r.stack.split('\n').slice(0, 4).join(' ')].join(' | ')).join('\n')).then(() => toast('Nusxalandi ✓')).catch(() => toast('Nusxalab bo‘lmadi', 'error'));
+  const copy = async () => { const ok = await copyText(rows.map((r) => [r.page, r.n + '×', r.msg, phoneOf(r.device), r.stack.split('\n').slice(0, 4).join(' ')].join(' | ')).join('\n')); toast(ok ? 'Nusxalandi ✓' : 'Nusxalab bo‘lmadi', ok ? 'success' : 'error'); };
   const wipe = async () => {
     if (!(await ask('Xatolar ro‘yxati tozalansinmi?', 'Tozalash'))) return;
     const { error } = await supabase.from('client_errors').delete().lte('id', Math.max(...rows.map((r) => r.id)));
@@ -782,10 +805,12 @@ function SiteErrors() {
 
 export function AuditLog() {
   const [rows, setRows] = useState<{ id: number; role: string; text: string; created_at: string }[] | null>(null);
-  useEffect(() => {
-    supabase.from('audit_logs').select('*').order('created_at', { ascending: false }).limit(200).then(({ data }) => setRows(data || []));
+  const [bad, setBad] = useState('');
+  const load = useCallback(() => {
+    supabase.from('audit_logs').select('*').order('created_at', { ascending: false }).limit(200).then(({ data, error }) => { if (error) setBad(errText(error)); else { setBad(''); setRows(data || []); } });
   }, []);
-  if (!rows) return <Loader kind="list" />;
+  useEffect(() => { load(); }, [load]);
+  if (!rows) return bad ? <ErrorBox text={bad} onRetry={load} /> : <Loader kind="list" />;
   return (
     <div className="col g-4">
       <SiteErrors />
@@ -813,6 +838,7 @@ export function AdminMahallas() {
   const [districtId, setDistrictId] = useState<number | null>(null);
   const [rows, setRows] = useState<{ id: number; name: string }[] | null>(null);
   const [text, setText] = useState('');
+  const [bad, setBad] = useState('');
   const regDistricts = districts.filter((d) => d.region_id === regionId);
 
   useEffect(() => { setDistrictId(regDistricts[0]?.id ?? null); }, [regionId, districts]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -820,9 +846,9 @@ export function AdminMahallas() {
   const load = useCallback(async () => {
     if (!districtId) { setRows([]); return; }
     const { data, error } = await supabase.from('mahallas').select('id,name').eq('district_id', districtId).order('name');
-    if (error) { toast(errText(error), 'error'); return; }
-    setRows(data || []);
-  }, [districtId, toast]);
+    if (error) { setBad(errText(error)); return; }
+    setBad(''); setRows(data || []);
+  }, [districtId]);
   useEffect(() => { load(); }, [load]);
 
   const add = async () => {
@@ -856,7 +882,7 @@ export function AdminMahallas() {
         </div>
         <button type="button" className="btn btn-primary" style={{ width: 'fit-content' }} onClick={add}>Qo‘shish</button>
       </div>
-      {!rows ? <Loader kind="list" /> : !rows.length ? <Empty>Bu tumanda hali MFY qo‘shilmagan.</Empty> : (
+      {!rows ? (bad ? <ErrorBox text={bad} onRetry={load} /> : <Loader kind="list" />) : !rows.length ? <Empty>Bu tumanda hali MFY qo‘shilmagan.</Empty> : (
         <div className="card" style={{ padding: 14 }}>
           <div className="row g-2 wrap">
             {rows.map((m) => (

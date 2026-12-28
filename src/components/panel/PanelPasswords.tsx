@@ -9,7 +9,8 @@ import { PANELS, doorPath, type PanelKey } from '@/lib/panels';
 import type { Store } from '@/lib/types';
 import { TIcon } from '../Icons';
 import { PasswordInput, passwordError } from '../Password';
-import { Loader } from '../ui';
+import { copyText } from '@/lib/copy';
+import { ErrorBox, Loader } from '../ui';
 
 type Key = Exclude<PanelKey, 'pro'>;
 
@@ -21,11 +22,13 @@ export function PanelPasswords({ store, onChange }: { store: Store; onChange?: (
   const [pass, setPass] = useState('');
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
+  const [bad, setBad] = useState(''); // ro'yxat yuklanmadi: “Qo‘yilmagan” deb ko'rsatilmaydi
   const load = useCallback(async () => {
     const { data, error } = await supabase.from('profiles').select('panel').eq('store_id', store.id).not('panel', 'is', null);
-    if (error) { toast(errText(error), 'error'); setSet((x) => x || []); return; }
+    if (error) { setBad(errText(error)); return; }
+    setBad('');
     setSet(((data as { panel: string }[]) || []).map((p) => p.panel));
-  }, [store.id, toast]);
+  }, [store.id]);
   useEffect(() => { load(); }, [load]);
 
   const save = async (e: React.FormEvent) => {
@@ -47,10 +50,10 @@ export function PanelPasswords({ store, onChange }: { store: Store; onChange?: (
   const share = async (k: Key, title: string) => {
     const text = tf('«{0}» — {1} paneli: {2}{3}', store.name, title, siteUrl(), doorPath(store.slug, k));
     if (navigator.share) { try { await navigator.share({ text }); return; } catch (e) { if ((e as Error).name === 'AbortError') return; } }
-    try { await navigator.clipboard.writeText(text); toast('Havola nusxalandi. Parolni alohida ayting'); } catch { toast(text, 'info'); }
+    if (await copyText(text)) toast('Havola nusxalandi. Parolni alohida ayting'); else toast(text, 'info');
   };
 
-  if (!set) return <Loader kind="list" />;
+  if (!set) return bad ? <ErrorBox text={bad} onRetry={load} /> : <Loader kind="list" />;
   const rows = PANELS.filter((p) => p.key !== 'pro') as { key: Key; title: string; text: string; icon: string }[];
   return (
     <div className="col g-3">

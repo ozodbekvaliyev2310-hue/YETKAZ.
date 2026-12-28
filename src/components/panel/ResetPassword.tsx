@@ -6,6 +6,7 @@ import { useApp } from '@/lib/app';
 import { errText, supabase } from '@/lib/supabase';
 import { loginPhone, prettyPhone, siteUrl } from '@/lib/format';
 import type { Profile } from '@/lib/types';
+import { copyText } from '@/lib/copy';
 import { Modal, ModalHead } from '../ui';
 
 /** Parolni unutgan odamga vaqtinchalik parol. Kirgach o'ziga yangi parol qo'yadi */
@@ -23,7 +24,7 @@ export function ResetPassword({ p }: { p: Pick<Profile, 'id' | 'full_name' | 'ph
   };
   const copy = async () => {
     const t = `YETKAZ: vaqtinchalik parolingiz ${code}\nRaqam: ${phone}\nKiring va o‘zingiz yangi parol qo‘ying: ${siteUrl()}/login/`;
-    try { await navigator.clipboard.writeText(t); toast('Nusxalandi — o‘ziga yuboring'); } catch { toast('Nusxalab bo‘lmadi, parolni qo‘lda yuboring', 'info'); }
+    if (await copyText(t)) toast('Nusxalandi — o‘ziga yuboring'); else toast('Nusxalab bo‘lmadi, parolni qo‘lda yuboring', 'info');
   };
   return (
     <>

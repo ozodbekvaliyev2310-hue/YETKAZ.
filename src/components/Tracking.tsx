@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 import { PAY_LABEL, PICKUP_STEPS, TRACK_STEPS, fmt, isFinalStatus, paymentUrl, prettyPhone, tashkentHHMM, trackState } from '@/lib/format';
 import type { Order, OrderStatus } from '@/lib/types';
 import { stuckMinutes } from '@/lib/stuck';
+import { copyText } from '@/lib/copy';
 import { useApp } from '@/lib/app';
 import { errText, supabase } from '@/lib/supabase';
 import { TIcon } from './Icons';
@@ -23,12 +24,13 @@ export function fromTrack(r: { order: Order; items: Order['order_items']; events
 
 /** Kafe kartasiga o'tkazma: karta faqat shu buyurtma egasiga ko'rinadi */
 function PayoutBox({ o, onDone }: { o: Order; onDone: () => void }) {
+  const { toast } = useApp();
   const [copied, setCopied] = useState(false);
   const said = !!o.transfer_at && !o.transfer_no_at;
   if (!o.payout) return <div className="notice">Kafe kartasi hozircha ko‘rsatilmadi. Kafe siz bilan bog‘lanadi yoki naqd to‘laysiz.</div>;
   const num = o.payout.card_number.replace(/(\d{4})(?=\d)/g, '$1 ');
   const copy = async () => {
-    try { await navigator.clipboard.writeText(o.payout?.card_number || ''); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { /* */ }
+    if (await copyText(o.payout?.card_number || '')) { setCopied(true); setTimeout(() => setCopied(false), 1800); } else toast('Nusxalab bo‘lmadi', 'error');
   };
   return (
     <div className="payout-box col g-2">

@@ -8,9 +8,9 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { useApp } from '@/lib/app';
-import { supabase } from '@/lib/supabase';
+import { errText, supabase } from '@/lib/supabase';
 import type { Store } from '@/lib/types';
-import { Loader } from '@/components/ui';
+import { ErrorBox, Loader } from '@/components/ui';
 import { panelPath } from '@/components/panel/PanelShell';
 import { OwnerSteps } from '@/components/OwnerFlow';
 import { PlatformPay } from '@/components/PlatformPay';
@@ -21,6 +21,7 @@ export default function PanelHub() {
   const { ready, session, profile, plans, refreshProfile } = useApp();
   const router = useRouter();
   const [store, setStore] = useState<Store | null | undefined>(undefined);
+  const [bad, setBad] = useState('');
   const uid = profile?.role === 'customer' ? profile.id : null;
 
   useEffect(() => {
@@ -32,7 +33,8 @@ export default function PanelHub() {
   const load = useCallback(async () => {
     if (!uid) return;
     const { data, error } = await supabase.from('stores').select('*').eq('owner_id', uid).maybeSingle();
-    if (error) { setStore((x) => (x === undefined ? null : x)); return; }
+    if (error) { setBad(errText(error)); return; } // “Hali kafengiz yo‘q” deb aldamaydi: har 10 soniyada o'zi qayta so'raydi
+    setBad('');
     const s = (data as Store) || null;
     setStore(s);
     if (s?.status === 'APPROVED') await refreshProfile(); // roli "sotuvchi"ga o'tdi — o'z paneliga o'tkaziladi
@@ -40,7 +42,8 @@ export default function PanelHub() {
   // Tasdiqlanishini shu sahifada kutsa ham bo'ladi: har 10 soniyada o'zi tekshiradi
   useEffect(() => { load(); const t = setInterval(() => { if (!document.hidden) load(); }, 10000); return () => clearInterval(t); }, [load]);
 
-  if (!ready || !profile || profile.role !== 'customer' || store === undefined) return <Loader />;
+  if (!ready || !profile || profile.role !== 'customer') return <Loader />;
+  if (store === undefined) return bad ? <ErrorBox text={bad} onRetry={load} /> : <Loader />;
   if (!store) {
     return (
       <div className="card col g-3 ow-wrap" style={{ textAlign: 'center' }}>
