@@ -517,7 +517,7 @@ export function ProductsAdmin({ store, plan }: { store: Store; plan?: Plan }) {
         {form && (
           <form className="col g-3" noValidate onSubmit={(e) => { e.preventDefault(); save(); }}>
             <ModalHead title={form.id ? 'Mahsulotni tahrirlash' : 'Yangi mahsulot'} onClose={closeForm} />
-            <PhotoSlots value={form.photos} upload={upload} onBusy={setPhotoBusy} onChange={(fn) => setForm((x) => (x ? { ...x, photos: fn(x.photos) } : x))} />
+            <PhotoSlots wide={layout === 'A'} value={form.photos} upload={upload} onBusy={setPhotoBusy} onChange={(fn) => setForm((x) => (x ? { ...x, photos: fn(x.photos) } : x))} />
             <div><label className="field-label" htmlFor="pf-name">Nomi</label><input id="pf-name" className="input" maxLength={120} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></div>
             {!form.variants?.length && <div className="grid-2 pf-2">
               <div><label className="field-label" htmlFor="pf-old">Eski narx (ixtiyoriy)</label><input id="pf-old" className="input tabular" type="number" inputMode="numeric" min={0} value={form.old_price} onChange={(e) => setForm({ ...form, old_price: e.target.value })} /></div>

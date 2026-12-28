@@ -719,3 +719,11 @@ Arizada va Kafe sozlamalarida har tuman qatorida “Mahallani tanlash” bor: bu
 ## 62. Mijozdan xizmat haqi olinmaydi (046)
 - Mijoz faqat taom va yetkazish narxini to‘laydi. Platforma daromadi — do‘kon tarifi.
 - Yangi o‘rnatishda ham o‘chiq turadi. Kerak bo‘lsa: Super Admin → Sozlamalar → “Xizmat haqi faol” va summa; yoqilsa video qo‘llanmadagi jami summa eskiradi.
+
+## 63. Ovoz va tiniq rasm
+- **iPhone ovozsiz rejimi:** ovoz `playback` turida chalinadi (`lib/sound.ts`), yon tugma ovozsizda bo‘lsa ham eshitiladi. Mijozda ohang tugagach telefon musiqasiga joy beriladi, xodim panelida doim turadi. iOS 16.3 va eskisida jim fayl yordam beradi.
+- **Qotgan audio:** telefon qulfdan ochilgach audio vaqti yurmasa, keyingi tegishda yangisi ochiladi (`alive`).
+- **Eshitish:** panel → “Sayt ochiq turganda” qatorida 2 soniyalik namuna.
+- **Rasm:** mahsulot 1080 px (240 KB gacha), kartadagi nusxa 600 px (75 KB gacha), bosqichma-bosqich kichraytirish va yengil o‘tkirlash (`lib/image.ts`). Avval yuklangan rasm o‘zgarmaydi: qayta yuklansa tiniqlashadi.
+- **Rasm oynasi:** 700 pikseldan kam joy tanlansa “xira chiqadi” deydi. Katta kartali do‘konda menyuda ko‘rinadigan joy ikki chiziq bilan belgilangan.
+- Sinov: `sb/ovoz.py` (e2e + dokonim dan keyin, `PE=0`), `sb/tiniq.py`.

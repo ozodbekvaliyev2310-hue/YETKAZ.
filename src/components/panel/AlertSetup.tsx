@@ -6,7 +6,7 @@ import { createPortal } from 'react-dom';
 import { useApp } from '@/lib/app';
 import { errText, supabase } from '@/lib/supabase';
 import { notifyState, pushOn, type NotifyState } from '@/lib/notify';
-import { onSound, soundReady } from '@/lib/sound';
+import { onSound, playTune, soundReady } from '@/lib/sound';
 import { telegramLinkUrl } from '@/lib/telegram';
 import { InstallButton, useInstall } from '../Install';
 import { TIcon } from '../Icons';
@@ -68,7 +68,7 @@ export function AlertSetup({ place, courier = false }: { place: 'top' | 'bottom'
     <li className={ok ? 'ok' : ''}>
       <span className="al-ic"><TIcon name={ok ? 'circle-check' : 'bell'} size={20} sw={2} /></span>
       <div><strong>{title}</strong><span>{text}</span></div>
-      {!ok && action}
+      {(!ok || title === 'Sayt ochiq turganda') && action}
     </li>
   );
   const iosWeb = perm === 'ios-install';
@@ -79,7 +79,7 @@ export function AlertSetup({ place, courier = false }: { place: 'top' | 'bottom'
         <span>{reach ? 'Zakaz qabul qilinmaguncha har 15 soniyada qayta xabar keladi.' : 'Sayt yopiq turganda xabar kelishi uchun Telegram yoki telefon xabarini yoqing. Ikkalasi bo‘lsa ishonchliroq.'}</span>
       </div>
       <ul>
-        {row(sound && ready, 'Sayt ochiq turganda', sound && ready ? 'Baland ovoz tayyor' : sound ? 'Ovoz ochilishi uchun ekranga bir marta bosing' : 'Ovoz o‘chirilgan', !sound && <button type="button" className="btn btn-outline btn-sm" onClick={() => setSound(true)}>Yoqish</button>)}
+        {row(sound && ready, 'Sayt ochiq turganda', sound && ready ? 'Baland ovoz tayyor' : sound ? 'Ovoz ochilishi uchun ekranga bir marta bosing' : 'Ovoz o‘chirilgan', sound ? <button type="button" className="btn btn-outline btn-sm" onClick={() => playTune(courier ? 'ready' : 'order', true)}>Eshitish</button> : <button type="button" className="btn btn-outline btn-sm" onClick={() => setSound(true)}>Yoqish</button>)}
         {row(st.tg > 0, 'Telegram: eng baland va ishonchli', st.tg > 0 ? tf('{0} ta telefon ulangan', st.tg) : tg ? 'Bosing, Telegramda Start ni bosing' : 'Bot hozir javob bermayapti', tg && <a className="btn btn-telegram btn-sm" href={tg} target="_blank" rel="noopener noreferrer">Ulash</a>)}
         {row(st.push > 0, 'Telefon xabari', st.push > 0 ? tf('{0} ta qurilma ulangan', st.push) : iosWeb ? 'iPhone’da avval ilovani o‘rnating' : perm === 'unsupported' ? 'Bu brauzerda ishlamaydi, Telegramni ulang' : 'Telefon ekraniga chiqadi',
           iosWeb ? <InstallButton className="btn btn-outline btn-sm" label="O‘rnatish" staff /> : perm !== 'unsupported' && <button type="button" className="btn btn-outline btn-sm" disabled={busy} onClick={push}>Yoqish</button>)}

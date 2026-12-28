@@ -13,7 +13,8 @@ import { TIcon } from './Icons';
  * Taomga 1–3 ta rasm. Bir nechtasini birdan tanlasa bo'ladi. Birinchisi — asosiy.
  * upload null qaytarsa — oyna shu orada yopilgan, rasm qo'shilmaydi.
  */
-export function PhotoSlots({ value, upload, onChange, onBusy }: {
+export function PhotoSlots({ value, upload, onChange, onBusy, wide }: {
+  /** Menyuda rasm 4:3 ko'rinadigan do'kon (A): tepa va pastdan kesiladigan joyi oynada ko'rsatiladi */ wide?: boolean;
   value: string[]; upload: (f: File) => Promise<string | null>; onChange: (fn: (old: string[]) => string[]) => void; onBusy: (b: boolean) => void;
 }) {
   const { toast } = useApp();
@@ -40,7 +41,7 @@ export function PhotoSlots({ value, upload, onChange, onBusy }: {
     // Avval hammasi joylab olinadi, keyin birdan yuklanadi
     const ready: File[] = [];
     for (let i = 0; i < files.length; i++) {
-      try { const r = await edit(files[i], 1, files.length > 1 ? tf('Rasm {0} / {1}', (i + 1), files.length) : 'Mahsulot rasmi'); if (r) ready.push(r); } catch (e) { toast(errText(e), 'error'); }
+      try { const r = await edit(files[i], 1, files.length > 1 ? tf('Rasm {0} / {1}', (i + 1), files.length) : 'Mahsulot rasmi', wide ? 'Taomni ikki chiziq orasiga joylang: menyu kartasida shu joyi ko‘rinadi.' : undefined, wide ? 4 / 3 : undefined, true); if (r) ready.push(r); } catch (e) { toast(errText(e), 'error'); }
     }
     if (input.current) input.current.value = '';
     if (!ready.length) return;

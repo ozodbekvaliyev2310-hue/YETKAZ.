@@ -153,14 +153,15 @@ export function ProductCard({ p, storeName, storePrep, layout, demo }: { p: Prod
             <span className={'badge tabular ' + (!out ? 'badge-green' : 'badge-red')}>{out ? 'Tugadi' : p.stock_mode === 'CHEKSIZ' ? 'Sotuvda' : tf('Zaxirada: {0} ta', p.stock)}</span>
           </div>
           {opts && !out && <OptionPick p={p} left={p.stock - picked} onAdd={(v, n) => { if (add(p, storeName, false, v, n) !== 'nostock') setOpen(false); }} />}
-          {!opts && <div className="grid-2">
-            {inC ? (
+          {/* Hali qo'shilmagan taomda asosiy tugma bitta — qo'shish; savatga o'tish qo'shilgandan keyin chiqadi */}
+          {!opts && (inC ? (
+            <div className="grid-2">
               <Stepper wide qty={inC.qty} onMinus={() => setQty(p.id, inC.qty - 1)} onPlus={() => add(p, storeName)} />
-            ) : (
-              <button type="button" className="btn btn-soft" disabled={out} onClick={() => add(p, storeName)}>Savatga qo‘shish</button>
-            )}
-            <Link href="/cart/" className="btn btn-primary" onClick={() => setOpen(false)}>Savatga o‘tish</Link>
-          </div>}
+              <Link href="/cart/" className="btn btn-primary" onClick={() => setOpen(false)}>Savatga o‘tish</Link>
+            </div>
+          ) : (
+            <button type="button" className="btn btn-primary" disabled={out} onClick={() => add(p, storeName)}>{out ? 'Tugadi' : 'Savatga qo‘shish'}</button>
+          ))}
         </div>
       </Modal>
 

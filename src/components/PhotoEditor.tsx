@@ -4,7 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { createPortal } from 'react-dom';
 import { TIcon } from './Icons';
 
-interface Job { file: File; url: string; ratio: number; title: string; hint?: string; done: (f: File | null) => void }
+interface Job { file: File; url: string; ratio: number; title: string; hint?: string; band?: number; sharp?: boolean; done: (f: File | null) => void }
 
 /**
  * Rasmni joylash oynasi: barmoq bilan suriladi, ikki barmoq yoki surgich bilan kattalashadi, buriladi.
@@ -13,7 +13,7 @@ interface Job { file: File; url: string; ratio: number; title: string; hint?: st
 export function usePhotoEditor() {
   const [job, setJob] = useState<Job | null>(null);
   const live = useRef<Job | null>(null);
-  const edit = useCallback((file: File, ratio: number, title: string, hint?: string) => new Promise<File | null>((res, rej) => {
+  const edit = useCallback((file: File, ratio: number, title: string, hint?: string, band?: number, sharp?: boolean) => new Promise<File | null>((res, rej) => {
     if (!file.type.startsWith('image/') && !/\.(heic|heif)$/i.test(file.name)) { rej(new Error('Faqat rasm fayli tanlang (JPG, PNG, WEBP)')); return; }
     if (file.size > 20 * 1024 * 1024) { rej(new Error('Rasm juda katta (20 MB dan oshmasin)')); return; }
     const url = URL.createObjectURL(file);
@@ -22,7 +22,7 @@ export function usePhotoEditor() {
     probe.onload = () => {
       if (probe.naturalWidth < 200 || probe.naturalHeight < 120) { URL.revokeObjectURL(url); rej(new Error('Rasm juda kichik — kamida 200 piksel bo‘lsin')); return; }
       live.current?.done(null);
-      const j: Job = { file, url, ratio, title, hint, done: (f) => { if (live.current === j) { live.current = null; setJob(null); } setTimeout(() => URL.revokeObjectURL(url), 1000); res(f); } };
+      const j: Job = { file, url, ratio, title, hint, band, sharp, done: (f) => { if (live.current === j) { live.current = null; setJob(null); } setTimeout(() => URL.revokeObjectURL(url), 1000); res(f); } };
       live.current = j; setJob(j);
     };
     probe.src = url;
@@ -100,13 +100,13 @@ function Editor({ job }: { job: Job }) {
     setBusy(true); setErr('');
     try {
       const k = cover(v.rot) * v.z; // manba pikseli → ramka eni
-      const W = Math.round(Math.min(1600, Math.max(480, 1 / k))), H = Math.round(W / job.ratio);
+      const W = Math.round(Math.min(2160, Math.max(480, 1 / k))), H = Math.round(W / job.ratio);
       const c = document.createElement('canvas'); c.width = W; c.height = H;
       const g = c.getContext('2d'); if (!g) throw new Error('Brauzer rasmni qayta ishlay olmadi');
       g.fillStyle = '#FFFFFF'; g.fillRect(0, 0, W, H); g.imageSmoothingQuality = 'high';
       g.translate(W / 2 + v.x * W, H / 2 + v.y * W); g.rotate((v.rot * Math.PI) / 2); g.scale(k * W, k * W);
       g.drawImage(img.current, -nat.w / 2, -nat.h / 2, nat.w, nat.h);
-      const b = await new Promise<Blob | null>((r) => c.toBlob(r, 'image/jpeg', 0.94));
+      const b = await new Promise<Blob | null>((r) => c.toBlob(r, 'image/jpeg', 0.96));
       c.width = 0; c.height = 0;
       if (!b) throw new Error('Rasmni saqlab bo‘lmadi');
       job.done(new File([b], (job.file.name.replace(/\.[^.]+$/, '') || 'rasm') + '.jpg', { type: 'image/jpeg' }));
@@ -115,6 +115,8 @@ function Editor({ job }: { job: Job }) {
 
   const px = nat ? cover(v.rot) * v.z * box.w : 0;
   const lo = nat ? minZ(v.rot) : 1;
+  // Ramkaga manbadan nechta piksel tushyapti: 700 dan kam bo'lsa telefonda xira chiqadi (logo kichik ko'rinadi, unga 300 yetadi)
+  const poor = !!nat && 1 / (cover(v.rot) * v.z) < (job.ratio === 1 && !job.sharp ? 300 : 700);
   return createPortal(
     <div className="pe-back" role="dialog" aria-modal="true" aria-label={job.title}>
       <div className="pe">
@@ -125,6 +127,7 @@ function Editor({ job }: { job: Job }) {
           <img ref={img} src={job.url} alt="" draggable={false} onLoad={(e) => setNat({ w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })}
             style={nat ? { width: nat.w * px, height: nat.h * px, left: box.w / 2 + v.x * box.w, top: box.h / 2 + v.y * box.w, transform: 'translate(-50%, -50%) rotate(' + v.rot * 90 + 'deg)' } : { opacity: 0 }} />
           <i className="pe-grid" aria-hidden="true" />
+          {job.band && <i className="pe-band" aria-hidden="true" style={{ top: 50 - (50 * job.ratio) / job.band + '%', bottom: 50 - (50 * job.ratio) / job.band + '%' }} />}
         </div>
         <div className="pe-tools">
           <button type="button" onClick={() => setV((p) => zoom(p, p.z / 1.2))} aria-label="Kichraytirish"><TIcon name="minus" size={20} sw={2.2} /></button>
@@ -133,7 +136,7 @@ function Editor({ job }: { job: Job }) {
           <button type="button" onClick={() => setV((p) => zoom(p, p.z * 1.2))} aria-label="Kattalashtirish"><TIcon name="plus" size={20} sw={2.2} /></button>
           <button type="button" onClick={() => setV((p) => fit({ z: 1, x: 0, y: 0, rot: (p.rot + 1) % 4 }))} aria-label="Burish"><TIcon name="rotate" size={20} sw={2} /></button>
         </div>
-        <div className="op-err" aria-live="polite">{err}</div>
+        <div className="op-err" aria-live="polite">{err || (poor ? 'Bu joyi xira chiqadi. Kamroq kattalashtiring yoki tiniqroq surat tanlang.' : '')}</div>
         <div className="grid-2 pe-acts"><button type="button" className="btn btn-outline" disabled={busy} onClick={() => job.done(null)}>Bekor</button><button type="button" className="btn btn-primary pe-ok" disabled={busy || !nat} onClick={save}>{busy ? 'Tayyorlanmoqda...' : 'Tayyor'}</button></div>
       </div>
     </div>, document.body);

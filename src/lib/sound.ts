@@ -29,9 +29,34 @@ const tell = () => subs.forEach((f) => f());
 export const soundReady = () => ctx?.state === 'running';
 export const onSound = (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; };
 
-function session() {
-  // Xodimda ovozsiz rejimda ham eshitilsin; mijozda telefonining musiqasi to'xtab qolmasin
-  try { const s = (navigator as unknown as { audioSession?: { type: string } }).audioSession; if (s) s.type = loud ? 'playback' : 'ambient'; } catch { /* */ }
+type Session = { type: string };
+const phoneSession = () => (navigator as unknown as { audioSession?: Session }).audioSession;
+let calm: ReturnType<typeof setTimeout> | undefined;
+let hum: HTMLAudioElement | null = null; // eski iPhone: jim fayl chalinib tursa, ovoz "musiqa" hisoblanadi
+
+/**
+ * iPhone yon tugmasi "ovozsiz"da bo'lsa oddiy sayt ovozi butunlay o'chadi (046 gacha mijoz va egasi shuning uchun eshitmagan).
+ * 'playback' — musiqa va video kabi: ovozsiz rejimda ham chalinadi. Ohang tugagach mijozda bo'shatiladi, xodimda doim turadi.
+ */
+function session(seconds = 0) {
+  try {
+    const s = phoneSession();
+    if (s) { if (s.type !== 'playback') s.type = 'playback'; } else hum?.play().catch(() => undefined);
+    clearTimeout(calm);
+    if (!loud && seconds) calm = setTimeout(() => { try { if (loud) return; if (s) s.type = 'ambient'; else hum?.pause(); } catch { /* */ } }, seconds * 1000 + 400);
+  } catch { /* */ }
+}
+
+/** audioSession yo'q eski iPhone (iOS 16.3 va oldingi) uchun yarim soniyalik jim WAV; faqat tegish paytida yaratiladi */
+function oldPhone() {
+  if (hum || phoneSession() || !(/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1))) return;
+  const n = 4000, b = new DataView(new ArrayBuffer(44 + n));
+  const put = (at: number, t: string) => { for (let i = 0; i < t.length; i++) b.setUint8(at + i, t.charCodeAt(i)); };
+  put(0, 'RIFF'); b.setUint32(4, 36 + n, true); put(8, 'WAVE'); put(12, 'fmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true);
+  b.setUint32(24, 8000, true); b.setUint32(28, 8000, true); b.setUint16(32, 1, true); b.setUint16(34, 8, true); put(36, 'data'); b.setUint32(40, n, true);
+  for (let i = 0; i < n; i++) b.setUint8(44 + i, 128);
+  hum = new Audio(URL.createObjectURL(new Blob([b.buffer], { type: 'audio/wav' })));
+  hum.loop = true; hum.setAttribute('playsinline', '');
 }
 
 function open(): AC | null {
@@ -41,7 +66,7 @@ function open(): AC | null {
   if (!C) return null;
   session();
   const c = new C();
-  const vol = c.createGain(); vol.gain.value = 0.5;
+  const vol = c.createGain(); vol.gain.value = 0.85;
   const lim = c.createDynamicsCompressor(); // ustma-ust notalar xirillamasin
   vol.connect(lim); lim.connect(c.destination);
   // yengil aks-sado: ohang quruq emas, xonada chalingandek eshitiladi
@@ -54,7 +79,7 @@ function open(): AC | null {
   drive.gain.value = 0.55; sat.curve = curve; top.gain.value = 0.98;
   drive.connect(sat); sat.connect(top); top.connect(c.destination);
   ctx = c; out = vol; horn = drive;
-  c.onstatechange = () => { if (c.state === 'running') flush(); tell(); };
+  c.onstatechange = () => { if (c !== ctx) return; if (c.state === 'running') flush(); tell(); };
   return c;
 }
 
@@ -69,6 +94,7 @@ export function stopTune() {
 function ring(tune: Tune, short = false) {
   const c = ctx, o = out, h = horn;
   if (!c || !o || !h) return;
+  session(Math.max(...SCORE[tune].map((n) => n[0] + n[3])));
   if (tune === 'order' || tune === 'ready') {
     stopTune();
     const t0 = c.currentTime + 0.03;
@@ -135,10 +161,32 @@ export function welcome(on: () => boolean) {
 /** Ekranga tegilganda: audioni ochadi (yoki telefon to'xtatib qo'ygan bo'lsa — qayta yoqadi) */
 function unlock() {
   try {
+    oldPhone();
     const c = open();
-    if (!c || c.state === 'running') return;
+    if (!c) return;
+    if (c.state === 'running') { alive(c); return; }
+    session(3);
     c.resume().then(() => { if (c.state === 'running') { flush(); tell(); } }).catch(() => undefined);
   } catch { /* ovoz yo'q qurilma */ }
+}
+
+/**
+ * iPhone qulflanib yoki qo'ng'iroqdan keyin ochilganda audio "ishlayapti" deydi-yu, vaqti yurmaydi va ovoz chiqmaydi.
+ * Shunday bo'lsa eskisi yopiladi: keyingi tegishda yangisi ochiladi, chalinmay qolgan zakaz ovozi navbatga qo'yiladi.
+ */
+let probe = 0;
+function alive(c: AC) {
+  if (Date.now() - probe < 2000) return;
+  probe = Date.now();
+  const t = c.currentTime;
+  setTimeout(() => {
+    if (c !== ctx || c.state !== 'running' || document.hidden || c.currentTime > t) return;
+    const lost = ringing.length > 0;
+    stopTune(); ctx = null; out = null; horn = null;
+    c.close().catch(() => undefined);
+    if (lost && !pending) pending = { tune: 'order', at: Date.now() };
+    tell();
+  }, 600);
 }
 
 /** Ovoz kerak bo'ladigan sahifalarda bir marta chaqiriladi. staff — ovozsiz rejimda ham eshitilsin */
@@ -148,7 +196,7 @@ export function armSound(staff = false) {
   if (armed) return;
   armed = true;
   for (const e of ['pointerup', 'touchend', 'click', 'keydown']) window.addEventListener(e, unlock, { capture: true, passive: true });
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && ctx && ctx.state !== 'running') ctx.resume().catch(() => undefined); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden || !ctx) return; if (ctx.state !== 'running') ctx.resume().catch(() => undefined); else { probe = 0; alive(ctx); } });
 }
 
 /** short — tugmadagi namuna (2 soniya); qo'ng'iroqning o'zi 10 soniya */
