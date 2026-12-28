@@ -1,6 +1,7 @@
 'use client';
 
 import { StoreRules, TrialSend } from '@/components/StoreRules';
+import { GuideVideo } from '@/components/GuideVideo';
 import { nowMs } from '@/lib/clock';
 import { tf, tj, tr } from '@/lib/i18n';
 import { addressProblem } from '@/lib/address';
@@ -106,6 +107,8 @@ function PricingInner() {
         <p style={{ fontSize: 14.5, color: 'var(--muted)' }}>Menyu, buyurtmalar, kuryer va hisobot — bitta panelda. Parol qo‘yib ariza yuborasiz, ariza tasdiqlangach panel ochiladi.</p>
         <p style={{ fontSize: 14, color: 'var(--muted)' }}>{tj('Savolingiz bormi? Telegramda yozing: {0}', <a href={SUPPORT_TG_URL} target="_blank" rel="noopener noreferrer" className="warn-link">{SUPPORT_TG}</a>)}</p>
       </div>
+
+      <GuideVideo />
 
       {myStore?.status === 'PENDING' && (
         <div className="card col g-3" style={{ padding: 18 }}>
@@ -245,6 +248,9 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
   });
   const set = (patch: Partial<typeof f>) => { setErr(''); setF((x) => ({ ...x, ...patch })); };
   const done = useRef(false);
+  // Yangi bosqich doim tepasidan ochiladi: oyna oldingi bosqichning pastida qolib, birinchi maydonlar ko'rinmay qolardi
+  const top = useRef<HTMLDivElement>(null);
+  useEffect(() => { const m = top.current?.closest('.modal'); m?.scrollTo({ top: 0 }); m?.parentElement?.scrollTo({ top: 0 }); }, [step]);
   // Har o'zgarish shu telefonda saqlanadi — sahifa yopilsa ham yozilganlar yo'qolmaydi
   useEffect(() => { if (!done.current) writeDraft(draftKey(uid), { f, step, open: true, uploads: uploads.current }); }, [f, step, uid]);
   const appFolder = 'applications/' + uid;
@@ -421,7 +427,7 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
 
   return (
     <Modal open onClose={cancel} wide={step >= 2}>
-      <div className="col g-4">
+      <div ref={top} className="col g-4">
         <ModalHead title={STEPS[step - 1]} sub={tf('{0}-bosqich, jami {1} ta', step, STEPS.length)} onClose={cancel} />
         <div className="steps" aria-hidden="true">{STEPS.map((_, i) => <span key={i} className={i < step ? 'on' : ''} />)}</div>
         <form className="col g-4" onSubmit={(e) => { e.preventDefault(); if (step < STEPS.length) next(); else submit(); }}>

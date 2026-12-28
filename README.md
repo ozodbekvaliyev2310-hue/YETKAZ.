@@ -699,3 +699,8 @@ Arizada va Kafe sozlamalarida har tuman qatorida “Mahallani tanlash” bor: bu
 - Kirillcha nomdan havola to‘g‘ri yasaladi (ш=sh, ч=ch, я=ya, ю=yu, ё=yo, ц=ts) va so‘z o‘rtasidan kesilmaydi. Mavjud havolalar o‘zgarmaydi.
 - Telegram botda bepul sinovni tasdiqlash ikki bosqichli: “rasm va videoni ko‘rdim”.
 - 374 px dan tor ekranda panel menyusi 3 ustun, eng kichik yozuv 11 px; telefonda tugmalar kamida 40 px.
+
+## 60. Video qo‘llanma
+- “Do‘kon ochish” (Tariflar) va “Kafe ochish” sahifalarida karta turadi (`components/GuideVideo.tsx`). Ixtiyoriy: bosilmaguncha video yuklanmaydi. Ichida 12 ta bo‘limga o‘tish tugmasi bor.
+- Fayl: `public/qollanma/dokon-ochish-1.mp4`. Almashtirilsa raqami oshiriladi (`-2`), `GuideVideo.tsx` da nom, uzunlik va bo‘lim soniyalari yangilanadi. Tarif narxi, sinov kuni yoki joylar soni o‘zgarsa, video ham eskiradi.
+- Ariza oynasida har bosqich endi tepasidan ochiladi.

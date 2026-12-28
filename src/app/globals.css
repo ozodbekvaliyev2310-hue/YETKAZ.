@@ -2176,3 +2176,14 @@ html:not([lang="uz"]) .panel-ttl { white-space: normal; line-height: 1.2; }
 .pr-day { white-space: normal; }
 .foot-grid > .foot-install { text-align: center; }
 @media (max-width: 860px) { .foot-grid > :nth-child(3):nth-last-child(2), .foot-grid > :nth-child(3):last-child:not(.foot-install) { grid-column: 1 / -1; } }
+
+/* 045: video qo'llanma */
+.gv-open { width: 100%; max-width: 580px; margin: 0 auto; display: flex; align-items: center; gap: 14px; padding: 14px; font: inherit; color: var(--ink); text-align: left; cursor: pointer; background: var(--green-soft); border-color: var(--green-border); }
+.gv-play { width: 54px; height: 54px; flex: none; border-radius: 50%; background: var(--green-hover); color: #fff; display: inline-flex; align-items: center; justify-content: center; }
+.gv-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; } .gv-t strong { font-size: 16.5px; font-weight: 800; line-height: 1.25; } .gv-t span { font-size: 13.5px; color: var(--ink-2); line-height: 1.35; }
+.gv-open > b { flex: none; font-size: 14px; font-weight: 800; color: var(--green-text); }
+.gv-video { display: block; height: 56vh; height: 56dvh; width: auto; max-width: 100%; margin: 0 auto; aspect-ratio: 9 / 16; object-fit: contain; border-radius: 14px; background: #0B6B3A; }
+.gv-parts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.gv-parts button { min-height: 46px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 11px; background: var(--bg); color: var(--ink); font: inherit; font-size: 13.5px; font-weight: 650; line-height: 1.2; text-align: left; cursor: pointer; display: flex; align-items: center; gap: 8px; }
+.gv-parts b { flex: none; min-width: 30px; font-weight: 800; color: var(--green-text); }
+.gv-parts span { min-width: 0; overflow-wrap: anywhere; } @media (max-width: 350px) { .gv-parts { grid-template-columns: minmax(0, 1fr); } }

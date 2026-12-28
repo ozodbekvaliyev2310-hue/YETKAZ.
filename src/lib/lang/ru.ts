@@ -2241,6 +2241,20 @@ const d: Record<string, string> = {
  "Android va iPhone’ga ilova qilib o‘rnating: bir bosishda ochiladi, joy deyarli olmaydi.": "Установите на Android или iPhone как приложение: открывается в одно касание и почти не занимает места.",
  "Tugab qolgan": "Закончился",
  "Yangilar": "Новые",
- "Kafe vaqtincha yopilgan yoki havola noto‘g‘ri. QR kod bilan kirgan bo‘lsangiz, keyinroq yana skanerlang.": "Кафе временно закрыто или ссылка неверна. Если вы вошли по QR-коду, отсканируйте его ещё раз позже."
+ "Kafe vaqtincha yopilgan yoki havola noto‘g‘ri. QR kod bilan kirgan bo‘lsangiz, keyinroq yana skanerlang.": "Кафе временно закрыто или ссылка неверна. Если вы вошли по QR-коду, отсканируйте его ещё раз позже.",
+ "Do‘kon qanday ochiladi?": "Как открыть магазин?",
+ "Video qo‘llanma: hamma qadam boshidan oxirigacha": "Видеоинструкция: все шаги от начала до конца",
+ "Kerakli bo‘limni bosib, o‘sha joydan ko‘rsangiz ham bo‘ladi": "Нажмите на нужный раздел, чтобы смотреть с этого места",
+ "Video o‘zbek tilida, lotin yozuvida": "Видео на узбекском языке (латиница)",
+ "Do‘kon ochish video qo‘llanmasi": "Видеоинструкция по открытию магазина",
+ "Video ochilmadi. Internetni tekshirib, oynani qayta oching.": "Видео не открылось. Проверьте интернет и откройте окно ещё раз.",
+ "Tarif tanlash": "Выбор тарифа",
+ "Ro‘yxatdan o‘tish": "Регистрация",
+ "Do‘kon ma’lumotlari": "Данные магазина",
+ "Shartlar va Telegram": "Условия и Telegram",
+ "Zakaz qabul qilish": "Приём заказа",
+ "Kuryer ishi": "Работа курьера",
+ "QR kodlar": "QR-коды",
+ "Admin panel va tushum": "Админ-панель и выручка"
 };
 export default d;

@@ -17,6 +17,7 @@ import { ownerKey, type OwnerKey } from '@/components/OwnerFlow';
 import { InviteField, cleanCode, type InviteInfo } from '@/components/Invite';
 import { doorPath, lastPanel, panelInfo, type LastPanel } from '@/lib/panels';
 import { panelPath } from '@/components/panel/PanelShell';
+import { GuideVideo } from '@/components/GuideVideo';
 import { courierToken } from '@/components/CourierJoin';
 
 /**
@@ -175,6 +176,8 @@ function LoginInner() {
         <button type="button" role="tab" aria-selected={mode === 'in'} className={mode === 'in' ? 'active' : ''} onClick={() => swap('in')}>Kirish</button>
         <button type="button" role="tab" aria-selected={mode === 'up'} className={mode === 'up' ? 'active' : ''} onClick={() => swap('up')}>{kind === 'owner' || mode === 'in' ? 'Kafe ochish' : 'Yangi hisob'}</button>
       </div>
+
+      {mode === 'up' && kind === 'owner' && <GuideVideo />}
 
       {mine && (
         <div className="card ow-mine">

@@ -2242,6 +2242,20 @@ const d: Record<string, string> = {
  "Tugab qolgan": "Тугаб қолган",
  "Yangilar": "Янгилар",
  "Kafe vaqtincha yopilgan yoki havola noto‘g‘ri. QR kod bilan kirgan bo‘lsangiz, keyinroq yana skanerlang.": "Кафе вақтинча ёпилган ёки ҳавола нотўғри. QR код билан кирган бўлсангиз, кейинроқ яна сканерланг.",
+ "Do‘kon qanday ochiladi?": "Дўкон қандай очилади?",
+ "Video qo‘llanma: hamma qadam boshidan oxirigacha": "Видео қўлланма: ҳамма қадам бошидан охиригача",
+ "Kerakli bo‘limni bosib, o‘sha joydan ko‘rsangiz ham bo‘ladi": "Керакли бўлимни босиб, ўша жойдан кўрсангиз ҳам бўлади",
+ "Video o‘zbek tilida, lotin yozuvida": "Видео ўзбек тилида, лотин ёзувида",
+ "Do‘kon ochish video qo‘llanmasi": "Дўкон очиш видео қўлланмаси",
+ "Video ochilmadi. Internetni tekshirib, oynani qayta oching.": "Видео очилмади. Интернетни текшириб, ойнани қайта очинг.",
+ "Tarif tanlash": "Тариф танлаш",
+ "Ro‘yxatdan o‘tish": "Рўйхатдан ўтиш",
+ "Do‘kon ma’lumotlari": "Дўкон маълумотлари",
+ "Shartlar va Telegram": "Шартлар ва Telegram",
+ "Zakaz qabul qilish": "Заказ қабул қилиш",
+ "Kuryer ishi": "Курьер иши",
+ "QR kodlar": "QR кодлар",
+ "Admin panel va tushum": "Админ панел ва тушум",
  "Yangi hayot MFY\nMustaqillik MFY": "Янги ҳаёт МФЙ\nМустақиллик МФЙ"
 };
 export default d;
