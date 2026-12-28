@@ -879,7 +879,7 @@ export function StoreSettings({ store, onSaved }: { store: Store; onSaved: () =>
       <div className="save-bar">
         <button type="button" className="btn btn-primary" disabled={busy} onClick={save}>{busy ? 'Saqlanmoqda...' : 'O‘zgarishlarni saqlash'}</button>
       </div>
-      <QrModal store={store} open={qr} onClose={() => setQr(false)} />
+      <QrModal kit duty store={store} open={qr} onClose={() => setQr(false)} />
     </div>
   );
 }

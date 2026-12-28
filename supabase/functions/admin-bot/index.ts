@@ -95,7 +95,7 @@ function appText(a: App): string {
     `Egasi: ${esc(a.owner_name || '—')} • ${esc(phone(a.phone))}\n` +
     `Manzil: ${esc(a.address || '—')}\n` +
     `Yuborilgan: ${when(a.created_at)}\n\n` +
-    (a.is_trial && !a.amount ? '' : 'Chek kelgach ') + `<b>✅ Tasdiqlash</b>ni bosing — kafe shu zahoti ishga tushadi (+${period}).`;
+    (a.is_trial && !a.amount ? 'Telegramingizga joylashuv, taomlar, yetkazish, rasm va video kelgach ' : 'Chek kelgach ') + `<b>✅ Tasdiqlash</b>ni bosing — kafe shu zahoti ishga tushadi (+${period}).`;
 }
 
 const appKeyboard = (id: string): Btn[][] => [

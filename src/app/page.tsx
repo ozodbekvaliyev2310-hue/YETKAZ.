@@ -3,6 +3,7 @@
 import { hasCyr, lotin } from '@/lib/search';
 import { tf, tj } from '@/lib/i18n';
 import { InstallCard } from '@/components/Install';
+import { LangHero } from '@/components/Lang';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useApp } from '@/lib/app';
@@ -38,7 +39,7 @@ function readKept(): { key: string; at: number; data: HomeData; sales: SaleProdu
 }
 
 export default function HomePage() {
-  const { plans, location, locSaved, search, setSearch, setLocOpen, favorites, favOnly, setFavOnly } = useApp();
+  const { plans, settings, location, locSaved, search, setSearch, setLocOpen, favorites, favOnly, setFavOnly } = useApp();
   const [first] = useState(() => (memo && Date.now() - memo.at < MEMO_MS ? memo : null));
   const [sort, setSort] = useState<Sort>(first?.sort || 'near');
   // Sayt qayta ochilganda: saralash va qidiruv ham joyida (birinchi yuklashdan oldin ishlaydi)
@@ -175,6 +176,7 @@ export default function HomePage() {
   return (
     <div className="col g-4 home">
       <h1 className="home-title">Bugun nima buyurtma qilamiz?</h1>
+      {!q && !favOnly && <LangHero />}
       <div className="sa-search">
         <IconSearch size={18} />
         <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Osh, lavash, pitsa, kafe nomi..." aria-label="Qidirish" />
@@ -268,7 +270,7 @@ export default function HomePage() {
             </ol>
           </section>
           <section className="card partner">
-            <div><strong>Kafe yoki oshxonangiz bormi?</strong><span>{trial && !trial.price ? tf('Menyuni qo‘ying va buyurtma oling: {0} kun bepul.', trial.period_days) : 'Menyuni qo‘ying va onlayn buyurtma oling.'}</span></div>
+            <div><strong>Kafe yoki oshxonangiz bormi?</strong><span>{trial && !trial.price && settings.trial_left !== 0 ? tf('Menyuni qo‘ying va buyurtma oling: {0} kun bepul.', trial.period_days) : 'Menyuni qo‘ying va onlayn buyurtma oling.'}</span></div>
             <Link href="/pricing/" className="btn btn-primary">Kafemni qo‘shish</Link>
           </section>
           <InstallCard />

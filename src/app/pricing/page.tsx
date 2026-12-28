@@ -1,5 +1,6 @@
 'use client';
 
+import { StoreRules, TrialSend } from '@/components/StoreRules';
 import { nowMs } from '@/lib/clock';
 import { tf, tj, tr } from '@/lib/i18n';
 import { addressProblem } from '@/lib/address';
@@ -25,7 +26,9 @@ import { needsPassword } from '@/components/panel/OwnerPassword';
 import { DeliveryEditor, LocationPicker, type DeliveryValue, type LocValue } from '@/components/StoreForm';
 
 function PricingInner() {
-  const { plans, session, profile, ready, ask, toast } = useApp();
+  const { plans, settings, session, profile, ready, ask, toast } = useApp();
+  const seats = settings.trial_left; // qolgan bepul joylar; undefined — hali noma'lum
+  const noTrial = seats === 0;
   const router = useRouter();
   const [myStore, setMyStore] = useState<Store | null | undefined>(undefined);
   const [wizPlan, setWizPlan] = useState<string | null>(null);
@@ -43,9 +46,10 @@ function PricingInner() {
   const wanted = useSearchParams().get('ulanish');
   useEffect(() => {
     if (!wanted || !ready || !session || !profile || myStore !== null || !plans.length || worker) return;
-    const p = plans.find((x) => x.id === wanted && !x.is_custom) || plans.find((x) => x.is_trial);
+    let p = plans.find((x) => x.id === wanted && !x.is_custom) || plans.find((x) => x.is_trial);
+    if (p?.is_trial && noTrial) p = plans.find((x) => !x.is_trial && !x.is_custom); // bepul joy tugagan
     if (p) setWizPlan(p.id);
-  }, [wanted, ready, session, profile, myStore, plans, worker]);
+  }, [wanted, ready, session, profile, myStore, plans, worker, noTrial]);
 
   // Yarim qolgan ariza: oyna ochiq turganda chiqib ketilgan bo'lsa — o'sha bosqichda o'zi ochiladi
   const uid = profile?.id;
@@ -110,6 +114,7 @@ function PricingInner() {
           <Link href="/panel/" className="btn btn-soft">Ariza holati</Link>
         </div>
       )}
+      {myStore?.status === 'PENDING' && planDue(myStore, plans).amount === 0 && <TrialSend store={myStore} />}
       {myStore === null && draft && !wizPlan && uid && (
         <div className="card wz-draft">
           <div><strong>{tj('{0} — tugallanmagan', draft.f.name.trim() || 'Kafe arizasi')}</strong><span>{tj('{0}-bosqichda to‘xtagansiz. Yozganlaringiz saqlangan.', draft.step)}</span></div>
@@ -129,7 +134,7 @@ function PricingInner() {
 
       {(() => {
         const trial = plans.find((p) => p.is_trial); const monthly = plans.find((p) => !p.is_trial && !p.is_custom);
-        return trial && monthly ? (
+        return trial && monthly && !noTrial ? (
           <div className="plan-flow">
             <span><b>{tj('{0} kun sinov', trial.period_days)}</b> — {trial.price ? fmt(trial.price) : 'bepul'}</span><TIcon name="arrow-right" size={16} />
             <span>{tj('keyin {0} — {1} tagacha taom, narx oshmaydi', <b>{tj('har oy {0}', fmt(monthly.price))}</b>, monthly.max_products)}</span>
@@ -148,11 +153,11 @@ function PricingInner() {
             <div key={pl.id} className={'card col g-4 plan-card' + (featured ? ' featured' : '')}>
               <div className="between">
                 <strong style={{ fontSize: 19 }}>{pl.name}</strong>
-                {pl.is_trial && <span className="badge badge-green">Boshlash uchun</span>}
+                {pl.is_trial && <span className={'badge ' + (noTrial ? 'badge-red' : 'badge-green')}>{noTrial ? 'Joy tugadi' : seats !== undefined ? tf('{0} ta joy qoldi', seats) : 'Boshlash uchun'}</span>}
                 {featured && <span className="badge badge-solid">Sinovdan keyin</span>}
               </div>
               <div className="tabular plan-price">{pr.amount}{pr.per && <small> {pr.per}</small>}</div>
-              <p style={{ fontSize: 13, color: 'var(--muted)' }}>{pl.description}</p>
+              <p style={{ fontSize: 13, color: 'var(--muted)' }}>{pl.is_trial && settings.trial_slots ? tf('Faqat {0} ta do‘konga: 7 kun to‘liq ishlab ko‘ring, to‘lovsiz. Bitta raqamga 1 marta.', settings.trial_slots) : pl.description}</p>
               <div className="plan-feats col g-2">
                 {pl.is_custom ? (
                   <>
@@ -183,14 +188,20 @@ function PricingInner() {
                 </a>
               ) : (
                 <button type="button" className={'btn ' + (featured ? 'btn-primary' : 'btn-outline')} style={{ marginTop: 'auto' }}
-                  onClick={() => start(pl.id)}>
-                  {pl.is_trial ? 'Sinovdan boshlash' : 'Ulanish'}
+                  disabled={pl.is_trial && noTrial} onClick={() => start(pl.id)}>
+                  {pl.is_trial ? (noTrial ? 'Bepul joylar tugadi' : 'Sinovdan boshlash') : 'Ulanish'}
                 </button>
               )}
             </div>
           );
         })}
       </div>
+
+      <section className="card col g-3 rules-card">
+        <div><h2>Do‘kon ochish shartlari</h2><p>Bepul sinovda ham, oylik tarifda ham bir xil. Tayyor QR fayllarni panelingizdan bepul yuklab olasiz, chop etish do‘kon hisobidan.</p></div>
+        <StoreRules />
+        <p className="hint">{tj('Bepul sinovda yana: ariza yuborgach {0} ga joylashuv, taomlar, yetkazish, rasm va videoni yuborasiz. Shundan keyin do‘kon ochiladi.', <a href={SUPPORT_TG_URL} target="_blank" rel="noopener noreferrer" className="warn-link">{SUPPORT_TG}</a>)}</p>
+      </section>
 
       {wizPlan && profile && (
         <Wizard initialPlan={wizPlan} onClose={() => setWizPlan(null)} onDone={(s) => { setMyStore(s); setWizPlan(null); setDraft(null); window.scrollTo({ top: 0 }); }} />
@@ -209,14 +220,15 @@ interface WizDraft { f: WizForm; step: number; open: boolean; uploads: string[] 
 const draftKey = (uid: string) => 'ariza_' + uid;
 
 function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose: () => void; onDone: (s: Store) => void }) {
-  const { plans, districts, profile, location, toast, refreshProfile } = useApp();
+  const { plans, settings, districts, profile, location, toast, refreshProfile } = useApp();
+  const noTrial = settings.trial_left === 0;
   const uid = profile?.id || 'anon';
   const [saved] = useState(() => readDraft<WizDraft>(draftKey(uid)));
   const [step, setStep] = useState(saved ? Math.min(STEPS.length, Math.max(1, saved.step)) : 1);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const [agree, setAgree] = useState(false);
-  const [card, setCard] = useState(false); // QR vizitka sharti: faqat bepul sinovda, server ham tekshiradi
+  const [card, setCard] = useState(false); // do'kon shartlari (QR): hamma tarifda, server ham tekshiradi
   // Paroli yo'q hisob (eski ariza): parolsiz ariza yuborilmaydi — server ham tekshiradi. Parol qoralamaga yozilmaydi
   const [askPass] = useState(() => !!profile && needsPassword(profile));
   const passed = useRef(false);
@@ -263,7 +275,7 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
       for (const k of PANEL_KEYS) { const pe = passwordError(pw[k], pw[k]); if (pe) { const t = tr(pe); return tr(panelInfo(k).title) + ': ' + t.charAt(0).toLowerCase() + t.slice(1); } }
       const all = [...PANEL_KEYS.map((k) => pw[k]), ...(askPass ? [p1] : [])];
       if (new Set(all).size !== all.length) return 'Har panelning paroli boshqacha bo‘lsin';
-      if (free && !card) return 'Bepul sinov uchun QR vizitka shartini belgilang';
+      if (!card) return 'Do‘kon shartlariga rozilikni belgilang';
       if (!agree) return 'Ma’lumotlar to‘g‘riligini tasdiqlang';
     }
     return '';
@@ -272,6 +284,7 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
   const next = async () => {
     const e = validate(); setErr(e); if (e) return;
     // Bepul sinov bitta raqamga 1 marta: 5 bosqichni to'ldirib bo'lgach emas, shu yerning o'zida aytamiz (server baribir tekshiradi)
+    if (step === 1 && free && noTrial) { setErr('Bepul sinov joylari tugagan. Yuqoridan “Oylik” tarifni tanlang'); return; }
     if (step === 1 && plans.find((p) => p.id === f.plan)?.is_trial) {
       setBusy(true);
       const { data, error } = await supabase.rpc('trial_available', { p_phone: normalizePhone(f.phone) || f.phone });
@@ -311,7 +324,7 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
       p_schedule: schedule, p_delivery_fee: dl.fee, p_free_from: f.dl.freeFrom || 0, p_areas: dl.areas,
       p_min_order: 0, p_prep: 25,
       p_logo: f.logo, p_banner: f.banner, p_storefront: f.storefront, p_license: null,
-      p_card_agreed: free && card, p_need_courier: f.needCourier,
+      p_card_agreed: card, p_need_courier: f.needCourier,
     });
     if (error) { setBusy(false); setErr(errText(error)); return; }
     done.current = true; clearDraft(draftKey(uid));
@@ -321,7 +334,7 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
     const { data: s } = await supabase.from('stores').select('*').eq('id', data as string).single();
     setBusy(false);
     if (ep) toast(tf('Ariza yuborildi, lekin panel parollari saqlanmadi: {0}. Profil sahifasida Admin parolini qo‘ying, qolganini Admin panelda', errText(ep)), 'error');
-    else toast(free ? 'Ariza yuborildi! Admin tasdiqlagach, 7 kun bepul boshlanadi.' : 'Ariza yuborildi! Endi to‘lov chekini Telegramda yuboring.');
+    else toast(free ? 'Ariza yuborildi! Endi rasm, video va joylashuvni Telegramga yuboring.' : 'Ariza yuborildi! Endi to‘lov chekini Telegramda yuboring.');
     onDone(s as Store);
   };
 
@@ -330,8 +343,8 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
     <div className="col g-3">
       <div className="plan-pick">
         {plans.filter((p) => !p.is_custom).map((p) => (
-          <button key={p.id} type="button" className={'plan-opt' + (f.plan === p.id ? ' active' : '')} onClick={() => set({ plan: p.id })} aria-pressed={f.plan === p.id}>
-            <strong>{p.name}</strong><span className="tabular">{planPrice(p).amount} {planPrice(p).per}</span>
+          <button key={p.id} type="button" className={'plan-opt' + (f.plan === p.id ? ' active' : '')} onClick={() => set({ plan: p.id })} aria-pressed={f.plan === p.id} disabled={p.is_trial && noTrial}>
+            <strong>{p.name}</strong><span className="tabular">{p.is_trial && noTrial ? 'Joylar tugadi' : <>{planPrice(p).amount} {planPrice(p).per}</>}</span>
           </button>
         ))}
       </div>
@@ -394,15 +407,14 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
           </div>
         );
       })}
-      {free && (
+      <div className="col g-2"><strong style={{ fontSize: 15 }}>Do‘kon ochish shartlari</strong><StoreRules trial={free} /></div>
         <label className="row g-2" style={{ fontSize: 13.5, alignItems: 'flex-start' }}>
           <input id="wz-card" type="checkbox" checked={card} onChange={(e) => { setErr(''); setCard(e.target.checked); }} style={{ marginTop: 3 }} />
-          <span>{tj('Do‘konim QR kodini vizitka qilib chiqaraman va har bir zakazga qo‘shib beraman. {0}', <span style={{ color: 'var(--muted)' }}>Tayyor vizitkani Admin paneldan yuklab olasiz.</span>)}</span>
+          <span>{tj('Yuqoridagi shartlarning hammasini bajaraman. {0}', <span style={{ color: 'var(--muted)' }}>Tayyor QR fayllarni Admin paneldan bepul yuklab olasiz, chop etish do‘kon hisobidan.</span>)}</span>
         </label>
-      )}
       <label className="row g-2" style={{ fontSize: 13.5, alignItems: 'flex-start' }}>
         <input id="wz-agree" type="checkbox" checked={agree} onChange={(e) => { setErr(''); setAgree(e.target.checked); }} style={{ marginTop: 3 }} />
-        <span>{tj('Ma’lumotlar va suratlar haqiqiy. {0}', free ? 'To‘lov so‘ralmaydi: admin tasdiqlagach kafe darhol ishga tushadi va 7 kun bepul ishlaydi.' : 'Yuborgach to‘lov kartasi chiqadi — chekni Telegramda yuborasiz, tasdiqlangach kafe darhol ishga tushadi.')}</span>
+        <span>{tj('Ma’lumotlar va suratlar haqiqiy. {0}', free ? 'To‘lov so‘ralmaydi: Telegramga yuborganlaringizni ko‘rib, do‘konni ochamiz va 7 kun bepul ishlaydi.' : 'Yuborgach to‘lov kartasi chiqadi — chekni Telegramda yuborasiz, tasdiqlangach kafe darhol ishga tushadi.')}</span>
       </label>
     </div>
   );

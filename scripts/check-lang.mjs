@@ -46,7 +46,7 @@ for(const f of files){visit(f,(k,n,x,src,skip)=>{
 }
 
 // Atayin tarjima qilinmaydi: brend, texnik so'z, joy nomlari, mijozga chop etiladigan QR kartadagi yozuv
-const OK = new Set(['Проверка','300px 0px','1000px 0px','YETKAZ','store_id=eq.{0}','Skanerlang','Taom tanlang','Eshikkacha','Keyingi zakazni telefon qilmasdan bering','PNG','SVG','Til / Тил / Язык','{0} MFY','Capacitor','QR','Click','Payme','Yangi hayot MFY\nMustaqillik MFY','/ovoz','YETKAZ qo‘ng‘iroq','Coca-Cola','Safari','@ozodbekvaliyevv','Telegram:','{0} — YETKAZ','Pro Admin','Super Admin','Asia/Tashkent','Mon','Tue','Wed','Thu','Fri','Sat','Sun','{0}?text=','Ozodbek Valiyev','Notification','Invalid login credentials']);
+const OK = new Set(['Проверка','300px 0px','1000px 0px','YETKAZ','store_id=eq.{0}','Skanerlang','Taom tanlang','Eshikkacha','Menyuni ko‘ring','Buyurtma bering','Keyingi zakazni telefon qilmasdan bering','PNG','SVG','Til / Тил / Язык','{0} MFY','Capacitor','QR','Click','Payme','Yangi hayot MFY\nMustaqillik MFY','/ovoz','YETKAZ qo‘ng‘iroq','Coca-Cola','Safari','@ozodbekvaliyevv','Telegram:','{0} — YETKAZ','Pro Admin','Super Admin','Asia/Tashkent','Mon','Tue','Wed','Thu','Fri','Sat','Sun','{0}?text=','Ozodbek Valiyev','Notification','Invalid login credentials']);
 const read = (l) => JSON.parse(fs.readFileSync(R + 'src/lib/lang/' + l + '.ts', 'utf8').replace(/^[\s\S]*?= \{/, '{').replace(/;\s*export default d;\s*$/, ''));
 const ru = read('ru'), kir = read('kir'); let bad = 0;
 for (const [k, f] of K) if (!OK.has(k) && !/ shahri$/.test(k) && (!(k in ru) || !(k in kir))) { bad++; console.log('TARJIMASIZ:', k, '<-', [...f].join(', ')); }

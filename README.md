@@ -640,7 +640,7 @@ Arizada va Kafe sozlamalarida har tuman qatorida “Mahallani tanlash” bor: bu
 
 ## 50. Uch til: o‘zbekcha, ўзбекча (kirill), ruscha
 
-- Birinchi kirishda sayt o‘zbekcha. Til tepadagi **UZ** tugmasi yoki pastdagi ro‘yxatdan almashadi va shu telefonda eslab qolinadi.
+- Birinchi kirishda sayt o‘zbekcha. Til bosh sahifa tepasidagi **yashil karta**dan (UZ / ЎЗ / RU) almashadi (§56) va shu telefonda eslab qolinadi.
 - Kod o‘zbekcha yoziladi. Oddiy matn o‘zi tarjima bo‘ladi (`lib/jx`), ichida o‘zgaruvchi bo‘lsa `tf('… {0} …', x)`, teg bo‘lsa `tj(...)`.
 - Lug‘at: `src/lib/lang/ru.ts`. Yangi matn qo‘shgach ruschasini shu yerga yozing, keyin **`npm run til:yig`** (kirillcha `kir.ts` o‘zi yig‘iladi, qoida: `kirill.ts`) va **`npm run til`** (tarjimasi yo‘q matnni ko‘rsatadi).
 - Kirillda tuman va mahalla nomi ham kirillcha ko‘rinadi, bazaga lotincha yoziladi. Qidiruv kirillcha so‘zni ham topadi (`lib/search.ts`).
@@ -669,3 +669,14 @@ Arizada va Kafe sozlamalarida har tuman qatorida “Mahallani tanlash” bor: bu
 ## 54. Sotuvchi qabulni to‘xtatadi, tugma rangi (040)
 - Sotuvchi paneli → **“Vaqtincha yopish”**. Ertalab 05:00 da (Toshkent) o‘zi ochiladi (`stores.paused_at`, `reopen_paused`). Admin paneli yopgan do‘konni sotuvchi ocholmaydi va u o‘zi ochilmaydi.
 - Asosiy yashil tugma `--green-hover` rangida: oq yozuv o‘qilishi me’yorda (4,5 dan yuqori). Logo va boshqa yashillar o‘zgarmagan.
+
+## 55. Bepul sinov 10 ta do‘konga, QR shartlari (041)
+- Bepul sinov faqat **10 ta do‘konga** (`settings.trial_slots`, Super Admin → Sozlamalar). Joy faqat admin **tasdiqlaganda** band bo‘ladi (`trial_left()`, `free_trials_slot_trg`), hisob 041 o‘rnatilgan kundan boshlanadi. Joy tugasa sinov arizasi qabul qilinmaydi, oylik tarif ishlayveradi.
+- Sinov arizasidan keyin egasi Telegramga yozadi: do‘kon qayerda, nima sotadi, yetkazish qanday, rasm va video. Admin “ko‘rdim” belgisini qo‘ymaguncha do‘kon ochilmaydi.
+- Bepul va oylik do‘konga **bir xil shart** (`lib/rules.ts`): kamida 2 ta QR (eshik, kassa), har stolga QR, kamida 500 ta vizitka. Rozilik vaqti `stores.card_agreed_at`, bajarilgani `stores.qr_done`.
+- QR fayllar (`QrKit`, Admin paneli): eshik/kassa plakati, 4 tadan stol kartasi (A4), vizitka.
+
+## 56. Til kartasi va pastki qism
+- Til tanlash **faqat bosh sahifada** katta kartada (`LangHero`). Do‘kon, savat, buyurtmalar va kuzatishda yo‘q.
+- Bosh sahifani hali ko‘rmagan, QR bilan to‘g‘ri do‘konga kirgan mijozga tepada kichik tugma chiqadi (`LangSpot`). Tarif, kirish, yordam va panelda ham kichik tugma bor.
+- Pastki logoga 5 marta bosish — admin kirishi, o‘zgarmagan.

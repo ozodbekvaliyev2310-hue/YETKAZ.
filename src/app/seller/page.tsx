@@ -62,7 +62,7 @@ function StoreHero({ store, boss, sells, planName, onChanged }: { store: Store; 
           </button>
         )}
       </div>
-      <QrModal store={store} open={qr} onClose={() => setQr(false)} />
+      <QrModal kit duty={boss} store={store} open={qr} onClose={() => setQr(false)} />
     </div>
   );
 }

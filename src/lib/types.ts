@@ -44,6 +44,9 @@ export interface Settings {
   service_fee_enabled: boolean;
   service_fee_amount: number;
   order_gap_seconds?: number;
+  /** 041: bepul sinov joylari soni; trial_left — hozir qolgani (app_boot beradi) */
+  trial_slots?: number;
+  trial_left?: number;
 }
 
 /** Bir kunlik ish vaqti. off = dam olish kuni; break_* — tushlik tanaffusi (ixtiyoriy) */
@@ -92,7 +95,9 @@ export interface Store {
   loyalty_pct?: number | null;
   /** 011: kafe kuryer qidiryapti */
   needs_courier?: boolean;
-  /** Bepul sinov arizasida QR vizitka shartiga rozilik vaqti (033) */
+  /** 041: "chiqardim" deb belgilangan QR shartlari: joy, stol, vizitka */
+  qr_done?: string[];
+  /** Do'kon shartlariga (QR) rozilik vaqti (033, 041) */
   card_agreed_at?: string | null;
   /** 009: aksiya banneri (migratsiya ishlamagan bo'lsa undefined) */
   promo_text?: string | null;

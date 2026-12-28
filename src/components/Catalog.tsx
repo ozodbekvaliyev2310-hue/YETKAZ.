@@ -1,5 +1,7 @@
 'use client';
 
+import { CARDS_MIN, QR_MIN, type QrKey } from '@/lib/rules';
+import { errText, supabase } from '@/lib/supabase';
 import { tf, tj } from '@/lib/i18n';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
@@ -227,7 +229,7 @@ function fitName(x: CanvasRenderingContext2D, name: string, maxW: number): { lin
 }
 
 /** Stolga qo'yiladigan chop etish kartasi — "Yashil premium": 1240×1754 PNG (A6 300 dpi, A5/A4 ga ham proporsional) */
-async function qrPoster(store: QrStore, link: string): Promise<string> {
+async function qrPoster(store: QrStore, link: string, table = false): Promise<string> {
   const W = 1240, H = 1754, CX = W / 2;
   const GREEN = '#119B55', INK = '#17211C', MUTED = '#5B6B63', SOFT = '#E7F6EE';
   const c = document.createElement('canvas');
@@ -276,7 +278,7 @@ async function qrPoster(store: QrStore, link: string): Promise<string> {
   }
   if (!drewLogo) {
     if (logo) { // ifloslangan canvasni tozalab qaytadan chizish o'rniga — doirani qayta bo'yaymiz
-      return qrPoster({ ...store, logo_url: null }, link);
+      return qrPoster({ ...store, logo_url: null }, link, table);
     }
     x.fillStyle = GREEN; x.font = `900 78px ${POSTER_FONT}`;
     x.fillText(monogram(store.name.replace(/[^\p{L}\p{N}\s]/gu, ' ')) || 'YK', CX, LY + 4);
@@ -314,7 +316,7 @@ async function qrPoster(store: QrStore, link: string): Promise<string> {
   });
 
   // 3 qadam
-  const steps = ['Skanerlang', 'Taom tanlang', 'Eshikkacha'];
+  const steps = table ? ['Skanerlang', 'Menyuni ko‘ring', 'Buyurtma bering'] : ['Skanerlang', 'Taom tanlang', 'Eshikkacha'];
   steps.forEach((t, i) => {
     const sx = CX + (i - 1) * 360;
     x.fillStyle = SOFT; x.beginPath(); x.arc(sx, sy, 46, 0, Math.PI * 2); x.fill();
@@ -328,6 +330,20 @@ async function qrPoster(store: QrStore, link: string): Promise<string> {
   x.fillStyle = '#FFFFFF'; x.font = `700 42px ${POSTER_FONT}`; x.fillText(host, CX, H - BAR / 2);
 
   return c.toDataURL('image/png');
+}
+
+/** A4 varaqda 4 ta stol kartasi (har biri A6): chop etib, chiziq bo'ylab kesiladi */
+async function qrSheet(store: QrStore, link: string): Promise<Blob> {
+  const src = await qrPoster(store, link, true);
+  const img = await new Promise<HTMLImageElement>((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
+  const W = 2480, H = 3508, w = 1172, h = Math.round((w * img.height) / img.width); // printer chetidan 3 mm qirqsa ham karta butun qoladi
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d'); if (!x) throw new Error('canvas');
+  x.fillStyle = '#FFFFFF'; x.fillRect(0, 0, W, H);
+  for (const [cx, cy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) x.drawImage(img, (cx * W) / 2 + (W / 2 - w) / 2, (cy * H) / 2 + (H / 2 - h) / 2, w, h);
+  x.strokeStyle = '#94A3B8'; x.lineWidth = 3; x.setLineDash([22, 16]);
+  x.beginPath(); x.moveTo(W / 2, 0); x.lineTo(W / 2, H); x.moveTo(0, H / 2); x.lineTo(W, H / 2); x.stroke();
+  return withDpi(await new Promise<Blob>((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error('png'))), 'image/png')), 300);
 }
 
 /** Bosmaxona vizitkasi: 90×50 mm, har chetidan 3 mm zaxira (96×56 mm), 300 dpi = 1134×661 px. QR — shu do'kon sahifasi */
@@ -406,7 +422,7 @@ export function useQrActions(store: QrStore) {
   const link = storeLink(store.slug);
   const local = /^https?:\/\/(localhost|127\.|0\.0\.0\.0|\[::1\])/.test(link);
   const save = (href: string, file: string) => { const a = document.createElement('a'); a.href = href; a.download = file; document.body.appendChild(a); a.click(); a.remove(); };
-  const download = async (format: 'svg' | 'png' | 'poster' | 'card') => {
+  const download = async (format: 'svg' | 'png' | 'poster' | 'sheet' | 'card') => {
     try {
       if (format === 'svg') {
         const s = await (await qrLib()).toString(link, { type: 'svg', margin: 2, width: 512, errorCorrectionLevel: 'M' });
@@ -419,10 +435,14 @@ export function useQrActions(store: QrStore) {
         const url = URL.createObjectURL(await qrCard(store, link));
         save(url, store.slug + '-vizitka-90x50.png');
         setTimeout(() => URL.revokeObjectURL(url), 60000);
+      } else if (format === 'sheet') {
+        const url = URL.createObjectURL(await qrSheet(store, link));
+        save(url, store.slug + '-stol-qr-A4.png');
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
       } else {
-        save(await qrPoster(store, link), store.slug + '-stol-kartasi.png');
+        save(await qrPoster(store, link), store.slug + '-eshik-kassa-qr.png');
       }
-      toast(format === 'card' ? 'QR vizitka yuklab olindi. Bosmaxonaga shu faylni bering' : format === 'poster' ? 'Chop etish kartasi yuklab olindi' : tf('QR {0} yuklab olindi', format.toUpperCase()));
+      toast(format === 'card' ? 'QR vizitka yuklab olindi. Bosmaxonaga shu faylni bering' : format === 'poster' ? 'Eshik va kassa uchun QR yuklab olindi. A5 yoki A4 qilib chiqaring' : format === 'sheet' ? 'Stol QR varag‘i yuklab olindi. A4 da chiqarib, chiziqdan kesing' : tf('QR {0} yuklab olindi', format.toUpperCase()));
     } catch { toast('Yuklab bo‘lmadi', 'error'); }
   };
   const copy = () => {
@@ -455,10 +475,41 @@ export function CardButton({ store }: { store: QrStore }) {
   return <button type="button" className="btn btn-soft btn-sm" onClick={() => download('card')}>QR vizitka yuklab olish</button>;
 }
 
+/** Shart bo'lgan uch xil QR: nechta kerakligi, yuklab olish va (Admin panelida) "chiqardim" belgisi */
+export function QrKit({ store, duty }: { store: QrStore & { qr_done?: string[] }; duty?: boolean }) {
+  const { toast } = useApp();
+  const { download } = useQrActions(store);
+  const [done, setDone] = useState<string[]>(store.qr_done || []);
+  const [busy, setBusy] = useState('');
+  const rows: [QrKey, 'poster' | 'sheet' | 'card', string, string, string][] = [
+    ['joy', 'poster', 'Eshik va kassa', tf('kamida {0} ta', QR_MIN), 'A5 yoki A4 qog‘ozda. Bittasi kirish eshigida, bittasi kassada'],
+    ['stol', 'sheet', 'Stollar', 'har stolga 1 ta', 'A4 varaqda 4 tasi bor: chiqarib, chiziqdan kesasiz'],
+    ['vizitka', 'card', 'Vizitka', tf('kamida {0} ta', CARDS_MIN), 'Bosmaxona uchun tayyor: 90×50 mm, 300 dpi, chetida 3 mm zaxira'],
+  ];
+  const mark = async (k: QrKey, on: boolean) => {
+    const old = done;
+    setBusy(k); setDone(on ? [...done, k] : done.filter((x) => x !== k)); // belgi darhol ko'rinadi, saqlanmasa qaytadi
+    const { data, error } = await supabase.rpc('store_qr_done', { p_key: k, p_done: on });
+    setBusy('');
+    if (error) { toast(errText(error), 'error'); setDone(old); } else setDone((data as string[]) || []);
+  };
+  return (
+    <div className="qr-kit">
+      {rows.map(([k, file, title, count, text]) => (
+        <div key={k} className="qr-row">
+          <div className="qr-row-t"><strong>{title} <em>{count}</em></strong><span>{text}</span></div>
+          <button type="button" className="btn btn-primary btn-sm" onClick={() => download(file)} aria-label={tf('{0}: yuklab olish', title)}>{k === 'vizitka' ? 'QR vizitka yuklab olish' : 'Yuklab olish'}</button>
+          {duty && <label className="check-row"><input type="checkbox" checked={done.includes(k)} disabled={busy === k} onChange={(e) => mark(k, e.target.checked)} /><span>Chiqarib, joyiga qo‘ydim</span></label>}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 const welcomeKey = (id: string) => 'yetkaz:qr-welcome:' + id;
 
 /** Do'kon ochilgandan keyin panel tepasida chiqadigan "QR tayyor" kartasi. Yopilsa shu qurilmada qayta chiqmaydi — QR tugmasi panelda doim turadi */
-export function QrWelcome({ store }: { store: QrStore & Pick<Store, 'id'> }) {
+export function QrWelcome({ store }: { store: QrStore & Pick<Store, 'id' | 'qr_done'> }) {
   const [show, setShow] = useState(false);
   const { link, local, download, copy, shareTelegram } = useQrActions(store);
   useEffect(() => {
@@ -474,15 +525,10 @@ export function QrWelcome({ store }: { store: QrStore & Pick<Store, 'id'> }) {
       <div className="qr-welcome-body">
         <strong className="qr-welcome-title">{tj('Tabriklaymiz! «{0}» ochildi', store.name)}</strong>
         <p className="qr-welcome-sub">Bu sizning doimiy QR kodingiz. Mijoz skanerlasa — to‘g‘ri sizning menyuingiz ochiladi. Kafe nomini o‘zgartirsangiz ham QR ishlayveradi.</p>
-        <ol className="qr-welcome-steps">
-          <li>{tj('{0}Stol kartasini yuklab oling', <span>1</span>)}</li>
-          <li>{tj('{0}Chop eting (A5 yoki A6)', <span>2</span>)}</li>
-          <li>{tj('{0}Stol, eshik va kassaga qo‘ying', <span>3</span>)}</li>
-        </ol>
+        <p className="qr-welcome-sub"><strong>Do‘kon ochish sharti: shu uchtasini chiqarib, joyiga qo‘ying.</strong></p>
+        <QrKit store={store} duty />
         {local && <div className="notice red">Bu sinov manzili. Serverga qo‘yganda .env da NEXT_PUBLIC_SITE_URL ni haqiqiy domen qiling — QR o‘sha manzilga ishlaydi.</div>}
         <div className="qr-welcome-actions">
-          <button type="button" className="btn btn-primary btn-sm" onClick={() => download('card')}>QR vizitka yuklab olish</button>
-          <button type="button" className="btn btn-outline btn-sm" onClick={() => download('poster')}>Stol kartasi (PNG)</button>
           <button type="button" className="btn btn-outline btn-sm" onClick={() => download('png')}>PNG</button>
           <button type="button" className="btn btn-outline btn-sm" onClick={() => download('svg')}>SVG</button>
           <button type="button" className="btn btn-soft btn-sm" onClick={copy}>Havoladan nusxa</button>
@@ -493,7 +539,8 @@ export function QrWelcome({ store }: { store: QrStore & Pick<Store, 'id'> }) {
   );
 }
 
-export function QrModal({ store, open, onClose }: { store: QrStore; open: boolean; onClose: () => void }) {
+/** kit — do'kon xodimi: chop etiladigan QR'lar. Mijozga faqat QR va havola */
+export function QrModal({ store, open, onClose, kit, duty }: { store: QrStore & { qr_done?: string[] }; open: boolean; onClose: () => void; kit?: boolean; duty?: boolean }) {
   const { link, local, download, copy, shareTelegram } = useQrActions(store);
   const svg = useQrSvg(link, open);
 
@@ -504,9 +551,7 @@ export function QrModal({ store, open, onClose }: { store: QrStore; open: boolea
         <div className="qr-box" dangerouslySetInnerHTML={{ __html: svg }} />
         <div style={{ fontSize: 12, fontFamily: 'monospace', color: 'var(--muted)', wordBreak: 'break-all' }}>{link}</div>
         {local && <div className="notice red" style={{ width: '100%', textAlign: 'left' }}>Bu sinov manzili. Serverga qo‘yganda .env da NEXT_PUBLIC_SITE_URL ni haqiqiy domen qiling — QR o‘sha manzilga ishlaydi.</div>}
-        <button type="button" className="btn btn-primary" style={{ width: '100%' }} onClick={() => download('card')}>QR vizitka yuklab olish</button>
-        <p className="hint" style={{ marginTop: -8 }}>90×50 mm, 300 dpi, chetida 3 mm zaxira. Bosmaxonaga tayyor</p>
-        <button type="button" className="btn btn-outline" style={{ width: '100%' }} onClick={() => download('poster')}>Stol uchun chop etish kartasi (PNG)</button>
+        {kit && <QrKit store={store} duty={duty} />}
         <div className="grid-3" style={{ width: '100%', gap: 8 }}>
           <button type="button" className="btn btn-soft btn-sm" onClick={copy}>Havoladan nusxa</button>
           <button type="button" className="btn btn-outline btn-sm" onClick={() => download('svg')}>SVG</button>

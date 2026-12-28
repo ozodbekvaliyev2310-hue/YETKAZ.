@@ -1,13 +1,14 @@
 'use client';
 
-import { tj } from '@/lib/i18n';
+import { tf, tj } from '@/lib/i18n';
+import { CARDS_MIN, QR_MIN } from '@/lib/rules';
 import Link from 'next/link';
 import { FeeNote } from '@/components/FeeNote';
 import { Legal } from '@/components/Legal';
 
 export function Body() {
   return (
-    <Legal title="Foydalanish shartlari" date="25.12.2026">
+    <Legal title="Foydalanish shartlari" date="28.12.2026">
       <h2>YETKAZ nima qiladi</h2>
       <p>YETKAZ mijozni kafe bilan bog‘laydi: menyuni ko‘rsatadi, buyurtmani kafega yuboradi va holatini ko‘rsatadi. Taomni kafe tayyorlaydi, uning sifati, tarkibi va narxiga kafe javob beradi.</p>
       <h2>Buyurtma</h2>
@@ -24,7 +25,8 @@ export function Body() {
       <ul>
         <li>Ma’lumot, surat va narxlar haqiqiy bo‘lishi kerak.</li>
         <li>Ariza tasdiqlangach kafe mijozlarga ko‘rinadi. Bepul sinov yoki to‘langan tarif muddati tugasa, ko‘rinmay qoladi, ma’lumotlari o‘chmaydi.</li>
-        <li>Bepul sinov bitta telefon raqamiga 1 marta beriladi.</li>
+        <li>Bepul sinov bitta telefon raqamiga 1 marta beriladi. Joylar soni cheklangan, qolgani Tariflar sahifasida yozilgan.</li>
+        <li>{tf('Bepul sinovda ham, oylik tarifda ham do‘kon o‘z QR kodini chiqaradi: kamida {0} ta (kirish eshigi va kassa), har stolga bittadan va kamida {1} ta vizitka. Tayyor fayllar saytda bepul, chop etish do‘kon hisobidan.', QR_MIN, CARDS_MIN)}</li>
         <li>Taom xavfsizligi, ruxsatnoma va soliq majburiyatlari kafening zimmasida.</li>
         <li>Yolg‘on ma’lumot yoki mijozga zarar yetkazilsa, kafe bloklanadi.</li>
       </ul>

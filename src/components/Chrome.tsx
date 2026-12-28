@@ -4,7 +4,7 @@ import { tf, tj, tr } from '@/lib/i18n';
 import Link from 'next/link';
 import { addressProblem } from '@/lib/address';
 import { HouseFields } from './HouseFields';
-import { LangButton, LangLinks } from './Lang';
+import { LangSpot } from './Lang';
 import { InstallButton } from './Install';
 import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
@@ -97,7 +97,7 @@ export function Header() {
             <TIcon name="chevron-down" size={15} sw={2.2} />
           </button>
 
-          <LangButton />
+          <LangSpot />
           {profile?.role !== 'courier' && (
             <button type="button" className={'fav-top' + (favOnly && key === 'home' ? ' on' : '')} aria-label={tf('Sevimli kafelar{0}', (favorites.length ? tf(', {0} ta', favorites.length) : ''))} aria-pressed={favOnly && key === 'home'}
               onClick={() => { if (key === 'home') setFavOnly(!favOnly); else { setFavOnly(true); router.push('/'); } }}>
@@ -234,25 +234,22 @@ export function Footer() {
   return (
     <footer className="footer">
       <AdminGate open={gate} onClose={() => setGate(false)} />
-      <div className="container between wrap g-4">
-        <div className="col g-1">
-          <div className="row g-2">
-            <span className="brand-mark foot-logo" onClick={logoTap} style={{ width: 28, height: 28, borderRadius: 8, boxShadow: 'none' }}><IconSend size={14} sw={2.2} /></span>
-            <strong style={{ fontSize: 15 }}>YETKAZ</strong>
-          </div>
-          <span suppressHydrationWarning style={{ fontSize: 12.5, color: 'var(--muted)' }}>{tj('© {0} YETKAZ — Har bir do‘kon — bitta platformada.', Math.max(2027, new Date().getFullYear()))}</span>
-          <span className="foot-partner"><Link href="/pricing/">Do‘kon ochish</Link></span>
-          <LangLinks />
+      <div className="container foot">
+        <div className="foot-brand">
+          <span className="brand-mark foot-logo" onClick={logoTap}><IconSend size={19} sw={2.2} /></span>
+          <div><strong>YETKAZ</strong><span>Har bir do‘kon — bitta platformada</span></div>
         </div>
-        <div className="row g-4 wrap" style={{ fontSize: 13, fontWeight: 600, color: 'var(--muted)' }}>
-          <Link href="/">Bosh sahifa</Link>
-          <Link href="/orders/">Buyurtmalar</Link>
-          <Link href="/pricing/">Tariflar</Link>
-          <Link href="/yordam/" prefetch={false}>Yordam</Link>
-          <Link href="/shartlar/" prefetch={false}>Shartlar</Link>
-          <Link href="/maxfiylik/" prefetch={false}>Maxfiylik</Link>
+        <nav className="foot-grid" aria-label="Pastki menyu">
+          <Link href="/orders/"><TIcon name="receipt" size={19} sw={1.9} /><span>Buyurtmalar</span></Link>
+          <Link href="/yordam/" prefetch={false}><TIcon name="help-circle" size={19} sw={1.9} /><span>Yordam</span></Link>
+          <Link href="/pricing/"><TIcon name="building-store" size={19} sw={1.9} /><span>Do‘kon ochish</span></Link>
           <CourierJoin />
           <InstallButton className="foot-install" />
+        </nav>
+        <div className="foot-end">
+          <span suppressHydrationWarning>{'© ' + Math.max(2027, new Date().getFullYear()) + ' YETKAZ'}</span>
+          <Link href="/shartlar/" prefetch={false}>Shartlar</Link>
+          <Link href="/maxfiylik/" prefetch={false}>Maxfiylik</Link>
         </div>
       </div>
     </footer>

@@ -287,7 +287,7 @@ function StoreInner() {
       )}
       {!waiting && !err && end && list.length === 0 && (total > 0 || q.trim()) && <Empty>{q.trim() ? tf('“{0}” bo‘yicha taom topilmadi.', q.trim()) : 'Ushbu bo‘limda taom yo‘q.'}</Empty>}
       {bundle && <LoadMore onMore={() => (whole ? setShown((n) => n + PAGE) : loadPage(products.length === 0))} busy={!whole && busy} done={end} error={whole ? null : err} label="Yana taomlar" />}
-      <QrModal store={store} open={qr} onClose={() => setQr(false)} />
+      <QrModal kit={!!here} store={store} open={qr} onClose={() => setQr(false)} />
     </div>
   );
 }

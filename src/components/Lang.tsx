@@ -88,12 +88,39 @@ export function LangButton() {
   );
 }
 
-/** Pastki qismdagi uchta til */
-export function LangLinks() {
+const SEEN = 'yetkaz_til_korildi'; // bosh sahifadagi til kartasini ko'rgan odamga do'kon ichida til tugmasi kerak emas
+
+/** Bosh sahifa tepasidagi katta til kartasi: uchta til bir qarashda ko'rinadi */
+export function LangHero() {
   const { busy, pick } = useSetLang();
+  const [bad, setBad] = useState(false);
+  useEffect(() => { try { localStorage.setItem(SEEN, '1'); } catch { /* xotira yopiq */ } }, []);
   return (
-    <div className="lang-links" role="group" aria-label="Til / Тил / Язык">
-      {LANGS.map((l) => <button key={l.id} type="button" lang={htmlLang(l.id)} aria-pressed={l.id === getLang()} disabled={!!busy} onClick={() => pick(l.id)}>{l.name}</button>)}
-    </div>
+    <section className="lang-hero" aria-label="Til / Тил / Язык">
+      <strong><TIcon name="world" size={20} sw={2} /><span>YETKAZ sizning tilingizda</span></strong>
+      <div role="group" aria-label="Til / Тил / Язык">
+        {LANGS.map((l) => (
+          <button key={l.id} type="button" lang={htmlLang(l.id)} aria-pressed={l.id === getLang()} disabled={!!busy}
+            onClick={async () => setBad(!(await pick(l.id)))}>
+            <b>{busy === l.id ? <span className="spinner" /> : l.short}</b><span data-raw="">{l.name}</span>
+            {l.id === getLang() && <i aria-hidden="true"><TIcon name="check" size={13} sw={3.2} /></i>}
+          </button>
+        ))}
+      </div>
+      {bad && <p role="alert">Til yuklanmadi. Internetni tekshirib, qayta bosing.</p>}
+    </section>
   );
+}
+
+/**
+ * Til tugmasi kerak bo'lgan joylar. Bosh sahifada katta karta bor; do'kon, savat va kuzatishda til so'ralmaydi.
+ * Faqat QR orqali to'g'ridan-to'g'ri do'konga kirgan (bosh sahifani ko'rmagan) mijozga kichik tugma qoladi.
+ */
+export function LangSpot() {
+  const path = usePathname() || '/';
+  const [seen, setSeen] = useState(true);
+  useEffect(() => { try { setSeen(!!localStorage.getItem(SEEN)); } catch { setSeen(false); } }, [path]);
+  if (path === '/') return null;
+  if (/^\/(store|cart|track|orders)(\/|$)/.test(path) && seen) return null;
+  return <LangButton />;
 }

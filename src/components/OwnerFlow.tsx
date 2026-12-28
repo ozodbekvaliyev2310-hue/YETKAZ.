@@ -33,7 +33,7 @@ export function OwnerSteps({ store, free }: { store: Store; free?: boolean }) {
       {STEPS.map(([t, d], i) => (
         <li key={t} className={i < now ? 'done' : i === now ? 'now' : ''} aria-current={i === now ? 'step' : undefined}>
           <span className="ow-dot">{i < now ? <TIcon name="check" size={14} sw={3} /> : i + 1}</span>
-          <div><strong>{free && i === 2 ? 'Ariza tasdiqlanadi' : t}</strong><span>{free && i === 2 ? 'Admin ko‘rib chiqadi. To‘lov kerak emas: 7 kun bepul shu paytdan boshlanadi' : d}</span></div>
+          <div><strong>{free && i === 2 ? 'Telegramga yuborasiz' : t}</strong><span>{free && i === 2 ? 'Joylashuv, taomlar, yetkazish, rasm va video. To‘lov kerak emas: do‘kon ochilgach 7 kun bepul ishlaydi' : d}</span></div>
         </li>
       ))}
     </ol>
