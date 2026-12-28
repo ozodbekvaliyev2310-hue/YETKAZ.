@@ -175,6 +175,8 @@ export function storeLink(slug: string): string {
 
 type QrStore = Pick<Store, 'slug' | 'name'> & Partial<Pick<Store, 'category' | 'logo_url' | 'phone'>>;
 
+/** Q: QR'ning choragi yog' bo'lsa yoki tirnalsa ham o'qiladi (stol va vizitka uchun) */
+const QR_LEVEL = 'Q' as const;
 const POSTER_FONT = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
 
 function rrect(x: CanvasRenderingContext2D, l: number, t: number, w: number, h: number, r: number) {
@@ -199,7 +201,7 @@ function loadLogo(src?: string | null): Promise<HTMLImageElement | null> {
   });
 }
 
-/** Nomni kenglikka sig'diradi: avval kichraytiradi, keyin 2 qatorga bo'ladi, oxirida qisqartiradi */
+/** Nomni kenglikka sig'diradi: avval kichraytiradi, keyin 2–3 qatorga bo'ladi. Hech qachon kesmaydi */
 function fitName(x: CanvasRenderingContext2D, name: string, maxW: number): { lines: string[]; size: number } {
   for (let size = 92; size >= 64; size -= 4) {
     x.font = `800 ${size}px ${POSTER_FONT}`;
@@ -212,20 +214,24 @@ function fitName(x: CanvasRenderingContext2D, name: string, maxW: number): { lin
       if (x.measureText(name).width <= maxW) return { lines: [name], size };
     }
   }
-  const size = 68;
+  const wrap = () => {
+    const out: string[] = [];
+    for (const w of words) {
+      const last = out[out.length - 1];
+      if (last !== undefined && x.measureText(last + ' ' + w).width <= maxW) out[out.length - 1] = last + ' ' + w; else out.push(w);
+    }
+    return out;
+  };
+  const fits = (l: string[], rows: number) => l.length <= rows && l.every((r) => x.measureText(r).width <= maxW);
+  for (let size = 68; size >= 48; size -= 4) { x.font = `800 ${size}px ${POSTER_FONT}`; const l = wrap(); if (fits(l, 2)) return { lines: l, size }; }
+  for (let size = 46; size >= 26; size -= 2) { x.font = `800 ${size}px ${POSTER_FONT}`; const l = wrap(); if (fits(l, 3)) return { lines: l, size }; }
+  // juda uzun bitta so'z: harfma-harf bo'linadi, hech narsa kesilmaydi
+  const size = 44, l: string[] = [];
   x.font = `800 ${size}px ${POSTER_FONT}`;
-  let first = '';
-  let i = 0;
-  for (; i < words.length; i++) {
-    const tryLine = first ? first + ' ' + words[i] : words[i];
-    if (x.measureText(tryLine).width > maxW && first) break;
-    first = tryLine;
-  }
-  let second = words.slice(i).join(' ');
-  const cut = (t: string) => { let r = t; while (r.length > 1 && x.measureText(r + '…').width > maxW) r = r.slice(0, -1); return r + '…'; };
-  if (x.measureText(first).width > maxW) first = cut(first);
-  if (second && x.measureText(second).width > maxW) second = cut(second);
-  return { lines: second ? [first, second] : [first], size };
+  let cur = '';
+  for (const ch of name) { if (x.measureText(cur + ch).width > maxW && cur) { l.push(cur); cur = ch; } else cur += ch; }
+  l.push(cur);
+  return { lines: l, size };
 }
 
 /** Stolga qo'yiladigan chop etish kartasi — "Yashil premium": 1240×1754 PNG (A6 300 dpi, A5/A4 ga ham proporsional) */
@@ -297,14 +303,14 @@ async function qrPoster(store: QrStore, link: string, table = false): Promise<st
   // pastki qism qat'iy joyda: yashil chiziq, uning ustida 3 qadam; QR nom va qadamlar orasining o'rtasida
   const BAR = 110;
   const sy = H - BAR - 190; // qadam doiralari markazi
-  const QS = 580, PAD = 40, CARD = QS + PAD * 2;
+  const QS = 548, PAD = 54, CARD = QS + PAD * 2;
   const free0 = y + 70, free1 = sy - 46 - 50;
   const top = Math.round(free0 + Math.max(0, (free1 - free0 - CARD) / 2));
   const left = CX - CARD / 2;
   x.save(); x.shadowColor = 'rgba(17,155,85,0.22)'; x.shadowBlur = 60; x.shadowOffsetY = 20;
   x.fillStyle = '#FFFFFF'; rrect(x, left, top, CARD, CARD, 44); x.fill(); x.restore();
   const qr = document.createElement('canvas');
-  await (await qrLib()).toCanvas(qr, link, { width: QS, margin: 0, errorCorrectionLevel: 'M', color: { dark: INK, light: '#FFFFFF' } });
+  await (await qrLib()).toCanvas(qr, link, { width: QS, margin: 0, errorCorrectionLevel: QR_LEVEL, color: { dark: INK, light: '#FFFFFF' } });
   x.drawImage(qr, left + PAD, top + PAD, QS, QS);
   // burchak ramkalari
   x.strokeStyle = GREEN; x.lineWidth = 12; x.lineCap = 'round';
@@ -359,11 +365,11 @@ async function qrCard(store: QrStore, link: string): Promise<Blob> {
   x.fillStyle = '#0B6B3A'; x.fillRect(0, 0, W, H);
 
   // o'ng: oq ramkada QR. Kesish chizig'idan 4 mm ichkarida
-  const safe = px(CARD_MM.bleed + 4), box = Math.round(px(35)), pad = Math.round(px(2.5));
+  const safe = px(CARD_MM.bleed + 4), box = Math.round(px(35)), pad = Math.round(px(3)); // QR atrofida 4 katak oq joy
   const bx = Math.round(W - safe - box), by = Math.round((H - box) / 2);
   x.fillStyle = '#FFFFFF'; rrect(x, bx, by, box, box, px(2.5)); x.fill();
   const qr = document.createElement('canvas');
-  await (await qrLib()).toCanvas(qr, link, { width: (box - pad * 2) * 3, margin: 0, errorCorrectionLevel: 'M', color: { dark: '#000000', light: '#FFFFFF' } });
+  await (await qrLib()).toCanvas(qr, link, { width: (box - pad * 2) * 3, margin: 0, errorCorrectionLevel: QR_LEVEL, color: { dark: '#000000', light: '#FFFFFF' } });
   x.drawImage(qr, bx + pad, by + pad, box - pad * 2, box - pad * 2);
 
   // chap: nom, matn, telefon, YETKAZ. Nom uzun bo'lsa kichrayadi va 3 qatorgacha bo'linadi
@@ -425,12 +431,12 @@ export function useQrActions(store: QrStore) {
   const download = async (format: 'svg' | 'png' | 'poster' | 'sheet' | 'card') => {
     try {
       if (format === 'svg') {
-        const s = await (await qrLib()).toString(link, { type: 'svg', margin: 2, width: 512, errorCorrectionLevel: 'M' });
+        const s = await (await qrLib()).toString(link, { type: 'svg', margin: 4, width: 512, errorCorrectionLevel: QR_LEVEL });
         const url = URL.createObjectURL(new Blob([s], { type: 'image/svg+xml;charset=utf-8' }));
         save(url, store.slug + '-qr.svg');
         setTimeout(() => URL.revokeObjectURL(url), 1000);
       } else if (format === 'png') {
-        save(await (await qrLib()).toDataURL(link, { margin: 2, width: 1024, errorCorrectionLevel: 'M' }), store.slug + '-qr.png');
+        save(await (await qrLib()).toDataURL(link, { margin: 4, width: 1024, errorCorrectionLevel: QR_LEVEL }), store.slug + '-qr.png');
       } else if (format === 'card') {
         const url = URL.createObjectURL(await qrCard(store, link));
         save(url, store.slug + '-vizitka-90x50.png');
@@ -462,7 +468,7 @@ function useQrSvg(link: string, enabled = true) {
   useEffect(() => {
     if (!enabled) return;
     let on = true;
-    qrLib().then((Q) => Q.toString(link, { type: 'svg', margin: 1, width: 200, errorCorrectionLevel: 'M', color: { dark: '#17211C', light: '#FFFFFF' } }))
+    qrLib().then((Q) => Q.toString(link, { type: 'svg', margin: 1, width: 200, errorCorrectionLevel: QR_LEVEL, color: { dark: '#17211C', light: '#FFFFFF' } }))
       .then((x) => { if (on) setSvg(x); }).catch(() => { if (on) setSvg(''); });
     return () => { on = false; };
   }, [link, enabled]);

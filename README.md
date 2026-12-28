@@ -680,3 +680,9 @@ Arizada va Kafe sozlamalarida har tuman qatorida “Mahallani tanlash” bor: bu
 - Til tanlash **faqat bosh sahifada** katta kartada (`LangHero`). Do‘kon, savat, buyurtmalar va kuzatishda yo‘q.
 - Bosh sahifani hali ko‘rmagan, QR bilan to‘g‘ri do‘konga kirgan mijozga tepada kichik tugma chiqadi (`LangSpot`). Tarif, kirish, yordam va panelda ham kichik tugma bor.
 - Pastki logoga 5 marta bosish — admin kirishi, o‘zgarmagan.
+
+## 57. Har do‘konga yagona va abadiy QR (042)
+- Do‘kon ochilganda manzil avtomatik tanlanadi (`store_slug_guard`): bir xil nom bo‘lsa `lola`, `lola-2`, `lola-3`. 40 belgidan oshmaydi, shunda QR katakchalari yirik chiqadi.
+- Manzil **hech qachon o‘zgarmaydi**. Do‘kon o‘chirilsa ham `store_slugs` da band turadi: eski chop etilgan QR begona do‘konga olib bormaydi.
+- QR darajasi **Q**: choragi shikastlansa ham o‘qiladi. Uzun nom plakat va vizitkada kesilmaydi, kichrayib 2–3 qatorga bo‘linadi.
+- Sinov: `sb/qrkop.py` — 11 xil nomli do‘kon, har birining 3 fayli skanerda o‘qiladi.
