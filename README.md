@@ -727,3 +727,4 @@ Arizada va Kafe sozlamalarida har tuman qatorida “Mahallani tanlash” bor: bu
 - **Rasm:** mahsulot 1080 px (240 KB gacha), kartadagi nusxa 600 px (75 KB gacha), bosqichma-bosqich kichraytirish va yengil o‘tkirlash (`lib/image.ts`). Avval yuklangan rasm o‘zgarmaydi: qayta yuklansa tiniqlashadi.
 - **Rasm oynasi:** 700 pikseldan kam joy tanlansa “xira chiqadi” deydi. Katta kartali do‘konda menyuda ko‘rinadigan joy ikki chiziq bilan belgilangan.
 - Sinov: `sb/ovoz.py` (e2e + dokonim dan keyin, `PE=0`), `sb/tiniq.py`.
+- **404 dan chiqish:** noto‘g‘ri havola, topilmagan do‘kon yoki zakaz “oxirgi sahifa” sifatida eslab qolinmaydi: keyingi safar sayt bosh sahifadan ochiladi. Yangi sahifa qo‘shilsa, `resume-script.ts` dagi `PAGES` ga yozing.

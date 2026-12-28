@@ -19,7 +19,7 @@ import type { Product, Store } from '@/lib/types';
 import { panelHere } from '@/lib/panels';
 import { StoreDoor } from '@/components/StoreDoor';
 import { FavButton, ProductCard, QrModal } from '@/components/Catalog';
-import { takeDraft, writeDraft } from '@/lib/resume';
+import { takeDraft, useDeadEnd, writeDraft } from '@/lib/resume';
 import { Empty, Img, Loader, Modal, ModalHead, SkProds } from '@/components/ui';
 import { LoyaltyNote, useLoyalty } from '@/components/Loyalty';
 import { activePromo, promoUntilLabel } from '@/lib/promo';
@@ -75,6 +75,7 @@ function StoreInner() {
     return () => { on = false; };
   }, [slug, tryNo]);
   const store: Store | null | undefined = bundle ? bundle.store : bundle === null ? null : getPeek(slug) || undefined;
+  useDeadEnd(bundle === null);
   const catCounts = bundle?.cats || NO_CATS;
   // Menyu to'liq kelgan (120 tagacha): bo'lim va qidiruv internetsiz, bosilgan zahoti ishlaydi
   const whole = !!bundle && bundle.products.length >= bundle.total;

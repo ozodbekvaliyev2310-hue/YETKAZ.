@@ -7,6 +7,7 @@ import { useSearchParams } from 'next/navigation';
 import { useApp } from '@/lib/app';
 import { supabase, errText } from '@/lib/supabase';
 import { armSound } from '@/lib/sound';
+import { useDeadEnd } from '@/lib/resume';
 import { copyText } from '@/lib/copy';
 import { orderNo, isFinalStatus, siteUrl, trackState } from '@/lib/format';
 import type { Order } from '@/lib/types';
@@ -66,6 +67,7 @@ function TrackInner() {
 
   // bonus sanog'i: shu do'konda bonus yoqilgan bo'lsa baza javob beradi, bo'lmasa null
   const loyalty = useLoyalty(order && order.status === 'YETKAZILDI' ? { id: order.store_id, loyalty_every: 1 } : null);
+  useDeadEnd(order === null);
   if (order === undefined && loadErr) return <ErrorBox text={loadErr} onRetry={() => { setLoadErr(null); load(); }} />;
   if (order === undefined) return <Loader />;
   if (order === null) {

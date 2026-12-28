@@ -1,9 +1,11 @@
 'use client';
 
 import Link from 'next/link';
+import { useDeadEnd } from '@/lib/resume';
 
 // Mavjud bo'lmagan sahifa (masalan, noto'g'ri yozilgan havola)
 export function NotFoundBody() {
+  useDeadEnd(true);
   return (
     <div className="card col g-3" style={{ padding: 32, maxWidth: 460, margin: '24px auto', textAlign: 'center', alignItems: 'center' }}>
       <strong style={{ fontSize: 40, color: 'var(--green-text)', lineHeight: 1 }}>404</strong>
