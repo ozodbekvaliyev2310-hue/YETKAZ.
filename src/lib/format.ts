@@ -328,7 +328,7 @@ export function siteUrl(): string {
   const env = process.env.NEXT_PUBLIC_SITE_URL;
   if (env) return env.replace(/\/$/, '');
   if (typeof window !== 'undefined') return window.location.origin;
-  return 'https://yetkaz-delta.vercel.app';
+  return 'https://app.yetkaz.workers.dev';
 }
 
 export const PAYME_MERCHANT_ID = process.env.NEXT_PUBLIC_PAYME_MERCHANT_ID || '';

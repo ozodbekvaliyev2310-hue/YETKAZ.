@@ -7,6 +7,7 @@
 //   1) Bazadan (005_admin_bot.sql trigger, sarlavha x-cron-secret):
 //        { event: 'new_app',  store_id } — yangi ariza → Super Admin(lar)ga tugmali xabar
 //        { event: 'approved', store_id } — ariza tasdiqlandi → kafe egasiga "ishga tushdi"
+//        { event: 'limit', items } — rasm yoki baza joyi 80% dan oshdi → Super Admin'ga (047)
 //   2) Bir martalik sozlash (sarlavha x-cron-secret): { event: 'setup' } — botni shu funksiyaga ulaydi, menyusi va tavsifini yozadi (034: baza o'zi chaqiradi)
 //   3) Telegram'dan (webhook, sarlavha X-Telegram-Bot-Api-Secret-Token): tugma bosilishi, /start, /holat, /stop
 //
@@ -17,7 +18,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import { createHash, timingSafeEqual } from 'node:crypto';
 
 const BOT_TOKEN = Deno.env.get('TELEGRAM_BOT_TOKEN') ?? '';
-const SITE_URL = (Deno.env.get('SITE_URL') || 'https://yetkaz-delta.vercel.app').replace(/\/$/, '');
+const SITE_URL = (Deno.env.get('SITE_URL') || 'https://app.yetkaz.workers.dev').replace(/\/$/, '');
 const SUPABASE_URL = (Deno.env.get('SUPABASE_URL') ?? '').replace(/\/$/, '');
 const db = createClient(SUPABASE_URL, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
   auth: { persistSession: false, autoRefreshToken: false },
@@ -134,6 +135,18 @@ async function onApproved(storeId: string) {
   for (const chat of a.owner_chats) {
     if (await say(chat, text, [[{ text: 'Panelni ochish', url: SITE_URL + '/panel/' }]])) sent++;
   }
+  return json({ sent });
+}
+
+type Limit = { kind: string; pct: number; used: number; max: number };
+/** Bepul joy tugayapti (047) → Super Admin'ga */
+async function onLimit(items: Limit[]) {
+  const { data } = await db.rpc('admin_telegram_chats');
+  const mb = (n: number) => String(Math.round(Number(n))).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' MB';
+  const text = '⚠️ <b>YETKAZ: joy tugayapti</b>\n\n' + items.map((i) => `${i.kind === 'rasm' ? 'Rasmlar' : 'Baza'}: <b>${Number(i.pct)}%</b> (${mb(i.used)} / ${mb(i.max)})`).join('\n') +
+    '\n\nTo‘lib qolsa yangi rasm yoki zakaz saqlanmasligi mumkin. Yopilgan do‘konlarni o‘chiring yoki Supabase’da pullik tarifga o‘ting (Billing → Upgrade). O‘tgach, Sozlamalarda chegarani oshiring.';
+  let sent = 0;
+  for (const chat of (data as (number | string)[] | null) || []) if (await say(chat, text, [[{ text: 'Sozlamalarni ochish', url: SITE_URL + '/admin/?b=settings' }]])) sent++;
   return json({ sent });
 }
 
@@ -303,9 +316,10 @@ Deno.serve(async (req) => {
 
   // Bazadan yoki sozlash
   if (!(await matches(req.headers.get('x-cron-secret') ?? '', (k) => k))) return json({ error: 'Ruxsat yo‘q' }, 401);
-  let event = '', storeId = '';
-  try { const b = await req.json(); event = String(b?.event || ''); storeId = String(b?.store_id || ''); } catch { /* */ }
+  let event = '', storeId = '', items: Limit[] = [];
+  try { const b = await req.json(); event = String(b?.event || ''); storeId = String(b?.store_id || ''); if (Array.isArray(b?.items)) items = b.items; } catch { /* */ }
   if (event === 'setup') return setup();
+  if (event === 'limit') return items.length ? onLimit(items.slice(0, 5)) : json({ sent: 0 });
   if (!UUID.test(storeId)) return json({ error: 'store_id kerak' }, 400);
   if (event === 'new_app') return onNewApp(storeId);
   if (event === 'approved') return onApproved(storeId);

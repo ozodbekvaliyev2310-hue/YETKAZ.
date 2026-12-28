@@ -111,7 +111,7 @@ function ReadyBox({ o }: { o: Order }) {
   );
 }
 
-export function TrackingCard({ o, onCancel, onRate, onChange }: { o: Order; courierLoc?: CourierLoc | null; onCancel: () => void; onRate: () => void; onChange: () => void }) {
+export function TrackingCard({ o, onCancel, onChange }: { o: Order; courierLoc?: CourierLoc | null; onCancel: () => void; onChange: () => void }) {
   const final = o.status === 'BEKOR' || o.status === 'RAD_ETILDI';
   const t = trackState(o.status, o.courier_name, o.pickup, o.reject_reason);
   const isLate = stuckMinutes(o) > 0 && !(o.pickup && o.status === 'TAYYOR');
@@ -200,7 +200,6 @@ export function TrackingCard({ o, onCancel, onRate, onChange }: { o: Order; cour
           <div className="row g-2 wrap">
             {o.store_phone && o.status !== 'YANGI' && !callAbove && <a className="btn btn-soft btn-sm call-store" href={'tel:' + o.store_phone} aria-label={tf('Kafega qo‘ng‘iroq: {0}', prettyPhone(o.store_phone))}>{tj('{0}Kafega qo‘ng‘iroq {1}', <TIcon name="phone" size={16} sw={2} />, <span className="tabular nowrap">{prettyPhone(o.store_phone)}</span>)}</a>}
             {['AWAITING_PAYMENT', 'YANGI', 'TASDIQLANDI'].includes(o.status) && <button type="button" className="btn btn-danger-soft btn-sm" onClick={onCancel}>Bekor qilish</button>}
-            {o.status === 'YETKAZILDI' && !o.rating && <button type="button" className="btn btn-primary btn-sm" onClick={onRate}>Buyurtmani baholash</button>}
             {isFinalStatus(o.status) && <ReorderButton o={o} />}
             {o.rating ? <span className="badge badge-amber">{tj('Bahongiz: {0}', '★'.repeat(o.rating))}</span> : null}
           </div>
@@ -210,10 +209,23 @@ export function TrackingCard({ o, onCancel, onRate, onChange }: { o: Order; cour
   );
 }
 
-export function RateModal({ open, title, onClose, onSubmit }: { open: boolean; title: string; onClose: () => void; onSubmit: (r: number, c: string) => void }) {
-  const [r, setR] = useState(5);
+/** Yetkazilgach sahifa tepasida: yulduzni bosadi, izoh oynasi shu baho bilan ochiladi */
+export function RateCard({ store, onPick }: { store: string; onPick: (r: number) => void }) {
+  return (
+    <section className="card rate-card">
+      <div><strong>Taom yoqdimi?</strong><span>{tj('{0} uchun baho qoldiring', store)}</span></div>
+      <div className="stars" role="group" aria-label="Baho">
+        {[1, 2, 3, 4, 5].map((n) => <button key={n} type="button" className="star-btn" onClick={() => onPick(n)} aria-label={tf('{0} yulduz', n)}>★</button>)}
+      </div>
+    </section>
+  );
+}
+
+export function RateModal({ open, start = 5, title, onClose, onSubmit }: { open: boolean; start?: number; title: string; onClose: () => void; onSubmit: (r: number, c: string) => Promise<void> }) {
+  const [busy, setBusy] = useState(false);
+  const [r, setR] = useState(start);
   const [c, setC] = useState('');
-  useEffect(() => { if (open) { setR(5); setC(''); } }, [open]);
+  useEffect(() => { if (open) { setR(start); setC(''); } }, [open, start]);
   return (
     <Modal open={open} onClose={onClose}>
       <div className="col g-4">
@@ -223,8 +235,8 @@ export function RateModal({ open, title, onClose, onSubmit }: { open: boolean; t
             <button key={n} type="button" className={'star-btn' + (n <= r ? ' on' : '')} onClick={() => setR(n)} aria-label={tf('{0} yulduz', n)}>★</button>
           ))}
         </div>
-        <textarea className="textarea" value={c} onChange={(e) => setC(e.target.value)} placeholder="Izoh (ixtiyoriy)" />
-        <button type="button" className="btn btn-primary" onClick={() => onSubmit(r, c)}>Yuborish</button>
+        <textarea className="textarea" maxLength={500} value={c} onChange={(e) => setC(e.target.value)} placeholder={r < 4 ? 'Nima yoqmadi? Do‘kon buni tuzatadi (ixtiyoriy)' : 'Izoh (ixtiyoriy)'} aria-label="Izoh" />
+        <button type="button" className="btn btn-primary" disabled={busy} onClick={async () => { setBusy(true); await onSubmit(r, c); setBusy(false); }}>{busy ? 'Yuborilmoqda...' : 'Yuborish'}</button>
       </div>
     </Modal>
   );

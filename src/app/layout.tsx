@@ -13,7 +13,7 @@ import { INSTALL_SCRIPT } from '@/lib/install-script';
 import { OLD_SCRIPT } from '@/lib/old-script';
 import { ConfirmHost, RouteFade, Toasts } from '@/components/ui';
 
-const SITE = (process.env.NEXT_PUBLIC_SITE_URL || 'https://yetkaz-delta.vercel.app').replace(/\/$/, '');
+const SITE = (process.env.NEXT_PUBLIC_SITE_URL || 'https://app.yetkaz.workers.dev').replace(/\/$/, '');
 const SB = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
 const EARLY = earlyScript(SB, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '');
 const DESC = 'Kafe va oshxonalardan tezkor yetkazib berish. Ro‘yxatdan o‘tmasdan buyurtma bering, holatini kuzatib boring.';

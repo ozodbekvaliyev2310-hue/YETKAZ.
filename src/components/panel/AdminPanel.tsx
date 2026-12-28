@@ -716,6 +716,8 @@ export function AdminSettings() {
         <button type="button" className="btn btn-primary" style={{ width: 'fit-content' }} onClick={saveSettings}>Saqlash</button>
       </div>
 
+      <SpaceCard />
+
       <h3 style={{ fontSize: 16, fontWeight: 800 }}>Tariflar</h3>
       <div className="grid-3">
         {plans.map((p, i) => (
@@ -894,6 +896,37 @@ export function AdminMahallas() {
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+interface Space { kind: 'rasm' | 'baza'; max_mb: number; used_mb: number; pct: number }
+/** Bepul joy holati (047): 80% dan oshsa Telegramga o'zi yozadi. Pullik tarifda chegara shu yerda oshiriladi */
+function SpaceCard() {
+  const { toast } = useApp();
+  const [list, setList] = useState<Space[] | null>(null);
+  const [max, setMax] = useState<Record<string, string>>({});
+  const [bad, setBad] = useState('');
+  const load = useCallback(async (kind?: string, mb?: number) => {
+    const { data, error } = await supabase.rpc('admin_platform_limits', kind ? { p_kind: kind, p_max_mb: mb } : {});
+    if (error) { if (kind) toast(errText(error), 'error'); else setBad(errText(error)); return; }
+    setBad(''); setList(data as Space[]); setMax(Object.fromEntries((data as Space[]).map((x) => [x.kind, String(x.max_mb)])));
+    if (kind) toast('Saqlandi');
+  }, [toast]);
+  useEffect(() => { load(); }, [load]);
+  if (!list) return bad ? <ErrorBox text={bad} onRetry={() => load()} /> : null;
+  return (
+    <div className="card col g-3" style={{ padding: 15 }}>
+      <strong>Joy</strong>
+      {list.map((x) => (
+        <div key={x.kind} className="col g-2">
+          <div className="between"><span>{x.kind === 'rasm' ? 'Rasmlar' : 'Baza'}</span><strong className="tabular" style={{ color: x.pct >= 80 ? 'var(--red)' : undefined }}>{tf('{0} / {1} MB ({2}%)', x.used_mb, x.max_mb, x.pct)}</strong></div>
+          <div className="space-bar"><i style={{ width: Math.min(100, Math.max(1, x.pct)) + '%', background: x.pct >= 80 ? 'var(--red)' : undefined }} /></div>
+          <div className="row g-2"><input className="input tabular" type="number" min={100} style={{ maxWidth: 140 }} value={max[x.kind] ?? ''} onChange={(e) => setMax({ ...max, [x.kind]: e.target.value })} aria-label={x.kind === 'rasm' ? 'Rasmlar chegarasi, MB' : 'Baza chegarasi, MB'} />
+            <button type="button" className="btn btn-soft btn-sm" disabled={max[x.kind] === String(x.max_mb)} onClick={() => load(x.kind, Number(max[x.kind]))}>Saqlash</button></div>
+        </div>
+      ))}
+      <span className="hint">80% dan oshsa Telegramingizga xabar keladi. Chegarani faqat Supabase’da pullik tarifga o‘tganda o‘zgartiring.</span>
     </div>
   );
 }

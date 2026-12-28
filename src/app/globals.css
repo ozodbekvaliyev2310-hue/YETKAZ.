@@ -450,6 +450,14 @@ main, .modal { overflow-wrap: break-word; }
 .stars { display: inline-flex; gap: 4px; }
 .star-btn { font-size: 22px; color: var(--line-strong); line-height: 1; }
 .star-btn.on { color: var(--amber); }
+.modal .star-btn { font-size: 34px; width: 46px; height: 46px; }
+.space-bar { height: 8px; border-radius: 4px; background: var(--surface-alt); overflow: hidden; }
+.space-bar i { display: block; height: 100%; border-radius: 4px; background: var(--green); }
+.rate-card { padding: 16px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+.rate-card > div:first-child { display: flex; flex-direction: column; gap: 2px; }
+.rate-card strong { font-size: 17px; }
+.rate-card span { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+.rate-card .star-btn { font-size: 36px; width: 48px; height: 48px; }
 .tab-row { display: flex; gap: 6px; padding: 4px; border-radius: 12px; background: var(--surface-alt); border: 1px solid var(--line); }
 .tab-row button { flex: 1; height: 36px; border-radius: 9px; font-weight: 700; font-size: 13px; color: var(--muted); }
 .tab-row button.active { background: var(--surface); color: var(--green-text); box-shadow: var(--shadow-sm); }

@@ -430,7 +430,7 @@ export function useQrActions(store: QrStore) {
   const link = storeLink(store.slug);
   const local = /^https?:\/\/(localhost|127\.|0\.0\.0\.0|\[::1\])/.test(link);
   const save = (href: string, file: string) => { const a = document.createElement('a'); a.href = href; a.download = file; document.body.appendChild(a); a.click(); a.remove(); };
-  const download = async (format: 'svg' | 'png' | 'poster' | 'sheet' | 'card') => {
+  const download = async (format: 'svg' | 'png' | 'poster' | 'sheet' | 'card' | 'start') => {
     try {
       if (format === 'svg') {
         const s = await (await qrLib()).toString(link, { type: 'svg', margin: 4, width: 512, errorCorrectionLevel: QR_LEVEL });
@@ -443,6 +443,12 @@ export function useQrActions(store: QrStore) {
         const url = URL.createObjectURL(await qrCard(store, link));
         save(url, store.slug + '-vizitka-90x50.png');
         setTimeout(() => URL.revokeObjectURL(url), 60000);
+      } else if (format === 'start') {
+        const [{ startSheet }, Q] = await Promise.all([import('@/lib/start-sheet'), qrLib()]);
+        const png = await startSheet(store, link, POSTER_FONT, (c, w) => Q.toCanvas(c, link, { width: w, margin: 1, errorCorrectionLevel: QR_LEVEL }));
+        const url = URL.createObjectURL(await withDpi(png, 300));
+        save(url, store.slug + '-boshlash-varagi-A4.png');
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
       } else if (format === 'sheet') {
         const url = URL.createObjectURL(await qrSheet(store, link));
         save(url, store.slug + '-stol-qr-A4.png');
@@ -450,7 +456,7 @@ export function useQrActions(store: QrStore) {
       } else {
         save(await qrPoster(store, link), store.slug + '-eshik-kassa-qr.png');
       }
-      toast(format === 'card' ? 'QR vizitka yuklab olindi. Bosmaxonaga shu faylni bering' : format === 'poster' ? 'Eshik va kassa uchun QR yuklab olindi. A5 yoki A4 qilib chiqaring' : format === 'sheet' ? 'Stol QR varag‘i yuklab olindi. A4 da chiqarib, chiziqdan kesing' : tf('QR {0} yuklab olindi', format.toUpperCase()));
+      toast(format === 'start' ? 'Boshlash varag‘i yuklab olindi. A4 da chiqarib, jamoaga bering' : format === 'card' ? 'QR vizitka yuklab olindi. Bosmaxonaga shu faylni bering' : format === 'poster' ? 'Eshik va kassa uchun QR yuklab olindi. A5 yoki A4 qilib chiqaring' : format === 'sheet' ? 'Stol QR varag‘i yuklab olindi. A4 da chiqarib, chiziqdan kesing' : tf('QR {0} yuklab olindi', format.toUpperCase()));
     } catch { toast('Yuklab bo‘lmadi', 'error'); }
   };
   const copy = async () => { const ok = await copyText(link); toast(ok ? 'Havola nusxalandi' : 'Nusxalab bo‘lmadi', ok ? 'success' : 'error'); };
@@ -507,6 +513,12 @@ export function QrKit({ store, duty }: { store: QrStore & { qr_done?: string[] }
           {duty && <label className="check-row"><input type="checkbox" checked={done.includes(k)} disabled={busy === k} onChange={(e) => mark(k, e.target.checked)} /><span>Chiqarib, joyiga qo‘ydim</span></label>}
         </div>
       ))}
+      {duty && (
+        <div className="qr-row">
+          <div className="qr-row-t"><strong>Boshlash varag‘i</strong><span>Jamoa uchun 1 bet A4: kim nima qiladi, har kungi tekshiruv, muammo bo‘lsa nima qilish</span></div>
+          <button type="button" className="btn btn-outline btn-sm" onClick={() => download('start')} aria-label="Boshlash varag‘i: yuklab olish">Yuklab olish</button>
+        </div>
+      )}
     </div>
   );
 }

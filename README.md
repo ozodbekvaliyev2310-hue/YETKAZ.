@@ -728,3 +728,14 @@ Arizada va Kafe sozlamalarida har tuman qatorida “Mahallani tanlash” bor: bu
 - **Rasm oynasi:** 700 pikseldan kam joy tanlansa “xira chiqadi” deydi. Katta kartali do‘konda menyuda ko‘rinadigan joy ikki chiziq bilan belgilangan.
 - Sinov: `sb/ovoz.py` (e2e + dokonim dan keyin, `PE=0`), `sb/tiniq.py`.
 - **404 dan chiqish:** noto‘g‘ri havola, topilmagan do‘kon yoki zakaz “oxirgi sahifa” sifatida eslab qolinmaydi: keyingi safar sayt bosh sahifadan ochiladi. Yangi sahifa qo‘shilsa, `resume-script.ts` dagi `PAGES` ga yozing.
+
+## 64. Joy ogohlantirishi, baho, boshlash varag‘i (047)
+- **Joy:** har kuni 10:00 da (`yetkaz-joy`) rasm ombori va baza hajmi tekshiriladi; 80, 90, 95 foizda Super Admin Telegramiga xabar. Super Admin → Yana → Sozlamalar → “Joy”. Pullik tarifga o‘tilsa chegarani shu yerda oshiring. Trafikni baza ko‘rmaydi: Supabase → Usage.
+- **Baho:** yetkazilgach kuzatish sahifasi tepasida 5 yulduz (`RateCard`), past bahoda sababi so‘raladi. Do‘konda: Admin → Mijozlar.
+- **Boshlash varag‘i:** Admin → QR kodlar → “Boshlash varag‘i”, A4 300 dpi, uch tilda (`lib/start-sheet.ts`). Tugma nomlari o‘zgarsa varaq matnini ham yangilang.
+
+## 65. Cloudflare
+- Asosiy manzil: https://app.yetkaz.workers.dev (Worker `app`, `wrangler.jsonc`). Kod (`worker/index.js`) faqat video uchun: iPhone videoni bo‘laklab so‘raydi, Cloudflare statik fayli esa bunga javob bermaydi. Sarlavhalar `public/_headers` da.
+- Domen olinsa: Cloudflare → Workers → app → Domains, keyin `.env.production` dagi `NEXT_PUBLIC_SITE_URL` va Supabase secret `SITE_URL`.
+- Eski `yetkaz-delta.vercel.app` faqat yangi manzilga yo‘naltiradi (`vercel.json`).
+

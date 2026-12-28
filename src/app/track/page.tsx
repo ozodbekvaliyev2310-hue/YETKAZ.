@@ -16,7 +16,7 @@ import { LoyaltyNote, useLoyalty } from '@/components/Loyalty';
 import { OrderAlerts } from '@/components/OrderAlerts';
 import { notifyState, showNotify } from '@/lib/notify';
 import { TelegramReminders } from '@/components/panel/TelegramReminders';
-import { RateModal, TrackingCard, fromTrack, type CourierLoc } from '@/components/Tracking';
+import { RateCard, RateModal, TrackingCard, fromTrack, type CourierLoc } from '@/components/Tracking';
 
 function TrackInner() {
   const params = useSearchParams();
@@ -24,7 +24,7 @@ function TrackInner() {
   const { toast, saveOrder, savedOrders, ask, profile, chime } = useApp();
   const [order, setOrder] = useState<Order | null | undefined>(undefined);
   const [courier, setCourier] = useState<CourierLoc | null>(null);
-  const [rate, setRate] = useState(false);
+  const [rate, setRate] = useState(0); // 0 — yopiq, 1–5 — bosilgan yulduz
   const savedOnce = useRef(false);
 
   const [loadErr, setLoadErr] = useState<string | null>(null);
@@ -81,6 +81,7 @@ function TrackInner() {
       <div className="between wrap">
         <h1 style={{ fontSize: 24, fontWeight: 800 }}>{tj('Buyurtma {0}', orderNo(order.id))}</h1>
       </div>
+      {order.status === 'YETKAZILDI' && !order.rating && <RateCard store={order.store_name} onPick={setRate} />}
       <TrackingCard
         o={order}
         courierLoc={courier}
@@ -89,7 +90,6 @@ function TrackInner() {
           const { error } = await supabase.rpc('cancel_order_by_token', { p_token: token });
           if (error) toast(errText(error), 'error'); else { toast('Buyurtma bekor qilindi', 'info'); load(); }
         }}
-        onRate={() => setRate(true)}
         onChange={load}
       />
       {!isFinalStatus(order.status) && <OrderAlerts token={token} pickup={order.pickup} />}
@@ -100,9 +100,9 @@ function TrackInner() {
         <Link href="/orders/" className="btn btn-outline btn-sm">Barcha buyurtmalar</Link>
       </div>
       <p style={{ fontSize: 12.5, color: 'var(--muted)', textAlign: 'center' }}>{tj('Sahifa o‘zi yangilanadi. Keyin “Buyurtmalar”dan yoki telefon va {0} raqami bilan topasiz.', orderNo(order.id))}</p>
-      <RateModal open={rate} title={tf('{0} — baholash', orderNo(order.id))} onClose={() => setRate(false)} onSubmit={async (r, c) => {
+      <RateModal open={rate > 0} start={rate || 5} title={tf('{0} — baholash', orderNo(order.id))} onClose={() => setRate(0)} onSubmit={async (r, c) => {
         const { error } = await supabase.rpc('rate_order_by_token', { p_token: token, p_rating: r, p_comment: c });
-        if (error) toast(errText(error), 'error'); else { toast('Rahmat! Bahongiz saqlandi'); setRate(false); load(); }
+        if (error) toast(errText(error), 'error'); else { toast('Rahmat! Bahongiz saqlandi'); setRate(0); load(); }
       }} />
     </div>
   );
