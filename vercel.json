@@ -2,8 +2,8 @@
   "trailingSlash": true,
   "redirects": [
     {
-      "source": "/:path*",
-      "destination": "https://app.yetkaz.workers.dev/:path*",
+      "source": "/(.*)",
+      "destination": "https://app.yetkaz.workers.dev/$1",
       "permanent": false
     }
   ],
