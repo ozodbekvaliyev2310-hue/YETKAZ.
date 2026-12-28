@@ -12,7 +12,7 @@ type Kind = 'plan' | 'orders' | 'admin' | 'courier' | 'customer' | 'super' | 'wa
 const TEXT: Record<Kind, [string, string, string]> = {
   plan: ['Tarif eslatmasi Telegramda', 'Tarif tugashidan 1 kun oldin Telegramga eslatma keladi.', 'Ulangan. Tarif tugashidan 1 kun oldin eslatma keladi.'],
   orders: ['Yangi buyurtma Telegramda', 'Har yangi buyurtma Telegramga darhol keladi — panel yopiq bo‘lsa ham.', 'Ulangan. Har yangi buyurtma Telegramga darhol keladi.'],
-  admin: ['Kuryer arizalari Telegramda', 'Kuryer bo‘lmoqchi bo‘lgan odam ariza yuborsa, Telegramga xabar keladi.', 'Ulangan. Kuryer bo‘lmoqchi bo‘lgan odam ariza yuborsa, Telegramga xabar keladi.'],
+  admin: ['Yangi zakazlar Telegramda', 'Yangi zakaz tushsa va kuryer arizasi kelsa, Telegramga xabar keladi. Panel yopiq bo‘lsa ham.', 'Ulangan. Yangi zakaz tushsa va kuryer arizasi kelsa, Telegramga xabar keladi.'],
   courier: ['Yangi buyurtma Telegramda', 'Tayyor buyurtma chiqishi bilan Telegramga xabar keladi — panel yopiq bo‘lsa ham.', 'Ulangan. Tayyor buyurtma chiqsa Telegramga xabar keladi.'],
   customer: ['Buyurtma holati Telegramda', 'Kafe qabul qilsa, kuryer yo‘lga chiqsa va yetkazilganda Telegramga xabar keladi — saytni ochib o‘tirmaysiz.', 'Ulangan. Kafe qabul qilsa, kuryer yo‘lga chiqsa va yetkazilganda Telegramga xabar keladi.'],
   super: ['Arizalar Telegramda', 'Yangi do‘kon arizasi Telegramga keladi va shu yerning o‘zida tasdiqlaysiz.', 'Ulangan. Yangi do‘kon arizasi Telegramga keladi va shu yerning o‘zida tasdiqlaysiz.'],

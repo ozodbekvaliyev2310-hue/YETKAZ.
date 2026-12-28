@@ -2222,6 +2222,22 @@ const d: Record<string, string> = {
  "Do‘kon shartlariga rozilikni belgilang. Belgi ko‘rinmasa, sahifani yangilang": "Отметьте согласие с условиями магазина. Если отметки нет, обновите страницу",
  "Har bir do‘kon — bitta platformada": "Все магазины — на одной платформе",
  "Pastki menyu": "Нижнее меню",
- "YETKAZ sizning tilingizda": "YETKAZ на вашем языке"
+ "YETKAZ sizning tilingizda": "YETKAZ на вашем языке",
+ "Ilovani o‘rnatish: Android va iPhone": "Установить приложение: Android и iPhone",
+ "Yangi zakazlar Telegramda": "Новые заказы в Telegram",
+ "Yangi zakaz tushsa va kuryer arizasi kelsa, Telegramga xabar keladi. Panel yopiq bo‘lsa ham.": "О новом заказе и заявке курьера придёт сообщение в Telegram. Даже если панель закрыта.",
+ "Ulangan. Yangi zakaz tushsa va kuryer arizasi kelsa, Telegramga xabar keladi.": "Подключено. О новом заказе и заявке курьера придёт сообщение в Telegram.",
+ "Siz ilova ichidagi oynadasiz. Tepadagi {0} belgisini bosing.": "Вы внутри другого приложения. Нажмите значок {0} вверху.",
+ "{0}ni tanlang (Открыть в Chrome, Open in browser).": "Выберите {0} (Open in browser).",
+ "Chrome’da ochish": "Открыть в Chrome",
+ "Chrome’da sahifa ochilgach {0}ni yana bosing.": "Когда страница откроется в Chrome, снова нажмите {0}.",
+ "Chrome’da tepadagi {0} belgisini bosing.": "В Chrome нажмите значок {0} вверху.",
+ "{0} yoki {1}ni bosing (Установить приложение, Install app).": "Нажмите {0} или {1} (Install app).",
+ "Telefoningiz": "Ваш телефон",
+ "Android": "Android",
+ "Avval iPhone’da {0} ni Safari orqali oching.": "Сначала откройте {0} на iPhone в Safari.",
+ "Avval Android telefonda {0} ni Chrome orqali oching.": "Сначала откройте {0} на Android-телефоне в Chrome.",
+ "Android va iPhone uchun. App Store yoki Play Market kerak emas": "Для Android и iPhone. App Store и Play Маркет не нужны",
+ "Android va iPhone’ga ilova qilib o‘rnating: bir bosishda ochiladi, joy deyarli olmaydi.": "Установите на Android или iPhone как приложение: открывается в одно касание и почти не занимает места."
 };
 export default d;

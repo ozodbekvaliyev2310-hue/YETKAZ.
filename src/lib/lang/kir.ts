@@ -2223,6 +2223,22 @@ const d: Record<string, string> = {
  "Har bir do‘kon — bitta platformada": "Ҳар бир дўкон — битта платформада",
  "Pastki menyu": "Пастки меню",
  "YETKAZ sizning tilingizda": "YETKAZ сизнинг тилингизда",
+ "Ilovani o‘rnatish: Android va iPhone": "Иловани ўрнатиш: Android ва iPhone",
+ "Yangi zakazlar Telegramda": "Янги заказлар Telegram’да",
+ "Yangi zakaz tushsa va kuryer arizasi kelsa, Telegramga xabar keladi. Panel yopiq bo‘lsa ham.": "Янги заказ тушса ва курьер аризаси келса, Telegram’га хабар келади. Панел ёпиқ бўлса ҳам.",
+ "Ulangan. Yangi zakaz tushsa va kuryer arizasi kelsa, Telegramga xabar keladi.": "Уланган. Янги заказ тушса ва курьер аризаси келса, Telegram’га хабар келади.",
+ "Siz ilova ichidagi oynadasiz. Tepadagi {0} belgisini bosing.": "Сиз илова ичидаги ойнадасиз. Тепадаги {0} белгисини босинг.",
+ "{0}ni tanlang (Открыть в Chrome, Open in browser).": "{0}ни танланг (Открыть в Chrome, Опен ин бровсер).",
+ "Chrome’da ochish": "Chrome’да очиш",
+ "Chrome’da sahifa ochilgach {0}ni yana bosing.": "Chrome’да саҳифа очилгач {0}ни яна босинг.",
+ "Chrome’da tepadagi {0} belgisini bosing.": "Chrome’да тепадаги {0} белгисини босинг.",
+ "{0} yoki {1}ni bosing (Установить приложение, Install app).": "{0} ёки {1}ни босинг (Установить приложение, Инсталл апп).",
+ "Telefoningiz": "Телефонингиз",
+ "Android": "Android",
+ "Avval iPhone’da {0} ni Safari orqali oching.": "Аввал iPhone’да {0} ни Safari орқали очинг.",
+ "Avval Android telefonda {0} ni Chrome orqali oching.": "Аввал Android телефонда {0} ни Chrome орқали очинг.",
+ "Android va iPhone uchun. App Store yoki Play Market kerak emas": "Android ва iPhone учун. App Store ёки Play Market керак эмас",
+ "Android va iPhone’ga ilova qilib o‘rnating: bir bosishda ochiladi, joy deyarli olmaydi.": "Android ва iPhone’га илова қилиб ўрнатинг: бир босишда очилади, жой деярли олмайди.",
  "Yangi hayot MFY\nMustaqillik MFY": "Янги ҳаёт МФЙ\nМустақиллик МФЙ"
 };
 export default d;

@@ -30,7 +30,8 @@ export function OrderBell() {
   const path = usePathname();
   const router = useRouter();
   const courier = profile?.role === 'courier';
-  const store = profile?.role === 'manager' && profile.panel !== 'admin' ? profile.store_id : null; // faqat sotuvchi (033)
+  const store = profile?.role === 'manager' ? profile.store_id : null; // Sotuvchi va do'konning Admin paneli (043)
+  const watch = profile?.role === 'manager' && profile.panel === 'admin'; // Admin faqat ko'radi: qabul qilinmasa daqiqada bir takrorlanadi
   const boss = profile?.role === 'super_admin';
   const me = courier || store || boss ? profile?.id : undefined;
   const [show, setShow] = useState<Row | null>(null);
@@ -41,7 +42,7 @@ export function OrderBell() {
   const quiet = useRef(0);   // shu vaqtgacha jim
   const home = courier ? '/courier/' : '/seller/';
   const onBoard = path.replace(/\/?$/, '/') === home;
-  const live = useRef({ sound, onBoard, courier }); live.current = { sound, onBoard, courier };
+  const live = useRef({ sound, onBoard, courier, watch }); live.current = { sound, onBoard, courier, watch };
 
   const load = useCallback(async () => {
     if (!me) return;
@@ -56,7 +57,7 @@ export function OrderBell() {
         if (!rows.length && ringing.current) { ringing.current = 0; stopTune(); }
         setShow((s) => (fresh[0] || (s && rows.find((r) => r.id === s.id)) || null));
         if (fresh.length) {
-          ringing.current = Date.now(); quiet.current = Date.now() + AGAIN - 1000;
+          ringing.current = Date.now(); quiet.current = Date.now() + (live.current.watch ? HUSH : AGAIN - 1000);
           if (live.current.sound) playTune(courier ? 'ready' : 'order');
           const what = (fresh[0].order_items || []).map((i) => i.name + ' × ' + i.qty).join(', ');
           if (document.hidden) showNotify(courier ? tf('🛵 Tayyor buyurtma {0}', orderNo(fresh[0].id)) : tf('🔔 Yangi buyurtma {0}', orderNo(fresh[0].id)), what + ' • ' + fmt(fresh[0].total), home);
@@ -85,6 +86,7 @@ export function OrderBell() {
     const t = setInterval(load, 15000); // zaxira: jonli aloqa uzilsa ham kechikmaydi
     const again = setInterval(() => {
       if (!ringing.current || Date.now() < quiet.current || Date.now() - ringing.current > (live.current.courier ? STOP_COURIER : STOP)) return;
+      if (live.current.watch) quiet.current = Date.now() + HUSH;
       if (live.current.sound) playTune(live.current.courier ? 'ready' : 'order');
     }, AGAIN);
     const back = () => { if (!document.hidden) load(); };
@@ -95,7 +97,7 @@ export function OrderBell() {
     return () => { supabase.removeChannel(ch); clearInterval(t); clearInterval(again); document.removeEventListener('visibilitychange', back); window.removeEventListener('pointerup', saw); stopTune(); };
   }, [me, store, load]);
 
-  // Sotuvchining buyurtmalar sahifasi ochiq tursa ekran o'chib qolmaydi: o'chsa brauzer ovozni ham to'xtatadi
+  // Sotuvchi va Adminning buyurtmalar sahifasi ochiq tursa ekran o'chib qolmaydi: o'chsa brauzer ovozni ham to'xtatadi
   useEffect(() => {
     if (!store || !onBoard || !sound) return;
     type Lock = { release: () => Promise<void> };

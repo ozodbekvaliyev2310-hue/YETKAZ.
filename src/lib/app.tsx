@@ -177,7 +177,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setCart(Array.isArray(saved.items) ? saved.items : []);
     setCartStoreName(saved.storeName || '');
     const loudOn = readLS(SOUND_KEY, true);
-    setSoundState(loudOn); if (loudOn) welcome();
+    setSoundState(loudOn); welcome(() => readLS(SOUND_KEY, true));
     const so = readLS<SavedOrder[]>(SAVED_KEY, []);
     setSavedOrders(Array.isArray(so) ? so : []);
     setGuestState(readLS<GuestInfo>(GUEST_KEY, { name: '', phone: '+998 ' }));

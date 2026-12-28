@@ -185,8 +185,8 @@ export function OrdersBoard({ store, onNewCount, view = false }: { store: Store;
       </div>
       <div className="toolbar">
         <input className="input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Qidirish: #100 001, telefon yoki ism" />
-        {!view && <SoundButton tune="order" />}
-        {!view && <NotifyToggle testTitle={'🔔 ' + store.name} testUrl="/seller/" />}
+        <SoundButton tune="order" />
+        <NotifyToggle testTitle={'🔔 ' + store.name} testUrl="/seller/" />
       </div>
       {view && <p className="hint">Bu yerda buyurtmalar faqat ko‘rinadi. Ularni Sotuvchi paneli qabul qiladi.</p>}
       {!!counts.refund && filter !== 'refund' && (

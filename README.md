@@ -686,3 +686,10 @@ Arizada va Kafe sozlamalarida har tuman qatorida “Mahallani tanlash” bor: bu
 - Manzil **hech qachon o‘zgarmaydi**. Do‘kon o‘chirilsa ham `store_slugs` da band turadi: eski chop etilgan QR begona do‘konga olib bormaydi.
 - QR darajasi **Q**: choragi shikastlansa ham o‘qiladi. Uzun nom plakat va vizitkada kesilmaydi, kichrayib 2–3 qatorga bo‘linadi.
 - Sinov: `sb/qrkop.py` — 11 xil nomli do‘kon, har birining 3 fayli skanerda o‘qiladi.
+
+## 58. Ovozlar va o‘rnatish (043)
+- **Zakaz ovozi:** ikki ohangli signal, 10 soniya (`lib/sound.ts` → `order`). Sotuvchida qabul qilinmaguncha tinimsiz, do‘konning **Admin** panelida zakaz tushganda va qabul qilinmasa daqiqada bir.
+- Panel yopiq bo‘lsa yangi zakaz Adminga ham Telegram va telefon xabari bo‘lib boradi, bir marta (`order_just_new`). Har 15 soniyalik takror faqat Sotuvchida.
+- **Kirish ohangi:** har kirganda, ekranga birinchi tegishda (brauzer qoidasi). Boshqa ilovadan 5 daqiqadan keyin qaytsa ham chalinadi. Mijoz telefoni ovozsiz rejimda bo‘lsa jim.
+- **O‘rnatish oynasi:** Android | iPhone yo‘riqnomasi birga, o‘z telefoni birinchi ochiladi. Android Chrome’da telefonning o‘z “O‘rnatish” oynasi chiqadi.
+- Telegram ohangi (`/ovoz`) ham shu signalga almashdi: avval saqlaganlar botga `/ovoz` yozib qaytadan saqlaydi.

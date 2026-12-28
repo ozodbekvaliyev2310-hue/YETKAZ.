@@ -244,7 +244,7 @@ export function Footer() {
           <Link href="/yordam/" prefetch={false}><TIcon name="help-circle" size={19} sw={1.9} /><span>Yordam</span></Link>
           <Link href="/pricing/"><TIcon name="building-store" size={19} sw={1.9} /><span>Do‘kon ochish</span></Link>
           <CourierJoin />
-          <InstallButton className="foot-install" />
+          <InstallButton className="foot-install" label="Ilovani o‘rnatish: Android va iPhone" />
         </nav>
         <div className="foot-end">
           <span suppressHydrationWarning>{'© ' + Math.max(2027, new Date().getFullYear()) + ' YETKAZ'}</span>

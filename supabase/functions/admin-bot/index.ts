@@ -162,7 +162,7 @@ type Update = {
 type Account = { kind: string; store: string | null };
 const GETS: Record<string, string> = {
   super: 'yangi do‘kon arizalari (shu yerda tasdiqlaysiz) va 10 daqiqa qabul qilinmagan buyurtmalar',
-  pro: 'tarif eslatmasi va kunlik hisobot', admin: 'kuryer bo‘lmoqchi bo‘lganlar arizasi', sotuvchi: 'har yangi buyurtma',
+  pro: 'tarif eslatmasi va kunlik hisobot', admin: 'har yangi buyurtma va kuryer bo‘lmoqchi bo‘lganlar arizasi', sotuvchi: 'har yangi buyurtma',
   kuryer: 'yetkazishga tayyor buyurtmalar', ariza: 'arizangiz natijasi va tarif eslatmasi', mijoz: 'buyurtmangiz holati',
 };
 const TITLE: Record<string, string> = { super: 'YETKAZ boshqaruvi', pro: 'PRO', admin: 'Admin', sotuvchi: 'Sotuvchi', kuryer: 'Kuryer', ariza: 'Do‘kon egasi', mijoz: 'Mijoz' };

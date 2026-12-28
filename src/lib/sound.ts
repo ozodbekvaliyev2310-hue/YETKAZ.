@@ -7,8 +7,8 @@ export type Tune = 'order' | 'ready' | 'ok' | 'soft' | 'welcome';
 type AC = AudioContext;
 /** [boshlanishi (s), nota (Hz), balandligi, davomi] — marimba tovushi */
 const SCORE: Record<Tune, [number, number, number, number][]> = {
-  // yangi buyurtma: telefon qo'ng'irog'idek, 10 soniya tanaffussiz
-  order: Array.from({ length: 12 }, (_, i) => i * 0.82).flatMap((s): [number, number, number, number][] => [[s, 1046.5, 1, 0.42], [s + 0.11, 1318.5, 1, 0.42], [s + 0.22, 1567.98, 1, 0.42], [s + 0.33, 2093, 1, 0.5]]),
+  // yangi buyurtma: ikki ohangli o'tkir signal, roppa-rosa 10 soniya tanaffussiz (egasi tanlagan, 28.12.2026)
+  order: Array.from({ length: 10 }, (_, i) => i).flatMap((s): [number, number, number, number][] => [[s, 1480, 1, 0.24], [s + 0.25, 1975.5, 1, 0.24], [s + 0.5, 1480, 1, 0.24], [s + 0.75, 1975.5, 1, 0.24]]),
   // kuryerga tayyor buyurtma: boshqacha ohang, chalkashmaydi
   ready: Array.from({ length: 12 }, (_, i) => i * 0.82).flatMap((s): [number, number, number, number][] => [[s, 1760, 1, 0.3], [s + 0.14, 1318.5, 1, 0.3], [s + 0.28, 1760, 1, 0.3], [s + 0.42, 2349.3, 1, 0.38]]),
   // saytga kirganda: iliq, sekin ochiladigan akkord (Do-major 9)
@@ -106,17 +106,30 @@ function ring(tune: Tune, short = false) {
 function flush() {
   const p = pending; pending = null;
   if (!p) return;
-  if (p.tune === 'welcome') greeted();
   if (p.tune === 'welcome' || Date.now() - p.at < 10 * 60000) ring(p.tune);
 }
 
-const HELLO = 'yetkaz_salom_v1';
-const greeted = () => { try { sessionStorage.setItem(HELLO, '1'); } catch { /* */ } };
-/** Saytga kirgan har bir odamga bir marta kutib olish ohangi: brauzer qoidasi bo'yicha ekranga birinchi tegishda eshitiladi */
-export function welcome() {
-  try { if (sessionStorage.getItem(HELLO)) return; } catch { return; }
+const BACK_AFTER = 5 * 60000;
+let greets = false;
+/**
+ * Saytga HAR kirganda kutib olish ohangi. Brauzer qoidasi: sahifa ochilgach ekranga birinchi tegishda eshitiladi.
+ * Boshqa ilovaga o'tib 5 daqiqadan keyin qaytsa ham "yangi kirish". Panelda ishlayotgan xodimga qaytganda chalinmaydi: zakaz ovozi bilan adashmasin.
+ */
+export function welcome(on: () => boolean) {
+  if (greets) return;
+  greets = true;
   armSound();
-  if (!pending) pending = { tune: 'welcome', at: Date.now() };
+  if (on() && !pending) pending = { tune: 'welcome', at: Date.now() };
+  // Sahifa yuklanib ulgurmasdan tegib qo'ygan bo'lsa ham o'sha tegish hisob
+  if ((navigator as unknown as { userActivation?: { hasBeenActive: boolean } }).userActivation?.hasBeenActive) unlock();
+  let left = 0;
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { left = Date.now(); return; }
+    if (!left || Date.now() - left < BACK_AFTER || loud || pending || !on()) return;
+    left = 0;
+    pending = { tune: 'welcome', at: Date.now() };
+    if (soundReady()) flush(); // bo'lmasa — birinchi tegishda
+  });
 }
 
 /** Ekranga tegilganda: audioni ochadi (yoki telefon to'xtatib qo'ygan bo'lsa — qayta yoqadi) */
