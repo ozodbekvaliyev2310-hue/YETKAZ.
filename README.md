@@ -693,3 +693,9 @@ Arizada va Kafe sozlamalarida har tuman qatorida “Mahallani tanlash” bor: bu
 - **Kirish ohangi:** har kirganda, ekranga birinchi tegishda (brauzer qoidasi). Boshqa ilovadan 5 daqiqadan keyin qaytsa ham chalinadi. Mijoz telefoni ovozsiz rejimda bo‘lsa jim.
 - **O‘rnatish oynasi:** Android | iPhone yo‘riqnomasi birga, o‘z telefoni birinchi ochiladi. Android Chrome’da telefonning o‘z “O‘rnatish” oynasi chiqadi.
 - Telegram ohangi (`/ovoz`) ham shu signalga almashdi: avval saqlaganlar botga `/ovoz` yozib qaytadan saqlaydi.
+
+## 59. Umumiy tekshiruv (044)
+- Do‘kon sahifasi sarlavhasida doim do‘kon nomi turadi. Topilmagan do‘kon matni to‘g‘rilandi: QR eskirmaydi, do‘kon vaqtincha yopiq bo‘lishi mumkin.
+- Kirillcha nomdan havola to‘g‘ri yasaladi (ш=sh, ч=ch, я=ya, ю=yu, ё=yo, ц=ts) va so‘z o‘rtasidan kesilmaydi. Mavjud havolalar o‘zgarmaydi.
+- Telegram botda bepul sinovni tasdiqlash ikki bosqichli: “rasm va videoni ko‘rdim”.
+- 374 px dan tor ekranda panel menyusi 3 ustun, eng kichik yozuv 11 px; telefonda tugmalar kamida 40 px.

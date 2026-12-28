@@ -2239,6 +2239,9 @@ const d: Record<string, string> = {
  "Avval Android telefonda {0} ni Chrome orqali oching.": "Аввал Android телефонда {0} ни Chrome орқали очинг.",
  "Android va iPhone uchun. App Store yoki Play Market kerak emas": "Android ва iPhone учун. App Store ёки Play Market керак эмас",
  "Android va iPhone’ga ilova qilib o‘rnating: bir bosishda ochiladi, joy deyarli olmaydi.": "Android ва iPhone’га илова қилиб ўрнатинг: бир босишда очилади, жой деярли олмайди.",
+ "Tugab qolgan": "Тугаб қолган",
+ "Yangilar": "Янгилар",
+ "Kafe vaqtincha yopilgan yoki havola noto‘g‘ri. QR kod bilan kirgan bo‘lsangiz, keyinroq yana skanerlang.": "Кафе вақтинча ёпилган ёки ҳавола нотўғри. QR код билан кирган бўлсангиз, кейинроқ яна сканерланг.",
  "Yangi hayot MFY\nMustaqillik MFY": "Янги ҳаёт МФЙ\nМустақиллик МФЙ"
 };
 export default d;

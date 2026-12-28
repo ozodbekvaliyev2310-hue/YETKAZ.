@@ -251,7 +251,7 @@ export default function CartPage() {
   if (!cart.length) {
     return (
       <div className="card col g-4" style={{ padding: '60px 20px', textAlign: 'center', alignItems: 'center' }}>
-        <div style={{ width: 68, height: 68, borderRadius: 20, background: 'var(--green-soft)', color: 'var(--green)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><IconCart size={32} sw={1.8} /></div>
+        <div style={{ width: 68, height: 68, borderRadius: 20, background: 'var(--green-soft)', color: 'var(--green-text)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><IconCart size={32} sw={1.8} /></div>
         <h2 style={{ fontSize: 22, fontWeight: 800 }}>Savatingiz bo‘sh</h2>
         <p style={{ fontSize: 14, color: 'var(--muted)', maxWidth: 340 }}>Kafeni tanlang va yoqqan taomni savatga qo‘shing.</p>
         <Link href="/" className="btn btn-primary">Kafelarni ko‘rish</Link>

@@ -185,7 +185,7 @@ export function TrackingCard({ o, onCancel, onRate, onChange }: { o: Order; cour
           <div className="col g-1" style={{ fontSize: 13, color: 'var(--muted)', }}>
             <strong style={{ fontSize: 15, color: 'var(--ink)' }}>{o.store_name}</strong>
             <OrderItems items={o.order_items} compact />
-            {o.discount > 0 && <div className="between" style={{ color: 'var(--green)' }}><span>{o.bonus_pct ? tf('Bonus ({0}%)', o.bonus_pct) : tf('Chegirma{0}', (o.promo_code ? ' (' + o.promo_code + ')' : ''))}</span><span className="tabular">-{fmt(o.discount)}</span></div>}
+            {o.discount > 0 && <div className="between" style={{ color: 'var(--green-text)' }}><span>{o.bonus_pct ? tf('Bonus ({0}%)', o.bonus_pct) : tf('Chegirma{0}', (o.promo_code ? ' (' + o.promo_code + ')' : ''))}</span><span className="tabular">-{fmt(o.discount)}</span></div>}
             <div className="between"><span>{o.pickup ? 'Olib ketish' : 'Yetkazib berish'}</span><span className="tabular">{o.pickup ? '0 so‘m' : o.delivery_fee ? fmt(o.delivery_fee) : 'Bepul'}</span></div>
             {o.service_fee > 0 && <div className="between"><span>Xizmat haqi</span><span className="tabular">{fmt(o.service_fee)}</span></div>}
             <div className="between" style={{ color: 'var(--ink)', fontWeight: 750 }}><span>Jami</span><span className="tabular">{fmt(o.total)}</span></div>

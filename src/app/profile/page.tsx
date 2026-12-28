@@ -80,7 +80,7 @@ function ProfileInner() {
       {profile.role === 'customer' && taklif && <InviteBox initial={taklif} open />}
       {editor}
       <div className="row g-3">
-        <div style={{ width: 72, height: 72, borderRadius: '50%', overflow: 'hidden', flexShrink: 0, background: 'var(--green-soft)', color: 'var(--green)', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '2px solid var(--green-border)' }}>
+        <div style={{ width: 72, height: 72, borderRadius: '50%', overflow: 'hidden', flexShrink: 0, background: 'var(--green-soft)', color: 'var(--green-text)', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '2px solid var(--green-border)' }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           {profile.avatar_url ? <img src={profile.avatar_url} alt="Profil rasmi" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <IconUser size={32} sw={1.6} />}
         </div>

@@ -72,7 +72,7 @@ export function StoreDoor({ store, mini }: { mini?: boolean; store: { id: string
   return (
     <>
       {mini ? (
-        <button type="button" className="door-mini" onClick={() => show(null)} aria-label="Do‘kon paneli">{tj('{0}Panel', <TIcon name="lock" size={15} sw={2.2} />)}</button>
+        <button type="button" className="door-mini" onClick={() => show(null)}>{tj('{0}Panel', <TIcon name="lock" size={15} sw={2.2} />)}</button>
       ) : (
       <button type="button" className="card door" onClick={() => show(null)}>
         <span className="door-ic"><TIcon name="building-store" size={21} sw={1.9} /></span>

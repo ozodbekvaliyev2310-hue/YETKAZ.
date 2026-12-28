@@ -1076,7 +1076,7 @@ const d: Record<string, string> = {
  "Hali ochiq do‘kon yo‘q.": "Открытых магазинов пока нет.",
  "Yopilgan do‘kon yo‘q.": "Закрытых магазинов нет.",
  "To‘lanmagan": "Не оплачено",
- "Tugagan": "Закончился",
+ "Tugagan": "Готовые",
  "{0} kun qoldi": "Осталось {0} [0:день|дня|дней]",
  "Tarif {0}: {1}": "Тариф {0}: {1}",
  "Tarif to‘lanmagan": "Тариф не оплачен",
@@ -2238,6 +2238,9 @@ const d: Record<string, string> = {
  "Avval iPhone’da {0} ni Safari orqali oching.": "Сначала откройте {0} на iPhone в Safari.",
  "Avval Android telefonda {0} ni Chrome orqali oching.": "Сначала откройте {0} на Android-телефоне в Chrome.",
  "Android va iPhone uchun. App Store yoki Play Market kerak emas": "Для Android и iPhone. App Store и Play Маркет не нужны",
- "Android va iPhone’ga ilova qilib o‘rnating: bir bosishda ochiladi, joy deyarli olmaydi.": "Установите на Android или iPhone как приложение: открывается в одно касание и почти не занимает места."
+ "Android va iPhone’ga ilova qilib o‘rnating: bir bosishda ochiladi, joy deyarli olmaydi.": "Установите на Android или iPhone как приложение: открывается в одно касание и почти не занимает места.",
+ "Tugab qolgan": "Закончился",
+ "Yangilar": "Новые",
+ "Kafe vaqtincha yopilgan yoki havola noto‘g‘ri. QR kod bilan kirgan bo‘lsangiz, keyinroq yana skanerlang.": "Кафе временно закрыто или ссылка неверна. Если вы вошли по QR-коду, отсканируйте его ещё раз позже."
 };
 export default d;

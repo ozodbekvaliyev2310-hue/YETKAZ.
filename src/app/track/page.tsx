@@ -68,7 +68,7 @@ function TrackInner() {
   if (order === undefined && loadErr) return <ErrorBox text={loadErr} onRetry={() => { setLoadErr(null); load(); }} />;
   if (order === undefined) return <Loader />;
   if (order === null) {
-    return <Empty>{tj('Buyurtma topilmadi. Havolani tekshiring yoki {0}.', <Link href="/orders/" style={{ color: 'var(--green)', fontWeight: 700 }}>telefon raqami orqali qidiring</Link>)}</Empty>;
+    return <Empty>{tj('Buyurtma topilmadi. Havolani tekshiring yoki {0}.', <Link href="/orders/" style={{ color: 'var(--green-text)', fontWeight: 700 }}>telefon raqami orqali qidiring</Link>)}</Empty>;
   }
 
   const link = siteUrl() + '/track/?t=' + token;

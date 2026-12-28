@@ -57,7 +57,7 @@ export function ImagePicker({ value, fallback, ratio, upload, onChange, label, h
       {editor}
       <div className="between" style={{ fontSize: 11.5, color: 'var(--muted)' }}>
         <span>{hint}</span>
-        {value && !busy && <button type="button" style={{ color: 'var(--red)', fontWeight: 700 }} onClick={() => onChange(null)}>Olib tashlash</button>}
+        {value && !busy && <button type="button" className="img-off" style={{ color: 'var(--red)', fontWeight: 700 }} onClick={() => onChange(null)}>Olib tashlash</button>}
       </div>
     </div>
   );

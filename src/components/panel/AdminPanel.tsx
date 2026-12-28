@@ -157,7 +157,7 @@ function StoreReview({ s, regionName, onClose, onApprove, canEdit }: { s: StoreR
           <div><span>Do‘kon telefoni</span><strong className="tabular">{prettyPhone(s.phone)}</strong></div>
           {s.card_agreed_at && <div><span>QR shartlari</span><strong>{tj('Rozi bo‘lgan: {0}', dateTimeLabel(s.card_agreed_at))}</strong></div>}
           <div><span>Manzil</span><strong>{regionName}, {s.district}{s.mfy ? ', ' + s.mfy : ''}, {s.address}{s.landmark ? ' (' + s.landmark + ')' : ''}</strong></div>
-          <div><span>Xaritada</span><strong><a href={map} target="_blank" rel="noreferrer" style={{ color: 'var(--green)', textDecoration: 'underline' }}>Manzilni Yandex xaritada qidirish</a></strong></div>
+          <div><span>Xaritada</span><strong><a href={map} target="_blank" rel="noreferrer" style={{ color: 'var(--green-text)', textDecoration: 'underline' }}>Manzilni Yandex xaritada qidirish</a></strong></div>
           <div><span>Ish jadvali</span><strong>{s.schedule.map((d, i) => tr(WEEKDAYS_SHORT[i]) + ' ' + tr(dayLabel(d))).join(' • ')}</strong></div>
           <div><span>Yetkazish</span><strong>{areasLabel(s, districts)}{s.free_from ? ' • ' + freeLabel(s) : ''}</strong></div>
           <div><span>Eng kam buyurtma</span><strong>{tj('{0} • tayyorlash {1}', s.min_order ? fmt(s.min_order) : 'Yo‘q', s.prep_minutes ? tf('~{0} daq', s.prep_minutes) : '—')}</strong></div>
@@ -277,7 +277,7 @@ function CourierApplications({ onChange }: { onChange: () => void }) {
   return (
     <div className="col g-3">
       <div className="row g-2 wrap">
-        {([['NEW', 'Yangi'], ['APPROVED', 'Qabul qilingan'], ['REJECTED', 'Rad etilgan']] as const).map(([k, l]) => <button key={k} type="button" className={'chip' + (st === k ? ' active' : '')} aria-pressed={st === k} onClick={() => { setSt(k); setLimit(CA_PAGE); }}>{l}</button>)}
+        {([['NEW', 'Yangilar'], ['APPROVED', 'Qabul qilingan'], ['REJECTED', 'Rad etilgan']] as const).map(([k, l]) => <button key={k} type="button" className={'chip' + (st === k ? ' active' : '')} aria-pressed={st === k} onClick={() => { setSt(k); setLimit(CA_PAGE); }}>{l}</button>)}
       </div>
       <div className="cj-filter">
         <select className="select" value={region} onChange={(e) => setRegion(e.target.value)} aria-label="Hudud"><option value="">Hamma hudud</option>{regions.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select>

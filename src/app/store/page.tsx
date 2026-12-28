@@ -107,9 +107,13 @@ function StoreInner() {
   // brauzer sarlavhasi — ulashganda va tarixda kafe nomi ko'rinadi
   useEffect(() => {
     if (!store) return;
-    const prev = document.title;
-    document.title = tf('{0} — YETKAZ', store.name);
-    return () => { document.title = prev; };
+    const prev = document.title, mine = tf('{0} — YETKAZ', store.name);
+    const put = () => { if (document.title !== mine) document.title = mine; };
+    put();
+    // Next sahifaning umumiy sarlavhasini kechroq qo'yib, kafe nomini o'chirib yuborardi
+    const mo = new MutationObserver(put);
+    mo.observe(document.head, { childList: true, subtree: true, characterData: true });
+    return () => { mo.disconnect(); if (document.title === mine) document.title = prev; };
   }, [store]);
 
   useEffect(() => { const t = setTimeout(() => setQd(q.trim()), 350); return () => clearTimeout(t); }, [q]);
@@ -169,7 +173,7 @@ function StoreInner() {
     return (
       <div className="card col g-3" style={{ padding: 28, maxWidth: 460, margin: '0 auto', textAlign: 'center', alignItems: 'center' }}>
         <strong style={{ fontSize: 17 }}>Bu kafe hozir ishlamayapti</strong>
-        <p style={{ fontSize: 13.5, color: 'var(--muted)' }}>Kafe topilmadi yoki vaqtincha faol emas. QR kod eskirgan bo‘lishi ham mumkin.</p>
+        <p style={{ fontSize: 13.5, color: 'var(--muted)' }}>Kafe vaqtincha yopilgan yoki havola noto‘g‘ri. QR kod bilan kirgan bo‘lsangiz, keyinroq yana skanerlang.</p>
         <Link href="/" className="btn btn-primary">Boshqa kafelarni ko‘rish</Link>
         <HiddenDoor slug={slug} />
       </div>

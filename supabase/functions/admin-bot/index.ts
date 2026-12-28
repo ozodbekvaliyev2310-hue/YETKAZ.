@@ -106,6 +106,12 @@ const confirmRejectKeyboard = (id: string): Btn[][] => [
   [{ text: 'Ha, rad etilsin', callback_data: 'nx:' + id }, { text: '↩ Orqaga', callback_data: 'bk:' + id }],
 ];
 
+/** Bepul sinov: joylashuv, rasm va video ko'rilmaguncha ochilmaydi (joylar soni cheklangan) */
+const confirmTrialKeyboard = (id: string): Btn[][] => [
+  [{ text: '✅ Ha, rasm va videoni ko‘rdim. Ochilsin', callback_data: 'ox:' + id }],
+  [{ text: '↩ Orqaga', callback_data: 'bk:' + id }],
+];
+
 /** Yangi ariza → har bir Super Admin'ga tugmali xabar */
 async function onNewApp(storeId: string) {
   const a = await loadApp(storeId);
@@ -234,9 +240,17 @@ async function onTelegram(u: Update) {
     await tg('answerCallbackQuery', { callback_query_id: q.id });
     return json({ ok: true });
   }
-  if (act !== 'ok' && act !== 'nx') { await tg('answerCallbackQuery', { callback_query_id: q.id }); return json({ ok: true }); }
+  if (act === 'ok') {
+    const t = await loadApp(id);
+    if (t && t.status === 'PENDING' && t.is_trial && !t.amount) {
+      await tg('editMessageReplyMarkup', { chat_id: chat, message_id: mid, reply_markup: { inline_keyboard: confirmTrialKeyboard(id) } });
+      await tg('answerCallbackQuery', { callback_query_id: q.id, text: 'Do‘kon joylashuvi, rasmi va videosini ko‘rdingizmi?' });
+      return json({ ok: true });
+    }
+  }
+  if (act !== 'ok' && act !== 'ox' && act !== 'nx') { await tg('answerCallbackQuery', { callback_query_id: q.id }); return json({ ok: true }); }
 
-  const { data, error } = await db.rpc('bot_set_store_status', { p_admin_tg: q.from.id, p_store: id, p_action: act === 'ok' ? 'approve' : 'reject' });
+  const { data, error } = await db.rpc('bot_set_store_status', { p_admin_tg: q.from.id, p_store: id, p_action: act === 'nx' ? 'reject' : 'approve' });
   if (error) {
     // masalan: sinov tarifidan foydalanilgan — panelda tarifni o'zgartirish kerak
     await tg('answerCallbackQuery', { callback_query_id: q.id, text: (error.message || 'Xato').slice(0, 190), show_alert: true });

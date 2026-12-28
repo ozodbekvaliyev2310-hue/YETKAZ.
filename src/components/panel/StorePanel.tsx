@@ -171,7 +171,7 @@ export function OrdersBoard({ store, onNewCount, view = false }: { store: Store;
   };
   const isNew = (o: Order) => o.status === 'YANGI' && needCall.includes(o.id);
 
-  const tabs: [OFilter, string, number][] = [['new', 'Yangi', counts.new], ['work', 'Jarayonda', counts.work], ['done', 'Tugagan', counts.done]];
+  const tabs: [OFilter, string, number][] = [['new', 'Yangilar', counts.new], ['work', 'Jarayonda', counts.work], ['done', 'Tugagan', counts.done]];
 
   return (
     <div className="col g-3">
@@ -452,7 +452,7 @@ export function ProductsAdmin({ store, plan }: { store: Store; plan?: Plan }) {
                 </div>
                 <button type="button" className={'so-btn' + (off ? ' off' : '')} aria-pressed={off} disabled={pending === p.id}
                   onClick={() => (none ? patch(p, { stock: 10, sold_out: false }, tf('{0}: yana 10 ta qo‘shildi', p.name)) : patch(p, { sold_out: !p.sold_out }, p.sold_out ? tf('{0} yana sotuvda', p.name) : p.stock_mode === 'QOLDIQ' ? tf('{0} — “Tugadi” qilindi', p.name) : tf('{0} — “Tugadi” qilindi. Ertalab 05:00 da o‘zi ochiladi', p.name)))}>
-                  <span>{off ? 'Tugagan' : 'Sotuvda'}</span><small>{none ? '+10 ta qo‘shish' : off ? 'Sotuvga qaytarish' : 'Tugadi'}</small>
+                  <span>{off ? 'Tugab qolgan' : 'Sotuvda'}</span><small>{none ? '+10 ta qo‘shish' : off ? 'Sotuvga qaytarish' : 'Tugadi'}</small>
                 </button>
                 <div className="pr-foot">
                   <div className="row g-2">
@@ -747,7 +747,7 @@ export function StoreSettings({ store, onSaved }: { store: Store; onSaved: () =>
     <div className="col g-4">
       <div className="between wrap">
         <h2 style={{ fontSize: 20, fontWeight: 800 }}>Kafe sozlamalari</h2>
-        <div className="row g-2">
+        <div className="row g-2 wrap">
           <button type="button" className={'btn btn-sm ' + (f.is_open ? 'btn-soft' : 'btn-danger-soft')} onClick={() => { touched.current = true; setF({ ...f, is_open: !f.is_open }); }}>{f.is_open ? 'Buyurtma qabul qilinadi' : 'Qabul to‘xtatilgan'}</button>
           <button type="button" className="btn btn-outline btn-sm" onClick={() => setQr(true)}>QR kod</button>
           <CardButton store={store} />
