@@ -1,6 +1,7 @@
 # Cloudflare (asosiy) va Netlify uchun. Vercel'da vercel.json
+# Bu sarlavha 404 javobiga ham qo'yiladi: shuning uchun 1 yil va immutable emas (yangilanish soniyalarida kirganlar qotib qolmasin)
 /_next/static/*
-  Cache-Control: public, max-age=31536000, immutable
+  Cache-Control: public, max-age=86400
 /sw.js
   Cache-Control: no-cache
 /qollanma/*

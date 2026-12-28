@@ -745,3 +745,5 @@ Arizada va Kafe sozlamalarida har tuman qatorida “Mahallani tanlash” bor: bu
 - Faqat bepul sinov joyni band qiladi (`free_trials.paid`). Qoida serverda: `store_trial_guard`, `trial_slot_guard`.
 - Oxirgi bepul joy band bo‘lganda kutib turgan bepul arizalar 15 kunlikka o‘tadi (`stores.trial_moved`, `trial_move_pending`), egasi panelida sababi yoziladi. Admin joyni ko‘paytirsa, bepulga qaytadi. Botdagi eski “bepul” xabar bosilsa, avval chek so‘raladi.
 - Joylar soni va narxlar: Super Admin → Sozlamalar. O‘zgarsa, video ham qayta yig‘iladi.
+
+- **Kesh:** `_headers` dagi vaqt Cloudflare’da 404 javobiga ham qo‘yiladi, shuning uchun `/_next/static/*` 1 kun (immutable emas). Yangilanish paytida fayl topilmay qolsa, `rescue-script.ts` uni keshni chetlab qayta oladi va sahifani o‘zi ochadi (`sb/qotish.py`).
