@@ -737,7 +737,7 @@ Arizada va Kafe sozlamalarida har tuman qatorida “Mahallani tanlash” bor: bu
 
 ## 65. Cloudflare
 - Asosiy manzil: https://yetkazgo.com (Namecheap, 2027-12-28 gacha; nameserver Cloudflare’da; `www` → asosiy domenga). Eski https://app.yetkaz.workers.dev ham ishlaydi va o‘zi yangi domenga o‘tkazadi (`lib/domain-script.ts`). Worker `app`, `wrangler.jsonc`. Kod (`worker/index.js`) faqat video uchun: iPhone videoni bo‘laklab so‘raydi, Cloudflare statik fayli esa bunga javob bermaydi. Sarlavhalar `public/_headers` da.
-- Domen almashsa: Cloudflare → Workers → app → Domains, `.env.production` dagi `NEXT_PUBLIC_SITE_URL`, `vercel.json` va Supabase secret `SITE_URL`. Botdagi funksiyalar hozir eski manzilga havola beradi, sahifa o‘zi yangi domenga o‘tadi.
+- Domen almashsa: Cloudflare → Workers → app → Domains, `.env.production` dagi `NEXT_PUBLIC_SITE_URL`, `vercel.json` va Supabase secret `SITE_URL`. Bot funksiyalari ham yetkazgo.com ga havola beradi (qayta joylash: aniq commit’dan import, `verify_jwt` o‘chiq).
 - Eski `yetkaz-delta.vercel.app` faqat yangi manzilga yo‘naltiradi (`vercel.json`).
 
 ## 66. Sinov: 5 ta bepul, keyin 77 000 (048)
