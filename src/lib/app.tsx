@@ -26,7 +26,7 @@ const ADDR_KEY = 'yetkaz_addresses_v1';
 export const MAX_ADDRESSES = 5;
 
 const DEFAULT_SETTINGS: Settings = {
-  id: 1, service_fee_enabled: true, service_fee_amount: 2000,
+  id: 1, service_fee_enabled: false, service_fee_amount: 0,
 };
 
 const DEFAULT_LOCATION: UserLocation = {

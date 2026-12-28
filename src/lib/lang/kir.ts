@@ -1266,7 +1266,7 @@ const d: Record<string, string> = {
  "Tushum: oxirgi 7 kun": "Тушум: охирги 7 кун",
  "Bugun": "Бугун",
  "Jami 7 kun": "Жами 7 кун",
- "{0} ta tugagan buyurtma. Taomlar puli, yetkazish va xizmat haqisiz.": "{0} та тугаган буюртма. Таомлар пули, етказиш ва хизмат ҳақисиз.",
+ "{0} ta tugagan buyurtma. Taomlar puli, yetkazish puli qo‘shilmagan.": "{0} та тугаган буюртма. Таомлар пули, етказиш пули қўшилмаган.",
  "Mijoz izohlari": "Мижоз изоҳлари",
  "Hali baho yo‘q. Mijoz buyurtma yetkazilgach baho va izoh qoldiradi.": "Ҳали баҳо йўқ. Мижоз буюртма етказилгач баҳо ва изоҳ қолдиради.",
  "{0} baho": "{0} баҳо",

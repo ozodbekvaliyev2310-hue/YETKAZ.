@@ -92,7 +92,7 @@ export function AdminStats() {
           <div className="stat-grid">
             <StatCard label="Umumiy tushum" value={fmt(t.revenue)} />
             <StatCard label="Mahsulot savdosi" value={fmt(t.goods)} />
-            <StatCard label="Yetkazish + xizmat" value={fmt(t.delivery + t.service)} color="var(--green)" />
+            <StatCard label={t.service > 0 ? 'Yetkazish + xizmat' : 'Yetkazish'} value={fmt(t.delivery + t.service)} color="var(--green)" />
             <StatCard label="Yetkazilgan" value={tf('{0} ta', t.orders)} />
           </div>
           <div className="stat-grid">

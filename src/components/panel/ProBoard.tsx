@@ -34,7 +34,7 @@ export function ProBoard() {
         ))}
       </ul>
       <div className="pro-sum"><span>Jami 7 kun</span><strong className="tabular">{fmt(Number(d.total))}</strong></div>
-      <span className="hint">{tj('{0} ta tugagan buyurtma. Taomlar puli, yetkazish va xizmat haqisiz.', d.orders)}</span>
+      <span className="hint">{tj('{0} ta tugagan buyurtma. Taomlar puli, yetkazish puli qo‘shilmagan.', d.orders)}</span>
     </section>
   );
 }

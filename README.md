@@ -292,7 +292,7 @@ Yangi ariza kelganda bot **✅ Tasdiqlash / ❌ Rad etish** tugmalari bilan yoza
 
 Har kech **23:50** da (Toshkent) Telegramni ulagan kafe egasi va sotuvchilariga keladi (menejerlarga emas):
 *“📊 Navbahor — 22-dekabr hisoboti: ✅ Yetkazildi 14 ta • 💰 Savdo 1 245 000 so‘m • 🧾 O‘rtacha chek • 📈 Kechagidan +12% • 🏆 Eng ko‘p sotilgan”*.
-Savdo — yetkazilgan buyurtmalardagi taomlar (chegirmadan keyin), yetkazish va xizmat haqisiz. Buyurtma bo‘lmagan kuni xabar kelmaydi.
+Savdo — yetkazilgan buyurtmalardagi taomlar (chegirmadan keyin), yetkazish puli qo‘shilmagan. Buyurtma bo‘lmagan kuni xabar kelmaydi.
 Egasi o‘chirib qo‘yishi mumkin: Panel → Kafe sozlamalari → “Kunlik hisobot”.
 
 Yoqish — 27-bo‘lim. Bir kafega kuniga faqat bitta xabar ketadi.
@@ -702,7 +702,7 @@ Arizada va Kafe sozlamalarida har tuman qatorida “Mahallani tanlash” bor: bu
 
 ## 60. Video qo‘llanma
 - “Do‘kon ochish” (Tariflar) va “Kafe ochish” sahifalarida karta turadi (`components/GuideVideo.tsx`). Ixtiyoriy: bosilmaguncha video yuklanmaydi. Ichida 12 ta bo‘limga o‘tish tugmasi bor.
-- Fayl: `public/qollanma/dokon-ochish-1.mp4`. Almashtirilsa raqami oshiriladi (`-2`), `GuideVideo.tsx` da nom, uzunlik va bo‘lim soniyalari yangilanadi. Tarif narxi, sinov kuni yoki joylar soni o‘zgarsa, video ham eskiradi.
+- Fayl: `public/qollanma/dokon-ochish-2.mp4`. Almashtirilsa raqami oshiriladi (`-3`), `GuideVideo.tsx` da nom, uzunlik va bo‘lim soniyalari yangilanadi. Tarif narxi, sinov kuni yoki joylar soni o‘zgarsa, video ham eskiradi.
 - Ariza oynasida har bosqich endi tepasidan ochiladi.
 
 ## 61. Jonli sayt tekshiruvi (045)
@@ -715,3 +715,7 @@ Arizada va Kafe sozlamalarida har tuman qatorida “Mahallani tanlash” bor: bu
 - **Tozalash** (`clean_old_logs`, har kecha): ombor jurnali 60 kun, audit 1 yil, eski ulanishlar. Zakazlarga tegilmaydi.
 - Nusxalash hamma joyda `lib/copy.ts` orqali: eski va ilova ichidagi brauzerlarda ham ishlaydi.
 - Sinov: `sb/yigirma.py` (e2e dan keyin).
+
+## 62. Mijozdan xizmat haqi olinmaydi (046)
+- Mijoz faqat taom va yetkazish narxini to‘laydi. Platforma daromadi — do‘kon tarifi.
+- Yangi o‘rnatishda ham o‘chiq turadi. Kerak bo‘lsa: Super Admin → Sozlamalar → “Xizmat haqi faol” va summa; yoqilsa video qo‘llanmadagi jami summa eskiradi.
