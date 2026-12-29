@@ -302,7 +302,7 @@ async function onTelegram(u: Update) {
   const stamp = when(new Date().toISOString());
   let tail = '', alert = '';
   if (res === 'approved') {
-    tail = `✅ <b>Tasdiqlandi</b> — ${stamp}\nKafe ishga tushdi` + (a?.plan_paid_until ? `, tarif ${day(a.plan_paid_until)} gacha.` : '.');
+    tail = `✅ <b>Tasdiqlandi</b> — ${stamp}\nDo‘kon ishga tushdi` + (a?.plan_paid_until ? `, tarif ${day(a.plan_paid_until)} gacha.` : '.');
     alert = 'Tasdiqlandi — do‘kon ishga tushdi';
   } else if (res === 'rejected') {
     tail = `❌ <b>Rad etildi</b> — ${stamp}`; alert = 'Ariza rad etildi';

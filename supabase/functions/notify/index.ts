@@ -79,7 +79,7 @@ function customerText(o: Payload, status: string): string | null {
   const paidOnline = o.payment_status === 'PAID' || o.payment_status === 'REFUND_NEEDED';
   switch (status) {
     case 'TASDIQLANDI':
-      return `✅ Buyurtmangiz qabul qilindi\n${head}\n\nKafe tayyorlashni boshladi. ${o.pickup ? 'Tayyor bo‘lganda' : 'Kuryer yo‘lga chiqqanda'} yana xabar beramiz.` + (waitCard(o) ? `\n\n💳 Endi do‘kon kartasiga <b>${som(o.total)}</b> o‘tkazing. Karta raqami buyurtma sahifasida.` : '');
+      return `✅ Buyurtmangiz qabul qilindi\n${head}\n\nDo‘kon tayyorlashni boshladi. ${o.pickup ? 'Tayyor bo‘lganda' : 'Kuryer yo‘lga chiqqanda'} yana xabar beramiz.` + (waitCard(o) ? `\n\n💳 Endi do‘kon kartasiga <b>${som(o.total)}</b> o‘tkazing. Karta raqami buyurtma sahifasida.` : '');
     case 'TAYYOR':
       return o.pickup ? `🛍 Buyurtmangiz tayyor! Olib ketishingiz mumkin\n${head}\n\nManzil: ${esc(shop(o))}\n` + (o.payment_status === 'PAID' ? 'To‘langan' : `To‘lov: <b>${som(o.total)}</b> • ${PAY[o.payment_method] || o.payment_method}`) : null;
     case 'ON_THE_WAY':
@@ -87,7 +87,7 @@ function customerText(o: Payload, status: string): string | null {
         (o.courier_name ? `Kuryer: ${esc(o.courier_name)}${o.courier_phone ? ' • ' + esc(o.courier_phone) : ''}\n` : '') +
         (cash ? `Naqd tayyorlab qo‘ying: <b>${som(o.total)}</b>` : waitCard(o) ? `Do‘kon kartasiga o‘tkazma: <b>${som(o.total)}</b>. Chekni kuryerga ko‘rsating.` : `To‘langan — kuryerga pul berilmaydi.`);
     case 'YETKAZILDI':
-      return `🎉 Buyurtma ${o.pickup ? 'olib ketildi' : 'yetkazildi'}. Yoqimli ishtaha!\n${head}\n\nKafeni baholab qo‘ying — boshqalarga yordam beradi.`;
+      return `🎉 Buyurtma ${o.pickup ? 'olib ketildi' : 'yetkazildi'}. Yoqimli ishtaha!\n${head}\n\nDo‘konni baholab qo‘ying — boshqalarga yordam beradi.`;
     case 'RAD_ETILDI':
       if (o.pickup && o.missed) return `⚠️ Buyurtma olib ketilmadi va yopildi\n${head}`;
       return `❌ Do‘kon buyurtmani qabul qila olmadi\n${head}\n\n` + (o.reason ? `Sabab: ${esc(o.reason)}\n` : '') +
