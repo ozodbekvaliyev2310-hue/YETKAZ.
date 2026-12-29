@@ -39,6 +39,27 @@ export function ProBoard() {
   );
 }
 
+/** "YETKAZ sizga nima berdi" (055): shu oydagi haqiqiy raqamlar, taxmin yo'q */
+export function ProMonth() {
+  const [d, setD] = useState<{ orders: number; revenue: number; customers: number } | null>(null);
+  useEffect(() => {
+    const f = () => { if (!document.hidden) supabase.rpc('store_month').then(({ data, error }) => { if (!error) setD(data as { orders: number; revenue: number; customers: number }); }); };
+    f(); const t = setInterval(f, 60000); return () => clearInterval(t);
+  }, []);
+  if (!d) return null; // pastdagi 7 kunlik karta xatoni o'zi aytadi
+  return (
+    <section className="card pro-box">
+      <div className="pro-head"><h2>YETKAZ shu oy sizga nima berdi</h2></div>
+      <div className="pm-row">
+        <div><strong className="tabular">{d.orders}</strong><span>zakaz</span></div>
+        <div className="wide"><strong className="tabular">{fmt(Number(d.revenue))}</strong><span>tushum</span></div>
+        <div><strong className="tabular">{d.customers}</strong><span>yangi mijoz</span></div>
+      </div>
+      <span className="hint">{d.orders ? 'Faqat tugagan zakazlar. Tushumga yetkazish puli qo‘shilmagan.' : 'Birinchi zakaz tugagach, raqamlar shu yerda chiqadi.'}</span>
+    </section>
+  );
+}
+
 interface Review { id: number; rating: number; comment: string | null; name: string; at: string }
 /** Admin → Mijozlar: oxirgi 30 ta baho va izoh */
 export function Reviews() {

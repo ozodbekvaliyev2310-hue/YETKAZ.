@@ -16,7 +16,7 @@ import {
 } from '@/lib/format';
 import type { CourierApplication, Order, OrderStatus, Plan, Product, Profile, StockMode, Store } from '@/lib/types';
 import { Empty, ErrorBox, Img, Loader, Modal, ModalHead, StatCard } from '../ui';
-import { CardButton, ProductCard, QrModal } from '../Catalog';
+import { ProductCard } from '../Catalog';
 import { removeImages, uploadToImages } from '@/lib/upload';
 import { promoEnd, promoUntilLabel } from '@/lib/promo';
 import { DeliveryEditor, LocationPicker, ScheduleEditor, type DeliveryValue, type LocValue } from '../StoreForm';
@@ -752,7 +752,6 @@ export function StoreSettings({ store, onSaved }: { store: Store; onSaved: () =>
   const started = useRef(false);
   useEffect(() => { if (!started.current) { started.current = true; return; } if (uploads.current.length || !eq(f, base.current)) writeDraft(dk, { f, uploads: uploads.current, base: base.current }); else clearDraft(dk); }, [f, dk]);
   const [busy, setBusy] = useState(false);
-  const [qr, setQr] = useState(false);
   const track = async (p: Promise<string>) => { const u = await p; uploads.current.push(u); return u; };
 
   const save = async () => {
@@ -807,14 +806,7 @@ export function StoreSettings({ store, onSaved }: { store: Store; onSaved: () =>
 
   return (
     <div className="col g-4">
-      <div className="between wrap">
-        <h2 style={{ fontSize: 20, fontWeight: 800 }}>Kafe sozlamalari</h2>
-        <div className="row g-2 wrap">
-          <button type="button" className={'btn btn-sm ' + (f.is_open ? 'btn-soft' : 'btn-danger-soft')} onClick={() => { touched.current = true; setF({ ...f, is_open: !f.is_open }); }}>{f.is_open ? 'Buyurtma qabul qilinadi' : 'Qabul to‘xtatilgan'}</button>
-          <button type="button" className="btn btn-outline btn-sm" onClick={() => setQr(true)}>QR kod</button>
-          <CardButton store={store} />
-        </div>
-      </div>
+      <h2 style={{ fontSize: 20, fontWeight: 800 }}>Kafe sozlamalari</h2>
 
       <section className="card col g-3 set-sec">
         <h3>Asosiy ma’lumotlar</h3>
@@ -941,7 +933,6 @@ export function StoreSettings({ store, onSaved }: { store: Store; onSaved: () =>
       <div className="save-bar">
         <button type="button" className="btn btn-primary" disabled={busy} onClick={save}>{busy ? 'Saqlanmoqda...' : 'O‘zgarishlarni saqlash'}</button>
       </div>
-      <QrModal kit duty store={store} open={qr} onClose={() => setQr(false)} />
     </div>
   );
 }

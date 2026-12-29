@@ -32,6 +32,16 @@ export function usePhotoEditor() {
   return { edit, editor: job ? <Editor key={job.url} job={job} /> : null };
 }
 
+/** Rasm ramkani to'ldirmasa, bo'sh joyga o'sha rasmning xira nusxasi tushadi (oq chet chiqmaydi). Kichraytirib kattalashtirish: hamma telefonda ishlaydi */
+function softCopy(img: HTMLImageElement, nat: { w: number; h: number }, rot: number, ratio: number): HTMLCanvasElement {
+  const c = document.createElement('canvas'); c.width = 24; c.height = Math.max(1, Math.round(24 / ratio));
+  const g = c.getContext('2d'); if (!g) return c;
+  const s = rot % 2 ? { w: nat.h, h: nat.w } : nat, k = Math.max(c.width / s.w, c.height / s.h);
+  g.imageSmoothingQuality = 'high'; g.translate(c.width / 2, c.height / 2); g.rotate((rot * Math.PI) / 2); g.scale(k, k);
+  g.drawImage(img, -nat.w / 2, -nat.h / 2, nat.w, nat.h);
+  return c;
+}
+
 interface View { z: number; x: number; y: number; rot: number }
 const MAX = 4; // eng ko'pi bilan 4 marta kattalashadi
 
@@ -52,6 +62,7 @@ function Editor({ job }: { job: Job }) {
     return () => ro.disconnect();
   }, []);
 
+  const soft = !(job.ratio === 1 && !job.sharp); // logo va profil rasmida emas: ular oq fonda toza ko'rinadi
   const size = (rot: number) => (nat ? (rot % 2 ? { w: nat.h, h: nat.w } : nat) : { w: 1, h: 1 });
   const cover = (rot: number) => { const s = size(rot); return Math.max(1 / s.w, 1 / job.ratio / s.h); }; // ramka eni = 1
   const minZ = (rot: number) => { const s = size(rot); return Math.min(1 / s.w, 1 / job.ratio / s.h) / cover(rot); };
@@ -106,6 +117,10 @@ function Editor({ job }: { job: Job }) {
       const c = document.createElement('canvas'); c.width = W; c.height = H;
       const g = c.getContext('2d'); if (!g) throw new Error('Brauzer rasmni qayta ishlay olmadi');
       g.fillStyle = '#FFFFFF'; g.fillRect(0, 0, W, H); g.imageSmoothingQuality = 'high';
+      if (soft && v.z < 0.999) {
+        const a = softCopy(img.current, nat, v.rot, job.ratio), b = document.createElement('canvas'); b.width = 96; b.height = Math.max(1, Math.round(96 / job.ratio));
+        const m = b.getContext('2d'); if (m) { m.imageSmoothingQuality = 'high'; m.drawImage(a, 0, 0, b.width, b.height); g.drawImage(b, 0, 0, W, H); }
+      }
       g.translate(W / 2 + v.x * W, H / 2 + v.y * W); g.rotate((v.rot * Math.PI) / 2); g.scale(k * W, k * W);
       g.drawImage(img.current, -nat.w / 2, -nat.h / 2, nat.w, nat.h);
       const b = await new Promise<Blob | null>((r) => c.toBlob(r, 'image/jpeg', 0.96));
@@ -115,6 +130,8 @@ function Editor({ job }: { job: Job }) {
     } catch (e) { setBusy(false); setErr((e as Error).message || 'Rasmni saqlab bo‘lmadi'); }
   };
 
+  const [back, setBack] = useState('');
+  useEffect(() => { if (soft && nat && img.current) try { setBack(softCopy(img.current, nat, v.rot, job.ratio).toDataURL()); } catch { /* oq qoladi */ } }, [soft, nat, v.rot, job.ratio]);
   const px = nat ? cover(v.rot) * v.z * box.w : 0;
   const lo = nat ? minZ(v.rot) : 1;
   // Ramkaga manbadan nechta piksel tushyapti: 700 dan kam bo'lsa telefonda xira chiqadi (logo kichik ko'rinadi, unga 300 yetadi)
@@ -125,6 +142,8 @@ function Editor({ job }: { job: Job }) {
         <div className="pe-head"><strong>{job.title}</strong><span>{job.hint || 'Suring va kattalashtiring. Ramkada ko‘ringani saytda chiqadi.'}</span></div>
         <div ref={frame} className="pe-frame" style={{ aspectRatio: String(job.ratio), maxWidth: job.ratio < 1.2 ? 340 : undefined }} tabIndex={0} aria-label="Rasmni surish" onKeyDown={keys}
           onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onLostPointerCapture={up}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {back && v.z < 0.999 && <img className="pe-fill" src={back} alt="" draggable={false} />}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img ref={img} src={job.url} alt="" draggable={false} onLoad={(e) => setNat({ w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })}
             style={nat ? { width: nat.w * px, height: nat.h * px, left: box.w / 2 + v.x * box.w, top: box.h / 2 + v.y * box.w, transform: 'translate(-50%, -50%) rotate(' + v.rot * 90 + 'deg)' } : { opacity: 0 }} />

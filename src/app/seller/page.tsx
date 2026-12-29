@@ -11,12 +11,12 @@ import type { Store } from '@/lib/types';
 import { AccessDenied, PanelLoading, PanelShell, usePanelAccess, type NavItem } from '@/components/panel/PanelShell';
 import Link from 'next/link';
 import { Img } from '@/components/ui';
-import { CardButton, QrModal, QrWelcome } from '@/components/Catalog';
+import { QrModal } from '@/components/Catalog';
 import { storeCover } from '@/lib/art';
 import { dateLabel, planDue, planPrice, SUPPORT_TG, SUPPORT_TG_URL, expiryWhen, nextOpenShort, storeOpenNow } from '@/lib/format';
 import { PanelPasswords } from '@/components/panel/PanelPasswords';
 import { AlertSetup, OwnerAlerts, StoreAlertWarn } from '@/components/panel/AlertSetup';
-import { ProBoard, Reviews } from '@/components/panel/ProBoard';
+import { ProBoard, ProMonth, Reviews } from '@/components/panel/ProBoard';
 import { doorPath, panelHere, panelInfo } from '@/lib/panels';
 import { NEW_COUNT, OPEN_ORDERS } from '@/components/OrderBell';
 import { PlatformPay } from '@/components/PlatformPay';
@@ -57,7 +57,6 @@ function StoreHero({ store, boss, sells, planName, onChanged }: { store: Store; 
       <div className="store-hero-actions">
         <Link href={'/store/?slug=' + encodeURIComponent(store.slug)} className="btn btn-outline btn-sm">Mijoz ko‘rinishi</Link>
         <button type="button" className="btn btn-outline btn-sm" onClick={() => setQr(true)}>QR kod</button>
-        {boss && <CardButton store={store} />}
         {(boss || (sells && live && !byAdmin)) && (
           <button type="button" className={'btn btn-sm ' + (store.is_open ? 'btn-outline' : 'btn-primary')} disabled={busy} onClick={toggle}>
             {store.is_open ? 'Vaqtincha yopish' : 'Qabulni yoqish'}
@@ -173,7 +172,7 @@ export default function SellerPage() {
   if (needsPassword(profile) && (!isOwner || store.status === 'APPROVED')) return <OwnerPassword storeName={store.name} />;
 
   return (
-    <PanelShell role={isOwner ? 'seller' : profile.role} title={tf('{0} paneli', here.title)} icon={here.icon} subtitle={store.name} nav={nav} section={section} onSection={setSection} warn={warn} viewOrders={boss} noGuide={isOwner}
+    <PanelShell role={isOwner ? 'seller' : profile.role} title={tf('{0} paneli', here.title)} icon={here.icon} subtitle={store.name} nav={nav} section={section} onSection={setSection} warn={warn} viewOrders={boss} noGuide={isOwner || section !== nav[0].key}
       hero={(section === 'orders' || section === 'store') && <StoreHero store={store} boss={boss} sells={sells} planName={plan?.name} onChanged={loadStore} />}>
       {isOwner && (
         <div className="col g-4">
@@ -182,6 +181,7 @@ export default function SellerPage() {
           {store.status === 'APPROVED' && left <= 864e5 && due.amount !== 0 && <PlatformPay amount={due.amount} planName={due.plan?.name} storeName={store.name} app={store} phone={store.phone} renew />}
           {store.status === 'PENDING' && <div className="notice">Do‘kon hali tasdiqlanmagan. Tasdiqlangach panellar to‘liq ishlaydi.</div>}
           {store.status === 'APPROVED' && <FirstSteps store={store} />}
+          <ProMonth />
           <ProBoard />
           <PayoutSettings storeId={store.id} />
           <div className="card col g-1" style={{ padding: 15, fontSize: 13.5 }}>
@@ -199,7 +199,7 @@ export default function SellerPage() {
       {section === 'orders' && boss && store.status === 'APPROVED' && <StoreAlertWarn />}
       {section === 'orders' && <OrdersBoard store={store} onNewCount={setNewCount} view={!sells} />}
       {/* Yordamchi kartalar buyurtmalardan keyin — ish paytida birinchi bo'lib buyurtma ko'rinadi */}
-      {section === 'orders' && <div className="after-orders">{boss ? <TelegramReminders hideWhenLinked kind="admin" /> : <AlertSetup place="bottom" />}{boss && store.status === 'APPROVED' && !!paid && left > 0 && <QrWelcome store={store} />}</div>}
+      {section === 'orders' && <div className="after-orders">{boss ? <TelegramReminders hideWhenLinked kind="admin" /> : <AlertSetup place="bottom" />}</div>}
       {section === 'products' && <ProductsAdmin store={store} plan={plan} />}
       {section === 'staff' && <StaffAdmin store={store} onChange={() => setBump((n) => n + 1)} />}
       {section === 'panels' && <PanelPasswords store={store} onChange={() => setBump((n) => n + 1)} />}

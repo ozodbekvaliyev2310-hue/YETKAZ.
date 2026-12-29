@@ -482,11 +482,6 @@ function useQrSvg(link: string, enabled = true) {
 }
 
 /** Admin paneldagi tugma: bosmaxona vizitkasini yuklab beradi */
-export function CardButton({ store }: { store: QrStore }) {
-  const { download } = useQrActions(store);
-  return <button type="button" className="btn btn-soft btn-sm" onClick={() => download('card')}>QR vizitka yuklab olish</button>;
-}
-
 /** Shart bo'lgan uch xil QR: nechta kerakligi, yuklab olish va (Admin panelida) "chiqardim" belgisi */
 export function QrKit({ store, duty }: { store: QrStore & { qr_done?: string[] }; duty?: boolean }) {
   const { toast } = useApp();
@@ -521,39 +516,6 @@ export function QrKit({ store, duty }: { store: QrStore & { qr_done?: string[] }
         </div>
       )}
     </div>
-  );
-}
-
-const welcomeKey = (id: string) => 'yetkaz:qr-welcome:' + id;
-
-/** Do'kon ochilgandan keyin panel tepasida chiqadigan "QR tayyor" kartasi. Yopilsa shu qurilmada qayta chiqmaydi — QR tugmasi panelda doim turadi */
-export function QrWelcome({ store }: { store: QrStore & Pick<Store, 'id' | 'qr_done'> }) {
-  const [show, setShow] = useState(false);
-  const { link, local, download, copy, shareTelegram } = useQrActions(store);
-  useEffect(() => {
-    try { setShow(localStorage.getItem(welcomeKey(store.id)) !== '1'); } catch { setShow(true); }
-  }, [store.id]);
-  const svg = useQrSvg(link, show);
-  if (!show) return null;
-  const close = () => { try { localStorage.setItem(welcomeKey(store.id), '1'); } catch { /* xotira yopiq bo'lsa shu safar yashiriladi */ } setShow(false); };
-  return (
-    <section className="qr-welcome" aria-label="Do‘kon QR kodi">
-      <button type="button" className="qr-welcome-close" onClick={close} aria-label="Yopish">✕</button>
-      <div className="qr-welcome-code" dangerouslySetInnerHTML={{ __html: svg }} />
-      <div className="qr-welcome-body">
-        <strong className="qr-welcome-title">{tj('Tabriklaymiz! «{0}» ochildi', store.name)}</strong>
-        <p className="qr-welcome-sub">Bu sizning doimiy QR kodingiz. Mijoz skanerlasa — to‘g‘ri sizning menyuingiz ochiladi. Kafe nomini o‘zgartirsangiz ham QR ishlayveradi.</p>
-        <p className="qr-welcome-sub"><strong>Do‘kon ochish sharti: shu uchtasini chiqarib, joyiga qo‘ying.</strong></p>
-        <QrKit store={store} duty />
-        {local && <div className="notice red">Bu sinov manzili. Serverga qo‘yganda .env da NEXT_PUBLIC_SITE_URL ni haqiqiy domen qiling — QR o‘sha manzilga ishlaydi.</div>}
-        <div className="qr-welcome-actions">
-          <button type="button" className="btn btn-outline btn-sm" onClick={() => download('png')}>PNG</button>
-          <button type="button" className="btn btn-outline btn-sm" onClick={() => download('svg')}>SVG</button>
-          <button type="button" className="btn btn-soft btn-sm" onClick={copy}>Havoladan nusxa</button>
-          <button type="button" className="btn btn-soft btn-sm" onClick={shareTelegram}>Telegramda ulashish</button>
-        </div>
-      </div>
-    </section>
   );
 }
 

@@ -703,7 +703,7 @@ Arizada va Kafe sozlamalarida har tuman qatorida “Mahallani tanlash” bor: bu
 
 ## 60. Video qo‘llanma
 - “Do‘kon ochish” (Tariflar) va “Kafe ochish” sahifalarida karta turadi (`components/GuideVideo.tsx`). Ixtiyoriy: bosilmaguncha video yuklanmaydi. Ichida 12 ta bo‘limga o‘tish tugmasi bor.
-- Fayl: `public/qollanma/dokon-ochish-4.mp4`. Almashtirilsa raqami oshiriladi (`-4`), `GuideVideo.tsx` da nom, uzunlik va bo‘lim soniyalari yangilanadi. Tarif narxi, sinov kuni yoki joylar soni o‘zgarsa, video ham eskiradi.
+- Fayl: `public/qollanma/dokon-ochish-5.mp4`. Almashtirilsa raqami oshiriladi (`-4`), `GuideVideo.tsx` da nom, uzunlik va bo‘lim soniyalari yangilanadi. Tarif narxi, sinov kuni yoki joylar soni o‘zgarsa, video ham eskiradi.
 - Ariza oynasida har bosqich endi tepasidan ochiladi.
 
 ## 61. Jonli sayt tekshiruvi (045)
@@ -823,3 +823,10 @@ Ariza yuborilgach (`/pricing/` va `/panel/`) “Ilovani o‘rnating: yopiq bo‘
 - **Muzlagan do‘kon** = admin “Muzlatish” bosgan yoki tarifi tugagan. Mijozga ko‘rinmaydi, 4 ta paneli ham ochilmaydi (bazada `store_frozen()`, ekranda `Frozen.tsx`). Mahsulot, zakaz va mijozlar o‘chmaydi. Egasining panelida to‘lov kartasi chiqadi.
 - Oxirgi 24 soatdagi tugallanmagan zakaz bo‘lsa, panel o‘sha tugaguncha ishlaydi, yangi zakaz tushmaydi.
 - **7 → Do‘konlar:** bitta ro‘yxat, ishlayotganlar tepada, muzlaganlar pastda. “To‘lov qildi — ochish” bosilsa do‘kon va panellari ochiladi. Moderatsiya bo‘limi olib tashlandi: tarif, individual narx va ko‘rinish “Tarif va ko‘rinish” tugmasida.
+
+## 75. 29-dekabr: egasi uchun qulaylik (055)
+
+- **Do‘kon tayyorligi** (`FirstSteps.tsx`): 5 ta taom, yetkazish narxi, QR, muqova, logo, zakaz ovozi. Foizda ko‘rinadi, 100% bo‘lsa yo‘qoladi. Asosiy 3 tasi bajarilgach yashirsa ham bo‘ladi.
+- **YETKAZ shu oy sizga nima berdi** (`ProMonth`, `store_month()`): shu oyda tugagan zakaz, tushum va yangi mijoz. Faqat haqiqiy raqam.
+- **Rasm cheti:** tik rasm qo‘yilsa bo‘sh joy o‘sha rasmning xira nusxasi bilan to‘ladi (`PhotoEditor.tsx`). Logo va profil rasmida oq qoladi.
+- Takroriy QR tugmalari va har bo‘limdagi yo‘riqnoma ro‘yxati olib tashlandi. Hamma hududda yetkazish narxi bir xil bo‘lsa, do‘kon sahifasida darrov narx ko‘rinadi.

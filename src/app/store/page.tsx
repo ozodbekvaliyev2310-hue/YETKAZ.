@@ -10,7 +10,7 @@ import { useApp } from '@/lib/app';
 import { errText, supabase } from '@/lib/supabase';
 import { LoadMore } from '@/components/Net';
 import { WindowList } from '@/components/WindowList';
-import { mfyLine, deliveryQuote, monogram, nextOpenLabel, prettyPhone, ratingLabel, storeOpenNow, districtIdOf, todayHours } from '@/lib/format';
+import { fmt, mfyLine, deliveryQuote, monogram, nextOpenLabel, prettyPhone, ratingLabel, storeOpenNow, districtIdOf, todayHours } from '@/lib/format';
 import { TIcon } from '@/components/Icons';
 import { storeArt, storeCover } from '@/lib/art';
 import { cachedStore, getPeek, keepStore, loadStore, type StoreBundle } from '@/lib/store-cache';
@@ -183,6 +183,9 @@ function StoreInner() {
 
   const open = storeOpenNow(store);
   // narx faqat shu kafening o'z sozlamasidan
+  // Hamma hududda narx bir xil bo'lsa, manzil so'ramasdan aytamiz (bosh sahifadagi kartada ham shu narx turadi)
+  const fees = new Set((store.delivery_areas || []).flatMap((a) => [a.fee ?? store.delivery_fee, ...(a.mfys || []).map((m) => m.fee ?? a.fee ?? store.delivery_fee)]));
+  const oneFee = fees.size === 1 ? ([...fees][0] ?? null) : null;
   const quote = deliveryQuote(store, districtIdOf(districts, location.regionId, location.city), 0, location.mfy);
   const promo = activePromo(store);
   const regionName = (regions || []).find((r) => r.id === store.region_id)?.name;
@@ -248,7 +251,7 @@ function StoreInner() {
       {total > 0 && quote.status === 'off' && !store.pickup_enabled && <div className="notice red">Bu kafe hozir yetkazib bermayapti. Hozircha buyurtma berib bo‘lmaydi.</div>}
       {total > 0 && approx && quote.status !== 'off' && (
         <div className="notice between wrap g-2">
-          <span>Yetkazish narxi manzilingizga qarab hisoblanadi.</span>
+          <span>{oneFee === null ? 'Yetkazish narxi manzilingizga qarab hisoblanadi.' : oneFee ? tf('Yetkazish {0}. Aniq manzilingizni belgilang.', fmt(oneFee)) : 'Bepul yetkazish. Aniq manzilingizni belgilang.'}</span>
           <button type="button" className="btn btn-primary btn-sm" onClick={() => setLocOpen(true)}>Manzilimni belgilash</button>
         </div>
       )}
