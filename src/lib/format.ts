@@ -359,8 +359,35 @@ export const SUPPORT_TG_URL = 'https://t.me/ozodbekvaliyevv';
 
 /** Ariza raqami: chiroyli 4 xonali son (masalan 7676), bazada beriladi — 015. Admin panelda va Telegramda bir xil */
 export const appCode = (s: { id: string; app_no?: number | null }) => '#' + (s.app_no ?? s.id.replace(/-/g, '').slice(0, 6).toUpperCase());
-/** Buyurtma raqami o'qishga oson ko'rinishda: 100023 → #100 023 */
-export const orderNo = (id: number | string) => '#' + String(id).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0');
+/**
+ * Zakaz raqami: yetkaz2023, yetkaz1010 — har zakazniki boshqa va ketma-ket emas. Bazadagi tartib raqamidan hisoblanadi, joy egallamaydi.
+ * Birinchi 9 000 zakaz 4 xonali, keyingi 90 000 tasi 5 xonali va hokazo; hech qachon takrorlanmaydi (ko'paytuvchi hajm bilan o'zaro tub).
+ * Xuddi shu qoida supabase/functions/notify/index.ts da ham bor: birini o'zgartirsangiz, ikkinchisini ham.
+ */
+const CODE_FROM = 100001, CODE_MUL = [3671, 37717, 377173, 3771731, 37717313], CODE_ADD = 1023;
+export function orderCode(id: number): number | null {
+  let k = id - CODE_FROM;
+  if (!Number.isInteger(k) || k < 0) return null;
+  for (let t = 0; t < CODE_MUL.length; t++) {
+    const size = 9000 * 10 ** t;
+    if (k < size) return size / 9 + ((k * CODE_MUL[t] + CODE_ADD) % size);
+    k -= size;
+  }
+  return null;
+}
+/** yetkaz2023 → bazadagi id (qidiruv uchun) */
+export function orderIdOf(code: number): number | null {
+  const t = String(code).length - 4;
+  if (!Number.isInteger(code) || t < 0 || t >= CODE_MUL.length) return null;
+  const size = 9000 * 10 ** t;
+  let [a, b, x, y] = [CODE_MUL[t], size, 1, 0]; // ko'paytuvchining teskarisi (Evklid)
+  while (b) { const q = Math.floor(a / b); [a, b] = [b, a - q * b]; [x, y] = [y, x - q * y]; }
+  const v = code - size / 9 - CODE_ADD;
+  const k = Number((BigInt(((v % size) + size) % size) * BigInt(((x % size) + size) % size)) % BigInt(size));
+  let before = 0; for (let i = 0; i < t; i++) before += 9000 * 10 ** i;
+  return CODE_FROM + before + k;
+}
+export const orderNo = (id: number | string) => { const c = orderCode(Number(id)); return c === null ? '#' + id : 'yetkaz' + c; };
 /** Jurnal matnidagi buyurtma raqamlari ham shu ko'rinishda */
 export const orderNoText = (t: string) => t.replace(/#(\d{6,})/g, (_, n) => orderNo(n));
 

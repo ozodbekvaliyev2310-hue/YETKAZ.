@@ -191,7 +191,7 @@ export function OrdersBoard({ store, onNewCount, view = false }: { store: Store;
         <div className="kpi"><span>Bugun</span><strong className="tabular">{counts.today}</strong></div>
       </div>
       <div className="toolbar">
-        <input className="input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Qidirish: #100 001, telefon yoki ism" />
+        <input className="input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Qidirish: yetkaz2023, telefon yoki ism" />
         <SoundButton tune="order" />
         <NotifyToggle testTitle={'🔔 ' + store.name} testUrl="/seller/" />
       </div>
@@ -210,7 +210,7 @@ export function OrdersBoard({ store, onNewCount, view = false }: { store: Store;
       {orders === null ? (bad ? <ErrorBox text={bad} onRetry={() => load()} /> : <Loader kind="list" />) : !orders.length ? <Empty>{q ? 'Qidiruv bo‘yicha buyurtma topilmadi.' : 'Bu bo‘limda buyurtma yo‘q.'}</Empty> : orders.map((o) => (
         <article key={o.id} className={'card oc' + (o.status === 'YANGI' ? ' new' : '')} style={busyId === o.id ? { opacity: 0.6 } : undefined}>
           <header className="oc-head">
-            <div><strong>{orderNo(o.id)}</strong><span>{dateTimeLabel(o.created_at)}</span></div>
+            <div><strong>{orderNo(o.id)}</strong><span>{tj('Buyurtma vaqti: {0}', dateTimeLabel(o.created_at))}</span></div>
             <span className={'badge ' + (o.status === 'BEKOR' || o.status === 'RAD_ETILDI' ? 'badge-red' : 'badge-green')}>{statusOf(o)}</span>
           </header>
           {o.pickup && <span className="badge badge-ink" style={{ alignSelf: 'flex-start' }}>{tj('{0}Olib ketish — mijoz o‘zi keladi', <TIcon name="building-store" size={14} sw={2.2} />)}</span>}
@@ -716,7 +716,7 @@ export function StoreSettings({ store, onSaved }: { store: Store; onSaved: () =>
   const { toast, districts } = useApp();
   const dk = 'sozlama_' + store.id;
   const fresh = () => ({
-    name: store.name, category: store.category, description: store.description, phone: store.phone,
+    name: store.name, category: store.category, description: store.description, phone: store.phone, dphone: store.delivery_phone || '',
     loc: { regionId: store.region_id, district: store.district, mfy: store.mfy || '', address: store.address, landmark: store.landmark, lat: store.lat, lng: store.lng } as LocValue,
     schedule: store.schedule, dl: { fee: store.delivery_fee, freeFrom: store.free_from, areas: store.delivery_areas || [], mode: deliveryMode(store.delivery_fee, store.delivery_areas || []) } as DeliveryValue, minOrder: String(store.min_order || 0),
     is_open: store.is_open, banner_url: store.banner_url, logo_url: store.logo_url, storefront_url: store.storefront_url,
@@ -759,6 +759,7 @@ export function StoreSettings({ store, onSaved }: { store: Store; onSaved: () =>
   const save = async () => {
     if (f.name.trim().length < 2) { toast('Nomini kiriting', 'error'); return; }
     const tel = normalizePhone(f.phone); if (!tel) { toast('Do‘kon telefonini to‘liq yozing: +998 70 888 88 88', 'error'); return; }
+    const dtel = f.dphone.replace(/\D/g, '').length > 3 ? normalizePhone(f.dphone) : ''; if (dtel === null) { toast('Yetkazish raqamini to‘liq yozing yoki bo‘sh qoldiring', 'error'); return; }
     const prep = f.prep.trim() ? Math.round(Number(f.prep)) : null;
     if (prep !== null && !(prep >= 5 && prep <= 180)) { toast('Tayyorlash vaqti 5–180 daqiqa bo‘lsin', 'error'); return; }
     const se = scheduleError(f.schedule); if (se) { toast(se, 'error'); return; }
@@ -785,6 +786,7 @@ export function StoreSettings({ store, onSaved }: { store: Store; onSaved: () =>
       region_id: f.loc.regionId, district: f.loc.district, mfy: f.loc.mfy.trim(), address: f.loc.address.trim(), landmark: f.loc.landmark.trim(), lat: f.loc.lat, lng: f.loc.lng,
       schedule: f.schedule, delivery_fee: dl.fee, free_from: f.dl.freeFrom, delivery_areas: dl.areas, min_order: minOrder, ...(f.is_open !== store.is_open && touched.current ? { is_open: f.is_open } : {}),
       banner_url: f.banner_url, logo_url: f.logo_url, storefront_url: f.storefront_url, prep_minutes: prep,
+      ...(store.delivery_phone !== undefined ? { delivery_phone: dtel || null } : {}),
       ...(store.pickup_enabled !== undefined ? { pickup_enabled: f.pickup, loyalty_every: f.loyalty ? every : null, loyalty_pct: f.loyalty ? lpct : null } : {}),
       ...(store.needs_courier !== undefined && f.needCourier !== store.needs_courier ? { needs_courier: f.needCourier } : {}),
       // faqat 008 ishga tushgan bo'lsa va o'zgargan bo'lsa (aks holda saqlash buzilmasin)
@@ -821,6 +823,7 @@ export function StoreSettings({ store, onSaved }: { store: Store; onSaved: () =>
         <div><label className="field-label">Tavsif</label><textarea aria-label="Tavsif" className="textarea" rows={2} maxLength={300} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></div>
         <div className="grid-2">
           <div><label className="field-label" htmlFor="st-phone">Do‘kon telefoni</label><PhoneInput id="st-phone" value={f.phone} onChange={(phone) => setF((x) => ({ ...x, phone }))} /><p className="hint">Mijozlar shu raqamga qo‘ng‘iroq qiladi</p></div>
+          <div><label className="field-label" htmlFor="st-dphone">Yetkazishga mas’ul raqam (ixtiyoriy)</label><PhoneInput id="st-dphone" value={f.dphone} onChange={(dphone) => setF((x) => ({ ...x, dphone }))} /><p className="hint">Zakaz 5 daqiqada qabul qilinmasa, mijozga shu raqam chiqadi. Bo‘sh bo‘lsa — do‘kon telefoni</p></div>
           <div><label className="field-label">O‘rtacha tayyorlash, daqiqa</label><input aria-label="O‘rtacha tayyorlash, daqiqa" className="input tabular" type="number" min={5} max={180} value={f.prep} onChange={(e) => setF({ ...f, prep: e.target.value })} placeholder="Masalan: 20" /></div>
         </div>
       </section>

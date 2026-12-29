@@ -854,3 +854,11 @@ Ariza yuborilgach (`/pricing/` va `/panel/`) “Ilovani o‘rnating: yopiq bo‘
 
 - Qatorda 1 ta yoki 2 ta: PRO panelida va Admin → Do‘kon sozlamalarida (`LayoutCard`, `store_set_layout`). 7-panelda bu tanlov yo‘q.
 - Sotuvchi → Yetkazish: qabul qilish, tayyorlash, yo‘lga chiqish va topshirish bitta joyda (`DeliveryBoard.tsx`).
+
+## 79. Chiroyli zakaz raqami, manzil xotirasi, mas’ul raqam (059)
+
+- **Zakaz raqami:** `yetkaz2023`. Bazada saqlanmaydi: tartib raqamidan hisoblanadi (`orderCode`, `src/lib/format.ts` va `supabase/functions/notify/index.ts` — ikkalasi bir xil bo‘lishi shart), hech qachon takrorlanmaydi. Panelda `yetkaz2023` yoki `2023` deb qidiriladi.
+- **Manzil xotirasi:** oxirgi 6 ta manzil faqat mijoz telefonida (`src/lib/old-places.ts`). Tuman yoki mahalla almashsa shu joydagi eski manzil tiklanadi; do‘kon hozirgi manzilga yetkazmasa “Oldingi manzilingiz” chiqadi.
+- Mahalla tanlanmaguncha yetkazish narxi summaga qo‘shilmaydi (“Yetkazishsiz”).
+- **Mas’ul raqam:** `stores.delivery_phone` (Admin → Do‘kon sozlamalari). 5 daqiqada qabul qilinmasa kuzatish sahifasida chiqadi va ulangan mijozga xabar boradi (`slow`, `order_rings.slow_at`). Bo‘sh bo‘lsa do‘kon telefoni.
+- “Savatga o‘tish” paneli faqat do‘kon sahifasida. Xodim xabarlarida buyurtma berilgan aniq vaqt bor.

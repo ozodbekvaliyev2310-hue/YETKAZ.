@@ -79,7 +79,7 @@ export function DeliveryBoard({ store }: { store: Store }) {
         return (
           <div key={o.id} className="card kr-card">
             <div className="between g-2"><strong className="kr-id">{orderNo(o.id)}</strong><span className="badge badge-green">{statusOf(o)}</span></div>
-            <span className="kr-meta">{dateTimeLabel(o.created_at)}</span>
+            <span className="kr-meta">{tj('Buyurtma vaqti: {0}', dateTimeLabel(o.created_at))}</span>
             <OrderItems items={o.order_items} compact prices={false} />
             <div className="kr-route"><div className="kr-stop">
               <span className="kr-dot to"><TIcon name="home" size={16} sw={2} /></span>

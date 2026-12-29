@@ -20,6 +20,7 @@ import type { CartItem, PaymentMethod, Product, Store, UserLocation } from '@/li
 import { ErrorBox, Img, Loader, Stepper } from '@/components/ui';
 import { AddressFields } from '@/components/AddressFields';
 import { SaveAs, SavedPick } from '@/components/AddressBook';
+import { recallPlace } from '@/lib/old-places';
 import { DeliveryPick } from '@/components/DeliveryPick';
 import { findPending, placeOrderOnce, type Placed } from '@/lib/place';
 import { clearDraft, takeDraft, writeDraft } from '@/lib/resume';
@@ -72,8 +73,9 @@ export default function CartPage() {
 
   useEffect(() => {
     if (profile) {
-      if (!profile.panel) setName((v) => v || profile.full_name); // panel hisobining nomi ("Sotuvchi") mijoz ismi emas
-      setPhone((v) => v || profile.phone);
+      const own = !profile.panel; // panel hisobining nomi ("Sotuvchi") mijoz ismi emas
+      setName((v) => v || guest.name || (own ? profile.full_name : ''));
+      setPhone((v) => (v && v !== '+998 ' ? v : guest.phone && guest.phone !== '+998 ' ? guest.phone : profile.phone));
       if (!location.mfy && profile.home_mfy && profile.home_region === location.regionId && profile.home_district === location.city) {
         setLocation({ ...location, mfy: profile.home_mfy });
       }
@@ -160,7 +162,9 @@ export default function CartPage() {
   const quote = pickup ? { ...place, status: 'ok' as const, fee: 0, free: false, areaFee: 0, partial: false, mfyMiss: false } : place;
   const toFree = store && !pickup && quote.status === 'ok' && !quote.free && store.free_from ? store.free_from - subtotal : 0;
   const service = cart.length && settings.service_fee_enabled ? settings.service_fee_amount : 0;
-  const total = afterDisc + quote.fee + service;
+  const needMfy = !pickup && quote.status === 'ok' && quote.partial; // mahalla tanlanmaguncha yetkazish narxi aniq emas: taxminiy summa ko'rsatilmaydi
+  const total = afterDisc + (needMfy ? 0 : quote.fee) + service;
+  const sumLabel = needMfy || (!pickup && quote.status === 'outside') ? 'Yetkazishsiz' : 'Jami to‘lov';
   const open = store ? storeOpenNow(store) : false;
   // Do‘kon belgilagan eng kam buyurtma (chegirmagacha bo'lgan summa bo'yicha, server ham shunday tekshiradi)
   const minOrder = pickup ? 0 : store?.min_order || 0;
@@ -220,6 +224,7 @@ export default function CartPage() {
     const l = !pickup && location.accuracy && !quote.partial ? fillPinned(location) : location; // nuqta belgilangan: yozilmagan joylar o'zi to'ladi
     const e = addressError(l); if (e) { setErr(e); return; }
     if (l !== location) setLocation(l);
+    setGuest({ name: name.trim(), phone: normalizePhone(phone) || phone }); // keyingi safar qayta yozilmaydi
     go(3);
   };
 
@@ -391,16 +396,16 @@ export default function CartPage() {
             <div className="co-rows">
               <div className="between"><span>Mahsulotlar</span><strong className="tabular">{fmt(subtotal)}</strong></div>
               {discount > 0 && <div className="between co-green"><span>{byBonus ? tf('Bonus ({0}%)', loyalty?.pct) : 'Chegirma'}</span><strong className="tabular">-{fmt(discount)}</strong></div>}
-              {pickup ? <div className="between"><span>Olib ketish</span><strong className="co-green">0 so‘m</strong></div> : <div className="between"><span>{tj('Yetkazish{0}', quote.status === 'ok' ? ' — ' + location.city : '')}</span><strong className={'tabular' + (quote.status === 'ok' && !quote.fee ? ' co-green' : '')}>{quote.status !== 'ok' ? 'joyni tanlang' : quote.fee ? fmt(quote.fee) : 'Bepul'}</strong></div>}
+              {pickup ? <div className="between"><span>Olib ketish</span><strong className="co-green">0 so‘m</strong></div> : <div className="between"><span>{tj('Yetkazish{0}', quote.status === 'ok' ? ' — ' + location.city : '')}</span><strong className={'tabular' + (quote.status === 'ok' && !quote.fee ? ' co-green' : '')}>{quote.status !== 'ok' ? 'joyni tanlang' : needMfy ? 'mahallani tanlang' : quote.fee ? fmt(quote.fee) : 'Bepul'}</strong></div>}
               {service > 0 && <div className="between"><span>Xizmat haqi</span><strong className="tabular">{fmt(service)}</strong></div>}
             </div>
-            <div className="co-total between"><strong>Jami to‘lov</strong><strong className="tabular">{fmt(total)}</strong></div>
+            <div className="co-total between"><strong>{sumLabel}</strong><strong className="tabular">{fmt(total)}</strong></div>
             {ready}
             <LoyaltyNote info={loyalty} />
           </div>
 
           <div className="co-bar">
-            <div className="co-sum"><span>Jami to‘lov</span><strong className="tabular">{fmt(total)}</strong></div>
+            <div className="co-sum"><span>{sumLabel}</span><strong className="tabular">{fmt(total)}</strong></div>
             <button type="button" className="btn btn-primary co-bar-btn" disabled={!!cartBlock} onClick={toAddress}>{cartBlock || 'Buyurtma berish'}</button>
           </div>
         </>
@@ -424,10 +429,13 @@ export default function CartPage() {
             <AddressFields deliver={{ store, subtotal }} regionId={location.regionId} district={location.city} mfy={location.mfy || ''}
               onChange={(v) => {
                 const moved = v.lat !== undefined && v.lng !== undefined;
+                const area = v.district !== location.city || v.regionId !== location.regionId;
+                const old = area || v.mfy !== location.mfy ? recallPlace(v.regionId, v.district, v.mfy, store || undefined, districts) : null;
+                if (old && !(moved === false && location.accuracy)) { setLocation(old); return; } // shu joyda oldin yozgan manzili
                 setLocation({ ...location, regionId: v.regionId, city: v.district, mfy: v.mfy,
                   ...(moved ? { lat: v.lat as number, lng: v.lng as number, accuracy: null } : {}),
                   // boshqa tuman tanlansa, eski ko‘cha va uy raqami qolib ketmasin
-                  ...(v.district !== location.city || v.regionId !== location.regionId ? { address: '', landmark: '' } : {}) });
+                  ...(area ? { address: '', landmark: '' } : {}) });
               }} />
             <HouseFields id="co" address={location.address} landmark={location.landmark} onChange={(v) => setLocation({ ...location, ...v })} />
             <SaveAs value={location} />
@@ -438,7 +446,7 @@ export default function CartPage() {
           <LoyaltyNote info={loyalty} />
           {err && <div className="notice red">{err}</div>}
           <div className="co-bar">
-            <div className="co-sum"><span>Jami to‘lov</span><strong className="tabular">{fmt(total)}</strong></div>
+            <div className="co-sum"><span>{sumLabel}</span><strong className="tabular">{fmt(total)}</strong></div>
             <button type="button" className="btn btn-primary co-bar-btn" onClick={toConfirm}>{tj('Davom etish {0}', <TIcon name="arrow-right" size={18} sw={2.2} />)}</button>
           </div>
         </>

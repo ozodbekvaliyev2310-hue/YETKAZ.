@@ -76,6 +76,8 @@ export interface Store {
   address: string;
   landmark: string;
   phone: string;
+  /** 059: yetkazishga mas'ul raqam; bo'sh — do'kon telefoni */
+  delivery_phone?: string | null;
   lat: number;
   lng: number;
   schedule: DaySchedule[];

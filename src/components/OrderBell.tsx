@@ -5,7 +5,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useApp } from '@/lib/app';
 import { supabase } from '@/lib/supabase';
-import { fmt, orderNo } from '@/lib/format';
+import { dateTimeLabel, fmt, orderNo } from '@/lib/format';
 import { armSound, onSound, playTune, soundReady, stopTune } from '@/lib/sound';
 import { showNotify } from '@/lib/notify';
 import { writeDraft } from '@/lib/resume';
@@ -13,7 +13,7 @@ import type { OrderItem } from '@/lib/types';
 import { TIcon } from './Icons';
 import { OrderThumbs } from './OrderItems';
 
-interface Row { id: number; customer_name: string; store_name: string; total: number; order_items: OrderItem[] }
+interface Row { id: number; customer_name: string; store_name: string; total: number; created_at?: string; order_items: OrderItem[] }
 const AGAIN = 3 * 60000;    // 057: 10 soniya jiringlaydi, qabul qilinmasa har 3 daqiqada yana 10 soniya (egasi tanlagan)
 const STOP = 30 * 60000;    // 30 daqiqada javobsiz buyurtma o'zi yopiladi (035)
 const STOP_COURIER = 10 * 60000;
@@ -47,7 +47,7 @@ export function OrderBell() {
   const load = useCallback(async () => {
     if (!me) return;
     if (store || courier) {
-      const base = supabase.from('orders').select('id,customer_name,store_name,total,order_items(*)');
+      const base = supabase.from('orders').select('id,customer_name,store_name,total,created_at,order_items(*)');
       const { data, error } = await (courier ? base.eq('status', 'TAYYOR').is('courier_id', null) : base.eq('store_id', store as string).eq('status', 'YANGI')).order('created_at', { ascending: false }).limit(50);
       if (!error) {
         const rows = (data as unknown as Row[]) || [];
@@ -121,7 +121,7 @@ export function OrderBell() {
       <OrderThumbs items={(show.order_items || []).slice(0, 1)} />
       <button type="button" className="bell-t" onClick={go}>
         <strong>{courier ? 'Tayyor buyurtma' : 'Yangi buyurtma'} {orderNo(show.id)}</strong>
-        <span>{(show.order_items || []).map((i) => i.name + ' × ' + i.qty).join(', ')} • <b className="tabular">{fmt(show.total)}</b></span>
+        <span>{show.created_at ? dateTimeLabel(show.created_at) + ' • ' : ''}{(show.order_items || []).map((i) => i.name + ' × ' + i.qty).join(', ')} • <b className="tabular">{fmt(show.total)}</b></span>
       </button>
       <button type="button" className="btn btn-primary btn-sm" onClick={go}>Ochish</button>
       <button type="button" className="bell-x" aria-label="Yopish" onClick={() => { stopTune(); setShow(null); toast('Buyurtma panelda kutib turibdi', 'info'); }}><TIcon name="x" size={18} sw={2.2} /></button>

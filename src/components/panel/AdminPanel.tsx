@@ -65,7 +65,7 @@ export function AdminStats() {
     const head = ['ID', 'Sana', 'Do‘kon', 'Mijoz', 'Telefon', 'Holat', 'To‘lov', 'To‘lov holati', 'Mahsulot', 'Chegirma', 'Yetkazish', 'Xizmat', 'Jami'];
     // = + - @ bilan boshlangan matn Excel'da formula bo'lib ishlab ketmasin
     const q = (v: unknown) => '"' + String(v ?? '').replace(/^(?=[=+\-@\t\r])/, typeof v === 'number' ? '' : "'").replace(/"/g, '""') + '"';
-    const rows = data.map((o) => [o.id, dateTimeLabel(o.created_at), o.store_name, o.customer_name, o.customer_phone, statusOf(o),
+    const rows = data.map((o) => [orderNo(o.id), dateTimeLabel(o.created_at), o.store_name, o.customer_name, o.customer_phone, statusOf(o),
       PAY_LABEL[o.payment_method], PAY_STATUS_LABEL[o.payment_status], o.subtotal, o.discount, o.delivery_fee, o.service_fee, o.total].map(q).join(','));
     const blob = new Blob(['\uFEFF' + [head.map(q).join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob), a = document.createElement('a');
@@ -559,7 +559,7 @@ export function AdminOrders({ canEdit }: { canEdit: boolean }) {
         ))}
       </div>
       <div className="toolbar">
-        <input className="input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Qidirish: #100 001, telefon yoki do‘kon" />
+        <input className="input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Qidirish: yetkaz2023, telefon yoki do‘kon" />
         <button type="button" className="btn btn-outline btn-sm" onClick={load}>Yangilash</button>
         {counts && <span style={{ fontSize: 12.5, color: 'var(--muted)', fontWeight: 650 }}>{tj('Bugun: {0} ta buyurtma', counts.today)}</span>}
       </div>

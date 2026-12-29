@@ -12,6 +12,7 @@ import { watchErrors } from './report';
 import { clearResume } from './resume';
 import { sortDistricts } from './geo';
 import { lineKey, pickOf, type Picked } from './options';
+import { rememberPlace } from './old-places';
 import type { CartItem, District, GuestInfo, Plan, Product, Profile, Region, SavedAddress, SavedOrder, Settings, UserLocation } from './types';
 
 const LOC_KEY = 'yetkaz_location_v1';
@@ -172,7 +173,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const hasLoc = readLS<UserLocation | null>(LOC_KEY, null);
     setLocationState(hasLoc || DEFAULT_LOCATION);
-    setLocSaved(!!hasLoc);
+    setLocSaved(!!hasLoc); if (hasLoc) rememberPlace(hasLoc);
     const saved = readLS<{ items: CartItem[]; storeName: string }>(CART_KEY, { items: [], storeName: '' });
     setCart(Array.isArray(saved.items) ? saved.items : []);
     setCartStoreName(saved.storeName || '');
@@ -302,7 +303,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     toast('Tizimdan chiqdingiz', 'info');
   }, [toast]);
 
-  const setLocation = useCallback((l: UserLocation) => { setLocationState(l); writeLS(LOC_KEY, l); setLocSaved(true); }, []);
+  const setLocation = useCallback((l: UserLocation) => { setLocationState(l); writeLS(LOC_KEY, l); setLocSaved(true); rememberPlace(l); }, []);
   // Saqlanmaydi: foydalanuvchi o'z manzilini belgilaguncha taxminiy tuman markazi sifatida ishlatiladi
   const adoptArea = useCallback((a: { regionId: string; city: string; lat: number; lng: number }) => {
     setLocationState((l) => ({ ...l, regionId: a.regionId, city: a.city, lat: a.lat, lng: a.lng, accuracy: null }));

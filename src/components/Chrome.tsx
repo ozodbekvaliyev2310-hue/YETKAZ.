@@ -1,5 +1,6 @@
 'use client';
 
+import { recallPlace } from '@/lib/old-places';
 import { tf, tj, tr } from '@/lib/i18n';
 import Link from 'next/link';
 import { addressProblem } from '@/lib/address';
@@ -294,15 +295,15 @@ export function FloatCart() {
   const key = routeKey(usePathname());
   const qty = cart.reduce((s, i) => s + i.qty, 0);
   const sum = cart.reduce((s, i) => s + i.qty * i.price, 0);
-  if (!qty || key === 'cart' || key === 'panel' || key === 'login') return null;
+  if (!qty || key !== 'store') return null; // faqat do'kon ichida: boshqa sahifalarda pastdagi “Savat” belgisi yetadi
   return (
     <div className="float-cart">
       <div className="float-cart-inner">
         <div className="row g-3" style={{ minWidth: 0 }}>
           <span className="cart-count-pill tabular">{qty}</span>
           <div className="col" style={{ minWidth: 0, lineHeight: 1.25 }}>
-            <strong className="truncate" style={{ fontSize: 13 }}>{cartStoreName || 'Savat'}</strong>
-            <span className="tabular" style={{ fontSize: 12, color: 'rgba(255,255,255,0.75)' }}>{tj('{0} ta mahsulot · {1}', qty, fmt(sum))}</span>
+            <strong className="truncate" style={{ fontSize: 16 }}>{cartStoreName || 'Savat'}</strong>
+            <span className="tabular nowrap" style={{ fontSize: 14, color: 'rgba(255,255,255,0.82)' }}>{fmt(sum)}</span>
           </div>
         </div>
         <Link href="/cart/" className="float-cart-cta"><span>Savatga o‘tish</span><IconArrow /></Link>
@@ -346,7 +347,7 @@ export function LocationModal() {
             <label className="field-label" htmlFor="lm-region">Viloyat</label>
             <select id="lm-region" className="select" value={draft.regionId} onChange={(e) => {
               const d = districts.find((x) => x.region_id === e.target.value);
-              if (d) setDraft({ ...draft, regionId: d.region_id, city: d.name, mfy: '', lat: d.lat, lng: d.lng, accuracy: null, address: '', landmark: '' });
+              if (d) setDraft(recallPlace(d.region_id, d.name) || { ...draft, regionId: d.region_id, city: d.name, mfy: '', lat: d.lat, lng: d.lng, accuracy: null, address: '', landmark: '' });
             }}>
               {regions.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
             </select>
@@ -355,7 +356,7 @@ export function LocationModal() {
             <label className="field-label" htmlFor="lm-district">Tuman / shahar</label>
             <select id="lm-district" className="select" value={draft.city} onChange={(e) => {
               const d = regionDistricts.find((x) => x.name === e.target.value);
-              if (d) setDraft({ ...draft, city: d.name, mfy: '', lat: d.lat, lng: d.lng, accuracy: null, address: '', landmark: '' });
+              if (d) setDraft(recallPlace(d.region_id, d.name) || { ...draft, city: d.name, mfy: '', lat: d.lat, lng: d.lng, accuracy: null, address: '', landmark: '' });
             }}>
               {regionDistricts.map((d) => <option key={d.id} value={d.name}>{d.name}</option>)}
             </select>

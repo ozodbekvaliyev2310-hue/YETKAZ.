@@ -99,7 +99,7 @@ export function CourierPanel({ me }: { me: Profile }) {
           <strong className="kr-id">{orderNo(o.id)}</strong>
           <span className="badge badge-green">{STATUS_LABEL[o.status]}</span>
         </div>
-        <span className="kr-meta">{dateTimeLabel(o.created_at)}{items ? tf(' • {0} dona', items) : ''}</span>
+        <span className="kr-meta">{tj('Buyurtma vaqti: {0}', dateTimeLabel(o.created_at))}{items ? tf(' • {0} dona', items) : ''}</span>
         <OrderItems items={o.order_items} compact prices={false} />
 
         <div className="kr-route">

@@ -1,10 +1,11 @@
 'use client';
 
 import { tf, tj, tr } from '@/lib/i18n';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useApp } from '@/lib/app';
 import { deliveryQuote, districtIdOf, fmt } from '@/lib/format';
-import type { Store } from '@/lib/types';
+import { placeFor, recallPlace } from '@/lib/old-places';
+import type { Store, UserLocation } from '@/lib/types';
 import { TIcon } from './Icons';
 
 /**
@@ -33,12 +34,25 @@ export function DeliveryPick({ store, subtotal, miss }: { store: Store; subtotal
     const d = by.get(id);
     setOpen(false);
     if (!d || id === cur) return;
-    setLocation({ ...location, regionId: d.region_id, city: d.name, mfy: '', address: '', landmark: '', lat: d.lat, lng: d.lng, accuracy: null });
+    const old = recallPlace(d.region_id, d.name, '', store, districts); // shu tumanda oldin yozgan manzili bo'lsa — qayta yozmaydi
+    setLocation(old || { ...location, regionId: d.region_id, city: d.name, mfy: '', address: '', landmark: '', lat: d.lat, lng: d.lng, accuracy: null });
   };
+  // Hozirgi manzilga yetkazilmasa: shu do'kon yetkazadigan oldingi manzili bitta bosishda qo'yiladi
+  const here = deliveryQuote(store, cur, subtotal, location.mfy);
+  const [old, setOld] = useState<UserLocation | null>(null);
+  useEffect(() => { setOld(here.status === 'outside' && districts.length ? placeFor(store, districts) : null); }, [here.status, store, districts]);
+  const pickMfy = (mfy: string) => { const o = recallPlace(location.regionId, location.city, mfy); setLocation(o || { ...location, mfy }); };
   const groups = regions.map((r) => ({ r, l: areas.filter((a) => by.get(a.district_id)?.region_id === r.id && (all || a === picked)) })).filter((g) => g.l.length);
   const mfys = picked?.mfys || [];
   return (
     <div id="joy" className={'dp' + (miss ? ' bad' : '')}>
+      {old && (
+        <button type="button" className="dp-row dp-old" onClick={() => { setOpen(false); setLocation(old); }}>
+          <span className="dp-dot"><TIcon name="map-pin" size={13} sw={2.4} /></span>
+          <span className="dp-name"><strong>Oldingi manzilingiz</strong><small>{[old.city, old.mfy, old.address].filter(Boolean).join(', ')}</small></span>
+          <strong>Tanlash</strong>
+        </button>
+      )}
       <div role="radiogroup" aria-label="Qayerga yetkazamiz">
         {groups.map(({ r, l }) => (
           <div key={r.id}>
@@ -60,7 +74,7 @@ export function DeliveryPick({ store, subtotal, miss }: { store: Store; subtotal
       {mfys.length > 0 && !open && (
         <div className="dp-mfy">
           <label className="field-label" htmlFor="dp-mfy">Mahallangiz — do‘kon shu mahallalarga yetkazadi</label>
-          <select id="dp-mfy" className="select" value={mfys.some((m) => m.name === location.mfy) ? location.mfy : ''} onChange={(e) => setLocation({ ...location, mfy: e.target.value })}>
+          <select id="dp-mfy" className="select" value={mfys.some((m) => m.name === location.mfy) ? location.mfy : ''} onChange={(e) => pickMfy(e.target.value)}>
             <option value="" disabled>Mahallani tanlang</option>
             {mfys.map((m) => <option key={m.name} value={m.name}>{m.name} — {price(picked!.district_id, m.name)}</option>)}
           </select>
