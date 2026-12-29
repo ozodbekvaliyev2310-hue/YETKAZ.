@@ -5,7 +5,7 @@ import { TIcon } from './Icons';
 import type { Store } from '@/lib/types';
 
 /**
- * Kafe egasining sayt yaratgan PRO paroli: ariza tugaguncha shu brauzerda turadi (chiqib ketsa ham davom etadi)
+ * Do‘kon egasining sayt yaratgan PRO paroli: ariza tugaguncha shu brauzerda turadi (chiqib ketsa ham davom etadi)
  * va egasi parollarni saqlab olgach o'chiriladi.
  */
 const KEY = 'yetkaz_owner_v1';
@@ -20,12 +20,12 @@ export const ownerKey = {
 const isPaid = (s: Store) => !!s.plan_paid_until && new Date(s.plan_paid_until).getTime() > nowMs();
 const STEPS: [string, string][] = [
   ['Parollar yaratildi', 'PRO panelga raqamingiz va parolingiz bilan kirasiz'],
-  ['Ariza yuborildi', 'Kafe ma’lumotlari bizda'],
+  ['Ariza yuborildi', 'Do‘kon ma’lumotlari bizda'],
   ['Tarif tasdiqlanadi', 'To‘lov chekini Telegramda yuborasiz, admin tasdiqlaydi'],
   ['Panel ochiladi', 'Taom qo‘shib, buyurtma qabul qilasiz'],
 ];
 
-/** Kafe egasi hozir qaysi bosqichda ekani */
+/** Do‘kon egasi hozir qaysi bosqichda ekani */
 export function OwnerSteps({ store, free }: { store: Store; free?: boolean }) {
   const now = store.status === 'APPROVED' && isPaid(store) ? 3 : 2;
   return (

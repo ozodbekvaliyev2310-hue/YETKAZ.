@@ -6,6 +6,7 @@ import { tf, tj, tr } from '@/lib/i18n';
 import { mapAddress } from '@/lib/address';
 import { OrderThumbs } from '@/components/OrderItems';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { isPinned, pointOn } from '@/lib/joy';
 import { copyText } from '@/lib/copy';
 import { useApp } from '@/lib/app';
 import { supabase, errText } from '@/lib/supabase';
@@ -133,7 +134,7 @@ export function AdminStats() {
 /* Do'konlar va moderatsiya                                            */
 /* ------------------------------------------------------------------ */
 type StoreRow = Store & { owner: Pick<Profile, 'email' | 'full_name' | 'phone'> | null };
-/** Kafe egasi kiradigan raqam */
+/** Do‘kon egasi kiradigan raqam */
 const ownerPhone = (s: StoreRow) => prettyPhone((s.owner && loginPhone(s.owner)) || s.owner?.phone || s.phone);
 
 /** Jadvaldagi kichik QR — bosilsa to'liq QR oynasi ochiladi */
@@ -150,14 +151,14 @@ function QrThumb({ slug, name, onOpen }: { slug: string; name: string; onOpen: (
 /** Arizani to'liq ko'rish: suratlar, aniq joy, jadval, zonalar */
 function StoreReview({ s, regionName, onClose, onApprove, canEdit }: { s: StoreRow; regionName: string; onClose: () => void; onApprove: () => void; canEdit: boolean }) {
   const { districts } = useApp();
-  const map = 'https://yandex.uz/maps/?text=' + encodeURIComponent([regionName, s.district, s.mfy, mapAddress(s.address)].filter(Boolean).join(', '));
+  const map = isPinned(s.lat, s.lng, districts.find((d) => d.region_id === s.region_id && d.name === s.district)) ? pointOn(s.lat, s.lng) : 'https://yandex.uz/maps/?text=' + encodeURIComponent([regionName, s.district, s.mfy, mapAddress(s.address)].filter(Boolean).join(', '));
   return (
     <Modal open onClose={onClose} wide>
       <div className="col g-4">
         <ModalHead title={s.name} sub={s.category + ' • ' + (s.status === 'PENDING' ? 'ariza' : s.status === 'APPROVED' ? 'faol' : 'bloklangan')} onClose={onClose} />
         <div className="review-photos">
           <figure><Img src={s.banner_url} alt="Muqova" fallback={svgFallback('Muqova yo‘q')} /><figcaption>Muqova</figcaption></figure>
-          <figure><Img src={s.storefront_url} alt="Tashqi ko‘rinish" fallback={svgFallback('Surat yo‘q')} /><figcaption>Kafe kirish surati</figcaption></figure>
+          <figure><Img src={s.storefront_url} alt="Tashqi ko‘rinish" fallback={svgFallback('Surat yo‘q')} /><figcaption>Do‘kon kirish surati</figcaption></figure>
         </div>
         <div className="review">
           <div><span>Egasi</span><strong>{s.owner?.full_name} • {ownerPhone(s)}</strong></div>
@@ -205,7 +206,7 @@ export function ApproveModal({ s, onClose, onDone }: { s: StoreRow; onClose: () 
       : await supabase.rpc('admin_paid_months', { p_store: s.id, p_months: months });
     setBusy(false);
     if (error) { toast(errText(error), 'error'); return; }
-    toast(free ? tf('{0} — ochildi, {1} kun bepul boshlandi', s.name, pl?.period_days || 7) : trial ? tf('{0} — to‘lov qabul qilindi, {1} kunlik sinov boshlandi', s.name, pl?.period_days || 15) : tf('{0} — to‘lov qabul qilindi, kafe ishga tushdi', s.name));
+    toast(free ? tf('{0} — ochildi, {1} kun bepul boshlandi', s.name, pl?.period_days || 7) : trial ? tf('{0} — to‘lov qabul qilindi, {1} kunlik sinov boshlandi', s.name, pl?.period_days || 15) : tf('{0} — to‘lov qabul qilindi, do‘kon ishga tushdi', s.name));
     if (s.owner_id === profile?.id) refreshProfile(); // admin o'z do'konini ochdi — “Do‘konim” tugmasi darrov chiqadi
     onDone();
   };
@@ -222,7 +223,7 @@ export function ApproveModal({ s, onClose, onDone }: { s: StoreRow; onClose: () 
           <div style={{ fontSize: 12.5, color: 'var(--muted)' }}>{tj('Tarif: {0} — {1} ({2} × {3})', due?.name, fmt(price * months), months, fmt(price))}</div>
         </>}
         {asks && <div><span className="field-label">Mahsulotlar mijozga qanday ko‘rinsin?</span><LayoutPick value={layout} suggest={suggestLayout(s.category)} onChange={setLayout} /></div>}
-        {s.status !== 'APPROVED' && <div className="notice green">Tasdiqlangan zahoti kafe ishga tushadi: mijozlarga ko‘rinadi, egasi panelini ochadi.</div>}
+        {s.status !== 'APPROVED' && <div className="notice green">Tasdiqlangan zahoti do‘kon ishga tushadi: mijozlarga ko‘rinadi, egasi panelini ochadi.</div>}
         {free && asks && <label className="check-row" style={{ alignItems: 'flex-start' }}><input id="ap-seen" type="checkbox" checked={seen} onChange={(e) => setSeen(e.target.checked)} style={{ marginTop: 3 }} /><span>Telegramda joylashuvi, taomlari, yetkazishi, rasm va videosini ko‘rdim</span></label>}
         <button type="button" className="btn btn-primary" disabled={busy || trial === null || (free && asks && !seen)} onClick={go}>{asks ? (free ? 'Tasdiqlash — do‘konni ochish' : 'To‘lov qildi — do‘konni ochish') : 'To‘lov qabul qilindi — tasdiqlash'}</button>
       </div>
@@ -230,14 +231,14 @@ export function ApproveModal({ s, onClose, onDone }: { s: StoreRow; onClose: () 
   );
 }
 
-/** Arizalar: kafe ochish uchun yuborilgan arizalar, yangisi tepada; ariza raqami (#7676) bo'yicha qidiruv */
-/** Arizalar: kafelar va kuryerlar alohida */
+/** Arizalar: do‘kon ochish uchun yuborilgan arizalar, yangisi tepada; ariza raqami (#7676) bo'yicha qidiruv */
+/** Arizalar: do‘konlar va kuryerlar alohida */
 export function AdminApplications({ stores, couriers, onChange }: { stores: number; couriers: number; onChange: () => void }) {
   const [tab, setTab] = useState<'stores' | 'couriers'>(couriers && !stores ? 'couriers' : 'stores');
   return (
     <div className="col g-4">
       <div className="row g-2" role="tablist" aria-label="Ariza turi">
-        <button type="button" role="tab" aria-selected={tab === 'stores'} className={'chip' + (tab === 'stores' ? ' active' : '')} onClick={() => setTab('stores')}>{tj('Kafelar {0}', <span className="chip-count tabular">{stores}</span>)}</button>
+        <button type="button" role="tab" aria-selected={tab === 'stores'} className={'chip' + (tab === 'stores' ? ' active' : '')} onClick={() => setTab('stores')}>{tj('Do‘konlar {0}', <span className="chip-count tabular">{stores}</span>)}</button>
         <button type="button" role="tab" aria-selected={tab === 'couriers'} className={'chip' + (tab === 'couriers' ? ' active' : '')} onClick={() => setTab('couriers')}>{tj('Kuryerlar {0}', <span className="chip-count tabular">{couriers}</span>)}</button>
       </div>
       {tab === 'stores' ? <StoreApplications /> : <CourierApplications onChange={onChange} />}
@@ -352,7 +353,7 @@ function StoreApplications() {
       {left !== null && <div className={'notice ' + (left ? 'green' : 'red')}>{left ? tj('Bepul sinov: {0} ta joy qoldi. Joy do‘konni ochganingizda band bo‘ladi.', <strong className="tabular">{left}</strong>) : 'Bepul joylar tugadi. Yangi do‘konlar 15 kunlik sinov yoki oylik tarif bilan ochiladi. Joylar sonini Sozlamalarda o‘zgartirasiz.'}</div>}
       <div className="notice">{tj('Bepul sinovda to‘lov so‘ralmaydi, lekin joylashuv, taomlar, yetkazish, rasm va video Telegramda kelishi shart: ko‘rib, tasdiqlang. To‘lovli arizada (15 kunlik sinov yoki oylik) chek Telegramda ariza raqami bilan keladi (masalan {0}). Raqamni qidirib, oching. Do‘kon egasining paneli o‘zi ochiladi.', <span className="app-code">#7676</span>)}</div>
       {rows.length > 0 && (
-        <input className="input" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Ariza raqami, kafe nomi yoki telefon — masalan 7676" aria-label="Arizani qidirish" />
+        <input className="input" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Ariza raqami, do‘kon nomi yoki telefon — masalan 7676" aria-label="Arizani qidirish" />
       )}
       {!rows.length ? <Empty>Yangi ariza yo‘q.</Empty> : !shown.length ? <Empty>{tj('“{0}” bo‘yicha ariza topilmadi.', find)}</Empty> : shown.map((s) => {
         const pl = plans.find((p) => p.id === s.plan_id);
@@ -373,7 +374,7 @@ function StoreApplications() {
               <span>{tj('Yuborilgan: {0}{1}', <strong>{s.created_at ? fullDateTime(s.created_at) : '—'}</strong>, s.created_at ? <em> • {agoLabel(s.created_at)}</em> : null)}</span>
             </div>
             <div className="app-call">
-              <span>{s.owner?.full_name || 'Kafe egasi'}<strong className="tabular">{prettyPhone(s.phone)}</strong>{s.owner && ownerPhone(s) !== prettyPhone(s.phone) ? <small>{tj('Kirish raqami: {0}', ownerPhone(s))}</small> : null}</span>
+              <span>{s.owner?.full_name || 'Do‘kon egasi'}<strong className="tabular">{prettyPhone(s.phone)}</strong>{s.owner && ownerPhone(s) !== prettyPhone(s.phone) ? <small>{tj('Kirish raqami: {0}', ownerPhone(s))}</small> : null}</span>
               <a className="btn btn-soft" href={'tel:' + s.phone}>{tj('{0}Qo‘ng‘iroq', <TIcon name="phone" size={18} sw={2} />)}</a>
             </div>
             <ol className="app-steps">
@@ -467,7 +468,7 @@ export function AdminStores({ canEdit }: { canEdit: boolean }) {
                     <td className="td-qr"><QrThumb slug={s.slug} name={s.name} onOpen={() => setQr(s)} /></td>
                     <td className="cell-wrap td-main"><button type="button" className="link-btn" onClick={() => setView(s)}><strong>{s.name}</strong></button><div style={{ fontSize: 11, color: 'var(--muted)' }}>{s.category} • {regions.find((r) => r.id === s.region_id)?.name}, {s.district} • {s.address}</div>
                       <div className="adm-dates">{s.created_at ? tf('Ariza: {0}', fullDateTime(s.created_at)) : ''}{s.approved_at ? tf(' • Tasdiqlangan: {0}', fullDateTime(s.approved_at)) : ''}</div></td>
-                    <td data-l="Egasi"><div>{s.owner?.full_name}<div style={{ fontSize: 11, color: 'var(--muted)' }}>{ownerPhone(s)}{ownerPhone(s) !== prettyPhone(s.phone) ? tf(' • kafe: {0}', prettyPhone(s.phone)) : ''}</div></div></td>
+                    <td data-l="Egasi"><div>{s.owner?.full_name}<div style={{ fontSize: 11, color: 'var(--muted)' }}>{ownerPhone(s)}{ownerPhone(s) !== prettyPhone(s.phone) ? tf(' • do‘kon: {0}', prettyPhone(s.phone)) : ''}</div></div></td>
                     <td data-l="Tarif"><div>{canEdit ? (
                       <select className="select" style={{ height: 32, width: 'auto' }} value={s.plan_id} onChange={(e) => changePlan(s, e.target.value)}>
                         {plans.map((p) => <option key={p.id} value={p.id} disabled={p.is_trial && !!s.trial_used && s.plan_id !== p.id}>{p.name}{p.is_trial && s.trial_used ? ' (ishlatilgan)' : ''}</option>)}
@@ -637,7 +638,7 @@ export function AdminUsers() {
     <div className="col g-4">
       <h2 style={{ fontSize: 20, fontWeight: 800 }}>Foydalanuvchilar va rollar</h2>
       <div className="card col g-2" style={{ padding: 14 }}>
-        <span style={{ fontSize: 12, color: 'var(--muted)' }}>Foydalanuvchi avval saytda ro‘yxatdan o‘tgan bo‘lishi kerak. Kafe egasiga panel do‘kon tasdiqlanganda o‘zi ochiladi.</span>
+        <span style={{ fontSize: 12, color: 'var(--muted)' }}>Foydalanuvchi avval saytda ro‘yxatdan o‘tgan bo‘lishi kerak. Do‘kon egasiga panel do‘kon tasdiqlanganda o‘zi ochiladi.</span>
         <div className="form-row">
           <PhoneInput id="us-phone" label="Telefon raqami" value={phone} onChange={setPhone} />
           <select className="select" value={role} onChange={(e) => setRole(e.target.value as Role)}>
@@ -652,10 +653,10 @@ export function AdminUsers() {
       {!rows ? (bad ? <ErrorBox text={bad} onRetry={load} /> : <Loader kind="list" />) : (
         <div className="card" style={{ overflowX: 'auto' }}>
           <table className="t-cards">
-            <thead><tr><th>Ism</th><th>Telefon</th><th>Rol</th><th>Kafe / hudud</th><th /></tr></thead>
+            <thead><tr><th>Ism</th><th>Telefon</th><th>Rol</th><th>Do‘kon / hudud</th><th /></tr></thead>
             <tbody>{rows.map((p) => (
               <tr key={p.id}><td className="td-main"><strong>{p.full_name || '—'}</strong></td><td data-l="Telefon">{prettyPhone(loginPhone(p) || p.phone)}</td>
-                <td data-l="Rol"><span className="badge badge-green">{roleName(p)}</span></td><td data-l="Kafe / hudud">{(p.store_id && shops[p.store_id]) || regions.find((r) => r.id === p.region_id)?.name || '—'}</td>
+                <td data-l="Rol"><span className="badge badge-green">{roleName(p)}</span></td><td data-l="Do‘kon / hudud">{(p.store_id && shops[p.store_id]) || regions.find((r) => r.id === p.region_id)?.name || '—'}</td>
                 <td className="td-act">{p.role !== 'super_admin' && <ResetPassword p={p} />}</td></tr>
             ))}</tbody>
           </table>
@@ -712,7 +713,7 @@ export function AdminSettings() {
           <div><label className="field-label">Xizmat haqi (so‘m, har buyurtmaga)</label><MoneyInput label="Xizmat haqi (so‘m, har buyurtmaga)" value={s.service_fee_amount} onChange={(v) => setS({ ...s, service_fee_amount: v ?? 0 })} /></div>
           <div><label className="field-label">Bepul sinov: nechta do‘konga</label>{num('trial_slots')}</div>
         </div>
-        <span style={{ fontSize: 12.5, color: 'var(--muted)' }}>Yetkazish narxini har bir kafe o‘zi belgilaydi (Kafe sozlamalari → Yetkazish: narx, bepul summa va tumanlar).</span>
+        <span style={{ fontSize: 12.5, color: 'var(--muted)' }}>Yetkazish narxini har bir do‘kon o‘zi belgilaydi (Do‘kon sozlamalari → Yetkazish: narx, bepul summa va tumanlar).</span>
         <button type="button" className="btn btn-primary" style={{ width: 'fit-content' }} onClick={saveSettings}>Saqlash</button>
       </div>
 
@@ -724,7 +725,7 @@ export function AdminSettings() {
           <div key={p.id} className="card col g-2" style={{ padding: 15 }}>
             <strong>{p.name}</strong>
             {p.is_custom ? (
-              <span style={{ fontSize: 12.5, color: 'var(--muted)' }}>Narx va limit har kafe uchun alohida: Do‘konlar → Tarif → Individual. Quyidagilar — yangi individual kafe uchun boshlang‘ich qiymat.</span>
+              <span style={{ fontSize: 12.5, color: 'var(--muted)' }}>Narx va limit har do‘kon uchun alohida: Do‘konlar → Tarif → Individual. Quyidagilar — yangi individual do‘kon uchun boshlang‘ich qiymat.</span>
             ) : (
             <>
             <label className="field-label">{tj('Narx / {0}{1}', p.period_days ? tf('{0} kun', p.period_days) : 'oy', p.is_trial ? ' (sinov, 1 marta)' : '')}</label>

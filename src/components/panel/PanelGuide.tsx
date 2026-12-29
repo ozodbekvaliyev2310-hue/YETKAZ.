@@ -10,14 +10,14 @@ const SELLER: Row[] = [
   { key: 'staff', label: 'Jamoa', icon: 'users', text: 'Kuryer arizalarini ko‘rib o‘zingiz tanlaysiz, taklif kodi berasiz, jamoadan olasiz.' },
   { key: 'panels', label: 'Parollar', icon: 'lock', text: 'Admin (o‘zingizniki), sotuvchi va kuryer parolini almashtirasiz.' },
   { key: 'promos', label: 'Promokodlar', icon: 'discount', text: 'Chegirma kodi yaratasiz: foiz, muddat, necha marta ishlashi.' },
-  { key: 'store', label: 'Kafe sozlamalari', icon: 'settings', text: 'Ish vaqti, yetkazish narxi, do‘kon telefoni, manzil va suratlar.' },
+  { key: 'store', label: 'Do‘kon sozlamalari', icon: 'settings', text: 'Ish vaqti, yetkazish narxi, do‘kon telefoni, manzil va suratlar.' },
   { key: 'customers', label: 'Mijozlar', icon: 'address-book', text: 'Kim, necha marta va qanchaga buyurtma qilgani, izohlar va qora ro‘yxat.' },
   { key: 'stats', label: 'Tushum', icon: 'chart-bar', text: 'Oxirgi 7 kun tushumi, har kun alohida va jami. Karta raqamingiz ham shu yerda.' },
   { key: 'inventory', label: 'Ombor jurnali', icon: 'list-check', text: 'Mahsulot qachon va qancha kirib-chiqqani.' },
 ];
 const ADMIN: Row[] = [
-  { key: 'apps', label: 'Arizalar', icon: 'file-text', text: 'Kafe va kuryer arizasini ko‘rib, tasdiqlaysiz yoki rad etasiz.' },
-  { key: 'stats', label: 'Moliyaviy tahlil', icon: 'chart-bar', text: 'Hamma kafelar savdosi, foyda va kam qolgan mahsulotlar.' },
+  { key: 'apps', label: 'Arizalar', icon: 'file-text', text: 'Do‘kon va kuryer arizasini ko‘rib, tasdiqlaysiz yoki rad etasiz.' },
+  { key: 'stats', label: 'Moliyaviy tahlil', icon: 'chart-bar', text: 'Hamma do‘konlar savdosi, foyda va kam qolgan mahsulotlar.' },
   { key: 'stores', label: 'Do‘konlar', icon: 'building-store', text: 'Tarifni o‘zgartirasiz, muddatini uzaytirasiz, bloklaysiz, QR olasiz.' },
   { key: 'orders', label: 'Buyurtmalar', icon: 'receipt', text: 'Hamma buyurtmani kuzatasiz, bekor qilasiz, qaytarilgan pulni belgilaysiz.' },
   { key: 'blacklist', label: 'Qora ro‘yxat', icon: 'ban', text: 'Soxta buyurtma bergan raqamlar. Xato bloklanganini chiqarasiz.' },
@@ -27,12 +27,12 @@ const ADMIN: Row[] = [
   { key: 'audit', label: 'Audit jurnal', icon: 'list-check', text: 'Kim, qachon, nima qilgani.' },
 ];
 const PRO: Record<string, string> = {
-  stores: 'Kafelar ro‘yxati, tarifi va muddatini ko‘rasiz.',
+  stores: 'Do‘konlar ro‘yxati, tarifi va muddatini ko‘rasiz.',
   orders: 'Hamma buyurtmalarni ko‘rasiz. O‘zgartirish — Super Adminda.',
 };
 const COURIER: Row[] = [
   { key: 'free', label: 'Bo‘sh', icon: 'package', text: 'Tayyor buyurtmani o‘zingizga olasiz.' },
-  { key: 'mine', label: 'Mening', icon: 'motorbike', text: 'Kafedan olganda “Yo‘lda”, topshirganda “Yetkazildi” deysiz. Yo‘l va qo‘ng‘iroq shu yerda.' },
+  { key: 'mine', label: 'Mening', icon: 'motorbike', text: 'Do‘kondan olganda “Yo‘lda”, topshirganda “Yetkazildi” deysiz. Yo‘l va qo‘ng‘iroq shu yerda.' },
   { key: 'history', label: 'Tarix', icon: 'list-check', text: 'Yetkazgan buyurtmalaringiz.' },
 ];
 

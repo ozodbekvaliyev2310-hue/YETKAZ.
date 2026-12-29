@@ -4,7 +4,7 @@
 
 **https://ozodbekvaliyev2310-hue.github.io/YETKAZ./**
 
-Ro‘yxatdan o‘tmasdan ham buyurtma berish mumkin. Kafe egasi, kuryer va xodim **Kirish → Ro‘yxatdan o‘tish** orqali hisob ochib, parolini o‘zi qo‘yadi. Admin: sahifa pastidagi **7** — birinchi kirishda parolni o‘zingiz qo‘yasiz.
+Ro‘yxatdan o‘tmasdan ham buyurtma berish mumkin. Do‘kon egasi, kuryer va xodim **Kirish → Ro‘yxatdan o‘tish** orqali hisob ochib, parolini o‘zi qo‘yadi. Admin: sahifa pastidagi **7** — birinchi kirishda parolni o‘zingiz qo‘yasiz.
 Demo’da baza brauzerning o‘zida ishlaydi — har bir tashrifchida ma’lumotlar alohida. Demo fayllari `gh-pages` tarmog‘ida.
 
 
@@ -27,8 +27,8 @@ yetkaz/
 │   │   └── 004_hududlar_mfy.sql ← 210 tuman/shahar va ~9 800 mahalla (MFY)
 │   └── functions/
 │       ├── plan-reminders/     ← obuna tugashidan 1 kun oldin Telegram eslatma
-│       ├── daily-report/       ← kafe egasiga har kechki hisobot (Telegram)
-│       ├── notify/             ← yangi buyurtma (kafega), tayyor (kuryerga), holat (mijozga) Telegram xabari
+│       ├── daily-report/       ← do‘kon egasiga har kechki hisobot (Telegram)
+│       ├── notify/             ← yangi buyurtma (do‘konga), tayyor (kuryerga), holat (mijozga) Telegram xabari
 │       ├── payme/index.ts      ← Payme Merchant API
 │       └── click/index.ts      ← Click Prepare/Complete
 ├── src/
@@ -70,7 +70,7 @@ update profiles set role = 'super_admin', full_name = 'Ozodbek Valiyev' where em
 
 3. Saytda eng pastdagi **7** → parol (`NEXT_PUBLIC_ADMIN_EMAIL` qo‘yilmagan bo‘lsa, login ham) → Arizalar. Email faqat sizning admin hisobingizda bor, boshqa hech kim yozmaydi.
 
-**D. Sinov:** boshqa telefonda Kafe uchun → Kafe ochish → parol qo‘yib ariza yuboradi → siz tasdiqlaysiz → panel ochiladi → mahsulot qo‘shadi → uchinchi telefondan buyurtma.
+**D. Sinov:** boshqa telefonda Do‘kon uchun → Do‘kon ochish → parol qo‘yib ariza yuboradi → siz tasdiqlaysiz → panel ochiladi → mahsulot qo‘shadi → uchinchi telefondan buyurtma.
 
 ---
 
@@ -93,8 +93,8 @@ Super Admin yaratish — 2-bo‘lim, C.
 | Mehmon | Hech narsa kerak emas | Ro‘yxatdan o‘tmasdan buyurtma beradi: ism, telefon, viloyat, tuman, MFY, manzil. Havola yoki telefon + buyurtma raqami orqali kuzatadi |
 | Mijoz | Ixtiyoriy, 6 bosqichli ro‘yxatdan o‘tish (rasm bilan) | Ma’lumotlari avtomatik to‘ldiriladi, barcha buyurtmalari bitta joyda |
 | Sotuvchi | Super Admin do‘kon arizasini tasdiqlaganda avtomatik | Buyurtmalar, mahsulotlar, xodimlar, do‘kon sozlamalari, hisobot |
-| Menejer | Kafe egasi “Jamoa” bo‘limida taklif kodi beradi, odam o‘zi ro‘yxatdan o‘tadi | Buyurtmalar va mahsulotlar |
-| Kuryer | Kafe egasi “Jamoa”da kod beradi (faqat o‘sha kafe) yoki Super Admin arizani qabul qiladi (platforma kuryeri, hududi bo‘yicha) | Tayyor buyurtmalarni oladi; Telegramda xabar oladi |
+| Menejer | Do‘kon egasi “Jamoa” bo‘limida taklif kodi beradi, odam o‘zi ro‘yxatdan o‘tadi | Buyurtmalar va mahsulotlar |
+| Kuryer | Do‘kon egasi “Jamoa”da kod beradi (faqat o‘sha do‘kon) yoki Super Admin arizani qabul qiladi (platforma kuryeri, hududi bo‘yicha) | Tayyor buyurtmalarni oladi; Telegramda xabar oladi |
 | Pro Admin | Super Admin | Moliyaviy tahlil, do‘konlar, buyurtmalar (faqat ko‘rish) |
 | Super Admin | SQL orqali (yuqorida) | Hammasi: moderatsiya (ariza ko‘rish), rollar, tariflar, xizmat haqi, QR kodlar, MFY ro‘yxati |
 
@@ -102,22 +102,22 @@ Super Admin yaratish — 2-bo‘lim, C.
 
 **Buyurtmani kuzatish:** buyurtmadan keyin mijoz `/track/?t=...` sahifasiga o‘tadi (havola qurilmada saqlanadi). Boshqa qurilmadan: “Buyurtmalar” → telefon raqami + buyurtma raqami. Spamdan himoya: bitta raqamda 3 tadan ortiq faol buyurtma va soatiga 10 tadan ortiq urinish bo‘lmaydi.
 
-**Kafe ulash jarayoni (4 bosqich, /pricing → “Ulanish”):**
-1. Kafe va aloqa — tarif, nomi, turi, egasining ism-familiyasi, telefon.
+**Do‘kon ulash jarayoni (4 bosqich, /pricing → “Ulanish”):**
+1. Do‘kon va aloqa — tarif, nomi, turi, egasining ism-familiyasi, telefon.
 2. Manzil va yetkazish — viloyat, tuman/shahar, mahalla (MFY), ko‘cha/uy va mo‘ljal; ish vaqti (ochiladi/yopiladi, har kuni bir xil) va
-   **yetkazish narxi** (0 — bepul). Kafe o‘z tumani bo‘ylab yetkazadi. Eng kam buyurtma 0, tayyorlash ~25 daqiqa.
+   **yetkazish narxi** (0 — bepul). Do‘kon o‘z tumani bo‘ylab yetkazadi. Eng kam buyurtma 0, tayyorlash ~25 daqiqa.
    Dam olish kunlari, tushlik, tungi smena, boshqa tumanlar va ularning narxi, “necha so‘mdan bepul”, eng kam buyurtma —
-   keyin panelda **“Kafe sozlamalari”**da o‘zgartiriladi (platforma narx qo‘ymaydi, har kafe o‘zi belgilaydi).
-3. Suratlar va yuborish — **kafe kirish surati** (majburiy: eshik va peshtaxta, nomi ko‘rinsin), muqova (majburiy), logo (ixtiyoriy) va rozilik.
-   Guvohnoma talab qilinmaydi. Kirish surati do‘kon sahifasida **“Kafe kirishi”** kartasida hammaga ko‘rinadi (manzil, mo‘ljal,
-   kattalashtirish, “Xaritada”) va kuryerning buyurtma kartasida chiqadi — kafeni tez topadi.
+   keyin panelda **“Do‘kon sozlamalari”**da o‘zgartiriladi (platforma narx qo‘ymaydi, har do‘kon o‘zi belgilaydi).
+3. Suratlar va yuborish — **do‘kon kirish surati** (majburiy: eshik va peshtaxta, nomi ko‘rinsin), muqova (majburiy), logo (ixtiyoriy) va rozilik.
+   Guvohnoma talab qilinmaydi. Kirish surati do‘kon sahifasida **“Do‘kon kirishi”** kartasida hammaga ko‘rinadi (manzil, mo‘ljal,
+   kattalashtirish, “Xaritada”) va kuryerning buyurtma kartasida chiqadi — do‘konni tez topadi.
 
-Yuborilgach kafe egasiga **ariza raqami** (masalan `#A1B2C3`) va to‘lov kartasi chiqadi. “Chekni Telegramda yuborish” tugmasi
-@ozodbekvaliyevv bilan chatni **tayyor xabar** bilan ochadi (ariza raqami, kafe, tarif, summa, telefon); xabar nusxalanadi ham —
+Yuborilgach do‘kon egasiga **ariza raqami** (masalan `#A1B2C3`) va to‘lov kartasi chiqadi. “Chekni Telegramda yuborish” tugmasi
+@ozodbekvaliyevv bilan chatni **tayyor xabar** bilan ochadi (ariza raqami, do‘kon, tarif, summa, telefon); xabar nusxalanadi ham —
 eski Telegram ilovasida matn chiqmasa, joylashtirish kifoya.
 
-Super Admin “Moderatsiya”da **Ko‘rish** tugmasi bilan arizani to‘liq tekshiradi (kirish surati va muqova, manzilni Yandex xaritada qidirish havolasi, jadval, yetkazish tumanlari va narxlari), so‘ng tasdiqlab, necha oy to‘langanini belgilaydi. Tarif muddati tugasa, kafe avtomatik yashiriladi.
-Server (place_order) har buyurtmada jadval, shu kafening yetkazish narxi (mijoz tumani bo‘yicha, bepul chegarasi bilan) va eng kam summani **qayta tekshiradi** — brauzerda o‘zgartirib aldab bo‘lmaydi.
+Super Admin “Moderatsiya”da **Ko‘rish** tugmasi bilan arizani to‘liq tekshiradi (kirish surati va muqova, manzilni Yandex xaritada qidirish havolasi, jadval, yetkazish tumanlari va narxlari), so‘ng tasdiqlab, necha oy to‘langanini belgilaydi. Tarif muddati tugasa, do‘kon avtomatik yashiriladi.
+Server (place_order) har buyurtmada jadval, shu do‘konning yetkazish narxi (mijoz tumani bo‘yicha, bepul chegarasi bilan) va eng kam summani **qayta tekshiradi** — brauzerda o‘zgartirib aldab bo‘lmaydi.
 
 **Buyurtma holatlari (qat’iy ketma-ketlik, serverda tekshiriladi):**
 `Yangi → Tasdiqlandi → Tayyorlanmoqda → Tayyor → Yo‘lda → Yetkazildi`
@@ -212,7 +212,7 @@ npm run ios       # faqat Mac + Xcode → Archive → App Store Connect
 
 **Do‘konlar so‘raydigan havolalar:** maxfiylik — `/maxfiylik/`, shartlar — `/shartlar/`, hisobni o‘chirish — `/hisobni-ochirish/`. Ilova ichida: Profil → “Hisobni o‘chirish”.
 
-**Tekshiruvchiga** kafe egasi uchun sinov raqami va parolini bering, bitta faol sinov kafesi tursin.
+**Tekshiruvchiga** do‘kon egasi uchun sinov raqami va parolini bering, bitta faol sinov do‘koni tursin.
 
 **Xavf:** Apple oddiy saytni o‘ragan ilovani (4.2-band) yoki ilova ichidagi tarifni o‘z to‘lov tizimisiz sotishni (3.1-band) rad etishi mumkin.
 
@@ -235,8 +235,8 @@ Ulash: panelda “Telegramni ulash” → Telegram → **Start**. Bitta Telegram
 
 ## 11. To‘lov usullari
 - **Naqd pul** — kuryerga.
-- **Kafe kartasiga o‘tkazma** — kafe egasi “Kafe sozlamalari → Kartaga o‘tkazma”da karta raqami va egasini kiritadi. Karta kiritilmagan kafeda bu usul yopiq. Karta faqat o‘sha buyurtma egasiga, buyurtmadan keyin kuzatish sahifasida ko‘rsatiladi (umumiy ro‘yxatda ko‘rinmaydi).
-- **Payme / Click** — merchant ID (`NEXT_PUBLIC_PAYME_MERCHANT_ID`, `NEXT_PUBLIC_CLICK_SERVICE_ID` + `NEXT_PUBLIC_CLICK_MERCHANT_ID`) to‘ldirilsa, savatda avtomatik chiqadi; bo‘sh bo‘lsa umuman ko‘rinmaydi. Mijoz to‘lagach buyurtma “To‘lov kutilmoqda”dan “Yangi”ga o‘tadi va kafega shundan keyingina ko‘rinadi.
+- **Do‘kon kartasiga o‘tkazma** — do‘kon egasi “Do‘kon sozlamalari → Kartaga o‘tkazma”da karta raqami va egasini kiritadi. Karta kiritilmagan do‘konda bu usul yopiq. Karta faqat o‘sha buyurtma egasiga, buyurtmadan keyin kuzatish sahifasida ko‘rsatiladi (umumiy ro‘yxatda ko‘rinmaydi).
+- **Payme / Click** — merchant ID (`NEXT_PUBLIC_PAYME_MERCHANT_ID`, `NEXT_PUBLIC_CLICK_SERVICE_ID` + `NEXT_PUBLIC_CLICK_MERCHANT_ID`) to‘ldirilsa, savatda avtomatik chiqadi; bo‘sh bo‘lsa umuman ko‘rinmaydi. Mijoz to‘lagach buyurtma “To‘lov kutilmoqda”dan “Yangi”ga o‘tadi va do‘konga shundan keyingina ko‘rinadi.
 
 ## 12. Tariflar va obuna eslatmasi
 
@@ -249,13 +249,13 @@ Ulash: panelda “Telegramni ulash” → Telegram → **Start**. Bitta Telegram
 | Oylik | 199 000 so‘m / oy | 100 ta (narx oshmaydi) | har oy |
 | Individual | kelishiladi | kelishiladi | Telegram: @ozodbekvaliyevv |
 
-- Kafe egasi arizada sinov yoki “Oylik”ni tanlaydi. Sinov (bepuli ham, pullisi ham) bitta raqamga **1 marta**: 7 kun ishlatgan do‘kon 15 kunlikni ololmaydi. Individual — “Telegramda yozish” tugmasi orqali.
+- Do‘kon egasi arizada sinov yoki “Oylik”ni tanlaydi. Sinov (bepuli ham, pullisi ham) bitta raqamga **1 marta**: 7 kun ishlatgan do‘kon 15 kunlikni ololmaydi. Individual — “Telegramda yozish” tugmasi orqali.
 - Super Admin → Do‘konlar: **Tasdiqlash** (bepul sinov → +7 kun, 77 000 lik sinov → chekdan keyin +15 kun, oylik → +N oy). Sinovdan keyin “To‘lov qildi — uzaytirish” do‘konni o‘zi **Oylik**ka o‘tkazadi.
   Individual tanlansa, kelishilgan oylik narx va mahsulot limiti so‘raladi.
-- Muddat tugasa kafe mijozlarga avtomatik ko‘rinmay qoladi.
+- Muddat tugasa do‘kon mijozlarga avtomatik ko‘rinmay qoladi.
 
 **Eslatma — tarif tugashidan 1 kun oldin:**
-- **Saytda:** kafe egasi va xodimlari paneli tepasida qizil yozuv: *“Obunani uzaytiring — tarif ertaga soat 20:21 da tugaydi. To‘lov: @ozodbekvaliyevv”* (3 kun qolganda sariq ogohlantirish).
+- **Saytda:** do‘kon egasi va xodimlari paneli tepasida qizil yozuv: *“Obunani uzaytiring — tarif ertaga soat 20:21 da tugaydi. To‘lov: @ozodbekvaliyevv”* (3 kun qolganda sariq ogohlantirish).
 - **Telegramda:** panelda yoki Profil sahifasida **“Telegramni ulash”**ni bosgan har bir xodimga bot xabar yuboradi. 
   Har bir muddat uchun bitta xabar; muddat uzaytirilsa, keyingi safar yana eslatadi.
 
@@ -265,23 +265,23 @@ Yoqish: 27-bo‘lim (hammasi birga, bir marta).
 
 To‘liq jadval va yoqish — 27-bo‘lim.
 
-## 14. Kafe ochish: ariza → to‘lov → panel
+## 14. Do‘kon ochish: ariza → to‘lov → panel
 
 **Admin panelga tez kirish:** saytning eng pastida “Hamkorlik uchun: **7** Telegram @ozodbekvaliyevv”. **7** ni bosing → parol → **Arizalar** ochiladi.
 Parol — Super Admin hisobingizning o‘z paroli (Supabase tekshiradi, kodda saqlanmaydi). Vercel’da `NEXT_PUBLIC_ADMIN_EMAIL` ga admin emailingizni yozsangiz, faqat parol so‘raladi.
 5 marta xato kiritilsa 1 daqiqa kutiladi. Parolni o‘zgartirish: Profil → “Yangi parol”.
 
 
-1. Kafe egasi **Tariflar → Ulanish** (yoki “Sinovdan boshlash”) orqali 4 bosqichli arizani yuboradi.
+1. Do‘kon egasi **Tariflar → Ulanish** (yoki “Sinovdan boshlash”) orqali 4 bosqichli arizani yuboradi.
 2. Yuborilgandan keyin unga **ariza raqami** (`#A1B2C3`) va **to‘lov kartasi** ko‘rsatiladi. “Chekni Telegramda yuborish” —
    @ozodbekvaliyevv bilan chat tayyor xabar bilan ochiladi. Karta raqami `src/lib/format.ts` → `PLATFORM_CARD` da.
 3. Tasdiqlashning ikki yo‘li (ikkalasi bir xil ishlaydi):
-   - **Telegram’da bir bosish** — bot sizga *“🆕 Yangi kafe arizasi #A1B2C3”* xabarini **✅ Tasdiqlash / ❌ Rad etish** tugmalari bilan yuboradi.
+   - **Telegram’da bir bosish** — bot sizga *“🆕 Yangi do‘kon arizasi #A1B2C3”* xabarini **✅ Tasdiqlash / ❌ Rad etish** tugmalari bilan yuboradi.
      Chek kelgach ✅ ni bosing. Rad etish ikki bosqichli (tasodifan bosilmaydi). Sozlash — 15-bo‘lim.
    - **Admin panel → Arizalar** — ariza raqami, nom yoki telefon bo‘yicha qidiring → **“To‘lov qabul qilindi — tasdiqlash”**.
-   Tasdiqlangan zahoti kafe **ishga tushadi**: bepul sinovda +7 kun, oylikda +1 oy (paneldan 2–12 oy ham tanlash mumkin),
-   mijozlarga ko‘rinadi, egasining paneli ochiladi, egasiga Telegram’da *“🎉 Kafe ishga tushdi”* xabari ketadi (Telegram ulagan bo‘lsa).
-4. Kafe egasi panelga kirganda **“Panelingiz ochildi”** kartasi: panelga kirish parolini o‘zi qo‘yadi (kamida 8 belgi, harf va raqam)
+   Tasdiqlangan zahoti do‘kon **ishga tushadi**: bepul sinovda +7 kun, oylikda +1 oy (paneldan 2–12 oy ham tanlash mumkin),
+   mijozlarga ko‘rinadi, egasining paneli ochiladi, egasiga Telegram’da *“🎉 Do‘kon ishga tushdi”* xabari ketadi (Telegram ulagan bo‘lsa).
+4. Do‘kon egasi panelga kirganda **“Panelingiz ochildi”** kartasi: panelga kirish parolini o‘zi qo‘yadi (kamida 8 belgi, harf va raqam)
    Parol qo‘yilguncha panel ochilmaydi.
 
 ## 15. Arizani Telegram’dan tasdiqlash
@@ -289,14 +289,14 @@ Parol — Super Admin hisobingizning o‘z paroli (Supabase tekshiradi, kodda sa
 Yoqish — 27-bo‘lim. Keyin Super Admin hisobingiz bilan kiring → Profil → **“Telegramni ulash”**.
 Yangi ariza kelganda bot **✅ Tasdiqlash / ❌ Rad etish** tugmalari bilan yozadi. Tugmani faqat Telegram’i ulangan Super Admin bosa oladi. Bir ariza ikki marta tasdiqlanmaydi.
 
-## 16. Kafe egasiga kunlik hisobot (Telegram)
+## 16. Do‘kon egasiga kunlik hisobot (Telegram)
 
-Har kech **23:50** da (Toshkent) Telegramni ulagan kafe egasi va sotuvchilariga keladi (menejerlarga emas):
+Har kech **23:50** da (Toshkent) Telegramni ulagan do‘kon egasi va sotuvchilariga keladi (menejerlarga emas):
 *“📊 Navbahor — 22-dekabr hisoboti: ✅ Yetkazildi 14 ta • 💰 Savdo 1 245 000 so‘m • 🧾 O‘rtacha chek • 📈 Kechagidan +12% • 🏆 Eng ko‘p sotilgan”*.
 Savdo — yetkazilgan buyurtmalardagi taomlar (chegirmadan keyin), yetkazish puli qo‘shilmagan. Buyurtma bo‘lmagan kuni xabar kelmaydi.
-Egasi o‘chirib qo‘yishi mumkin: Panel → Kafe sozlamalari → “Kunlik hisobot”.
+Egasi o‘chirib qo‘yishi mumkin: Panel → Do‘kon sozlamalari → “Kunlik hisobot”.
 
-Yoqish — 27-bo‘lim. Bir kafega kuniga faqat bitta xabar ketadi.
+Yoqish — 27-bo‘lim. Bir do‘konga kuniga faqat bitta xabar ketadi.
 
 ## 17. Yangi qulayliklar (009)
 
@@ -305,38 +305,38 @@ Yoqish — 27-bo‘lim. Bir kafega kuniga faqat bitta xabar ketadi.
 Mijozga:
 
 - **Yana buyurtma** — “Buyurtmalar”da tugagan buyurtma savatga bugungi narx va zaxira bilan qaytadi; tugagan taomlar tashlab ketiladi.
-- **Sevimli kafelar** — kafe yonidagi yurakcha. Mehmonniki telefonida, kirgan mijozniki hisobida turadi.
+- **Sevimli do‘konlar** — do‘kon yonidagi yurakcha. Mehmonniki telefonida, kirgan mijozniki hisobida turadi.
 - **Saqlangan manzillar** — Uy, Ish yoki boshqa nom, ko‘pi bilan 5 ta.
-- **Aksiyalar** — mahsulotga “eski narx” yozilsa, bosh sahifadagi “Aksiyalar” qatorida o‘zi chiqadi (kafe ochiq va mijozga yetkazsa).
+- **Aksiyalar** — mahsulotga “eski narx” yozilsa, bosh sahifadagi “Aksiyalar” qatorida o‘zi chiqadi (do‘kon ochiq va mijozga yetkazsa).
 
-Kafe egasiga:
+Do‘kon egasiga:
 
 - **Bugungi hisob** — faqat “Yetkazildi” buyurtmalar, yetkazish pulisiz. Menejerga ko‘rinmaydi.
 - **Tugadi** — bir bosishda taom sotuvdan olinadi, zaxira soni o‘zgarmaydi. Server ham tugagan taomga buyurtma qabul qilmaydi.
 - **Chek** — buyurtmadagi “Chek” tugmasi; 58 yoki 80 mm qog‘oz. Printer telefon yoki kompyuterga oldindan ulangan bo‘lishi kerak.
 - **Mijozlar** — kim necha marta olgani va jami summasi. Faqat egasiga ko‘rinadi.
 
-## 18. Aksiya banneri (kafe e’loni)
+## 18. Aksiya banneri (do‘kon e’loni)
 
-Kafe egasi: Panel → Kafe sozlamalari → **Aksiya banneri** — qisqa e’lon (3–80 belgi, masalan *“Bugun osh -20%”*) va muddat
-(bugun oxirigacha / 3 kun / 7 kun / muddatsiz). Kafe sahifasida to‘q sariq banner, bosh sahifadagi kafe kartasida “🔥” belgisi chiqadi;
+Do‘kon egasi: Panel → Do‘kon sozlamalari → **Aksiya banneri** — qisqa e’lon (3–80 belgi, masalan *“Bugun osh -20%”*) va muddat
+(bugun oxirigacha / 3 kun / 7 kun / muddatsiz). Do‘kon sahifasida to‘q sariq banner, bosh sahifadagi do‘kon kartasida “🔥” belgisi chiqadi;
 muddat tugasa o‘zi yo‘qoladi. O‘rnatish: SQL Editor’da `supabase/migrations/010_aksiya_banner.sql` ni bir marta ishga tushiring
 (ishlamaguncha bu bo‘lim panelda ko‘rinmaydi va boshqa sozlamalarni saqlashga xalaqit bermaydi).
 
 ## 18. Bo‘lib yuklash va kuryerlikka ariza (011)
 
-**Muhim:** yangi kodni qo‘yishdan **oldin** SQL Editor’da `supabase/migrations/011_kuryer_ariza_va_sahifalash.sql` ni ishga tushiring — bosh sahifa kafelarni shu fayldagi `home_stores` orqali oladi.
+**Muhim:** yangi kodni qo‘yishdan **oldin** SQL Editor’da `supabase/migrations/011_kuryer_ariza_va_sahifalash.sql` ni ishga tushiring — bosh sahifa do‘konlarni shu fayldagi `home_stores` orqali oladi.
 
-- **Bosh sahifa:** kafelar 10 tadan, saralash serverda (ochiq va mijozga yetkazadiganlar birinchi). Pastga tushganda keyingi 10 tasi keladi.
-- **Kafe menyusi:** taomlar 20 tadan.
-- **Ekran:** tepada uzoqda qolgan kartalar sahifadan olib tashlanadi, qaytilsa qayta chiqadi (`src/components/WindowList.tsx`). Kafedan ortga qaytilganda ro‘yxat o‘z joyidan davom etadi.
+- **Bosh sahifa:** do‘konlar 10 tadan, saralash serverda (ochiq va mijozga yetkazadiganlar birinchi). Pastga tushganda keyingi 10 tasi keladi.
+- **Do‘kon menyusi:** taomlar 20 tadan.
+- **Ekran:** tepada uzoqda qolgan kartalar sahifadan olib tashlanadi, qaytilsa qayta chiqadi (`src/components/WindowList.tsx`). Do‘kondan ortga qaytilganda ro‘yxat o‘z joyidan davom etadi.
 - **Kuryer bo‘lib ishlash:** sahifa pastidagi kichik tugma → so‘rovnoma (18+). Do‘kon tanlanadi, qarorni o‘sha do‘kon egasi qiladi (31-bo‘lim). Hisobiga kirib yuborgan odam darhol kuryer bo‘ladi; mehmon esa shu telefonida “Kuryer bo‘lib ishlash”ni ochib, hisobiga kiradi va panelini ochadi.
-- **Kuryer kerak:** kafe ochishda yoki “Kafe sozlamalari”da belgilanadi; admin kuryerlar bo‘limida ko‘radi.
+- **Kuryer kerak:** do‘kon ochishda yoki “Do‘kon sozlamalari”da belgilanadi; admin kuryerlar bo‘limida ko‘radi.
 
 ## 9. Ko‘rinish rejimi (Supabase’siz sinash)
 
 `preview/` papkasida xuddi shu sahifalar brauzer ichidagi PostgreSQL (PGlite) bilan ishlaydi — xuddi shu SQL fayllar, RLS va funksiyalar.
-Baza bo‘sh ochiladi: namuna kafe, taom va hisob yo‘q. Ma’lumot har kimning o‘z brauzerida turadi — boshqa telefonga o‘tmaydi, shuning uchun u haqiqiy savdo uchun emas.
+Baza bo‘sh ochiladi: namuna do‘kon, taom va hisob yo‘q. Ma’lumot har kimning o‘z brauzerida turadi — boshqa telefonga o‘tmaydi, shuning uchun u haqiqiy savdo uchun emas.
 
 ```bash
 node preview/build.mjs          # natija: preview/dist/
@@ -347,7 +347,7 @@ npx serve preview/dist          # brauzerda ochib ko‘ring
 
 ## Ko‘rinish (demo) va haqiqiy sayt farqi
 - Ko‘rinish ham, haqiqiy sayt ham bo‘sh ochiladi. Avtomatik sinov ma’lumotlari (`preview/*.sql`, `preview/img/`) saytga kirmaydi: `npm run build` faqat `src/` va `public/` ni yig‘adi.
-- Haqiqiy sayt **bo‘sh ishga tushadi**: bosh sahifada “Bu hududda kafelar endi ulanmoqda” va “Kafemni qo‘shish” tugmasi chiqadi. Birinchi kafelar ariza orqali qo‘shiladi.
+- Haqiqiy sayt **bo‘sh ishga tushadi**: bosh sahifada “Bu hududda do‘konlar endi ulanmoqda” va “Do‘konimni qo‘shish” tugmasi chiqadi. Birinchi do‘konlar ariza orqali qo‘shiladi.
 - Birinchi Super Admin qanday tayinlanishi yuqorida (2-bo‘lim) yozilgan.
 
 ---
@@ -357,7 +357,7 @@ npx serve preview/dist          # brauzerda ochib ko‘ring
 2. Supabase → Authentication → URL Configuration: **Site URL** = `https://yetkaz.uz` (o‘z domeningiz), Redirect URLs’ga `https://yetkaz.uz/**` qo‘shing.
 3. Hosting (Vercel) → Environment Variables: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_SITE_URL=https://yetkaz.uz`. **`service_role` kalitini hech qachon qo‘ymang.**
 4. Deploy’dan so‘ng Super Admin yarating (2-bo‘lim, C).
-5. Telefonda tekshiring: bosh sahifa → kafe ulash arizasi → admin tasdiqlaydi → QR kodni telefon kamerasi bilan skanerlang → kafe ochilishi kerak → sinov buyurtmasi.
+5. Telefonda tekshiring: bosh sahifa → do‘kon ulash arizasi → admin tasdiqlaydi → QR kodni telefon kamerasi bilan skanerlang → do‘kon ochilishi kerak → sinov buyurtmasi.
 6. Telegram’da `https://yetkaz.uz` havolasini yuboring — yashil YETKAZ rasmi (`og.png`) chiqishi kerak.
 
 Tayyor fayllar: `robots.txt` (panellar qidiruvdan yopiq), `sitemap.xml`, `404` sahifa, telefon ekraniga qo‘shish ikonkalari (`icon-192/512.png`, `apple-touch-icon.png`).
@@ -387,25 +387,25 @@ Mualliflar va litsenziyalar ro‘yxati: `src/lib/photo-credits.ts`. Haqiqiy sayt
 
 - **Avval** `012_jamoa_va_taklif.sql` ni ishga tushiring, keyin yangi kodni joylang.
 - **Kirish:** hamma bitta joydan kiradi, o‘z paneli o‘zi ochiladi. Parol: kamida 8 belgi, harf va raqam.
-- **Mijoz ro‘yxatdan o‘tmaydi va email yozmaydi** — ism, telefon, manzil bilan buyurtma beradi. **Kafe ochish:** faqat kafe egasi (ism, telefon; parol tarif tasdiqlangach). Menejer va kuryerni kafe egasi “Jamoa”da kod bilan qo‘shadi. Admin qabul qilgan kuryer hisobini arizani yuborgan telefonida ochadi.
-- **Jamoa:** kafe egasi menejer yoki kuryer uchun kod yaratadi. Kod 7 kun, bir marta ishlaydi. Xodim soniga cheklov yo‘q.
-- **Kim qaysi buyurtmani ko‘radi:** kafening o‘z kuryeri — faqat shu kafe. Platforma kuryeri — hududidagi o‘z kuryeri yo‘q yoki “Kuryer kerak” belgilagan kafelar.
+- **Mijoz ro‘yxatdan o‘tmaydi va email yozmaydi** — ism, telefon, manzil bilan buyurtma beradi. **Do‘kon ochish:** faqat do‘kon egasi (ism, telefon; parol tarif tasdiqlangach). Menejer va kuryerni do‘kon egasi “Jamoa”da kod bilan qo‘shadi. Admin qabul qilgan kuryer hisobini arizani yuborgan telefonida ochadi.
+- **Jamoa:** do‘kon egasi menejer yoki kuryer uchun kod yaratadi. Kod 7 kun, bir marta ishlaydi. Xodim soniga cheklov yo‘q.
+- **Kim qaysi buyurtmani ko‘radi:** do‘konning o‘z kuryeri — faqat shu do‘kon. Platforma kuryeri — hududidagi o‘z kuryeri yo‘q yoki “Kuryer kerak” belgilagan do‘konlar.
 - Ichki testlar uchun ko‘rinish: `PREVIEW_TILES=1 node preview/build.mjs` (namuna hisoblar bilan). Bu nusxa tarqatilmaydi.
 
-## 20. Kafe egasi paroli va buyurtma oralig‘i (013)
+## 20. Do‘kon egasi paroli va buyurtma oralig‘i (013)
 
 - `013_buyurtma_oraligi.sql` ni `012` dan keyin ishga tushiring.
-- **Kafe egasi:** raqam va parol qo‘yadi → ariza → to‘lov cheki → Super Admin tasdiqlaydi → panel ochiladi. Parolsiz ariza yuborilmaydi (026, server ham tekshiradi).
+- **Do‘kon egasi:** raqam va parol qo‘yadi → ariza → to‘lov cheki → Super Admin tasdiqlaydi → panel ochiladi. Parolsiz ariza yuborilmaydi (026, server ham tekshiradi).
 - Ungacha hisob arizani yuborgan telefonga bog‘langan (Kirish → “Arizamni ochish”). Telefonni almashtirgan bo‘lsa: admin “Parolni tiklash” orqali vaqtinchalik parol beradi.
 - **2 daqiqa qoidasi:** bitta telefon raqami yoki bitta hisob 2 daqiqada 1 ta buyurtma beradi, bekor qilingani ham hisoblanadi. Bazada tekshiriladi. O‘zgartirish: `update settings set order_gap_seconds = 120;`
 
 ## 21. Telefon raqami bilan kirish (014)
 
 - `014_telefon_bilan_kirish.sql` ni `013` dan keyin ishga tushiring.
-- Kafe egasi, menejer va kuryer **telefon raqami + parol** bilan kiradi. Email hech qayerda so‘ralmaydi.
+- Do‘kon egasi, menejer va kuryer **telefon raqami + parol** bilan kiradi. Email hech qayerda so‘ralmaydi.
 - Raqam katagi: `+998` doim turadi, joylar o‘zi qo‘yiladi (`+998 70 888 88 88`), 9 ta raqam to‘lgach keyingi katakka o‘tadi.
 - Supabase’da hisob `998708888888@tel.yetkaz.invalid` ko‘rinishida saqlanadi. `.invalid` — hech kim ololmaydigan domen, shu sabab parolni pochta orqali birov tiklay olmaydi.
-- **Parolni unutsa:** menejer va kuryerga — kafe egasi (Jamoa → “Parolni tiklash”), kafe egasiga — admin (Foydalanuvchilar → “Parolni tiklash”). Vaqtinchalik parol bilan kirgach, o‘ziga yangi parol qo‘yadi. Eski parol va ochiq kirishlar bekor bo‘ladi.
+- **Parolni unutsa:** menejer va kuryerga — do‘kon egasi (Jamoa → “Parolni tiklash”), do‘kon egasiga — admin (Foydalanuvchilar → “Parolni tiklash”). Vaqtinchalik parol bilan kirgach, o‘ziga yangi parol qo‘yadi. Eski parol va ochiq kirishlar bekor bo‘ladi.
 - **Raqam SMS bilan tekshirilmaydi.** Admin arizani tasdiqlashdan va parol berishdan oldin shu raqamga qo‘ng‘iroq qiladi. SMS kod kerak bo‘lsa, SMS xizmati bilan shartnoma va alohida ish kerak.
 
 ## 22. Ariza raqami (015)
@@ -416,13 +416,13 @@ Mualliflar va litsenziyalar ro‘yxati: `src/lib/photo-credits.ts`. Haqiqiy sayt
 
 ## 23. Yetkazish hududi va narxlari
 
-- Kafe ulash arizasining oxirgi bosqichi: viloyat → tumanlar → narx **hammasiga bir xil** yoki **har tumanga alohida**. Bir nechta viloyat tanlasa bo‘ladi. Pastda mijoz ko‘radigan ro‘yxat chiqadi. Bepul bo‘lsa — 0.
-- Keyin “Kafe sozlamalari → Yetkazish”da o‘zgartiriladi (u yerda mahalla bo‘yicha ham bor). Mijoz ro‘yxatni savatda ko‘radi.
+- Do‘kon ulash arizasining oxirgi bosqichi: viloyat → tumanlar → narx **hammasiga bir xil** yoki **har tumanga alohida**. Bir nechta viloyat tanlasa bo‘ladi. Pastda mijoz ko‘radigan ro‘yxat chiqadi. Bepul bo‘lsa — 0.
+- Keyin “Do‘kon sozlamalari → Yetkazish”da o‘zgartiriladi (u yerda mahalla bo‘yicha ham bor). Mijoz ro‘yxatni savatda ko‘radi.
 
 ## 24. Chiqib ketgan joyidan davom etish
 
 - Sayt yoki ilova qayta ochilsa, oxirgi sahifa va joyi ochiladi (24 soat ichida). Aniq havola (QR, Telegram) bilan kelsa — o‘sha havola ochiladi.
-- Yarim yozilgan ma’lumotlar saqlanadi: kafe va kuryer arizasi (7 kun), kirish oynasi, savat bosqichi, yangi taom, kafe sozlamalari (24 soat). Hammasi faqat shu telefonda. Parol saqlanmaydi; hisobdan chiqilsa tozalanadi.
+- Yarim yozilgan ma’lumotlar saqlanadi: do‘kon va kuryer arizasi (7 kun), kirish oynasi, savat bosqichi, yangi taom, do‘kon sozlamalari (24 soat). Hammasi faqat shu telefonda. Parol saqlanmaydi; hisobdan chiqilsa tozalanadi.
 
 ## 25. Hisobni o‘chirish (016)
 
@@ -430,25 +430,25 @@ Mualliflar va litsenziyalar ro‘yxati: `src/lib/photo-credits.ts`. Haqiqiy sayt
 
 ## 26. Tezlik (017)
 
-- `017_tezlik.sql` ni `016` dan keyin ishga tushiring — usiz yangi sayt ochilmaydi (bosh ma’lumot va kafe menyusi shu funksiyalardan keladi).
-- Kafe, bo‘limlar va 120 tagacha taom bitta so‘rovda keladi; bo‘lim almashtirish va menyudan qidirish internetsiz ishlaydi. Ekranda turgan kafelar menyusi oldindan olinadi.
+- `017_tezlik.sql` ni `016` dan keyin ishga tushiring — usiz yangi sayt ochilmaydi (bosh ma’lumot va do‘kon menyusi shu funksiyalardan keladi).
+- Do‘kon, bo‘limlar va 120 tagacha taom bitta so‘rovda keladi; bo‘lim almashtirish va menyudan qidirish internetsiz ishlaydi. Ekranda turgan do‘konlar menyusi oldindan olinadi.
 - Rasm yuklanganda kichik nusxasi ham saqlanadi (`...-t-s.webp`), kartalarda o‘sha ko‘rinadi.
-- Savatda “Qayerga yetkazamiz?”: kafe egasi kiritgan joylar narxi bilan chiqadi, bosilsa summaga o‘zi qo‘shiladi.
+- Savatda “Qayerga yetkazamiz?”: do‘kon egasi kiritgan joylar narxi bilan chiqadi, bosilsa summaga o‘zi qo‘shiladi.
 
 ## 27. Bildirishnomalar: har bosqichda kerakli odamga (018)
 
 | Nima bo‘ldi | Kimga boradi |
 |---|---|
-| Yangi buyurtma | Kafe egasi va menejer |
-| 3 daqiqada qabul qilinmadi | Kafe — yana bir marta |
+| Yangi buyurtma | Do‘kon egasi va menejer |
+| 3 daqiqada qabul qilinmadi | Do‘kon — yana bir marta |
 | 10 daqiqada qabul qilinmadi | Super Admin |
 | Buyurtma tayyor | Shu buyurtmani ola oladigan kuryerlar |
-| 5 daqiqada kuryer olmadi | Kuryerlar yana, kafe ham |
+| 5 daqiqada kuryer olmadi | Kuryerlar yana, do‘kon ham |
 | Qabul qilindi / kuryer yo‘lda / yetkazildi / rad etildi | Mijoz (hisobsiz) |
-| Mijoz yoki admin bekor qildi | Kafe va buyurtmani olgan kuryer |
-| Yangi kafe arizasi | Super Admin |
+| Mijoz yoki admin bekor qildi | Do‘kon va buyurtmani olgan kuryer |
+| Yangi do‘kon arizasi | Super Admin |
 | Kuryer bo‘lmoqchi | Tanlangan do‘kon egasi |
-| Ariza tasdiqlandi / rad etildi | Kafe egasi |
+| Ariza tasdiqlandi / rad etildi | Do‘kon egasi |
 
 **Ikki yo‘l bilan, sayt yopiq bo‘lsa ham:**
 - **Telefon ekraniga** — xodim panelda “Bildirishnomani yoqish”, mijoz buyurtma sahifasida “Telefonimga”ni bir marta bosadi.
@@ -481,18 +481,18 @@ Xabar xizmati ishlamay qolsa ham buyurtmalar qabul qilinaveradi.
 ## 28. Tez menyu
 
 - Panel → Mahsulotlar → **“Tez menyu”**: tayyor taomlar ro‘yxatidan faqat narxini yozib, birdan qo‘shiladi. Rasmni keyin har taomga alohida qo‘yadi.
-- Sinov sahifasida tayyor kafe yo‘q — hammasi bo‘sh. `preview/namuna.sql` faqat avtomatik sinovlar uchun (`PREVIEW_NAMUNA=1`), haqiqiy bazaga yuklanmaydi.
+- Sinov sahifasida tayyor do‘kon yo‘q — hammasi bo‘sh. `preview/namuna.sql` faqat avtomatik sinovlar uchun (`PREVIEW_NAMUNA=1`), haqiqiy bazaga yuklanmaydi.
 
 ## 29. Soxta buyurtmadan himoya (019)
 
 Yoqish: SQL Editor’da `supabase/ORNATISH/1_asosiy.sql` ni qayta ishga tushiring, keyin `supabase functions deploy notify` (kuryerga “bekor bo‘ldi” xabari uchun). Avval SQL, keyin yangi sayt.
 
-- **Yangi raqam** — shu kafedan hali yetkazilgan buyurtmasi yo‘q yoki biror kafe soxta deb belgilagan raqam. “Gaplashdim, tasdiqlash” bosilmaguncha baza tasdiqlashga qo‘ymaydi. Kim va qachon — `orders.call_checked_name`, `call_checked_at`.
+- **Yangi raqam** — shu do‘kondan hali yetkazilgan buyurtmasi yo‘q yoki biror do‘kon soxta deb belgilagan raqam. “Gaplashdim, tasdiqlash” bosilmaguncha baza tasdiqlashga qo‘ymaydi. Kim va qachon — `orders.call_checked_name`, `call_checked_at`.
 - Doimiy mijoz va Click/Payme orqali to‘langan buyurtma qo‘ng‘iroqsiz o‘tadi.
-- **Mijoz** kuzatish sahifasida kafega qo‘ng‘iroq qiladi. Raqam: Kafe sozlamalari → Telefon.
+- **Mijoz** kuzatish sahifasida do‘konga qo‘ng‘iroq qiladi. Raqam: Do‘kon sozlamalari → Telefon.
 - **Soxta buyurtma** tugmasi (egasi, menejer): buyurtma yopiladi, raqamga 1 belgi. Tayyor bo‘lmagan taom zaxirasi qaytadi, tayyori qaytmaydi. To‘langan yoki yopilgan buyurtma belgilanmaydi.
-- **Blok:** bitta kafe 2 belgi → shu kafeda; 2 xil kafe → hamma kafeda.
-- **Chiqarish:** kafe egasi — Mijozlar → Qora ro‘yxat (faqat o‘z belgisi); Super Admin — Qora ro‘yxat (hammasi).
+- **Blok:** bitta do‘kon 2 belgi → shu do‘konda; 2 xil do‘kon → hamma do‘konda.
+- **Chiqarish:** do‘kon egasi — Mijozlar → Qora ro‘yxat (faqat o‘z belgisi); Super Admin — Qora ro‘yxat (hammasi).
 
 ## 30. Ishonchlilik (020)
 
@@ -500,7 +500,7 @@ Yoqish: SQL Editor’da `supabase/ORNATISH/1_asosiy.sql` ni qayta ishga tushirin
 - Bir vaqtda ko‘p buyurtma bir xil taomlarni olsa ham bir-birini to‘smaydi: taomlar doim bir xil tartibda qulflanadi.
 - Javob yo‘qolsa sayt o‘sha kalit bilan qayta so‘raydi (`src/lib/place.ts`): buyurtma ikki marta ochilmaydi, savatga qaytilganda ketgan buyurtma o‘zi topiladi.
 - Sayt yangilangan yoki fayl kelmay qolgan bo‘lsa sahifa bir marta o‘zi qayta ochiladi, bo‘lmasa “Qayta ochish” chiqadi (`Crash.tsx`, `rescue-script.ts`).
-- Yangi raqam bo‘lsa, kafega ketadigan xabarda “avval qo‘ng‘iroq qiling” yoziladi (`supabase functions deploy notify`).
+- Yangi raqam bo‘lsa, do‘konga ketadigan xabarda “avval qo‘ng‘iroq qiling” yoziladi (`supabase functions deploy notify`).
 
 ## 31. Kuryerni har bir do‘kon o‘zi tanlaydi (021)
 
@@ -533,14 +533,14 @@ Huquq tekshiruvi har qator uchun emas, so‘rov boshida bir marta bajariladi —
 **O'rnatish:** yangi `supabase/ORNATISH/1_asosiy.sql` ni SQL Editor'da qayta ishga tushiring (eski ma'lumot o'chmaydi), keyin `3_tekshiruv.sql`.
 
 **Do'kon ko'rinishi (faqat Super Admin).** Arizani tasdiqlash oynasida va Moderatsiya → do'kon → "Ko'rinish" tugmasida:
-- A: katta rasm, qatorda 1 ta, bo'limlar chiqmaydi. Kafe va oshxonaga tavsiya.
+- A: katta rasm, qatorda 1 ta, bo'limlar chiqmaydi. Do‘kon va oshxonaga tavsiya.
 - B: qatorda 2 ta, bo'limlar hammasi ko'rinadi. "Do'kon" turiga tavsiya.
 - `stores.layout` bo'sh bo'lsa, do'kon eski ko'rinishida qoladi. Almashtirilsa mahsulot, rasm va bo'limlar o'zgarmaydi.
-- Kafe egasida bu ustunni yozish huquqi yo'q, `admin_set_store_layout` esa faqat `super_admin` uchun ishlaydi.
+- Do‘kon egasida bu ustunni yozish huquqi yo'q, `admin_set_store_layout` esa faqat `super_admin` uchun ishlaydi.
 
 **Rasmlar.** Birinchi rasm avvalgidek `products.image_url`, 2- va 3-rasm `products.extra_images` (baza 4-rasmni qabul qilmaydi). 2- va 3-rasm mijoz surgandagina yuklanadi. Almashtirilgan, o'chirilgan yoki saqlanmagan rasm ombordan o'chadi (`PhotoSlots.tsx`, `ProductsAdmin`).
 
-**Vaqt.** `products.prep_minutes`: bo'sh = kafening umumiy vaqti, 0 = "Tayyor turadi", 1–180 = daqiqa. Savatda eng uzoq taom vaqti olinadi, `orders.prep_minutes` ga buyurtma paytida yoziladi va keyin o'zgarmaydi. Kuzatish sahifasida vaqt kafe tasdiqlagan paytdan hisoblanadi, yetkazish bunga kirmaydi.
+**Vaqt.** `products.prep_minutes`: bo'sh = do‘konning umumiy vaqti, 0 = "Tayyor turadi", 1–180 = daqiqa. Savatda eng uzoq taom vaqti olinadi, `orders.prep_minutes` ga buyurtma paytida yoziladi va keyin o'zgarmaydi. Kuzatish sahifasida vaqt do‘kon tasdiqlagan paytdan hisoblanadi, yetkazish bunga kirmaydi.
 
 ## 36. Qolgan joyidan davom etish va 7-panelda buyurtmachilar
 
@@ -590,13 +590,13 @@ Huquq tekshiruvi har qator uchun emas, so‘rov boshida bir marta bajariladi —
 
 ## 44. Mahalla tanlash (004 yangilandi)
 
-Arizada va Kafe sozlamalarida har tuman qatorida “Mahallani tanlash” bor: butun tuman, faqat belgilangan mahallalar, xohlasa har biriga alohida narx. Qidiruv q/k, h/x, o‘/u farqiga qaramaydi va kirillchani ham tushunadi. Eski (buzuq harfli) nomlar do‘kon, profil, manzil va yetkazish hududlarida avtomatik to‘g‘rilanadi. Asaka va Qorasuv shaharlari alohida tuman emas — Asaka va Qo‘rg‘ontepa tumanlari ichida.
+Arizada va Do‘kon sozlamalarida har tuman qatorida “Mahallani tanlash” bor: butun tuman, faqat belgilangan mahallalar, xohlasa har biriga alohida narx. Qidiruv q/k, h/x, o‘/u farqiga qaramaydi va kirillchani ham tushunadi. Eski (buzuq harfli) nomlar do‘kon, profil, manzil va yetkazish hududlarida avtomatik to‘g‘rilanadi. Asaka va Qorasuv shaharlari alohida tuman emas — Asaka va Qo‘rg‘ontepa tumanlari ichida.
 
 ## 45. Porsiya, olib ketish, bonus (032)
 
 - **Porsiya va qo‘shimchalar:** Mahsulotlar → taom oynasi. 2–6 porsiya, 15 tagacha qo‘shimcha. `products.price` — eng arzon porsiya (baza o‘zi qo‘yadi). `order_items.name` — to‘liq nom (“Lavash (Katta) + Pishloq”), `base_name`/`variant`/`extras` — bo‘laklari. Narx faqat `place_order` ichida hisoblanadi.
-- **Olib ketish:** Kafe sozlamalari → Olib ketish. Buyurtmada `pickup = true`. Bazadagi holat o‘sha-o‘sha: `YETKAZILDI` panelda va mijozda “Olib ketildi” deb ko‘rinadi. Kuryerga na buyurtma, na xabar boradi.
-- **Bonus:** Kafe sozlamalari → Doimiy mijozga bonus. Sanoq `loyalty_count` (tashqariga yopiq). Mijoz ekrani `loyalty_status` dan oladi: raqam bo‘yicha javob bermaydi, faqat shu telefondagi tugagan buyurtmalar kaliti bo‘yicha sanaydi.
+- **Olib ketish:** Do‘kon sozlamalari → Olib ketish. Buyurtmada `pickup = true`. Bazadagi holat o‘sha-o‘sha: `YETKAZILDI` panelda va mijozda “Olib ketildi” deb ko‘rinadi. Kuryerga na buyurtma, na xabar boradi.
+- **Bonus:** Do‘kon sozlamalari → Doimiy mijozga bonus. Sanoq `loyalty_count` (tashqariga yopiq). Mijoz ekrani `loyalty_status` dan oladi: raqam bo‘yicha javob bermaydi, faqat shu telefondagi tugagan buyurtmalar kaliti bo‘yicha sanaydi.
 - Tartib: avval baza (032), keyin `notify` funksiyasi, keyin sayt.
 
 ## 46. Panellar ajratildi, QR vizitka, do‘kon raqami (033)
@@ -613,7 +613,7 @@ Arizada va Kafe sozlamalarida har tuman qatorida “Mahallani tanlash” bor: bu
 - **Bazada:** `is_store_seller` (sotuvchi va kod bilan qo‘shilgan menejer), `my_boss_store` (faqat Admin paneli), `store_pro` (faqat egasi, faqat 7 kun). Eski buyurtmalar o‘chirilmaydi, faqat PRO’da ko‘rinmaydi. `store_stats` va `store_today` olib tashlandi.
 - **Xabarlar:** yangi buyurtma — faqat sotuvchilarga; kuryer arizasi — Admin paneliga; tarif va ariza javobi — egasiga.
 - **Vizitka:** `qrCard` (Catalog.tsx): 96×56 mm (90×50 + 3 mm zaxira), 300 dpi PNG. Bepul sinov arizasida rozilik majburiy, vaqti `stores.card_agreed_at` da.
-- **Telegram @ozodbekvaliyevv** faqat: Tariflar, ariza holati, panel tarif eslatmasi, Yordamdagi “Kafe egasiga”, Shartlar, Maxfiylik, Hisobni o‘chirish.
+- **Telegram @ozodbekvaliyevv** faqat: Tariflar, ariza holati, panel tarif eslatmasi, Yordamdagi “Do‘kon egasiga”, Shartlar, Maxfiylik, Hisobni o‘chirish.
 - **Do‘kon telefoni** (`stores.phone`): do‘kon sahifasi, savat, kuzatish, vizitka. Bo‘sh yoki chala qoldirib bo‘lmaydi.
 - Tartib: avval baza (033), keyin `notify`, keyin sayt.
 
@@ -652,11 +652,11 @@ Arizada va Kafe sozlamalarida har tuman qatorida “Mahallani tanlash” bor: bu
 - Panel paroli almashsa eski telefon darhol yopiladi, Telegram va telefon xabari uziladi: yangi parol bilan kirib qayta ulanadi.
 - **Saytdagi xatolar**: Super Admin → Yana → Audit jurnal. Ism, raqam, manzil yozilmaydi, 30 kunda o‘chadi (`lib/report.ts`, `client_errors`).
 - Eski telefonlar: `package.json` dagi `browserslist` (Chrome 87+, iOS 14+). Olib tashlansa eski telefonlarda sayt ochilmaydi.
-- Vaqt serverdan olinadi (`lib/clock.ts`): telefon soati noto‘g‘ri bo‘lsa ham kafe holati to‘g‘ri chiqadi.
+- Vaqt serverdan olinadi (`lib/clock.ts`): telefon soati noto‘g‘ri bo‘lsa ham do‘kon holati to‘g‘ri chiqadi.
 
 ## 52. Taom soni, kartaga o‘tkazma, unutilgan zakaz (038)
 - **Taom soni** (`products.stock_mode`, `StockPick.tsx`): `KUNLIK` — har kuni 05:00 da (Toshkent) `daily_stock` ga qaytadi, “Tugadi” ham ochiladi; `CHEKSIZ` — sanalmaydi (bazada doim 9999 turadi, saytda ko‘rinmaydi); `QOLDIQ` — do‘kon mahsuloti, o‘zi to‘lmaydi.
-- **Kartaga o‘tkazma**: karta raqami faqat kafe qabul qilgach chiqadi. Mijoz “Pulni o‘tkazdim”, sotuvchi “Pul tushdi” yoki “Tushmagan”ni bosadi. Buyurtma yopilsa, “Pulni qaytarish kerak” ro‘yxatida turadi, qaytargach “Pulni qaytardim” bosiladi. Pulni sayt o‘tkazmaydi.
+- **Kartaga o‘tkazma**: karta raqami faqat do‘kon qabul qilgach chiqadi. Mijoz “Pulni o‘tkazdim”, sotuvchi “Pul tushdi” yoki “Tushmagan”ni bosadi. Buyurtma yopilsa, “Pulni qaytarish kerak” ro‘yxatida turadi, qaytargach “Pulni qaytardim” bosiladi. Pulni sayt o‘tkazmaydi.
 - **Unutilgan zakaz** (`nag_stuck`, har daqiqada; muddatlar `stuck_minutes` va `lib/stuck.ts` da bir xil bo‘lsin): sotuvchiga 15 daqiqa oralab ko‘pi bilan 3 ta eslatma, 12 soat natijasiz tursa yopiladi. Sotuvchi 7 kun ichida “Aslida yetkazilgan edi” deb tuzata oladi.
 - Tartib: baza (038) → `notify` → sayt.
 
@@ -702,12 +702,12 @@ Arizada va Kafe sozlamalarida har tuman qatorida “Mahallani tanlash” bor: bu
 - 374 px dan tor ekranda panel menyusi 3 ustun, eng kichik yozuv 11 px; telefonda tugmalar kamida 40 px.
 
 ## 60. Video qo‘llanma
-- “Do‘kon ochish” (Tariflar) va “Kafe ochish” sahifalarida karta turadi (`components/GuideVideo.tsx`). Ixtiyoriy: bosilmaguncha video yuklanmaydi. Ichida 12 ta bo‘limga o‘tish tugmasi bor.
+- “Do‘kon ochish” (Tariflar) va “Do‘kon ochish” sahifalarida karta turadi (`components/GuideVideo.tsx`). Ixtiyoriy: bosilmaguncha video yuklanmaydi. Ichida 12 ta bo‘limga o‘tish tugmasi bor.
 - Fayl: `public/qollanma/dokon-ochish-5.mp4`. Almashtirilsa raqami oshiriladi (`-4`), `GuideVideo.tsx` da nom, uzunlik va bo‘lim soniyalari yangilanadi. Tarif narxi, sinov kuni yoki joylar soni o‘zgarsa, video ham eskiradi.
 - Ariza oynasida har bosqich endi tepasidan ochiladi.
 
 ## 61. Jonli sayt tekshiruvi (045)
-- **Internet uzilsa** hech bir sahifa “bo‘sh”, “faol emas” yoki “kafengiz yo‘q” demaydi: `ErrorBox` chiqadi va internet qaytsa o‘zi yuklaydi. Yangi ro‘yxat qo‘shilsa, xatoda `[]` qo‘yilmasin, `bad` holati qo‘yilsin.
+- **Internet uzilsa** hech bir sahifa “bo‘sh”, “faol emas” yoki “do‘koningiz yo‘q” demaydi: `ErrorBox` chiqadi va internet qaytsa o‘zi yuklaydi. Yangi ro‘yxat qo‘shilsa, xatoda `[]` qo‘yilmasin, `bad` holati qo‘yilsin.
 - **Ikki marta yozilmaydi:** zakaz (`place_order_once`), taom va Tez menyu (raqami telefonda beriladi, `lib/sure.ts`), do‘kon arizasi. Oldingi zakaz taqdiri noma’lum bo‘lsa, yangisi yuborilmaydi.
 - **Zaxira** `stock_add()` bilan qo‘shiladi yoki ayiriladi: tayyor son yozilmaydi.
 - **Qidiruv** `search_key()` bilan: `lag‘mon`, `lag'mon`, `lagmon` bir xil. Katta menyuda `name_key` ustuni.
@@ -754,7 +754,7 @@ Arizada va Kafe sozlamalarida har tuman qatorida “Mahallani tanlash” bor: bu
 2. Telegram va push xabarlari eski manzilga olib borardi: `notify`, `admin-bot`, `daily-report` yetkazgo.com bilan qayta joylandi.
 3. Sahifalarda asosiy manzil (canonical) yo‘q edi. `/store/` da ataylab yo‘q: hamma do‘kon bitta sahifada.
 4. Buyurtmalarim: uzilishda zakaz ro‘yxatdan yo‘qolardi, tugaganlari har 20 soniyada qayta so‘ralardi.
-5. Kuryer paneli: uzilishda kafe manzili va tarix o‘chib ketardi. Admin va do‘kon panelidagi sonlar ham nolga tushmaydi.
+5. Kuryer paneli: uzilishda do‘kon manzili va tarix o‘chib ketardi. Admin va do‘kon panelidagi sonlar ham nolga tushmaydi.
 6. Sotuvchi qidiruvi faqat ochiq bo‘limdan izlardi: endi hamma bo‘limdan.
 7. Savatda taom kamaysa ham promokod chegirmasi ko‘rinib turardi.
 8. Saqlash ketayotganda oyna yopilsa yangi rasm ombordan o‘chib ketardi.
@@ -830,3 +830,12 @@ Ariza yuborilgach (`/pricing/` va `/panel/`) “Ilovani o‘rnating: yopiq bo‘
 - **YETKAZ shu oy sizga nima berdi** (`ProMonth`, `store_month()`): shu oyda tugagan zakaz, tushum va yangi mijoz. Faqat haqiqiy raqam.
 - **Rasm cheti:** tik rasm qo‘yilsa bo‘sh joy o‘sha rasmning xira nusxasi bilan to‘ladi (`PhotoEditor.tsx`). Logo va profil rasmida oq qoladi.
 - Takroriy QR tugmalari va har bo‘limdagi yo‘riqnoma ro‘yxati olib tashlandi. Hamma hududda yetkazish narxi bir xil bo‘lsa, do‘kon sahifasida darrov narx ko‘rinadi.
+
+## 76. Aniq joy, 5 daqiqa va bekor qilish (056)
+
+- **“Turgan joyimni aniqlash”**: savatda, manzil oynasida, do‘kon arizasida va sozlamasida. Joylashuv faqat tugma bosilganda bir marta so‘raladi. Nuqta `orders.cust_lat/cust_lng` va `stores.lat/lng` ga yoziladi; tuman markazidan farq qilsa “belgilangan” hisoblanadi (`isPinned`, `src/lib/joy.ts`).
+- Tuman: `public/tumanlar.json`. Toshkent shahri va viloyati, Sirdaryo, Jizzax, Surxondaryo — OpenStreetMap (ODbL, github.com/akbartus/geojson-uzbekistan), aniq. Qolgan viloyatlar — geoBoundaries (CC BY 3.0 IGO), chegarasi bir necha km gacha xato bo‘lishi mumkin: u yerda OpenStreetMap Nominatim javobi ustun, odam ham qo‘lda to‘g‘rilaydi.
+- Ko‘cha nomi — Nominatim (qoidasi: https://operations.osmfoundation.org/policies/nominatim/), xarita rasmi — tile.openstreetmap.org (https://operations.osmfoundation.org/policies/tiles/). Ikkalasi bepul, kafolatsiz; buyurtma juda ko‘paysa pullik xizmatga o‘tiladi. Javob bermasa ham nuqta va buyurtma ishlayveradi.
+- Kuryerda nuqta belgilangan bo‘lsa “Aniq nuqtaga yo‘l” chiqadi, bo‘lmasa manzil matni bilan qidiriladi.
+- Buyurtma 5 daqiqa qabul qilinmasa mijozga “Do‘konga qo‘ng‘iroq qiling” chiqadi.
+- Mijoz faqat do‘kon qabul qilguncha bekor qiladi (`cancel_order_core`). Do‘kon o‘zi rad eta oladi.

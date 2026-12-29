@@ -30,7 +30,7 @@ export const PHOTO_CREDITS: PhotoCredit[] = [
   { item: "Kurabye", file: "Gurabija (гурабија,Qurabiya; Cuisine of Serbia).jpg", author: "Petar Milošević", license: "CC BY-SA 4.0" },
   { item: "Navbahor oshxonasi (muqova)", file: "Central Asian Plov Centre in Tashkent.jpg", author: "Adam Harangozó", license: "CC BY-SA 4.0" },
   { item: "Lavash House (muqova)", file: "Handmade Chicken Shawarma Wrap - Lavash.jpg", author: "Andy Li", license: "CC0" },
-  { item: "Kafe Bahor (muqova)", file: "Café con pasteles en Murcia.jpg", author: "Grey World", license: "CC BY 2.0" },
+  { item: "Do‘kon Bahor (muqova)", file: "Café con pasteles en Murcia.jpg", author: "Grey World", license: "CC BY 2.0" },
   { item: "Shirin qandolat (muqova)", file: "Six-layered Russian honeycake (Медовик).jpg", author: "NDElsga", license: "CC BY-SA 4.0" },
   { item: "Achchiq-chuchuk salat", file: "Cucumber onion and tomato salad with mint coriander and lemon.jpg", author: "Voxbyrox", license: "CC BY-SA 4.0" },
   { item: "Jiz", file: "Kazakh quwyrdaq.jpg", author: "Rio Murr", license: "CC BY-SA 2.0" },

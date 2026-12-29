@@ -2,6 +2,7 @@
 
 import { tf, tj, tr } from '@/lib/i18n';
 import { mapAddress } from '@/lib/address';
+import { isPinned, routeTo } from '@/lib/joy';
 import { OrderItems } from '@/components/OrderItems';
 import { useCallback, useEffect, useState } from 'react';
 import { useApp } from '@/lib/app';
@@ -15,13 +16,13 @@ import { NotifyToggle } from './NotifyToggle';
 import { SoundButton } from '../OrderBell';
 
 type Tab = 'free' | 'mine' | 'history';
-type StoreInfo = Pick<Store, 'id' | 'name' | 'region_id' | 'district' | 'mfy' | 'address' | 'phone' | 'landmark' | 'storefront_url'>;
+type StoreInfo = Pick<Store, 'id' | 'name' | 'region_id' | 'district' | 'mfy' | 'address' | 'phone' | 'landmark' | 'storefront_url' | 'lat' | 'lng'>;
 
 /** Yo'l: manzil matni bo'yicha Yandex xaritada qidiruv (GPS nuqtasiz — aniq ko'cha va mahalla bo'yicha) */
 export const navLink = (...parts: (string | null | undefined)[]) => 'https://yandex.uz/maps/?text=' + encodeURIComponent(parts.filter(Boolean).join(', '));
 
 export function CourierPanel({ me }: { me: Profile }) {
-  const { toast, regions, ask } = useApp();
+  const { toast, regions, districts, ask } = useApp();
   const [tab, setTab] = useState<Tab>('free');
   const [free, setFree] = useState<Order[] | null>(null);
   const [bad, setBad] = useState('');
@@ -41,8 +42,8 @@ export function CourierPanel({ me }: { me: Profile }) {
     setFree(f); setMine(m); if (!c.error) setHistory((c.data as Order[]) || []);
     const ids = Array.from(new Set([...f, ...m].map((o) => o.store_id)));
     if (ids.length) {
-      const { data, error } = await supabase.from('stores').select('id,name,region_id,district,mfy,address,phone,landmark,storefront_url').in('id', ids);
-      if (error) return; // internet uzildi: ekrandagi kafe manzili va telefoni o'chib ketmaydi
+      const { data, error } = await supabase.from('stores').select('id,name,region_id,district,mfy,address,phone,landmark,storefront_url,lat,lng').in('id', ids);
+      if (error) return; // internet uzildi: ekrandagi do‘kon manzili va telefoni o'chib ketmaydi
       const map: Record<string, StoreInfo> = {};
       (data as StoreInfo[] | null)?.forEach((s) => { map[s.id] = s; });
       setStores(map);
@@ -73,13 +74,13 @@ export function CourierPanel({ me }: { me: Profile }) {
   };
 
   const giveUp = async (o: Order) => {
-    if (!(await ask(tf('{0} dan voz kechasizmi? Buyurtma boshqa kuryerlarga o‘tadi. Taom sizda bo‘lsa, kafega qaytaring.', orderNo(o.id)), 'Voz kechish'))) return;
+    if (!(await ask(tf('{0} dan voz kechasizmi? Buyurtma boshqa kuryerlarga o‘tadi. Taom sizda bo‘lsa, do‘konga qaytaring.', orderNo(o.id)), 'Voz kechish'))) return;
     const { error } = await supabase.rpc('release_order', { p_order_id: o.id });
     if (error) toast(errText(error), 'error'); else toast(tf('{0}: boshqa kuryerga o‘tdi', orderNo(o.id)), 'info');
     load();
   };
   const refused = async (o: Order) => {
-    if (!(await ask(tf('{0}: mijoz olmadimi? Avval unga qo‘ng‘iroq qiling. Taomni kafega qaytarasiz.', orderNo(o.id)), 'Ha, olmadi'))) return;
+    if (!(await ask(tf('{0}: mijoz olmadimi? Avval unga qo‘ng‘iroq qiling. Taomni do‘konga qaytarasiz.', orderNo(o.id)), 'Ha, olmadi'))) return;
     const { error } = await supabase.rpc('set_order_status', { p_order_id: o.id, p_status: 'RAD_ETILDI' });
     if (error) toast(errText(error), 'error'); else toast(orderNo(o.id) + ' → ' + tr('Mijoz olmadi'), 'info');
     load();
@@ -91,6 +92,11 @@ export function CourierPanel({ me }: { me: Profile }) {
   if (!free) return bad ? <ErrorBox text={bad} onRetry={() => load()} /> : <Loader kind="list" />;
 
   const regionName = (id?: string | null) => regions.find((r) => r.id === id)?.name;
+  /** Nuqta belgilangan bo'lsa yo'l aynan o'sha yerga, bo'lmasa manzil matni bo'yicha */
+  const way = (lat: number | undefined, lng: number | undefined, region: string | null | undefined, district?: string | null, mfy?: string | null, address?: string | null) => {
+    const exact = lat && lng && isPinned(lat, lng, districts.find((d) => d.region_id === region && d.name === district));
+    return <a className="btn btn-outline btn-xs" href={exact ? routeTo(lat, lng) : navLink(regionName(region), district, mfy, mapAddress(address))} target="_blank" rel="noreferrer"><TIcon name="map-pin" size={14} sw={2} />{exact ? 'Aniq nuqtaga yo‘l' : 'Yo‘l'}</a>;
+  };
   const card = (o: Order, action: React.ReactNode) => {
     const st = stores[o.store_id];
     const collect = o.payment_method === 'CASH' && o.payment_status !== 'PAID';
@@ -109,19 +115,19 @@ export function CourierPanel({ me }: { me: Profile }) {
           <div className="kr-stop">
             <span className="kr-dot"><TIcon name="building-store" size={16} sw={2} /></span>
             <div className="kr-body">
-              <span className="kr-label">Olish — kafe</span>
+              <span className="kr-label">Olish — do‘kon</span>
               <strong>{st?.name || o.store_name}</strong>
               <span>{st ? where(st.district, st.mfy, st.address) : '—'}</span>
               {st?.landmark && <span className="kr-land">{tj('Mo‘ljal: {0}', st.landmark)}</span>}
               {st?.storefront_url && (
-                <a className="kr-front" href={st.storefront_url} target="_blank" rel="noreferrer" title="Kafe kirishi — kattalashtirish">
+                <a className="kr-front" href={st.storefront_url} target="_blank" rel="noreferrer" title="Do‘kon kirishi — kattalashtirish">
                   <img src={st.storefront_url} alt={tf('{0} kirishi', (st.name || o.store_name))} loading="lazy" />
-                  <span>Kafe kirishi</span>
+                  <span>Do‘kon kirishi</span>
                 </a>
               )}
               <div className="kr-acts">
                 {st?.phone && <a className="btn btn-soft btn-xs" href={'tel:' + st.phone}><TIcon name="phone" size={14} sw={2} />{prettyPhone(st.phone)}</a>}
-                <a className="btn btn-outline btn-xs" href={navLink(regionName(st?.region_id || o.region_id), st?.district, st?.mfy, mapAddress(st?.address))} target="_blank" rel="noreferrer">{tj('{0}Yo‘l', <TIcon name="map-pin" size={14} sw={2} />)}</a>
+                {way(st?.lat, st?.lng, st?.region_id || o.region_id, st?.district, st?.mfy, st?.address)}
               </div>
             </div>
           </div>
@@ -135,7 +141,7 @@ export function CourierPanel({ me }: { me: Profile }) {
               {o.comment && <span className="kr-land">{tj('Izoh: {0}', o.comment)}</span>}
               <div className="kr-acts">
                 <a className="btn btn-soft btn-xs" href={'tel:' + o.customer_phone}><TIcon name="phone" size={14} sw={2} />{prettyPhone(o.customer_phone)}</a>
-                <a className="btn btn-outline btn-xs" href={navLink(regionName(o.region_id), o.district, o.mfy, mapAddress(o.address))} target="_blank" rel="noreferrer">{tj('{0}Yo‘l', <TIcon name="map-pin" size={14} sw={2} />)}</a>
+                {way(o.cust_lat, o.cust_lng, o.region_id, o.district, o.mfy, o.address)}
               </div>
             </div>
           </div>
@@ -172,7 +178,7 @@ export function CourierPanel({ me }: { me: Profile }) {
         ))}
       </div>
 
-      {tab === 'free' && (free.length ? free.map((o) => card(o, <button type="button" className="btn btn-primary kr-main" disabled={busyId === o.id} onClick={() => claim(o)}>Qabul qilish</button>)) : <Empty>{tj('Hozir {0} tayyor buyurtma yo‘q. Yangisi chiqsa signal beriladi.', me.store_id ? 'kafengizda' : 'hududingizda')}</Empty>)}
+      {tab === 'free' && (free.length ? free.map((o) => card(o, <button type="button" className="btn btn-primary kr-main" disabled={busyId === o.id} onClick={() => claim(o)}>Qabul qilish</button>)) : <Empty>{tj('Hozir {0} tayyor buyurtma yo‘q. Yangisi chiqsa signal beriladi.', me.store_id ? 'do‘koningizda' : 'hududingizda')}</Empty>)}
       {tab === 'mine' && (mine.length ? mine.map((o) => card(o, <>{o.status === 'TAYYOR'
         ? <button type="button" className="btn btn-primary kr-main" disabled={busyId === o.id} onClick={() => setStatus(o, 'ON_THE_WAY')}>Oldim — yo‘ldaman</button>
         : <button type="button" className="btn btn-primary kr-main" disabled={busyId === o.id} onClick={async () => { if (await ask(tf('{0} mijozga yetkazildimi?', orderNo(o.id)), 'Ha, yetkazildi')) setStatus(o, 'YETKAZILDI'); }}>Yetkazildi</button>}

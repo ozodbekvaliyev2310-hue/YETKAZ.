@@ -60,7 +60,7 @@ export function DeleteAccount({ profile }: { profile: Profile }) {
           <ModalHead title="Hisobni o‘chirish" sub="Buni qaytarib bo‘lmaydi" onClose={close} />
           <ul className="del-list">
             <li>Ism, telefon va kirish ma’lumotingiz o‘chadi.</li>
-            {profile.role === 'seller' && <li>Kafe mijozlarga ko‘rinmaydi, jamoangiz ajratiladi. To‘langan tarif qaytmaydi.</li>}
+            {profile.role === 'seller' && <li>Do‘kon mijozlarga ko‘rinmaydi, jamoangiz ajratiladi. To‘langan tarif qaytmaydi.</li>}
             <li>Yakunlangan buyurtmalar hisob-kitob uchun qoladi, sizga bog‘lanmaydi.</li>
           </ul>
           {hasPass && <PasswordInput id="del-pass" label="Parolingiz" value={pass} onChange={(v) => { setPass(v); setErr(''); }} />}

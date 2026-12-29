@@ -8,8 +8,8 @@ import type { Store } from '@/lib/types';
 import { TIcon } from './Icons';
 
 /**
- * Savatda "Qayerga yetkazamiz?": kafe egasi kiritgan joylar va narxlar. Joy bosilsa — manzil o'zgaradi va narx summaga o'zi qo'shiladi.
- * Kafe tumanda faqat ayrim mahallalarga yetkazsa — mahalla ham shu yerda tanlanadi.
+ * Savatda "Qayerga yetkazamiz?": do‘kon egasi kiritgan joylar va narxlar. Joy bosilsa — manzil o'zgaradi va narx summaga o'zi qo'shiladi.
+ * Do‘kon tumanda faqat ayrim mahallalarga yetkazsa — mahalla ham shu yerda tanlanadi.
  */
 export function DeliveryPick({ store, subtotal, miss }: { store: Store; subtotal: number; miss?: string }) {
   const { regions, districts, location, setLocation } = useApp();
@@ -59,7 +59,7 @@ export function DeliveryPick({ store, subtotal, miss }: { store: Store; subtotal
       {!all && <button type="button" className="dp-more" onClick={() => setOpen(true)}>{tj('Boshqa joyni tanlash ({0} ta){1}', areas.length - 1, <TIcon name="chevron-down" size={17} sw={2.2} />)}</button>}
       {mfys.length > 0 && !open && (
         <div className="dp-mfy">
-          <label className="field-label" htmlFor="dp-mfy">Mahallangiz — kafe shu mahallalarga yetkazadi</label>
+          <label className="field-label" htmlFor="dp-mfy">Mahallangiz — do‘kon shu mahallalarga yetkazadi</label>
           <select id="dp-mfy" className="select" value={mfys.some((m) => m.name === location.mfy) ? location.mfy : ''} onChange={(e) => setLocation({ ...location, mfy: e.target.value })}>
             <option value="" disabled>Mahallani tanlang</option>
             {mfys.map((m) => <option key={m.name} value={m.name}>{m.name} — {price(picked!.district_id, m.name)}</option>)}

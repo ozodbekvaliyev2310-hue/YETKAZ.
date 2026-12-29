@@ -7,14 +7,14 @@ export interface StoreBundle { store: Store | null; total: number; cats: Record<
 interface Entry { slug: string; at: number; data: StoreBundle }
 
 const KEY = 'yetkaz_kafelar_v1';
-const KEEP = 3; // telefonda oxirgi 3 ta kafe menyusi turadi
+const KEEP = 3; // telefonda oxirgi 3 ta do‘kon menyusi turadi
 const DAY = 864e5;
 const mem = new Map<string, Entry>();
 const flying = new Map<string, Promise<{ data: StoreBundle | null; error: unknown }>>();
 let disk: Entry[] | null = null;
 const readDisk = (): Entry[] => { if (!disk) { try { const v = JSON.parse(localStorage.getItem(KEY) || '[]'); disk = Array.isArray(v) ? v : []; } catch { disk = []; } } return disk; };
 
-/** Bosilgan kafe kartasidagi ma'lumot — sahifa tepasi kutmasdan chiqadi */
+/** Bosilgan do‘kon kartasidagi ma'lumot — sahifa tepasi kutmasdan chiqadi */
 let peek: Store | null = null;
 export const setPeek = (s: Store | null) => { peek = s; };
 export const getPeek = (slug: string) => (peek?.slug === slug ? peek : null);
@@ -42,7 +42,7 @@ export function loadStore(slug: string, fresh = true): Promise<{ data: StoreBund
   return p;
 }
 
-/** Ekranda turgan kafelar menyusi oldindan olinadi (bittadan, navbat bilan) — bosilganda kutish yo'q. Trafik tejash yoqilgan bo'lsa olinmaydi */
+/** Ekranda turgan do‘konlar menyusi oldindan olinadi (bittadan, navbat bilan) — bosilganda kutish yo'q. Trafik tejash yoqilgan bo'lsa olinmaydi */
 const line: string[] = [];
 let working = false;
 export function warmLater(slug: string) {
@@ -57,7 +57,7 @@ export function warmLater(slug: string) {
   })();
 }
 
-/** Ochilgan kafeni telefonda eslab qolish (keyingi kirishda darhol ko'rinadi) */
+/** Ochilgan do‘konni telefonda eslab qolish (keyingi kirishda darhol ko'rinadi) */
 export function keepStore(slug: string, data: StoreBundle) {
   disk = [{ slug, at: Date.now(), data }, ...readDisk().filter((x) => x.slug !== slug)].slice(0, KEEP);
   try { localStorage.setItem(KEY, JSON.stringify(disk)); } catch { /* xotira to'la */ }

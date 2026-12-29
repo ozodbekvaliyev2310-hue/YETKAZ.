@@ -22,9 +22,9 @@ import { GuideVideo } from '@/components/GuideVideo';
 import { courierToken } from '@/components/CourierJoin';
 
 /**
- * Bu sahifa faqat kafe tomoni uchun: telefon raqami va parol (email yo'q). Mijoz hisob ochmaydi — to'g'ridan-to'g'ri buyurtma beradi.
- * 'owner'   — kafe egasi: parol so'ralmaydi, sayt yaratadi (lib/pass-pack.ts)
- * 'staff'   — menejer/kuryer, faqat kafe egasi bergan kod bilan (server tekshiradi)
+ * Bu sahifa faqat do‘kon tomoni uchun: telefon raqami va parol (email yo'q). Mijoz hisob ochmaydi — to'g'ridan-to'g'ri buyurtma beradi.
+ * 'owner'   — do‘kon egasi: parol so'ralmaydi, sayt yaratadi (lib/pass-pack.ts)
+ * 'staff'   — menejer/kuryer, faqat do‘kon egasi bergan kod bilan (server tekshiradi)
  * 'courier' — admin arizasini qabul qilgan kuryer, faqat o'sha ariza yuborilgan telefonda (server tekshiradi)
  */
 type Kind = 'owner' | 'staff' | 'courier';
@@ -62,7 +62,7 @@ function LoginInner() {
   useEffect(() => { setLast(lastPanel.get()); }, []);
   const own = useRef(false); // ro'yxatdan o'tish yo'nalishni o'zi hal qiladi
 
-  // Kirgan odam: taklif bo'lsa — Profilga, qolganlar — o'z paneliga (kafesi tasdiqlanmagan egasiga ariza holati chiqadi)
+  // Kirgan odam: taklif bo'lsa — Profilga, qolganlar — o'z paneliga (do‘koni tasdiqlanmagan egasiga ariza holati chiqadi)
   useEffect(() => {
     if (!ready || !session || own.current) return;
     const go = (path: string) => router.replace(path);
@@ -118,7 +118,7 @@ function LoginInner() {
     e.preventDefault();
     setErr(''); setBad(null);
     if (!supabaseConfigured) { fail('Supabase sozlanmagan (.env.local faylini to‘ldiring)'); return; }
-    if (kind === 'staff' && !info) { wrong('code', 'Kafe bergan 8 belgili kodni yozing'); return; }
+    if (kind === 'staff' && !info) { wrong('code', 'Do‘kon bergan 8 belgili kodni yozing'); return; }
     if (name.trim().length < 5 || !/\s/.test(name.trim())) { wrong('name', name.trim() ? 'Familiyangizni ham yozing' : 'Ism va familiyangizni yozing'); return; }
     const ph = normalizePhone(phone);
     if (!ph) { wrong('phone', 'Raqamni to‘liq yozing: +998 70 888 88 88'); return; }
@@ -168,7 +168,7 @@ function LoginInner() {
     }
     await refreshProfile();
     setBusy(false);
-    toast('Endi kafe ma’lumotlarini to‘ldiring');
+    toast('Endi do‘kon ma’lumotlarini to‘ldiring');
     router.replace(after);
   };
 
@@ -176,17 +176,17 @@ function LoginInner() {
 
   return (
     <div className="card auth-card col g-4">
-      <h1 className="auth-title">{mode === 'in' ? 'Kafe paneliga kirish' : kind === 'owner' ? 'Kafe ochish' : kind === 'courier' ? 'Kuryer hisobini ochish' : 'Jamoaga qo‘shilish'}</h1>
-      <div className="tab-row" role="tablist" aria-label="Kirish yoki kafe ochish">
+      <h1 className="auth-title">{mode === 'in' ? 'Do‘kon paneliga kirish' : kind === 'owner' ? 'Do‘kon ochish' : kind === 'courier' ? 'Kuryer hisobini ochish' : 'Jamoaga qo‘shilish'}</h1>
+      <div className="tab-row" role="tablist" aria-label="Kirish yoki do‘kon ochish">
         <button type="button" role="tab" aria-selected={mode === 'in'} className={mode === 'in' ? 'active' : ''} onClick={() => swap('in')}>Kirish</button>
-        <button type="button" role="tab" aria-selected={mode === 'up'} className={mode === 'up' ? 'active' : ''} onClick={() => swap('up')}>{kind === 'owner' || mode === 'in' ? 'Kafe ochish' : 'Yangi hisob'}</button>
+        <button type="button" role="tab" aria-selected={mode === 'up'} className={mode === 'up' ? 'active' : ''} onClick={() => swap('up')}>{kind === 'owner' || mode === 'in' ? 'Do‘kon ochish' : 'Yangi hisob'}</button>
       </div>
 
       {mode === 'up' && kind === 'owner' && <GuideVideo />}
 
       {mine && (
         <div className="card ow-mine">
-          <div><strong>Kafe arizangiz shu telefonda</strong><span>{prettyPhone(mine.phone)}</span></div>
+          <div><strong>Do‘kon arizangiz shu telefonda</strong><span>{prettyPhone(mine.phone)}</span></div>
           <button type="button" className="btn btn-primary" disabled={busy} onClick={openMine}>Arizamni ochish</button>
         </div>
       )}
@@ -208,8 +208,8 @@ function LoginInner() {
           {forgot && (
             <div className="card col g-2" style={{ padding: 14, boxShadow: 'none' }}>
               <p style={{ fontSize: 13, lineHeight: 1.5 }}>{tj('{0} do‘kon adminiga ayting — Jamoa bo‘limida yangi parol beradi.', <strong>Kuryer yoki menejer:</strong>)}</p>
-              <p style={{ fontSize: 13, lineHeight: 1.5 }}>{tj('{0} Yordam sahifasidagi “Kafe egasiga” bo‘limidan bizga yozing, tekshirib vaqtinchalik parol beramiz.', <strong>Kafe egasi:</strong>)}</p>
-              <Link className="btn btn-soft" href="/yordam/#kafe">Yordam: kafe egasiga</Link>
+              <p style={{ fontSize: 13, lineHeight: 1.5 }}>{tj('{0} Yordam sahifasidagi “Do‘kon egasiga” bo‘limidan bizga yozing, tekshirib vaqtinchalik parol beramiz.', <strong>Do‘kon egasi:</strong>)}</p>
+              <Link className="btn btn-soft" href="/yordam/#kafe">Yordam: do‘kon egasiga</Link>
             </div>
           )}
           <p className="auth-note">Raqami bilan ro‘yxatdan o‘tganlar shu yerdan kiradi. Admin, sotuvchi va kuryer paneli do‘kon sahifasidagi “Panel” tugmasida ochiladi.</p>
@@ -229,10 +229,10 @@ function LoginInner() {
           {kind === 'owner' && <p className="notice green">Parol o‘ylab topmaysiz: ariza oxirida sayt 4 ta parol yaratib beradi.</p>}
           {kind !== 'owner' && <NewPassword id="au-new" p1={p1} p2={p2} onP1={(v) => { setP1(v); ok('p1'); }} onP2={(v) => { setP2(v); ok('p2'); }} e1={bad?.f === 'p1' ? bad.m : ''} e2={bad?.f === 'p2' ? bad.m : ''} />}
           {err && <div className="notice red" role="alert">{err}</div>}
-          <button type="submit" className="btn btn-primary btn-lg" disabled={busy}>{busy ? 'Yaratilmoqda...' : kind === 'owner' ? 'Davom etish — kafeni to‘ldirish' : 'Panelni ochish'}</button>
+          <button type="submit" className="btn btn-primary btn-lg" disabled={busy}>{busy ? 'Yaratilmoqda...' : kind === 'owner' ? 'Davom etish — do‘konni to‘ldirish' : 'Panelni ochish'}</button>
           </>
           )}
-          {kind !== 'courier' && <button type="button" className="auth-link soft" onClick={() => { setKind(kind === 'staff' ? 'owner' : 'staff'); setErr(''); setBad(null); }}>{kind === 'staff' ? 'Kodim yo‘q — o‘z kafemni ochaman' : 'Kafe egasi sizga kod berdimi? Kodni kiriting'}</button>}
+          {kind !== 'courier' && <button type="button" className="auth-link soft" onClick={() => { setKind(kind === 'staff' ? 'owner' : 'staff'); setErr(''); setBad(null); }}>{kind === 'staff' ? 'Kodim yo‘q — o‘z do‘konimni ochaman' : 'Do‘kon egasi sizga kod berdimi? Kodni kiriting'}</button>}
         </form>
       )}
 

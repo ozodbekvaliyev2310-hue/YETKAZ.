@@ -9,7 +9,7 @@ import type { Store, StoreLayout } from '@/lib/types';
 import { Modal, ModalHead } from '../ui';
 
 const KINDS: { k: StoreLayout; title: string; sub: string; n: number }[] = [
-  { k: 'A', title: 'Katta rasm, qatorda 1 ta', sub: 'Kafe va oshxonaga', n: 2 },
+  { k: 'A', title: 'Katta rasm, qatorda 1 ta', sub: 'Do‘kon va oshxonaga', n: 2 },
   { k: 'B', title: 'Qatorda 2 ta', sub: 'Do‘konga, bo‘limlari bilan', n: 4 },
 ];
 

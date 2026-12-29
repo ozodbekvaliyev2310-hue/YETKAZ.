@@ -49,7 +49,7 @@ async function allowed(given: string): Promise<boolean> {
 const no = (id: number) => '#' + String(id).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const som = (n: number) => new Intl.NumberFormat('ru-RU').format(n).replace(/\u00a0/g, ' ') + ' so‘m';
-const PAY: Record<string, string> = { CASH: 'Naqd', TRANSFER: 'Kafe kartasiga o‘tkazma', CLICK: 'Click', PAYME: 'Payme' };
+const PAY: Record<string, string> = { CASH: 'Naqd', TRANSFER: 'Do‘kon kartasiga o‘tkazma', CLICK: 'Click', PAYME: 'Payme' };
 
 /** 038: o'tkazma hali tasdiqlanmagan — "To'langan" deb yozilmaydi */
 const waitCard = (o: Payload) => o.payment_method === 'TRANSFER' && o.payment_status !== 'PAID';
@@ -79,19 +79,19 @@ function customerText(o: Payload, status: string): string | null {
   const paidOnline = o.payment_status === 'PAID' || o.payment_status === 'REFUND_NEEDED';
   switch (status) {
     case 'TASDIQLANDI':
-      return `✅ Buyurtmangiz qabul qilindi\n${head}\n\nKafe tayyorlashni boshladi. ${o.pickup ? 'Tayyor bo‘lganda' : 'Kuryer yo‘lga chiqqanda'} yana xabar beramiz.` + (waitCard(o) ? `\n\n💳 Endi kafe kartasiga <b>${som(o.total)}</b> o‘tkazing. Karta raqami buyurtma sahifasida.` : '');
+      return `✅ Buyurtmangiz qabul qilindi\n${head}\n\nKafe tayyorlashni boshladi. ${o.pickup ? 'Tayyor bo‘lganda' : 'Kuryer yo‘lga chiqqanda'} yana xabar beramiz.` + (waitCard(o) ? `\n\n💳 Endi do‘kon kartasiga <b>${som(o.total)}</b> o‘tkazing. Karta raqami buyurtma sahifasida.` : '');
     case 'TAYYOR':
       return o.pickup ? `🛍 Buyurtmangiz tayyor! Olib ketishingiz mumkin\n${head}\n\nManzil: ${esc(shop(o))}\n` + (o.payment_status === 'PAID' ? 'To‘langan' : `To‘lov: <b>${som(o.total)}</b> • ${PAY[o.payment_method] || o.payment_method}`) : null;
     case 'ON_THE_WAY':
       return `🛵 Kuryer yo‘lda!\n${head}\n\n` +
         (o.courier_name ? `Kuryer: ${esc(o.courier_name)}${o.courier_phone ? ' • ' + esc(o.courier_phone) : ''}\n` : '') +
-        (cash ? `Naqd tayyorlab qo‘ying: <b>${som(o.total)}</b>` : waitCard(o) ? `Kafe kartasiga o‘tkazma: <b>${som(o.total)}</b>. Chekni kuryerga ko‘rsating.` : `To‘langan — kuryerga pul berilmaydi.`);
+        (cash ? `Naqd tayyorlab qo‘ying: <b>${som(o.total)}</b>` : waitCard(o) ? `Do‘kon kartasiga o‘tkazma: <b>${som(o.total)}</b>. Chekni kuryerga ko‘rsating.` : `To‘langan — kuryerga pul berilmaydi.`);
     case 'YETKAZILDI':
       return `🎉 Buyurtma ${o.pickup ? 'olib ketildi' : 'yetkazildi'}. Yoqimli ishtaha!\n${head}\n\nKafeni baholab qo‘ying — boshqalarga yordam beradi.`;
     case 'RAD_ETILDI':
       if (o.pickup && o.missed) return `⚠️ Buyurtma olib ketilmadi va yopildi\n${head}`;
-      return `❌ Kafe buyurtmani qabul qila olmadi\n${head}\n\n` + (o.reason ? `Sabab: ${esc(o.reason)}\n` : '') +
-        (paidOnline ? 'To‘lagan pulingiz qaytariladi.' : 'Boshqa kafedan buyurtma berib ko‘ring.');
+      return `❌ Do‘kon buyurtmani qabul qila olmadi\n${head}\n\n` + (o.reason ? `Sabab: ${esc(o.reason)}\n` : '') +
+        (paidOnline ? 'To‘lagan pulingiz qaytariladi.' : 'Boshqa do‘kondan buyurtma berib ko‘ring.');
     case 'BEKOR':
       return `⚠️ Buyurtma bekor qilindi\n${head}` + (paidOnline ? '\n\nTo‘lagan pulingiz qaytariladi.' : '');
     default:
@@ -119,23 +119,23 @@ function pushMsg(event: string, o: Payload, status: string): Msg | null {
   switch (event) {
     case 'new': return { title: `🔔 Yangi buyurtma ${n} — ${som(o.total)}`, body: `${items(o)}\n${place(o)}\nTasdiqlang — mijoz kutyapti.`, url: '/seller/', tag, urgent: true };
     case 'waiting': return { title: `⏰ Buyurtma ${n} kutyapti`, body: `${items(o)}\nHali qabul qilinmadi. Tasdiqlang yoki rad eting.`, url: '/seller/', tag, urgent: true };
-    case 'late': return { title: `⚠️ ${o.store_name}: buyurtma ${n} qabul qilinmadi`, body: `10 daqiqadan beri javob yo‘q. Kafega qo‘ng‘iroq qiling${o.phone ? ': ' + o.phone : '.'}`, url: '/admin/', tag, urgent: true };
+    case 'late': return { title: `⚠️ ${o.store_name}: buyurtma ${n} qabul qilinmadi`, body: `10 daqiqadan beri javob yo‘q. Do‘konga qo‘ng‘iroq qiling${o.phone ? ': ' + o.phone : '.'}`, url: '/admin/', tag, urgent: true };
     case 'ready': return { title: `🛵 Yangi buyurtma ${n}`, body: `${o.store_name} → ${place(o)}\n${cash ? 'Naqd olinadi: ' + som(o.total) : waitCard(o) ? 'Kartaga o‘tkazma: chekini so‘rang' : 'To‘langan'}. Birinchi qabul qilgan oladi.`, url: '/courier/', tag, urgent: true };
     case 'nocourier': return { title: `🛵 ${n}: kuryer hali olmadi`, body: 'Taom tayyor. Kuryeringizga qo‘ng‘iroq qiling.', url: '/seller/', tag, urgent: true };
     case 'stuck': return { title: `⏰ Zakaz ${n} unutildimi?`, body: STUCK[o.status]?.(o) || 'Holatini belgilang.', url: '/seller/', tag, urgent: true };
     case 'paid': return { title: `💳 ${n}: mijoz ${som(o.total)} o‘tkazdim dedi`, body: 'Kartangizni tekshiring va “Pul tushdi”ni bosing.', url: '/seller/', tag, urgent: true };
     case 'refund': return { title: `💳 ${n}: pulni qaytaring — ${som(o.total)}`, body: 'Buyurtma yopildi, mijoz esa pul o‘tkazgan. Qaytargach “Pulni qaytardim”ni bosing.', url: '/seller/', tag, urgent: true };
-    case 'stopped': return { title: `⚠️ Buyurtma ${n} bekor bo‘ldi`, body: `${o.store_name}\nYetkazmang. Taom sizda bo‘lsa, kafega qaytaring.`, url: '/courier/', tag, urgent: true };
+    case 'stopped': return { title: `⚠️ Buyurtma ${n} bekor bo‘ldi`, body: `${o.store_name}\nYetkazmang. Taom sizda bo‘lsa, do‘konga qaytaring.`, url: '/courier/', tag, urgent: true };
     case 'cancelled': return { title: `⚠️ Buyurtma ${n} bekor qilindi`, body: `${items(o)}\nTayyorlash va yetkazishni to‘xtating.`, url: '/panel/', tag, urgent: true };
   }
   const url = o.token ? '/track/?t=' + o.token : '/orders/';
   switch (status) {
-    case 'TASDIQLANDI': return { title: '✅ Buyurtmangiz qabul qilindi', body: waitCard(o) ? `${o.store_name}: endi kafe kartasiga ${som(o.total)} o‘tkazing. Karta raqami shu yerda.` : `${o.store_name} tayyorlashni boshladi.`, url, tag };
+    case 'TASDIQLANDI': return { title: '✅ Buyurtmangiz qabul qilindi', body: waitCard(o) ? `${o.store_name}: endi do‘kon kartasiga ${som(o.total)} o‘tkazing. Karta raqami shu yerda.` : `${o.store_name} tayyorlashni boshladi.`, url, tag };
     case 'ON_THE_WAY': return { title: '🛵 Kuryer yo‘lda!', body: (o.courier_name ? `${o.courier_name}${o.courier_phone ? ' • ' + o.courier_phone : ''}\n` : '') + (cash ? `Naqd tayyorlab qo‘ying: ${som(o.total)}` : waitCard(o) ? 'Kartaga o‘tkazma: chekni kuryerga ko‘rsating.' : 'To‘langan — kuryerga pul berilmaydi.'), url, tag, urgent: true };
     case 'TAYYOR': return o.pickup ? { title: '🛍 Buyurtmangiz tayyor!', body: `${o.store_name}: ${shop(o)}\nKelib olib ketishingiz mumkin.`, url, tag, urgent: true } : null;
     case 'YETKAZILDI': return { title: o.pickup ? '🎉 Olib ketildi. Yoqimli ishtaha!' : '🎉 Yetkazildi. Yoqimli ishtaha!', body: `${o.store_name}ni baholab qo‘ying.`, url, tag };
     case 'RAD_ETILDI': if (o.pickup && o.missed) return { title: `⚠️ Buyurtma ${n} olib ketilmadi`, body: `${o.store_name}: buyurtma yopildi.`, url, tag };
-      return { title: '❌ Kafe buyurtmani qabul qila olmadi', body: (o.reason ? `Sabab: ${o.reason}\n` : '') + (o.payment_status === 'REFUND_NEEDED' ? 'To‘lagan pulingiz qaytariladi.' : 'Boshqa kafedan buyurtma berib ko‘ring.'), url, tag, urgent: true };
+      return { title: '❌ Do‘kon buyurtmani qabul qila olmadi', body: (o.reason ? `Sabab: ${o.reason}\n` : '') + (o.payment_status === 'REFUND_NEEDED' ? 'To‘lagan pulingiz qaytariladi.' : 'Boshqa do‘kondan buyurtma berib ko‘ring.'), url, tag, urgent: true };
     case 'BEKOR': return { title: `⚠️ Buyurtma ${n} bekor qilindi`, body: o.store_name, url, tag, urgent: true };
   }
   return null;
@@ -284,7 +284,7 @@ async function onReleased(order: number, user: string) {
   const { data } = await db.from('orders').select('id,store_name,courier_id').eq('id', order).maybeSingle();
   const o = data as { id: number; store_name: string; courier_id: string | null } | null;
   if (!o || o.courier_id === user) return json({ sent: 0, skipped: true });
-  const m: Msg = { title: `↩️ Buyurtma ${no(o.id)} sizdan olindi`, body: `${o.store_name} kuryerni almashtirdi. Bormang. Taom sizda bo‘lsa, kafega qaytaring.`, url: '/courier/', tag: 'yk-olindi-' + o.id, urgent: true };
+  const m: Msg = { title: `↩️ Buyurtma ${no(o.id)} sizdan olindi`, body: `${o.store_name} kuryerni almashtirdi. Bormang. Taom sizda bo‘lsa, do‘konga qaytaring.`, url: '/courier/', tag: 'yk-olindi-' + o.id, urgent: true };
   const [{ data: devs }, { data: links }] = await Promise.all([db.from('push_devices').select('endpoint,p256dh,auth').eq('user_id', user), db.from('tg_links').select('chat_id').eq('user_id', user)]);
   const [push, telegram] = await Promise.all([pushTo((devs as Dev[]) || [], m), sendTelegram(((links as { chat_id: number }[]) || []).map((l) => l.chat_id), plain(m), m.url)]);
   return json({ sent: push + telegram, push, telegram });
@@ -295,7 +295,7 @@ async function setup() {
   return json({ push: !!(await vapid()) });
 }
 
-/** Ariza hodisalari: admin va kafe egasi */
+/** Ariza hodisalari: admin va do‘kon egasi */
 async function onApp(event: string, b: Record<string, unknown>) {
   if (event === 'courier_new') {
     const m: Msg = { title: '🛵 Yangi kuryer arizasi', body: [b.name, b.district].filter(Boolean).join(' • ').slice(0, 160), url: '/admin/?b=apps', tag: 'yk-kuryer', urgent: true };
@@ -324,7 +324,7 @@ async function onApp(event: string, b: Record<string, unknown>) {
     return json({ sent: push + telegram, push, telegram });
   }
   const m: Msg = event === 'app_new'
-    ? { title: `🆕 Yangi kafe arizasi #${s.app_no ?? ''}`, body: `${s.name}\nArizani ko‘rib, tasdiqlang.`, url: '/admin/?b=apps', tag: 'yk-ariza-' + id, urgent: true }
+    ? { title: `🆕 Yangi do‘kon arizasi #${s.app_no ?? ''}`, body: `${s.name}\nArizani ko‘rib, tasdiqlang.`, url: '/admin/?b=apps', tag: 'yk-ariza-' + id, urgent: true }
     : event === 'app_ok'
       ? { title: `🎉 «${s.name}» tasdiqlandi!`, body: 'Do‘koningiz ochildi. Sotuvchi panelida taomlarni qo‘shing.', url: '/panel/', tag: 'yk-ariza-' + id, urgent: true }
       : { title: `«${s.name}» arizasi rad etildi`, body: 'Sababini adminga yozib so‘rang.', url: '/panel/', tag: 'yk-ariza-' + id };
@@ -361,7 +361,7 @@ Deno.serve(async (req) => {
   if (event === 'late') o.phone = ((await db.from('orders').select('stores(phone)').eq('id', orderId).maybeSingle()).data as { stores?: { phone?: string | null } | null } | null)?.stores?.phone;
   const m = pushMsg(event, o, status || o.status);
   if (!m) return json({ sent: 0, skipped: true });
-  // Yangi raqam: kafe avval mijoz bilan gaplashishi kerak (019)
+  // Yangi raqam: do‘kon avval mijoz bilan gaplashishi kerak (019)
   const call = (event === 'new' || event === 'waiting') && (await db.rpc('order_new_phone', { p_order: orderId })).data === true;
   if (call) m.body = m.body.replace(/Tasdiqlang.*$/, 'Yangi raqam: avval qo‘ng‘iroq qiling.');
   const text = event === 'new' ? (call ? newOrderText(o).replace('Tasdiqlang — mijoz kutyapti.', '📞 Yangi raqam: avval qo‘ng‘iroq qiling.') : newOrderText(o)) : event === 'ready' ? readyText(o) : event === 'customer' ? customerText(o, status || o.status) : plain(m);

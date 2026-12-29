@@ -11,7 +11,7 @@ export const cleanCode = (c: string) => c.toUpperCase().replace(/[^A-Z0-9]/g, ''
 export const prettyCode = (c: string) => (c.length > 4 ? c.slice(0, 4) + '-' + c.slice(4) : c);
 export const INVITE_ROLE: Record<InviteInfo['role'], string> = { manager: 'menejer', courier: 'kuryer' };
 
-/** Taklif kodi maydoni: 8 belgi to'lishi bilan qaysi kafe va qaysi ish ekani chiqadi */
+/** Taklif kodi maydoni: 8 belgi to'lishi bilan qaysi do‘kon va qaysi ish ekani chiqadi */
 export function InviteField({ code, onCode, onInfo }: { code: string; onCode: (c: string) => void; onInfo?: (i: InviteInfo | null) => void }) {
   const [info, setInfo] = useState<InviteInfo | null>(null);
   const [state, setState] = useState<'' | 'busy' | 'bad' | string>('');
@@ -34,7 +34,7 @@ export function InviteField({ code, onCode, onInfo }: { code: string; onCode: (c
       <input id="inv-code" className="input inv-code" value={prettyCode(code)} onChange={(e) => onCode(cleanCode(e.target.value))} autoCapitalize="characters" autoComplete="off" spellCheck={false} placeholder="XXXX-XXXX" />
       <div aria-live="polite" className={'inv-note' + (info ? ' ok' : state && state !== 'busy' ? ' bad' : '')}>
         {info ? <>{tj('«{0}» — {1} bo‘lib ishlaysiz', info.store, INVITE_ROLE[info.role])}</>
-          : state === 'busy' ? 'Tekshirilmoqda...' : state === 'bad' ? 'Bunday kod yo‘q yoki muddati tugagan. Kafe adminidan yangisini so‘rang' : state || 'Kodni kafe admini beradi'}
+          : state === 'busy' ? 'Tekshirilmoqda...' : state === 'bad' ? 'Bunday kod yo‘q yoki muddati tugagan. Do‘kon adminidan yangisini so‘rang' : state || 'Kodni do‘kon admini beradi'}
       </div>
     </div>
   );
@@ -57,7 +57,7 @@ export function InviteBox({ initial = '', open = false }: { initial?: string; op
   }, [code, refreshProfile, router, toast]);
   return (
     <details className="inv-box" open={open}>
-      <summary>Kafeda ishlayman — taklif kodim bor</summary>
+      <summary>Do‘konda ishlayman — taklif kodim bor</summary>
       <form className="col g-3" onSubmit={(e) => { e.preventDefault(); if (info) accept(); }}>
         <InviteField code={code} onCode={setCode} onInfo={setInfo} />
         <button type="submit" className="btn btn-primary" disabled={!info || busy}>{busy ? 'Ochilmoqda...' : 'Qabul qilish va panelni ochish'}</button>

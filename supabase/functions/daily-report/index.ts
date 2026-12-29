@@ -1,9 +1,9 @@
 // =====================================================================
-// YETKAZ — kafe egasiga kunlik hisobot (Telegram)
+// YETKAZ — do‘kon egasiga kunlik hisobot (Telegram)
 // Deploy:  supabase functions deploy daily-report --no-verify-jwt
 // Secret:  faqat TELEGRAM_BOT_TOKEN (maxfiy so'z notify_config.secret dan o'qiladi)
 // Har kech 23:50 da (Toshkent) Supabase Cron chaqiradi — README 16-bo'lim.
-// Qo'lda sinash: body {"day":"2026-12-22"} — o'sha kun uchun (har kafega kuniga bitta xabar).
+// Qo'lda sinash: body {"day":"2026-12-22"} — o'sha kun uchun (har do‘konga kuniga bitta xabar).
 // =====================================================================
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { timingSafeEqual } from 'node:crypto';

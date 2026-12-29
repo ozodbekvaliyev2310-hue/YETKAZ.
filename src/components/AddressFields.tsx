@@ -12,7 +12,7 @@ interface Props {
   onChange: (v: { regionId: string; district: string; mfy: string; lat?: number; lng?: number }) => void;
   /** viloyat/tuman/MFY ni bitta qatorda emas, alohida qatorlarda ko'rsatish */
   stacked?: boolean;
-  /** Savatda: faqat shu kafe yetkazadigan joylar, yonida narxi */
+  /** Savatda: faqat shu do‘kon yetkazadigan joylar, yonida narxi */
   deliver?: { store: Pick<Store, 'delivery_fee' | 'free_from' | 'delivery_areas'>; subtotal: number };
   show?: ('region' | 'district' | 'mfy')[];
 }

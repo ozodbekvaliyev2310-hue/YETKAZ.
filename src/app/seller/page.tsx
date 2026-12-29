@@ -27,7 +27,7 @@ import { TelegramReminders } from '@/components/panel/TelegramReminders';
 import { OwnerPassword, needsPassword } from '@/components/panel/OwnerPassword';
 import { CustomersList, InventoryLog, OrdersBoard, PayoutSettings, ProductsAdmin, PromosAdmin, StaffAdmin, StoreSettings } from '@/components/panel/StorePanel';
 
-/** Panel tepasidagi aniq "qaysi kafedasiz" kartasi: surat, nom, holat, tezkor yopish/ochish (faqat Admin) */
+/** Panel tepasidagi aniq "qaysi do‘kondasiz" kartasi: surat, nom, holat, tezkor yopish/ochish (faqat Admin) */
 function StoreHero({ store, boss, sells, planName, onChanged }: { store: Store; boss: boolean; sells: boolean; planName?: string; onChanged: () => void }) {
   const { toast, ask } = useApp();
   const [busy, setBusy] = useState(false);
@@ -149,7 +149,7 @@ export default function SellerPage() {
       { key: 'orders', label: 'Buyurtmalar', icon: 'receipt', badge: newCount },
       { key: 'staff', label: 'Jamoa', icon: 'users', badge: apps },
       { key: 'panels', label: 'Parollar', icon: 'lock', badge: noPass },
-      { key: 'store', label: 'Kafe sozlamalari', icon: 'settings' },
+      { key: 'store', label: 'Do‘kon sozlamalari', icon: 'settings' },
       { key: 'promos', label: 'Promokodlar', icon: 'discount' },
       { key: 'customers', label: 'Mijozlar', icon: 'address-book' },
     ] : [

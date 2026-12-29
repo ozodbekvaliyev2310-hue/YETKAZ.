@@ -35,7 +35,7 @@ export interface Plan {
   /** kunlarda (bepul sinov — 7); null — kalendar oy */
   period_days: number | null;
   is_trial: boolean;
-  /** Individual: narx va limit kafe bilan kelishiladi */
+  /** Individual: narx va limit do‘kon bilan kelishiladi */
   is_custom: boolean;
 }
 
@@ -51,7 +51,7 @@ export interface Settings {
 
 /** Bir kunlik ish vaqti. off = dam olish kuni; break_* — tushlik tanaffusi (ixtiyoriy) */
 export interface DaySchedule { open: string; close: string; off: boolean; break_from?: string | null; break_to?: string | null }
-/** Kafe yetkazadigan tuman: fee null — kafening asosiy narxi olinadi */
+/** Do‘kon yetkazadigan tuman: fee null — do‘konning asosiy narxi olinadi */
 /** Yetkazish mahallasi: fee bo'sh — tuman narxi olinadi */
 export interface DeliveryMfy { name: string; fee: number | null }
 /** Yetkazish tumani: fee bo'sh — asosiy narx; mfys bo'sh yoki yo'q — butun tuman */
@@ -71,7 +71,7 @@ export interface Store {
   description: string;
   region_id: string;
   district: string;
-  /** Kafe joylashgan mahalla (MFY) */
+  /** Do‘kon joylashgan mahalla (MFY) */
   mfy?: string;
   address: string;
   landmark: string;
@@ -79,7 +79,7 @@ export interface Store {
   lat: number;
   lng: number;
   schedule: DaySchedule[];
-  /** Asosiy yetkazish narxi; null — kafe yetkazishni yoqmagan */
+  /** Asosiy yetkazish narxi; null — do‘kon yetkazishni yoqmagan */
   delivery_fee: number | null;
   /** Shu summadan (taomlar) yetkazish bepul; null — bepul emas */
   free_from: number | null;
@@ -93,7 +93,7 @@ export interface Store {
   pickup_enabled?: boolean;
   loyalty_every?: number | null;
   loyalty_pct?: number | null;
-  /** 011: kafe kuryer qidiryapti */
+  /** 011: do‘kon kuryer qidiryapti */
   needs_courier?: boolean;
   /** 041: "chiqardim" deb belgilangan QR shartlari: joy, stol, vizitka */
   qr_done?: string[];
@@ -144,12 +144,12 @@ export interface Product {
   is_active: boolean;
   stock_mode?: StockMode;
   daily_stock?: number | null;
-  /** Kafe bir bosishda "Tugadi" qilgan — zaxira soniga qaramay sotilmaydi */
+  /** Do‘kon bir bosishda "Tugadi" qilgan — zaxira soniga qaramay sotilmaydi */
   sold_out?: boolean;
   image_url: string | null;
   /** 2- va 3-rasm (birinchisi — image_url) */
   extra_images?: string[] | null;
-  /** Tayyor bo'lish vaqti: bo'sh — kafening umumiy vaqti, 0 — tayyor turadi */
+  /** Tayyor bo'lish vaqti: bo'sh — do‘konning umumiy vaqti, 0 — tayyor turadi */
   prep_minutes?: number | null;
   /** 032: 2–6 ta porsiya (bo'lsa price — eng arzoni) va 15 tagacha qo'shimcha */
   variants?: Option[] | null;
@@ -161,14 +161,14 @@ export interface OrderItem { id: number; order_id: number; product_id: string | 
 export interface OrderEvent { id: number; order_id: number; status: OrderStatus; note: string | null; created_at: string }
 
 export interface Order {
-  /** Faqat kuzatish sahifasida (track_order): kafe kartasiga o'tkazma tanlangan bo'lsa */
+  /** Faqat kuzatish sahifasida (track_order): do‘kon kartasiga o'tkazma tanlangan bo'lsa */
   payout?: { card_number: string; card_holder: string } | null;
-  /** Faqat kuzatish sahifasida: kafening hozirgi raqami (Kafe sozlamalari → Telefon) */
+  /** Faqat kuzatish sahifasida: do‘konning hozirgi raqami (Do‘kon sozlamalari → Telefon) */
   store_phone?: string | null;
-  /** Kafe yangi raqam bilan gaplashgan bo'lsa: kim va qachon (019) */
+  /** Do‘kon yangi raqam bilan gaplashgan bo'lsa: kim va qachon (019) */
   call_checked_at?: string | null;
   call_checked_name?: string | null;
-  /** 038: hozirgi holat qachon boshlangan; mijoz "o'tkazdim" dedi; kafe "tushdi" / "tushmagan" dedi; 12 soatda o'zi yopilgan */
+  /** 038: hozirgi holat qachon boshlangan; mijoz "o'tkazdim" dedi; do‘kon "tushdi" / "tushmagan" dedi; 12 soatda o'zi yopilgan */
   status_at?: string | null;
   transfer_at?: string | null;
   transfer_ok_at?: string | null;
@@ -253,7 +253,7 @@ export interface CourierApplication {
 }
 
 /** Mijozning saqlangan manzili (Uy, Ish...) */
-export interface SavedAddress { label: string; region_id: string; district: string; mfy: string; address: string; landmark: string }
+export interface SavedAddress { label: string; region_id: string; district: string; mfy: string; address: string; landmark: string; lat?: number | null; lng?: number | null }
 
 export interface SavedOrder { id: number; token: string; at: string }
 export interface GuestInfo { name: string; phone: string }

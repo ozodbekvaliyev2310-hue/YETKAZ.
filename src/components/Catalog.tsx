@@ -20,7 +20,7 @@ import { Img, Modal, ModalHead, Stepper } from './ui';
 
 const qrLib = () => import('qrcode').then((m) => m.default); // faqat QR kerak bo'lganda yuklanadi
 
-/** Yurakcha: kafeni sevimlilarga qo'shish / olib tashlash */
+/** Yurakcha: do‘konni sevimlilarga qo'shish / olib tashlash */
 export function FavButton({ s, className = '' }: { s: Pick<Store, 'id' | 'name'>; className?: string }) {
   const { favorites, toggleFavorite } = useApp();
   const on = favorites.includes(s.id);
@@ -34,7 +34,7 @@ export function FavButton({ s, className = '' }: { s: Pick<Store, 'id' | 'name'>
 export function StoreCard({ s, eager }: { s: Store; eager?: boolean }) {
   const { location, districts } = useApp();
   const open = storeOpenNow(s);
-  // narx faqat shu kafening o'z sozlamasidan, mijoz tumani bo'yicha
+  // narx faqat shu do‘konning o'z sozlamasidan, mijoz tumani bo'yicha
   const q = deliveryQuote(s, districtIdOf(districts, location.regionId, location.city), 0, location.mfy);
   return (
     <article className={'card sc' + (open ? '' : ' sc-closed')}>
@@ -93,7 +93,7 @@ function ConflictModal({ c, onClose, onConfirm }: { c: { p: Product; storeName: 
   );
 }
 
-/** layout: A — katta rasm (qatorda 1 ta), B — qatorda 2 ta. storePrep — kafening umumiy vaqti. demo — sotuvchi oynasidagi namuna (bosilmaydi) */
+/** layout: A — katta rasm (qatorda 1 ta), B — qatorda 2 ta. storePrep — do‘konning umumiy vaqti. demo — sotuvchi oynasidagi namuna (bosilmaydi) */
 export function ProductCard({ p, storeName, storePrep, layout, demo }: { p: Product; storeName: string; storePrep?: number | null; layout?: StoreLayout | null; demo?: boolean }) {
   const { cart, setQty } = useApp();
   const { add, conflict, setConflict } = useAdd();

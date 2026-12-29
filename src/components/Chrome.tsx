@@ -13,7 +13,9 @@ import { useApp } from '@/lib/app';
 import { supabase, errText } from '@/lib/supabase';
 import { fmt, normalizePhone, phoneEmail } from '@/lib/format';
 import type { UserLocation } from '@/lib/types';
+import { fillPinned } from '@/lib/joy';
 import { MfyPicker } from './MfyPicker';
+import { PinBox } from './PinBox';
 import { SaveAs, SavedPick } from './AddressBook';
 import { IconArrow, IconCalendar, IconCart, IconGrid, IconHome, IconPin, IconSearch, IconSend, IconUser, TIcon } from './Icons';
 import { Modal, ModalHead } from './ui';
@@ -99,7 +101,7 @@ export function Header() {
 
           <LangSpot />
           {profile?.role !== 'courier' && (
-            <button type="button" className={'fav-top' + (favOnly && key === 'home' ? ' on' : '')} aria-label={tf('Sevimli kafelar{0}', (favorites.length ? tf(', {0} ta', favorites.length) : ''))} aria-pressed={favOnly && key === 'home'}
+            <button type="button" className={'fav-top' + (favOnly && key === 'home' ? ' on' : '')} aria-label={tf('Sevimli do‘konlar{0}', (favorites.length ? tf(', {0} ta', favorites.length) : ''))} aria-pressed={favOnly && key === 'home'}
               onClick={() => { if (key === 'home') setFavOnly(!favOnly); else { setFavOnly(true); router.push('/'); } }}>
               <TIcon name="heart" size={21} sw={2} />{favorites.length > 0 && <span className="fav-count tabular">{favorites.length}</span>}
             </button>
@@ -114,7 +116,7 @@ export function Header() {
               <span className="truncate uc-name">{profile?.full_name || 'Profil'}</span>
             </Link>
           ) : (
-            <Link href="/login/" className="user-chip hide-mobile" aria-label="Kafe uchun kirish"><TIcon name="building-store" size={17} sw={1.9} /><span className="uc-name">Kafe uchun</span></Link>
+            <Link href="/login/" className="user-chip hide-mobile" aria-label="Do‘kon uchun kirish"><TIcon name="building-store" size={17} sw={1.9} /><span className="uc-name">Do‘kon uchun</span></Link>
           )}
 
           <Link href="/cart/" className="cart-top-btn">
@@ -209,7 +211,7 @@ function AdminGate({ open, onClose }: { open: boolean; onClose: () => void }) {
   return (
     <Modal open={open} onClose={onClose}>
       <form className="col g-3" onSubmit={(e) => { e.preventDefault(); submit(); }}>
-        <ModalHead title="Admin panel" sub={first ? 'Birinchi kirish — admin parolini o‘zingiz qo‘ying' : 'Kafe va kuryer arizalarini ko‘rish, tasdiqlash'} onClose={onClose} />
+        <ModalHead title="Admin panel" sub={first ? 'Birinchi kirish — admin parolini o‘zingiz qo‘ying' : 'Do‘kon va kuryer arizalarini ko‘rish, tasdiqlash'} onClose={onClose} />
         {!ADMIN_EMAIL && (
           <div><label className="field-label" htmlFor="ag-email">Admin logini</label>
             <input id="ag-email" className="input" type="text" autoCapitalize="none" value={email} onChange={(e) => { setEmail(e.target.value); setErr(''); }} autoComplete="username" /></div>
@@ -272,7 +274,7 @@ export function MobileNav() {
     ['cart', '/cart/', 'Savat', <IconCart key="c" size={20} sw={1.9} />],
     isStaff(profile?.role)
       ? ['panel', panelPath(profile?.role), 'Panel', <IconGrid key="p" />]
-      : ['profile', session ? '/profile/' : '/login/', session ? 'Profil' : 'Kafe uchun', session ? <IconUser key="u" size={20} sw={1.9} /> : <TIcon key="u" name="building-store" size={21} sw={1.8} />],
+      : ['profile', session ? '/profile/' : '/login/', session ? 'Profil' : 'Do‘kon uchun', session ? <IconUser key="u" size={20} sw={1.9} /> : <TIcon key="u" name="building-store" size={21} sw={1.8} />],
   ];
   return (
     <nav className="mobile-nav" aria-label="Mobil menyu" style={{ gridTemplateColumns: 'repeat(' + items.length + ', 1fr)' }}>
@@ -320,10 +322,11 @@ export function LocationModal() {
 
   const save = () => {
     if (!dist) { toast('Tuman yoki shaharni tanlang', 'error'); return; }
-    if ((draft.mfy || '').trim().length < 2) { toast('Mahallani (MFY) tanlang', 'error'); return; }
-    const ap = addressProblem(draft.address, draft.landmark); if (ap) { toast(ap, 'error'); return; }
-    // Koordinata — tanlangan tuman markazi (narx va kafe ro'yxati tuman/mahalla bo'yicha hisoblanadi)
-    setLocation({ ...draft, lat: dist.lat, lng: dist.lng, accuracy: null });
+    const l = draft.accuracy ? fillPinned(draft) : draft; // nuqta belgilangan bo'lsa, yozilmagan joylar o'zi to'ladi
+    if ((l.mfy || '').trim().length < 2) { toast('Mahallani (MFY) tanlang', 'error'); return; }
+    const ap = addressProblem(l.address, l.landmark); if (ap) { toast(ap, 'error'); return; }
+    // Nuqta belgilanmagan bo'lsa koordinata — tuman markazi (narx va do‘kon ro'yxati tuman/mahalla bo'yicha hisoblanadi)
+    setLocation(l.accuracy ? l : { ...l, lat: dist.lat, lng: dist.lng });
     setLocOpen(false);
     toast(tf('Manzil saqlandi: {0}', draft.city));
   };
@@ -333,8 +336,11 @@ export function LocationModal() {
     <CourierModal />
     <Modal open={locOpen} onClose={() => setLocOpen(false)} wide>
       <div className="col g-4">
-        <ModalHead title="Yetkazish manzili" sub="Viloyat, tuman va mahallangizni tanlang — kafelar va yetkazish narxi shunga qarab chiqadi" onClose={() => setLocOpen(false)} />
+        <ModalHead title="Yetkazish manzili" sub="Viloyat, tuman va mahallangizni tanlang — do‘konlar va yetkazish narxi shunga qarab chiqadi" onClose={() => setLocOpen(false)} />
         <SavedPick value={draft} onPick={setDraft} />
+        <PinBox pinned={!!draft.accuracy} value={{ regionId: draft.regionId, district: draft.city, mfy: draft.mfy || '', address: draft.address, landmark: draft.landmark, lat: draft.lat, lng: draft.lng, accuracy: draft.accuracy }}
+          onPin={({ district, ...p }) => setDraft({ ...draft, ...p, city: district })}
+          onClear={() => { const d = districts.find((x) => x.region_id === draft.regionId && x.name === draft.city); setDraft({ ...draft, lat: d?.lat ?? draft.lat, lng: d?.lng ?? draft.lng, accuracy: null }); }} />
         <div className="grid-2" style={{ gap: 10 }}>
           <div>
             <label className="field-label" htmlFor="lm-region">Viloyat</label>

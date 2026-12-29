@@ -14,7 +14,7 @@ export const SHOP_SECTIONS = ['Ichimliklar', 'Shirinliklar', 'Non mahsulotlari',
 export const TRACK_STEPS = ['Qabul qilindi', 'Tayyorlanmoqda', 'Kuryerda', 'Yetkazildi'] as const;
 export const PICKUP_STEPS = ['Qabul qilindi', 'Tayyorlanmoqda', 'Tayyor', 'Olib ketildi'] as const;
 
-/** step: 0 — kafe hali qabul qilmagan, 1–4 — TRACK_STEPS bo'yicha; -1 — bekor / rad / to'lov kutilmoqda */
+/** step: 0 — do‘kon hali qabul qilmagan, 1–4 — TRACK_STEPS bo'yicha; -1 — bekor / rad / to'lov kutilmoqda */
 export function trackState(status: OrderStatus, courier?: string | null, pickup?: boolean, reason?: string | null): { step: number; title: string; sub: string } {
   if (pickup) {
     if (status === 'TAYYOR') return { step: 3, title: 'Tayyor', sub: 'Kelib olib ketishingiz mumkin' };
@@ -22,15 +22,15 @@ export function trackState(status: OrderStatus, courier?: string | null, pickup?
     if (status === 'RAD_ETILDI' && /olib ketmadi/.test(reason || '')) return { step: -1, title: 'Olib ketilmadi', sub: '' };
   }
   switch (status) {
-    case 'AWAITING_PAYMENT': return { step: -1, title: 'To‘lov kutilmoqda', sub: 'To‘lovdan keyin buyurtma kafega yuboriladi' };
-    case 'YANGI': return { step: 0, title: 'Kafega yuborildi', sub: 'Kafe qabul qilishini kutyapmiz' };
-    case 'TASDIQLANDI': return { step: 1, title: 'Qabul qilindi', sub: 'Kafe buyurtmangizni qabul qildi' };
+    case 'AWAITING_PAYMENT': return { step: -1, title: 'To‘lov kutilmoqda', sub: 'To‘lovdan keyin buyurtma do‘konga yuboriladi' };
+    case 'YANGI': return { step: 0, title: 'Do‘konga yuborildi', sub: 'Do‘kon qabul qilishini kutyapmiz' };
+    case 'TASDIQLANDI': return { step: 1, title: 'Qabul qilindi', sub: 'Do‘kon buyurtmangizni qabul qildi' };
     case 'TAYYORLANMOQDA': return { step: 2, title: 'Tayyorlanmoqda', sub: 'Oshpaz taomingizni tayyorlayapti' };
-    case 'TAYYOR': return { step: 2, title: 'Taom tayyor', sub: courier ? tf('Kuryer {0} kafedan olib ketadi', courier) : 'Kuryer olib ketishini kutyapti' };
+    case 'TAYYOR': return { step: 2, title: 'Taom tayyor', sub: courier ? tf('Kuryer {0} do‘kondan olib ketadi', courier) : 'Kuryer olib ketishini kutyapti' };
     case 'ON_THE_WAY': return { step: 3, title: 'Kuryerda', sub: courier ? tf('{0} sizga olib boryapti', courier) : 'Kuryer sizga olib boryapti' };
     case 'YETKAZILDI': return { step: 4, title: 'Yetkazildi', sub: 'Yoqimli ishtaha!' };
     case 'BEKOR': return { step: -1, title: 'Bekor qilindi', sub: '' };
-    default: return { step: -1, title: /^Mijoz buyurtmani olmadi/.test(reason || '') ? 'Buyurtma topshirilmadi' : /natijasini belgilamadi/.test(reason || '') ? 'Buyurtma yopildi' : 'Kafe qabul qila olmadi', sub: '' };
+    default: return { step: -1, title: /^Mijoz buyurtmani olmadi/.test(reason || '') ? 'Buyurtma topshirilmadi' : /natijasini belgilamadi/.test(reason || '') ? 'Buyurtma yopildi' : 'Do‘kon qabul qila olmadi', sub: '' };
   }
 }
 
@@ -50,7 +50,7 @@ export const STATUS_LABEL: Record<OrderStatus, string> = {
 export const statusOf = (o: { status: OrderStatus; pickup?: boolean; reject_reason?: string | null }, s: OrderStatus = o.status): string =>
   o.pickup && s === 'YETKAZILDI' ? 'Olib ketildi' : o.pickup && s === 'RAD_ETILDI' && /olib ketmadi/.test(o.reject_reason || '') ? 'Kelmadi' : s === 'RAD_ETILDI' && /^Mijoz buyurtmani olmadi/.test(o.reject_reason || '') ? 'Mijoz olmadi' : STATUS_LABEL[s];
 
-export const PAY_LABEL = { CASH: 'Naqd pul', TRANSFER: 'Kafe kartasiga o‘tkazma', CLICK: 'Click', PAYME: 'Payme' } as const;
+export const PAY_LABEL = { CASH: 'Naqd pul', TRANSFER: 'Do‘kon kartasiga o‘tkazma', CLICK: 'Click', PAYME: 'Payme' } as const;
 export const PAY_STATUS_LABEL = { PENDING: 'To‘lanmagan', PAID: 'To‘langan', REFUND_NEEDED: 'Qaytarish kerak', REFUNDED: 'Qaytarildi' } as const;
 
 export const COURIER_TRANSPORT: Record<string, string> = { PIYODA: 'Piyoda', VELOSIPED: 'Velosiped', SKUTER: 'Skuter / moto', MASHINA: 'Mashina' };
@@ -65,12 +65,12 @@ export function mfyLine(names: string[], max = 5): string {
   return l.length <= max + 1 ? l.join(', ') : tf('{0} va yana {1} ta', l.slice(0, max).join(', '), (l.length - max));
 }
 
-/** Panelda odam emas, panelning o'zi (admin/sotuvchi/kuryer umumiy hisobi) yoki kafe egasi aniq ko'rinsin */
+/** Panelda odam emas, panelning o'zi (admin/sotuvchi/kuryer umumiy hisobi) yoki do‘kon egasi aniq ko'rinsin */
 export const roleName = (p: { role: keyof typeof ROLE_LABEL; panel?: string | null }) =>
   p.panel ? ({ admin: 'Admin paneli', sotuvchi: 'Sotuvchi paneli', kuryer: 'Kuryer paneli' }[p.panel] || ROLE_LABEL[p.role]) : ROLE_LABEL[p.role];
 
 export const ROLE_LABEL = {
-  customer: 'Mijoz', seller: 'Kafe egasi (PRO)', manager: 'Menejer', courier: 'Kuryer',
+  customer: 'Mijoz', seller: 'Do‘kon egasi (PRO)', manager: 'Menejer', courier: 'Kuryer',
   pro_admin: 'Pro Admin', super_admin: 'Super Admin',
 } as const;
 
@@ -261,9 +261,9 @@ export function districtIdOf(districts: District[], regionId: string, name: stri
 }
 
 /**
- * Bazadagi store_delivery_fee() bilan bir xil: narx faqat SHU kafening o'z sozlamasidan.
- * off — kafe yetkazishni yoqmagan; outside — bu tuman (yoki mahalla, mfyMiss) ro'yxatda yo'q; ok — fee (bepul bo'lsa 0).
- * partial — kafe bu tumanda faqat ba'zi mahallalarga yetkazadi, mijoz mahallasi hali noma'lum.
+ * Bazadagi store_delivery_fee() bilan bir xil: narx faqat SHU do‘konning o'z sozlamasidan.
+ * off — do‘kon yetkazishni yoqmagan; outside — bu tuman (yoki mahalla, mfyMiss) ro'yxatda yo'q; ok — fee (bepul bo'lsa 0).
+ * partial — do‘kon bu tumanda faqat ba'zi mahallalarga yetkazadi, mijoz mahallasi hali noma'lum.
  */
 export function deliveryQuote(s: DeliveryStore, districtId: number | null, subtotal = 0, mfy?: string | null) {
   const none = { fee: 0, free: false, areaFee: 0, partial: false, mfyMiss: false, mfys: [] as string[] };
@@ -389,7 +389,7 @@ export function planDue(s: Pick<Store, 'plan_id' | 'status' | 'trial_used' | 'cu
   return { plan, amount: s.custom_price ?? (plan && !plan.is_custom ? plan.price : null) };
 }
 
-/** Kafe uchun amaldagi limitlar (individual shartlar bo'lsa — o'shalar) */
+/** Do‘kon uchun amaldagi limitlar (individual shartlar bo'lsa — o'shalar) */
 export function planLimits(store: Pick<Store, 'custom_max_products' | 'custom_price'>, p?: Plan) {
   return {
     products: store.custom_max_products ?? p?.max_products ?? 0,
@@ -429,7 +429,7 @@ export function agoLabel(iso: string, now = nowMs()): string {
 }
 
 /* ---------------- Platforma to'lovi (tarif uchun) ---------------- */
-/** Kafe ochish/tarif to'lovi qabul qilinadigan karta. O'zgartirish — shu yerda. */
+/** Do‘kon ochish/tarif to'lovi qabul qilinadigan karta. O'zgartirish — shu yerda. */
 export const PLATFORM_CARD = { number: '5614681817735032', holder: 'Ozodbek Valiyev' };
 /** Karta raqamining nazorat raqami to'g'rimi (Luhn): bitta raqam adashsa bilinadi */
 export const cardOk = (n: string) => [...n.replace(/\D/g, '')].reverse().reduce((s, c, i) => { const d = Number(c) * (i % 2 ? 2 : 1); return s + (d > 9 ? d - 9 : d); }, 0) % 10 === 0;

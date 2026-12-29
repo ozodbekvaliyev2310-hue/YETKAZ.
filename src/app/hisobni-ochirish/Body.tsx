@@ -15,7 +15,7 @@ export function Body() {
       </ol>
       <Link href="/profile/" className="btn btn-primary">Profilni ochish</Link>
       <h2>Nima o‘chadi</h2>
-      <p>Ism, telefon, kirish ma’lumoti, rasm, Telegram bog‘lanishi, saqlangan manzillar va karta raqami. Kafe egasi bo‘lsangiz, kafe va menyu mijozlarga ko‘rinmaydi, jamoangiz kafedan ajratiladi.</p>
+      <p>Ism, telefon, kirish ma’lumoti, rasm, Telegram bog‘lanishi, saqlangan manzillar va karta raqami. Do‘kon egasi bo‘lsangiz, do‘kon va menyu mijozlarga ko‘rinmaydi, jamoangiz do‘kondan ajratiladi.</p>
       <h2>Nima qoladi</h2>
       <p>Yakunlangan buyurtmalar hisob-kitob va qonun talablari uchun qoladi, lekin hisobingizga bog‘lanmaydi. Yakunlanmagan buyurtma bo‘lsa, avval uni tugatish kerak.</p>
       <h2>Kira olmasangiz yoki hisobingiz bo‘lmasa</h2>

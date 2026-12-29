@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 import { PAY_LABEL, PICKUP_STEPS, TRACK_STEPS, fmt, isFinalStatus, paymentUrl, prettyPhone, tashkentHHMM, trackState } from '@/lib/format';
 import type { Order, OrderStatus } from '@/lib/types';
 import { stuckMinutes } from '@/lib/stuck';
+import { isPinned, pointOn, routeTo } from '@/lib/joy';
 import { copyText } from '@/lib/copy';
 import { useApp } from '@/lib/app';
 import { errText, supabase } from '@/lib/supabase';
@@ -22,69 +23,69 @@ export function fromTrack(r: { order: Order; items: Order['order_items']; events
   return { order: { ...r.order, order_items: r.items || [], order_events: r.events || [], payout: r.payout || null, store_phone: r.store_phone || null } as Order, courier: r.courier || null };
 }
 
-/** Kafe kartasiga o'tkazma: karta faqat shu buyurtma egasiga ko'rinadi */
+/** Do‘kon kartasiga o'tkazma: karta faqat shu buyurtma egasiga ko'rinadi */
 function PayoutBox({ o, onDone }: { o: Order; onDone: () => void }) {
   const { toast } = useApp();
   const [copied, setCopied] = useState(false);
   const said = !!o.transfer_at && !o.transfer_no_at;
-  if (!o.payout) return <div className="notice">Kafe kartasi hozircha ko‘rsatilmadi. Kafe siz bilan bog‘lanadi yoki naqd to‘laysiz.</div>;
+  if (!o.payout) return <div className="notice">Do‘kon kartasi hozircha ko‘rsatilmadi. Do‘kon siz bilan bog‘lanadi yoki naqd to‘laysiz.</div>;
   const num = o.payout.card_number.replace(/(\d{4})(?=\d)/g, '$1 ');
   const copy = async () => {
     if (await copyText(o.payout?.card_number || '')) { setCopied(true); setTimeout(() => setCopied(false), 1800); } else toast('Nusxalab bo‘lmadi', 'error');
   };
   return (
     <div className="payout-box col g-2">
-      <span className="payout-title">{tj('Kafe kartasiga o‘tkazing: {0}', <strong className="tabular">{fmt(o.total)}</strong>)}</span>
+      <span className="payout-title">{tj('Do‘kon kartasiga o‘tkazing: {0}', <strong className="tabular">{fmt(o.total)}</strong>)}</span>
       <div className="between g-2">
         <strong className="payout-num tabular">{num}</strong>
         <button type="button" className="btn btn-outline btn-sm" onClick={copy}>{copied ? 'Nusxalandi ✓' : 'Nusxalash'}</button>
       </div>
       <span className="payout-holder">{o.payout.card_holder}</span>
-      {o.transfer_no_at ? <div className="notice red">Kafe: “pul tushmagan” dedi. Chekni tayyorlab, kafega qo‘ng‘iroq qiling.</div>
-        : said ? <strong className="payout-said"><TIcon name="circle-check" size={18} sw={2.2} /> Kafega aytdik. Kafe kartasini tekshiryapti</strong>
+      {o.transfer_no_at ? <div className="notice red">Do‘kon: “pul tushmagan” dedi. Chekni tayyorlab, do‘konga qo‘ng‘iroq qiling.</div>
+        : said ? <strong className="payout-said"><TIcon name="circle-check" size={18} sw={2.2} /> Do‘konga aytdik. Do‘kon kartasini tekshiryapti</strong>
         : <SaidButton o={o} onDone={onDone}>Pulni o‘tkazdim</SaidButton>}
-      <span className="hint">{tj('Chekni saqlang va {0} ko‘rsating. Pul to‘g‘ridan-to‘g‘ri kafe hisobiga boradi.', o.pickup ? 'kafega' : 'kuryerga')}</span>
+      <span className="hint">{tj('Chekni saqlang va {0} ko‘rsating. Pul to‘g‘ridan-to‘g‘ri do‘kon hisobiga boradi.', o.pickup ? 'do‘konga' : 'kuryerga')}</span>
     </div>
   );
 }
 
-/** 038: "Pulni o'tkazdim" — buyurtma yopilsa, kafeda "qaytarish kerak" bo'lib turadi */
+/** 038: "Pulni o'tkazdim" — buyurtma yopilsa, do‘konda "qaytarish kerak" bo'lib turadi */
 function SaidButton({ o, onDone, children }: { o: Order; onDone: () => void; children: React.ReactNode }) {
   const { toast, ask } = useApp();
   const [busy, setBusy] = useState(false);
   const say = async () => {
-    if (!(await ask(tf('Kafe kartasiga {0} o‘tkazdingizmi?', fmt(o.total)), 'Ha, o‘tkazdim'))) return;
+    if (!(await ask(tf('Do‘kon kartasiga {0} o‘tkazdingizmi?', fmt(o.total)), 'Ha, o‘tkazdim'))) return;
     setBusy(true);
     const { error } = await supabase.rpc('customer_transferred', { p_token: o.tracking_token });
     setBusy(false);
-    if (error) toast(errText(error), 'error'); else toast('Kafega aytdik');
+    if (error) toast(errText(error), 'error'); else toast('Do‘konga aytdik');
     onDone();
   };
   return <button type="button" className="btn btn-primary" disabled={busy} onClick={say}>{children}</button>;
 }
 
-/** Kafega qo'ng'iroq tugmasi bilan xabar */
+/** Do‘konga qo'ng'iroq tugmasi bilan xabar */
 function CallNote({ o, red, children }: { o: Order; red?: boolean; children: React.ReactNode }) {
   return (
     <div className={'notice col g-2' + (red ? ' red' : '')}>
       <strong>{children}</strong>
-      {o.store_phone && <a className="btn btn-primary call-store" href={'tel:' + o.store_phone}>{tj('{0}Kafega qo‘ng‘iroq {1}', <TIcon name="phone" size={18} sw={2} />, <span className="tabular nowrap">{prettyPhone(o.store_phone)}</span>)}</a>}
+      {o.store_phone && <a className="btn btn-primary call-store" href={'tel:' + o.store_phone}>{tj('{0}Do‘konga qo‘ng‘iroq {1}', <TIcon name="phone" size={18} sw={2} />, <span className="tabular nowrap">{prettyPhone(o.store_phone)}</span>)}</a>}
     </div>
   );
 }
 
-/** Kartaga o'tkazma: karta faqat kafe qabul qilgach chiqadi, yopilganda pul qayerdaligi aytiladi */
+/** Kartaga o'tkazma: karta faqat do‘kon qabul qilgach chiqadi, yopilganda pul qayerdaligi aytiladi */
 function TransferInfo({ o, onDone }: { o: Order; onDone: () => void }) {
   if (o.payment_method !== 'TRANSFER') return null;
-  if (o.payment_status === 'REFUND_NEEDED') return <CallNote o={o} red>{tj('Kafe {0} pulingizni qaytarishi kerak', <span className="tabular">{fmt(o.total)}</span>)}</CallNote>;
-  if (o.payment_status === 'REFUNDED') return <CallNote o={o}>Kafe pulni qaytardim deb belgiladi. Tushmagan bo‘lsa, qo‘ng‘iroq qiling</CallNote>;
-  if (o.status === 'YANGI') return <div className="notice"><strong>Hozir pul o‘tkazmang.</strong> Kafe buyurtmani qabul qilgach, karta raqami shu yerda chiqadi.</div>;
+  if (o.payment_status === 'REFUND_NEEDED') return <CallNote o={o} red>{tj('Do‘kon {0} pulingizni qaytarishi kerak', <span className="tabular">{fmt(o.total)}</span>)}</CallNote>;
+  if (o.payment_status === 'REFUNDED') return <CallNote o={o}>Do‘kon pulni qaytardim deb belgiladi. Tushmagan bo‘lsa, qo‘ng‘iroq qiling</CallNote>;
+  if (o.status === 'YANGI') return <div className="notice"><strong>Hozir pul o‘tkazmang.</strong> Do‘kon buyurtmani qabul qilgach, karta raqami shu yerda chiqadi.</div>;
   if (o.status === 'BEKOR' || o.status === 'RAD_ETILDI') {
-    if (o.transfer_no_at) return <CallNote o={o} red>Kafe: “pul tushmagan” dedi. O‘tkazgan bo‘lsangiz, chekni kafega ko‘rsating</CallNote>;
+    if (o.transfer_no_at) return <CallNote o={o} red>Do‘kon: “pul tushmagan” dedi. O‘tkazgan bo‘lsangiz, chekni do‘konga ko‘rsating</CallNote>;
     if (!(o.order_events || []).some((e) => e.status === 'TASDIQLANDI') || Date.parse(o.status_at || '') < nowMs() - 3 * 864e5) return null;
-    return <div className="notice col g-2"><span>Kafe kartasiga pul o‘tkazib bo‘lganmidingiz?</span><SaidButton o={o} onDone={onDone}>Ha, o‘tkazganman</SaidButton></div>;
+    return <div className="notice col g-2"><span>Do‘kon kartasiga pul o‘tkazib bo‘lganmidingiz?</span><SaidButton o={o} onDone={onDone}>Ha, o‘tkazganman</SaidButton></div>;
   }
-  if (o.payment_status === 'PAID') return o.status === 'YETKAZILDI' ? null : <div className="notice green">Pul kafe kartasiga tushdi. Boshqa to‘lov yo‘q.</div>;
+  if (o.payment_status === 'PAID') return o.status === 'YETKAZILDI' ? null : <div className="notice green">Pul do‘kon kartasiga tushdi. Boshqa to‘lov yo‘q.</div>;
   return o.status === 'YETKAZILDI' && !o.payout ? null : <PayoutBox o={o} onDone={onDone} />;
 }
 
@@ -94,7 +95,7 @@ const STEP_EVENTS: OrderStatus[][] = [['TASDIQLANDI'], ['TAYYORLANMOQDA'], ['ON_
 const PICKUP_ICONS = ['circle-check', 'chef-hat', 'building-store', 'home'];
 const PICKUP_EVENTS: OrderStatus[][] = [['TASDIQLANDI'], ['TAYYORLANMOQDA'], ['TAYYOR'], ['YETKAZILDI']];
 
-/** Tayyor bo'lish vaqti kafe tasdiqlagan paytdan hisoblanadi; yetkazish bunga kirmaydi */
+/** Tayyor bo'lish vaqti do‘kon tasdiqlagan paytdan hisoblanadi; yetkazish bunga kirmaydi */
 function ReadyBox({ o }: { o: Order }) {
   const n = o.prep_minutes;
   if (n === null || n === undefined || !['AWAITING_PAYMENT', 'YANGI', 'TASDIQLANDI', 'TAYYORLANMOQDA'].includes(o.status)) return null;
@@ -104,15 +105,18 @@ function ReadyBox({ o }: { o: Order }) {
   return (
     <div className="co-ready" role="note"><TIcon name="clock" size={18} sw={2} />
       <span>
-        <strong className="tabular">{!n ? 'Tayyor turibdi' : !eta ? tf('Tayyor bo‘ladi: ~{0} daqiqa', n) : late ? tf('Taxminiy vaqt {0} edi, kafe hali tayyorlamoqda', tashkentHHMM(eta)) : tf('Tayyor bo‘ladi: ~{0} da (~{1} daqiqa)', tashkentHHMM(eta), n)}</strong>
-        <small>{eta || !n ? '' : 'Vaqt kafe tasdiqlaganidan keyin boshlanadi. '}{o.pickup ? '' : 'Yetkazish vaqti bunga kirmaydi'}</small>
+        <strong className="tabular">{!n ? 'Tayyor turibdi' : !eta ? tf('Tayyor bo‘ladi: ~{0} daqiqa', n) : late ? tf('Taxminiy vaqt {0} edi, do‘kon hali tayyorlamoqda', tashkentHHMM(eta)) : tf('Tayyor bo‘ladi: ~{0} da (~{1} daqiqa)', tashkentHHMM(eta), n)}</strong>
+        <small>{eta || !n ? '' : 'Vaqt do‘kon tasdiqlaganidan keyin boshlanadi. '}{o.pickup ? '' : 'Yetkazish vaqti bunga kirmaydi'}</small>
       </span>
     </div>
   );
 }
 
 export function TrackingCard({ o, onCancel, onChange }: { o: Order; courierLoc?: CourierLoc | null; onCancel: () => void; onChange: () => void }) {
+  const { districts } = useApp();
   const final = o.status === 'BEKOR' || o.status === 'RAD_ETILDI';
+  const [plat, plng] = o.pickup ? [o.store_lat, o.store_lng] : [o.cust_lat, o.cust_lng];
+  const pin: [number, number] | null = isPinned(plat, plng, districts.find((d) => d.region_id === o.region_id && d.name === o.district)) ? [plat, plng] : null;
   const t = trackState(o.status, o.courier_name, o.pickup, o.reject_reason);
   const isLate = stuckMinutes(o) > 0 && !(o.pickup && o.status === 'TAYYOR');
   // tepada qo'ng'iroq tugmasi turgan bo'lsa pastda takrorlanmaydi
@@ -153,21 +157,22 @@ export function TrackingCard({ o, onCancel, onChange }: { o: Order; courierLoc?:
         <div className="col g-4" style={{ padding: 16 }}>
           {o.status === 'AWAITING_PAYMENT' && (o.payment_method === 'CLICK' || o.payment_method === 'PAYME') && (
             <div className="col g-2">
-              <div className="notice">Buyurtma to‘lovdan keyin kafega yuboriladi.</div>
+              <div className="notice">Buyurtma to‘lovdan keyin do‘konga yuboriladi.</div>
               <a className="btn btn-primary" href={paymentUrl(o.payment_method, o.id, o.total, o.tracking_token)}>{tj('{0} orqali to‘lash — {1}', PAY_LABEL[o.payment_method], fmt(o.total))}</a>
             </div>
           )}
 
-          {o.status === 'YANGI' && o.store_phone && (
+          {/* 5 daqiqa javob bo'lmasa qo'ng'iroq qilishni aytamiz (shu holatga o'tgan vaqtdan) */}
+          {o.status === 'YANGI' && o.store_phone && nowMs() - new Date(o.status_at || o.created_at).getTime() >= 5 * 60000 && (
             <div className="notice col g-2">
-              <strong>Buyurtmangiz hali tasdiqlanmadi. Kafega qo‘ng‘iroq qiling</strong>
-              <a className="btn btn-primary call-store" href={'tel:' + o.store_phone}>{tj('{0}Kafega qo‘ng‘iroq {1}', <TIcon name="phone" size={18} sw={2} />, <span className="tabular nowrap">{prettyPhone(o.store_phone)}</span>)}</a>
+              <strong>5 daqiqadan beri qabul qilinmadi. Do‘konga qo‘ng‘iroq qiling</strong>
+              <a className="btn btn-primary call-store" href={'tel:' + o.store_phone}>{tj('{0}Do‘konga qo‘ng‘iroq {1}', <TIcon name="phone" size={18} sw={2} />, <span className="tabular nowrap">{prettyPhone(o.store_phone)}</span>)}</a>
             </div>
           )}
 
           <ReadyBox o={o} />
 
-          {isLate && <CallNote o={o}>Buyurtma kechikyaptimi? Kafega qo‘ng‘iroq qiling</CallNote>}
+          {isLate && <CallNote o={o}>Buyurtma kechikyaptimi? Do‘konga qo‘ng‘iroq qiling</CallNote>}
 
           <TransferInfo o={o} onDone={onChange} />
 
@@ -194,12 +199,13 @@ export function TrackingCard({ o, onCancel, onChange }: { o: Order; courierLoc?:
           </div>
           <div style={{ fontSize: 12.5, color: 'var(--muted)' }}>
             {o.pickup ? 'Olib ketish joyi' : 'Manzil'}: <strong style={{ color: 'var(--ink)' }}>{[o.district, o.mfy, o.address].filter(Boolean).join(', ')}</strong>{o.landmark ? ' • ' + o.landmark : ''}
-            {o.pickup && !final && o.status !== 'YETKAZILDI' && <a className="btn btn-soft btn-sm" style={{ marginTop: 8, display: 'flex', width: 'fit-content' }} href={'https://yandex.uz/maps/?text=' + encodeURIComponent([o.district, o.mfy, o.address].filter(Boolean).join(', '))} target="_blank" rel="noopener noreferrer">{tj('{0}Xaritada ochish', <TIcon name="map-pin" size={16} sw={2} />)}</a>}
+            {!final && o.status !== 'YETKAZILDI' && (o.pickup || pin) && <a className="btn btn-soft btn-sm" style={{ marginTop: 8, display: 'flex', width: 'fit-content' }} href={pin ? (o.pickup ? routeTo(...pin) : pointOn(...pin)) : 'https://yandex.uz/maps/?text=' + encodeURIComponent([o.district, o.mfy, o.address].filter(Boolean).join(', '))} target="_blank" rel="noopener noreferrer">{tj('{0}Xaritada ochish', <TIcon name="map-pin" size={16} sw={2} />)}</a>}
           </div>
           <div style={{ fontSize: 12.5, color: 'var(--muted)' }}>{tj('Qabul qiluvchi: {0}', <strong style={{ color: 'var(--ink)' }}>{o.customer_name}, {prettyPhone(o.customer_phone)}</strong>)}</div>
+          {!isFinalStatus(o.status) && <p className="hint">{o.status === 'AWAITING_PAYMENT' || o.status === 'YANGI' ? 'Do‘kon qabul qilguncha bekor qilishingiz mumkin. Keyin bo‘lmaydi.' : 'Do‘kon qabul qilgan: endi bekor qilib bo‘lmaydi.'}</p>}
           <div className="row g-2 wrap">
-            {o.store_phone && o.status !== 'YANGI' && !callAbove && <a className="btn btn-soft btn-sm call-store" href={'tel:' + o.store_phone} aria-label={tf('Kafega qo‘ng‘iroq: {0}', prettyPhone(o.store_phone))}>{tj('{0}Kafega qo‘ng‘iroq {1}', <TIcon name="phone" size={16} sw={2} />, <span className="tabular nowrap">{prettyPhone(o.store_phone)}</span>)}</a>}
-            {['AWAITING_PAYMENT', 'YANGI', 'TASDIQLANDI'].includes(o.status) && <button type="button" className="btn btn-danger-soft btn-sm" onClick={onCancel}>Bekor qilish</button>}
+            {o.store_phone && o.status !== 'YANGI' && !callAbove && <a className="btn btn-soft btn-sm call-store" href={'tel:' + o.store_phone} aria-label={tf('Do‘konga qo‘ng‘iroq: {0}', prettyPhone(o.store_phone))}>{tj('{0}Do‘konga qo‘ng‘iroq {1}', <TIcon name="phone" size={16} sw={2} />, <span className="tabular nowrap">{prettyPhone(o.store_phone)}</span>)}</a>}
+            {['AWAITING_PAYMENT', 'YANGI'].includes(o.status) && <button type="button" className="btn btn-danger-soft btn-sm" onClick={onCancel}>Bekor qilish</button>}
             {isFinalStatus(o.status) && <ReorderButton o={o} />}
             {o.rating ? <span className="badge badge-amber">{tj('Bahongiz: {0}', '★'.repeat(o.rating))}</span> : null}
           </div>

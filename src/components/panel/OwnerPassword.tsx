@@ -14,14 +14,14 @@ import { PanelGuide } from './PanelGuide';
 /** Parol hali qo'yilmagan. Telegram orqali ochilgan hisobga va adminga (paroli Supabase'da qo'yilgan) kerak emas */
 export const needsPassword = (p: Profile) => !p.password_set_at && p.role !== 'super_admin' && p.role !== 'pro_admin' && !/^tg\d+@telegram\.yetkaz\.app$/.test(p.email || '');
 
-/** Ikki holat: yangi tasdiqlangan kafe egasi yoki vaqtinchalik parol bilan kirgan odam */
+/** Ikki holat: yangi tasdiqlangan do‘kon egasi yoki vaqtinchalik parol bilan kirgan odam */
 export function OwnerPassword({ storeName }: { storeName?: string }) {
   const { profile, refreshProfile, toast } = useApp();
   const [p1, setP1] = useState('');
   const [p2, setP2] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
-  const [fresh] = useState(() => !!ownerKey.get()); // hozirgina tasdiqlangan kafe
+  const [fresh] = useState(() => !!ownerKey.get()); // hozirgina tasdiqlangan do‘kon
   if (!profile) return null;
   const phone = loginPhone(profile) || profile.phone;
 

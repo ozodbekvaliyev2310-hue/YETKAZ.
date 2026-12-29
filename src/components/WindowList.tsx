@@ -22,7 +22,7 @@ function Chunk({ className, children }: { className: string; children: () => Rea
 
 /**
  * Uzun ro'yxat telefonni sekinlashtirmasligi uchun: sahifada faqat ekran atrofidagi bo'laklar turadi.
- * chunk — ustunlar soniga bo'linadigan son bo'lsin (kafelar 1/2/3 ustun → 6, taomlar 2/3/4 ustun → 12).
+ * chunk — ustunlar soniga bo'linadigan son bo'lsin (do‘konlar 1/2/3 ustun → 6, taomlar 2/3/4 ustun → 12).
  */
 export function WindowList<T>({ items, chunk, className, render }: { items: T[]; chunk: number; className: string; render: (x: T) => ReactNode }) {
   const parts: T[][] = [];

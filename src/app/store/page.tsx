@@ -6,6 +6,7 @@ import { mapAddress } from '@/lib/address';
 import Link from 'next/link';
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
+import { isPinned, pointOn } from '@/lib/joy';
 import { useApp } from '@/lib/app';
 import { errText, supabase } from '@/lib/supabase';
 import { LoadMore } from '@/components/Net';
@@ -97,7 +98,7 @@ function StoreInner() {
     return () => document.removeEventListener('visibilitychange', on);
   }, []);
 
-  // QR orqali birinchi marta kirgan mijoz: manzili hali yo'q — kafe tumani taxminiy olinadi
+  // QR orqali birinchi marta kirgan mijoz: manzili hali yo'q — do‘kon tumani taxminiy olinadi
   // (Farg'ona markazi emas), aniq narx uchun manzilni belgilash taklif qilinadi
   useEffect(() => {
     if (!store || locSaved !== false) return;
@@ -105,13 +106,13 @@ function StoreInner() {
     adoptArea({ regionId: store.region_id, city: store.district, lat: d ? d.lat : store.lat, lng: d ? d.lng : store.lng });
   }, [store, locSaved, districts, adoptArea]);
 
-  // brauzer sarlavhasi — ulashganda va tarixda kafe nomi ko'rinadi
+  // brauzer sarlavhasi — ulashganda va tarixda do‘kon nomi ko'rinadi
   useEffect(() => {
     if (!store) return;
     const prev = document.title, mine = tf('{0} — YETKAZ', store.name);
     const put = () => { if (document.title !== mine) document.title = mine; };
     put();
-    // Next sahifaning umumiy sarlavhasini kechroq qo'yib, kafe nomini o'chirib yuborardi
+    // Next sahifaning umumiy sarlavhasini kechroq qo'yib, do‘kon nomini o'chirib yuborardi
     const mo = new MutationObserver(put);
     mo.observe(document.head, { childList: true, subtree: true, characterData: true });
     return () => { mo.disconnect(); if (document.title === mine) document.title = prev; };
@@ -163,7 +164,7 @@ function StoreInner() {
   if (loadErr) {
     return (
       <div className="card col g-3" style={{ padding: 28, maxWidth: 460, margin: '0 auto', textAlign: 'center', alignItems: 'center' }}>
-        <strong style={{ fontSize: 17 }}>Kafe sahifasi ochilmadi</strong>
+        <strong style={{ fontSize: 17 }}>Do‘kon sahifasi ochilmadi</strong>
         <p style={{ fontSize: 13.5, color: 'var(--muted)' }}>{loadErr}</p>
         <button type="button" className="btn btn-primary" onClick={() => setTryNo((n) => n + 1)}>Qayta urinish</button>
       </div>
@@ -173,23 +174,23 @@ function StoreInner() {
   if (store === null) {
     return (
       <div className="card col g-3" style={{ padding: 28, maxWidth: 460, margin: '0 auto', textAlign: 'center', alignItems: 'center' }}>
-        <strong style={{ fontSize: 17 }}>Bu kafe hozir ishlamayapti</strong>
-        <p style={{ fontSize: 13.5, color: 'var(--muted)' }}>Kafe vaqtincha yopilgan yoki havola noto‘g‘ri. QR kod bilan kirgan bo‘lsangiz, keyinroq yana skanerlang.</p>
-        <Link href="/" className="btn btn-primary">Boshqa kafelarni ko‘rish</Link>
+        <strong style={{ fontSize: 17 }}>Bu do‘kon hozir ishlamayapti</strong>
+        <p style={{ fontSize: 13.5, color: 'var(--muted)' }}>Do‘kon vaqtincha yopilgan yoki havola noto‘g‘ri. QR kod bilan kirgan bo‘lsangiz, keyinroq yana skanerlang.</p>
+        <Link href="/" className="btn btn-primary">Boshqa do‘konlarni ko‘rish</Link>
         <HiddenDoor slug={slug} />
       </div>
     );
   }
 
   const open = storeOpenNow(store);
-  // narx faqat shu kafening o'z sozlamasidan
+  // narx faqat shu do‘konning o'z sozlamasidan
   // Hamma hududda narx bir xil bo'lsa, manzil so'ramasdan aytamiz (bosh sahifadagi kartada ham shu narx turadi)
   const fees = new Set((store.delivery_areas || []).flatMap((a) => [a.fee ?? store.delivery_fee, ...(a.mfys || []).map((m) => m.fee ?? a.fee ?? store.delivery_fee)]));
   const oneFee = fees.size === 1 ? ([...fees][0] ?? null) : null;
   const quote = deliveryQuote(store, districtIdOf(districts, location.regionId, location.city), 0, location.mfy);
   const promo = activePromo(store);
   const regionName = (regions || []).find((r) => r.id === store.region_id)?.name;
-  const mapLink = 'https://yandex.uz/maps/?text=' + encodeURIComponent([regionName, store.district, store.mfy, mapAddress(store.address)].filter(Boolean).join(', '));
+  const mapLink = isPinned(store.lat, store.lng, districts.find((d) => d.region_id === store.region_id && d.name === store.district)) ? pointOn(store.lat, store.lng) : 'https://yandex.uz/maps/?text=' + encodeURIComponent([regionName, store.district, store.mfy, mapAddress(store.address)].filter(Boolean).join(', '));
   const approx = locSaved === false; // manzil hali belgilanmagan (masalan QR orqali birinchi kirish)
 
   const areaNames = (store.delivery_areas || []).map((a) => districts.find((d) => d.id === a.district_id)?.name).filter(Boolean).join(', ');
@@ -247,8 +248,8 @@ function StoreInner() {
       {store.description && <p style={{ fontSize: 13.5, color: 'var(--muted)' }}>{store.description}</p>}
       {!open && total > 0 && <div className="notice">Hozir yopiq. Taomlarni savatga solib qo‘yishingiz mumkin.</div>}
       <LoyaltyNote info={loyalty} />
-      {store.pickup_enabled && <div className="co-ready" role="note"><TIcon name="building-store" size={18} sw={2} /><span><strong>{quote.status === 'off' ? 'Bu kafedan o‘zingiz olib ketasiz' : 'O‘zingiz olib ketsangiz ham bo‘ladi'}</strong><small>Yetkazish puli yo‘q. Savatda tanlaysiz</small></span></div>}
-      {total > 0 && quote.status === 'off' && !store.pickup_enabled && <div className="notice red">Bu kafe hozir yetkazib bermayapti. Hozircha buyurtma berib bo‘lmaydi.</div>}
+      {store.pickup_enabled && <div className="co-ready" role="note"><TIcon name="building-store" size={18} sw={2} /><span><strong>{quote.status === 'off' ? 'Bu do‘kondan o‘zingiz olib ketasiz' : 'O‘zingiz olib ketsangiz ham bo‘ladi'}</strong><small>Yetkazish puli yo‘q. Savatda tanlaysiz</small></span></div>}
+      {total > 0 && quote.status === 'off' && !store.pickup_enabled && <div className="notice red">Bu do‘kon hozir yetkazib bermayapti. Hozircha buyurtma berib bo‘lmaydi.</div>}
       {total > 0 && approx && quote.status !== 'off' && (
         <div className="notice between wrap g-2">
           <span>{oneFee === null ? 'Yetkazish narxi manzilingizga qarab hisoblanadi.' : oneFee ? tf('Yetkazish {0}. Aniq manzilingizni belgilang.', fmt(oneFee)) : 'Bepul yetkazish. Aniq manzilingizni belgilang.'}</span>
@@ -256,13 +257,13 @@ function StoreInner() {
         </div>
       )}
       {total > 0 && !approx && quote.status === 'ok' && quote.partial && (
-        <div className="notice">{tj('Bu kafe {0}da faqat tanlangan mahallalarga yetkazadi: {1}.', location.city, mfyLine(quote.mfys))}</div>
+        <div className="notice">{tj('Bu do‘kon {0}da faqat tanlangan mahallalarga yetkazadi: {1}.', location.city, mfyLine(quote.mfys))}</div>
       )}
       {total > 0 && !approx && quote.status === 'outside' && (
         <div className="notice between wrap g-2">
           <span>{quote.mfyMiss
-            ? <>{tj('Bu kafe {0}da faqat shu mahallalarga yetkazadi: {1}.', location.city, mfyLine(quote.mfys))}</>
-            : <>{tj('Bu kafe {0}ga yetkazib bermaydi. {1}', location.city, areaNames ? tf('Yetkazadi: {0}.', areaNames) : '')}</>}</span>
+            ? <>{tj('Bu do‘kon {0}da faqat shu mahallalarga yetkazadi: {1}.', location.city, mfyLine(quote.mfys))}</>
+            : <>{tj('Bu do‘kon {0}ga yetkazib bermaydi. {1}', location.city, areaNames ? tf('Yetkazadi: {0}.', areaNames) : '')}</>}</span>
           <button type="button" className="btn btn-outline btn-sm" onClick={() => setLocOpen(true)}>Manzilni o‘zgartirish</button>
         </div>
       )}
@@ -290,7 +291,7 @@ function StoreInner() {
           <span><TIcon name="building-store" size={28} sw={1.8} /></span>
           <strong>{canAdd ? 'Do‘koningiz ochiq!' : 'Menyu tayyorlanmoqda'}</strong>
           <p>{canAdd ? 'Birinchi taomni qo‘shing — mijozlar darhol buyurtma bera boshlaydi.' : 'Taomlar tez orada shu yerda chiqadi.'}</p>
-          {canAdd ? <Link href="/seller/" className="btn btn-primary">Taom qo‘shish</Link> : <Link href="/" className="btn btn-outline">Boshqa kafelar</Link>}
+          {canAdd ? <Link href="/seller/" className="btn btn-primary">Taom qo‘shish</Link> : <Link href="/" className="btn btn-outline">Boshqa do‘konlar</Link>}
         </div>
       )}
       {!waiting && !err && end && list.length === 0 && (total > 0 || q.trim()) && <Empty>{q.trim() ? tf('“{0}” bo‘yicha taom topilmadi.', q.trim()) : 'Ushbu bo‘limda taom yo‘q.'}</Empty>}

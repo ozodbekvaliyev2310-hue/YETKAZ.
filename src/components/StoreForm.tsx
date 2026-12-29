@@ -7,7 +7,9 @@ import { useApp } from '@/lib/app';
 import { WEEKDAYS, WEEKDAYS_SHORT, defaultSchedule, deliveryProblem, fmt, type DeliveryMode } from '@/lib/format';
 import type { DaySchedule, DeliveryArea } from '@/lib/types';
 import { TIcon } from './Icons';
+import { isPinned } from '@/lib/joy';
 import { MfyPicker, mfyShort } from './MfyPicker';
+import { PinBox } from './PinBox';
 import { MfySheet } from './MfySheet';
 import { MoneyInput } from './MoneyInput';
 import { DeliveryList } from './DeliveryList';
@@ -82,7 +84,7 @@ export function ScheduleEditor({ value, onChange }: { value: DaySchedule[]; onCh
 export interface DeliveryValue { fee: number | null; freeFrom: number | null; areas: DeliveryArea[]; mode: DeliveryMode }
 
 /**
- * Yetkazish sozlamasi — faqat shu kafe uchun: viloyat → tumanlar belgilanadi, narx hammasiga bir xil yoki har tumanga alohida.
+ * Yetkazish sozlamasi — faqat shu do‘kon uchun: viloyat → tumanlar belgilanadi, narx hammasiga bir xil yoki har tumanga alohida.
  * Har tuman ichida mahallalarni ham tanlash mumkin (MfySheet). simple — ariza oynasi: ogohlantirishlar qisqaroq.
  */
 export function DeliveryEditor({ value, onChange, homeRegion, simple }: { value: DeliveryValue; onChange: (v: DeliveryValue) => void; homeRegion: string; simple?: boolean }) {
@@ -151,7 +153,7 @@ export function DeliveryEditor({ value, onChange, homeRegion, simple }: { value:
           </div>
         ) : null}
         {!simple && !each && value.fee === null && (
-          <div className="notice">{tj('Narx yozilmaguncha yetkazish {0}: mijozlarga “Bu kafe hozir yetkazib bermayapti” chiqadi va buyurtma qabul qilinmaydi.', <strong>yoqilmaydi</strong>)}</div>
+          <div className="notice">{tj('Narx yozilmaguncha yetkazish {0}: mijozlarga “Bu do‘kon hozir yetkazib bermayapti” chiqadi va buyurtma qabul qilinmaydi.', <strong>yoqilmaydi</strong>)}</div>
         )}
       </div>
 
@@ -213,7 +215,7 @@ export function DeliveryEditor({ value, onChange, homeRegion, simple }: { value:
 /* Manzil: viloyat → tuman/shahar → mahalla (MFY) → ko'cha, mo'ljal        */
 /* (xarita yo'q: koordinata tanlangan tuman markazidan olinadi)           */
 /* ------------------------------------------------------------------ */
-export interface LocValue { regionId: string; district: string; mfy: string; address: string; landmark: string; lat: number; lng: number }
+export interface LocValue { regionId: string; district: string; mfy: string; address: string; landmark: string; lat: number; lng: number; accuracy?: number | null }
 
 export function LocationPicker({ value, onChange }: { value: LocValue; onChange: (v: LocValue) => void }) {
   const { regions, districts } = useApp();
@@ -222,11 +224,13 @@ export function LocationPicker({ value, onChange }: { value: LocValue; onChange:
 
   return (
     <div className="col g-3">
+      <PinBox shop pinned={value.accuracy === null ? false : !!value.accuracy || isPinned(value.lat, value.lng, dist)} value={{ ...value, accuracy: value.accuracy ?? null }} onPin={onChange}
+        onClear={() => onChange({ ...value, lat: dist?.lat ?? value.lat, lng: dist?.lng ?? value.lng, accuracy: null })} />
       <div className="grid-2">
         <div><label className="field-label" htmlFor="loc-region">Viloyat</label>
           <select id="loc-region" className="select" value={value.regionId} onChange={(e) => {
             const d = districts.find((x) => x.region_id === e.target.value);
-            onChange({ ...value, regionId: e.target.value, district: '', mfy: '', address: '', landmark: '', lat: d?.lat ?? value.lat, lng: d?.lng ?? value.lng });
+            onChange({ ...value, regionId: e.target.value, district: '', mfy: '', address: '', landmark: '', lat: d?.lat ?? value.lat, lng: d?.lng ?? value.lng, accuracy: null });
           }}>
             {regions.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
           </select>
@@ -234,7 +238,7 @@ export function LocationPicker({ value, onChange }: { value: LocValue; onChange:
         <div><label className="field-label" htmlFor="loc-district">Tuman / shahar</label>
           <select id="loc-district" className="select" value={dist ? value.district : ''} onChange={(e) => {
             const d = regDistricts.find((x) => x.name === e.target.value);
-            onChange({ ...value, district: e.target.value, mfy: '', address: '', landmark: '', lat: d?.lat ?? value.lat, lng: d?.lng ?? value.lng });
+            onChange({ ...value, district: e.target.value, mfy: '', address: '', landmark: '', lat: d?.lat ?? value.lat, lng: d?.lng ?? value.lng, accuracy: null });
           }}>
             {!dist && <option value="">{tj('Tanlang ({0} ta)', regDistricts.length)}</option>}
             {regDistricts.map((d) => <option key={d.id} value={d.name}>{d.name}</option>)}

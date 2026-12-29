@@ -1,4 +1,4 @@
-/** Telefon soati noto'g'ri bo'lsa ham "kafe ochiq/yopiq" va "Bugun" to'g'ri chiqsin: farq serverdan olinadi */
+/** Telefon soati noto'g'ri bo'lsa ham "do‘kon ochiq/yopiq" va "Bugun" to'g'ri chiqsin: farq serverdan olinadi */
 let off = 0;
 export function setServerTime(ms: unknown, asked: number) {
   const n = Number(ms), now = Date.now();

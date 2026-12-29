@@ -41,7 +41,7 @@ export function FirstSteps({ store, admin, onSettings }: { store: Store; admin?:
   const setup = admin ? <button type="button" className="btn btn-outline btn-sm" onClick={onSettings}>Ochish</button> : go(boss);
   const rows: { k: string; ok: boolean; title: string; text: React.ReactNode; action: React.ReactNode }[] = [
     { k: 'taom', ok: menu >= DISHES, title: tf('Kamida {0} ta taom qo‘shing', DISHES), text: menu ? tj('Hozir {0} ta bor. Sotuvchi panelida qo‘shasiz', menu) : 'Sotuvchi panelida: nomi, narxi va rasmi', action: go(seller) },
-    { k: 'narx', ok: store.delivery_fee !== null || (store.delivery_areas || []).some((a) => a.fee !== null && a.fee !== undefined), title: 'Yetkazish narxini yozing', text: 'Admin panelida, Kafe sozlamalari bo‘limida', action: setup },
+    { k: 'narx', ok: store.delivery_fee !== null || (store.delivery_areas || []).some((a) => a.fee !== null && a.fee !== undefined), title: 'Yetkazish narxini yozing', text: 'Admin panelida, Do‘kon sozlamalari bo‘limida', action: setup },
     { k: 'qr', ok: took || !!store.qr_done?.length, title: 'QR kodni yuklab oling', text: 'Eshik, kassa va stollarga qo‘yasiz', action: <button type="button" className="btn btn-outline btn-sm" onClick={() => setQr(true)}>Ochish</button> },
     { k: 'muqova', ok: !!store.banner_url, title: 'Muqova rasmini qo‘ying', text: 'Mijozlar birinchi shuni ko‘radi', action: setup },
     { k: 'logo', ok: !!store.logo_url, title: 'Logo qo‘ying', text: 'Do‘kon sahifangizda nom ustida turadi', action: setup },

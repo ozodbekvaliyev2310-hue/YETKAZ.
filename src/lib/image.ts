@@ -13,7 +13,7 @@ const SPEC: Record<ImageKind, { ratio: number | null; maxW: number; maxBytes: nu
   banner: { ratio: 16 / 7, maxW: 1600, maxBytes: 240 * 1024 },   // do'kon muqovasi
   avatar: { ratio: 1, maxW: 320, maxBytes: 40 * 1024 },
   logo: { ratio: 1, maxW: 480, maxBytes: 50 * 1024 },
-  storefront: { ratio: 4 / 3, maxW: 1280, maxBytes: 200 * 1024 }, // kafening tashqi ko'rinishi
+  storefront: { ratio: 4 / 3, maxW: 1280, maxBytes: 200 * 1024 }, // do‘konning tashqi ko'rinishi
   document: { ratio: null, maxW: 1600, maxBytes: 450 * 1024 },    // guvohnoma — kesilmaydi, matn o'qiladigan bo'lib qoladi
 };
 /** Kartalar uchun kichik nusxa: ro'yxat tez ochiladi, to'liq rasm faqat kattalashtirilganda yuklanadi */

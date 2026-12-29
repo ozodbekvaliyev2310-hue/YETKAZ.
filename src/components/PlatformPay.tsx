@@ -10,9 +10,9 @@ import { TIcon } from './Icons';
 /** Telegramga ketadigan tayyor xabar: admin qaysi ariza ekanini raqamidan darhol topadi */
 function payMessage(o: { app?: { id: string; app_no?: number | null }; storeName?: string; planName?: string; amount: number | null; phone?: string; renew?: boolean }): string {
   return [
-    tf('Assalomu alaykum! {0}', (o.renew ? 'Tarifni uzaytirish to‘lovi.' : 'Kafe arizasi to‘lovi.')),
+    tf('Assalomu alaykum! {0}', (o.renew ? 'Tarifni uzaytirish to‘lovi.' : 'Do‘kon arizasi to‘lovi.')),
     o.app ? tf('Ariza raqami: {0}', appCode(o.app)) : '',
-    o.storeName ? tf('Kafe: «{0}»', o.storeName) : '',
+    o.storeName ? tf('Do‘kon: «{0}»', o.storeName) : '',
     o.planName ? tf('Tarif: {0}{1}', o.planName, (o.amount !== null ? ' — ' + fmt(o.amount) : '')) : '',
     o.phone ? tf('Telefon: {0}', prettyPhone(o.phone)) : '',
     'Chek rasmini shu xabarga ilova qilaman.',
@@ -20,8 +20,8 @@ function payMessage(o: { app?: { id: string; app_no?: number | null }; storeName
 }
 
 /**
- * Kafe ochish (tarif) to'lovi: karta raqami, summa va chekni Telegramga yuborish.
- * Telegram tugmasi chatni tayyor xabar bilan ochadi (ariza raqami, kafe, tarif, summa);
+ * Do‘kon ochish (tarif) to'lovi: karta raqami, summa va chekni Telegramga yuborish.
+ * Telegram tugmasi chatni tayyor xabar bilan ochadi (ariza raqami, do‘kon, tarif, summa);
  * eski Telegram ilovalari matnni qo'ymasa ham xabar nusxalangan bo'ladi — joylashtirish kifoya.
  */
 export function PlatformPay({ amount, planName, storeName, app, phone, renew = false, compact = false }: {

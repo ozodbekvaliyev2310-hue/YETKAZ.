@@ -18,7 +18,7 @@ export function ReorderButton({ o, className = 'btn btn-soft btn-sm' }: { o: Ord
 
   const go = async () => {
     const lines = (o.order_items || []).filter((i) => i.product_id);
-    if (!lines.length) { toast('Bu taomlar kafe menyusidan olib tashlangan', 'error'); return; }
+    if (!lines.length) { toast('Bu taomlar do‘kon menyusidan olib tashlangan', 'error'); return; }
     setBusy(true);
     const { data, error } = await supabase.from('products').select('*').in('id', Array.from(new Set(lines.map((i) => i.product_id as string)))).eq('is_active', true);
     setBusy(false);

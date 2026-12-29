@@ -6,7 +6,7 @@
 // Uch xil so'rov keladi:
 //   1) Bazadan (005_admin_bot.sql trigger, sarlavha x-cron-secret):
 //        { event: 'new_app',  store_id } — yangi ariza → Super Admin(lar)ga tugmali xabar
-//        { event: 'approved', store_id } — ariza tasdiqlandi → kafe egasiga "ishga tushdi"
+//        { event: 'approved', store_id } — ariza tasdiqlandi → do‘kon egasiga "ishga tushdi"
 //        { event: 'limit', items } — rasm yoki baza joyi 80% dan oshdi → Super Admin'ga (047)
 //        { event: 'site_error', msg, page, device } — mijozda sahifa buzildi → Super Admin'ga (053, kuniga ko'pi bilan 5 ta)
 //   2) Bir martalik sozlash (sarlavha x-cron-secret): { event: 'setup' } — botni shu funksiyaga ulaydi, menyusi va tavsifini yozadi (034: baza o'zi chaqiradi)
@@ -91,13 +91,13 @@ async function loadApp(storeId: string): Promise<App | null> {
 
 function appText(a: App): string {
   const period = a.is_trial ? (a.period_days || 7) + ' kun' : '1 oy';
-  return `🆕 <b>Yangi kafe arizasi ${code(a)}</b>\n\n` +
-    `Kafe: <b>${esc(a.name)}</b> • ${esc(a.category)}\n` +
+  return `🆕 <b>Yangi do‘kon arizasi ${code(a)}</b>\n\n` +
+    `Do‘kon: <b>${esc(a.name)}</b> • ${esc(a.category)}\n` +
     `Tarif: ${esc(a.plan_name)}${a.amount !== null ? ' — <b>' + (a.is_trial && !a.amount ? 'bepul' : som(a.amount)) + '</b>' : ' — kelishiladi'}\n` +
     `Egasi: ${esc(a.owner_name || '—')} • ${esc(phone(a.phone))}\n` +
     `Manzil: ${esc(a.address || '—')}\n` +
     `Yuborilgan: ${when(a.created_at)}\n\n` +
-    (a.is_trial && !a.amount ? 'Telegramingizga joylashuv, taomlar, yetkazish, rasm va video kelgach ' : 'Chek kelgach ') + `<b>✅ Tasdiqlash</b>ni bosing — kafe shu zahoti ishga tushadi (+${period}).`;
+    (a.is_trial && !a.amount ? 'Telegramingizga joylashuv, taomlar, yetkazish, rasm va video kelgach ' : 'Chek kelgach ') + `<b>✅ Tasdiqlash</b>ni bosing — do‘kon shu zahoti ishga tushadi (+${period}).`;
 }
 
 const appKeyboard = (id: string): Btn[][] => [
@@ -125,12 +125,12 @@ async function onNewApp(storeId: string) {
   return json({ sent });
 }
 
-/** Ariza tasdiqlandi (botdan yoki paneldan) → kafe egasiga xabar */
+/** Ariza tasdiqlandi (botdan yoki paneldan) → do‘kon egasiga xabar */
 async function onApproved(storeId: string) {
   const a = await loadApp(storeId);
   if (!a || a.status !== 'APPROVED' || !a.owner_chats?.length) return json({ sent: 0, skipped: true });
   const text = `🎉 <b>«${esc(a.name)}» ishga tushdi!</b>\n\n` +
-    (a.is_trial && !a.amount ? '' : 'To‘lov qabul qilindi. ') + `Kafe mijozlarga ko‘rinmoqda.` + (a.plan_paid_until ? `\nTarif: ${esc(a.plan_name)} — ${day(a.plan_paid_until)} gacha.` : '') +
+    (a.is_trial && !a.amount ? '' : 'To‘lov qabul qilindi. ') + `Do‘kon mijozlarga ko‘rinmoqda.` + (a.plan_paid_until ? `\nTarif: ${esc(a.plan_name)} — ${day(a.plan_paid_until)} gacha.` : '') +
     `\n\n<b>Endi 2 ish:</b>\n1. Sotuvchi panelida taomlarni qo‘shing.\n2. Sotuvchi va Kuryer panellarida ham “Telegramni ulash”ni bosing — yangi buyurtma shunda telefonga keladi.`;
   let sent = 0;
   for (const chat of a.owner_chats) {
@@ -303,7 +303,7 @@ async function onTelegram(u: Update) {
   let tail = '', alert = '';
   if (res === 'approved') {
     tail = `✅ <b>Tasdiqlandi</b> — ${stamp}\nKafe ishga tushdi` + (a?.plan_paid_until ? `, tarif ${day(a.plan_paid_until)} gacha.` : '.');
-    alert = 'Tasdiqlandi — kafe ishga tushdi';
+    alert = 'Tasdiqlandi — do‘kon ishga tushdi';
   } else if (res === 'rejected') {
     tail = `❌ <b>Rad etildi</b> — ${stamp}`; alert = 'Ariza rad etildi';
   } else if (res === 'already_approved') {

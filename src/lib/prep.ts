@@ -1,7 +1,7 @@
 import { tf } from '@/lib/i18n';
 import type { Product, StoreLayout } from './types';
 
-/** Taomning tayyor bo'lish vaqti: o'zida bo'lsa o'ziniki, bo'lmasa kafening umumiy vaqti. 0 — tayyor turadi, null — noma'lum */
+/** Taomning tayyor bo'lish vaqti: o'zida bo'lsa o'ziniki, bo'lmasa do‘konning umumiy vaqti. 0 — tayyor turadi, null — noma'lum */
 export const prepOf = (own: number | null | undefined, store: number | null | undefined): number | null => own ?? store ?? null;
 export const prepLabel = (n: number | null): string => (n === null ? '' : n === 0 ? 'Tayyor' : tf('~{0} daq', n));
 
@@ -25,5 +25,5 @@ export const MAX_PHOTOS = 3;
 /** Taomning hamma rasmi: birinchisi asosiy */
 export const photosOf = (p: Pick<Product, 'image_url' | 'extra_images'>): string[] => (p.image_url ? [p.image_url, ...(p.extra_images || [])].slice(0, MAX_PHOTOS) : []);
 
-/** Ariza tasdiqlanayotganda belgilanib turadigan ko'rinish: do'konga B, kafe va oshxonaga A */
+/** Ariza tasdiqlanayotganda belgilanib turadigan ko'rinish: do'konga B, do‘kon va oshxonaga A */
 export const suggestLayout = (category: string): StoreLayout => (category === 'Do‘kon' ? 'B' : 'A');

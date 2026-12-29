@@ -51,7 +51,7 @@ interface AppCtx {
   setLocation: (l: UserLocation) => void;
   /** Foydalanuvchi manzilini o'zi belgilaganmi (null — hali o'qilmadi) */
   locSaved: boolean | null;
-  /** Manzil belgilanmagan bo'lsa (masalan QR orqali birinchi kirish), kafe tumanini vaqtincha olish */
+  /** Manzil belgilanmagan bo'lsa (masalan QR orqali birinchi kirish), do‘kon tumanini vaqtincha olish */
   adoptArea: (a: { regionId: string; city: string; lat: number; lng: number }) => void;
   courierOpen: boolean;
   setCourierOpen: (v: boolean) => void;
@@ -66,7 +66,7 @@ interface AppCtx {
   replaceCart: (items: CartItem[]) => void;
   /** Savatni butunlay yangi tarkib bilan almashtirish ("Yana buyurtma") */
   loadCart: (items: CartItem[], storeName: string) => void;
-  /** Sevimli kafelar (id). Kirgan mijozda — hisobida, mehmonda — shu qurilmada saqlanadi */
+  /** Sevimli do‘konlar (id). Kirgan mijozda — hisobida, mehmonda — shu qurilmada saqlanadi */
   favorites: string[];
   toggleFavorite: (storeId: string) => void;
   favOnly: boolean;
@@ -243,7 +243,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }
       const [f, a] = await Promise.all([
         supabase.from('favorites').select('store_id').eq('user_id', uid),
-        supabase.from('saved_addresses').select('label,region_id,district,mfy,address,landmark').eq('user_id', uid).order('created_at'),
+        supabase.from('saved_addresses').select('label,region_id,district,mfy,address,landmark,lat,lng').eq('user_id', uid).order('created_at'),
       ]);
       if (!on) return;
       setFavorites(((f.data as { store_id: string }[]) || []).map((x) => x.store_id));
@@ -261,7 +261,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const { error } = had
         ? await supabase.from('favorites').delete().eq('user_id', uid).eq('store_id', storeId)
         : await supabase.from('favorites').upsert({ user_id: uid, store_id: storeId }, { onConflict: 'user_id,store_id', ignoreDuplicates: true });
-      // saqlanmasa — faqat shu kafening belgisi avvalgi holatiga qaytadi
+      // saqlanmasa — faqat shu do‘konning belgisi avvalgi holatiga qaytadi
       if (error) { setFavorites((l) => (had ? [storeId, ...l.filter((x) => x !== storeId)] : l.filter((x) => x !== storeId))); toast(errText(error), 'error'); }
     })();
   }, [favorites, uid, toast]);

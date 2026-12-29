@@ -17,7 +17,7 @@ import { OwnerSteps } from '@/components/OwnerFlow';
 import { PlatformPay } from '@/components/PlatformPay';
 import { SUPPORT_TG, SUPPORT_TG_URL, planDue, paidTrial } from '@/lib/format';
 
-/** Panel markazi: ishchini o'z paneliga olib boradi; kafe egasiga ariza qaysi bosqichdaligini ko'rsatadi */
+/** Panel markazi: ishchini o'z paneliga olib boradi; do‘kon egasiga ariza qaysi bosqichdaligini ko'rsatadi */
 export default function PanelHub() {
   const { ready, session, profile, plans, refreshProfile } = useApp();
   const router = useRouter();
@@ -34,7 +34,7 @@ export default function PanelHub() {
   const load = useCallback(async () => {
     if (!uid) return;
     const { data, error } = await supabase.from('stores').select('*').eq('owner_id', uid).maybeSingle();
-    if (error) { setBad(errText(error)); return; } // “Hali kafengiz yo‘q” deb aldamaydi: har 10 soniyada o'zi qayta so'raydi
+    if (error) { setBad(errText(error)); return; } // “Hali do‘koningiz yo‘q” deb aldamaydi: har 10 soniyada o'zi qayta so'raydi
     setBad('');
     const s = (data as Store) || null;
     setStore(s);
@@ -48,9 +48,9 @@ export default function PanelHub() {
   if (!store) {
     return (
       <div className="card col g-3 ow-wrap" style={{ textAlign: 'center' }}>
-        <h1 className="auth-title">Hali kafengiz yo‘q</h1>
-        <p style={{ fontSize: 14, color: 'var(--muted)' }}>Panel kafe egasi, xodim, kuryer va admin uchun.</p>
-        <Link href="/pricing/" className="btn btn-primary">Kafe ochish</Link>
+        <h1 className="auth-title">Hali do‘koningiz yo‘q</h1>
+        <p style={{ fontSize: 14, color: 'var(--muted)' }}>Panel do‘kon egasi, xodim, kuryer va admin uchun.</p>
+        <Link href="/pricing/" className="btn btn-primary">Do‘kon ochish</Link>
       </div>
     );
   }
@@ -60,7 +60,7 @@ export default function PanelHub() {
       <div className="card col g-3" style={{ padding: 18 }}>
         <h1 className="auth-title" style={{ textAlign: 'left' }}>{store.name}</h1>
         {store.status === 'BLOCKED'
-          ? <div className="notice red">{tj('Ariza rad etilgan yoki kafe bloklangan. Sababini so‘rang: {0}', <a className="warn-link" href={SUPPORT_TG_URL} target="_blank" rel="noopener noreferrer">{SUPPORT_TG}</a>)}</div>
+          ? <div className="notice red">{tj('Ariza rad etilgan yoki do‘kon bloklangan. Sababini so‘rang: {0}', <a className="warn-link" href={SUPPORT_TG_URL} target="_blank" rel="noopener noreferrer">{SUPPORT_TG}</a>)}</div>
           : <>{store.trial_moved && store.plan_id === paidTrial(plans)?.id && store.status === 'PENDING' && <TrialMoved plan={paidTrial(plans)} />}<OwnerSteps store={store} free={due.amount === 0} /><p className="auth-note">Tasdiqlangan zahoti panel shu yerda o‘zi ochiladi. Boshqa telefondan ham raqamingiz va parolingiz bilan kirasiz.</p><p className="auth-note">{tj('Savolingiz bo‘lsa: {0}', <a className="warn-link" href={SUPPORT_TG_URL} target="_blank" rel="noopener noreferrer">{SUPPORT_TG}</a>)}</p></>}
       </div>
       {store.status === 'PENDING' && due.amount === 0 && <TrialSend store={store} />}

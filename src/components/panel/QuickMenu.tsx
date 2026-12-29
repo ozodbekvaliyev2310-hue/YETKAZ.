@@ -26,7 +26,7 @@ const DISHES: [string, [string, string][]][] = [
   ['Shirinliklar', [['Medovik', '1 bo‘lak'], ['Chizkeyk', '1 bo‘lak']]],
 ];
 
-/** Tez menyu: kafe egasi faqat o'zida bor taomlar narxini yozadi — hammasi birdan qo'shiladi. have — menyuda bor nomlar */
+/** Tez menyu: do‘kon egasi faqat o'zida bor taomlar narxini yozadi — hammasi birdan qo'shiladi. have — menyuda bor nomlar */
 /** v — tanlangan vaqt, other — "Boshqa" katagi. Qatorda yo'q bo'lsa — umumiy vaqt */
 interface Prep { v: string; other: boolean }
 

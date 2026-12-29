@@ -22,12 +22,12 @@ import { IconSearch, TIcon } from '@/components/Icons';
 
 type Sort = 'near' | 'rating' | 'popular' | 'open';
 
-const PAGE = 10; // kafelar 10 tadan yuklanadi, saralash serverda
+const PAGE = 10; // do‘konlar 10 tadan yuklanadi, saralash serverda
 interface HomeData { items: Store[]; total: number; open: number; cats: { c: string; total: number; open: number }[] }
 type SaleProduct = Product & { store_name: string; store_slug: string };
 
-/** Kafeni ko'rib ortga qaytganda ro'yxat boshidan emas, qolgan joyidan davom etadi */
-const HEAD = 12; // kuryerlik qatoridan oldingi kafelar: 1, 2 va 3 ustunda ham to'liq qator bo'ladi
+/** Do‘konni ko'rib ortga qaytganda ro'yxat boshidan emas, qolgan joyidan davom etadi */
+const HEAD = 12; // kuryerlik qatoridan oldingi do‘konlar: 1, 2 va 3 ustunda ham to'liq qator bo'ladi
 let memo: { key: string; at: number; y: number; data: HomeData; sort: Sort } | null = null;
 const MEMO_MS = 5 * 60000;
 const KEPT = 'yetkaz_bosh_v1';
@@ -59,11 +59,11 @@ export default function HomePage() {
       p_region: location.regionId, p_district: location.city, p_mfy: location.mfy || '', p_category: null,
       p_q: text || null, p_sort: sort, p_ids: favOnly ? favorites : null, p_offset: from, p_limit: limit,
     });
-    const r = await ask(lotin(q)); // "палов" → "palov"; topilmasa, yozilganicha ham qidiriladi (nomi kirillcha kafe)
+    const r = await ask(lotin(q)); // "палов" → "palov"; topilmasa, yozilganicha ham qidiriladi (nomi kirillcha do‘kon)
     return hasCyr(q) && !r.error && !(r.data as HomeData | null)?.total ? ask(q) : r;
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  /** Ortga qaytganda eski ro'yxat darhol ko'rinadi, orqa fonda jimgina yangilanadi (yangi kafe, ochiq/yopiq, narx) */
+  /** Ortga qaytganda eski ro'yxat darhol ko'rinadi, orqa fonda jimgina yangilanadi (yangi do‘kon, ochiq/yopiq, narx) */
   const refresh = useCallback(async (count: number) => {
     const my = ++gen.current;
     let items: HomeData['items'] = []; let last: HomeData | null = null;
@@ -118,7 +118,7 @@ export default function HomePage() {
     load(0);
   }, [key, load, refresh, locSaved, first]);
 
-  // Ilova orqa fonda turib qaytganda (5 daqiqadan keyin) ro'yxat o'zi yangilanadi: ochiq/yopiq, yangi kafe, narx
+  // Ilova orqa fonda turib qaytganda (5 daqiqadan keyin) ro'yxat o'zi yangilanadi: ochiq/yopiq, yangi do‘kon, narx
   const shownAt = useRef(0);
   useEffect(() => { shownAt.current = Date.now(); }, [data]);
   const count = data?.items.length || 0;
@@ -133,7 +133,7 @@ export default function HomePage() {
     if (!data || sort !== 'near' || q || favOnly) return;
     try { localStorage.setItem(KEPT, JSON.stringify({ key, at: Date.now(), data: { ...data, items: data.items.slice(0, PAGE) } })); } catch { /* xotira to'la */ }
   }, [data, key]); // eslint-disable-line react-hooks/exhaustive-deps
-  // Kafe sahifasi qobig'i oldindan tayyor turadi (hamma kafe uchun bitta)
+  // Do‘kon sahifasi qobig'i oldindan tayyor turadi (hamma do‘kon uchun bitta)
   const router = useRouter();
   useEffect(() => { const t = setTimeout(() => router.prefetch('/store/'), 600); return () => clearTimeout(t); }, [router]);
 
@@ -175,7 +175,7 @@ export default function HomePage() {
       {!q && !favOnly && <LangHero />}
       <div className="sa-search">
         <IconSearch size={18} />
-        <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Osh, lavash, pitsa, kafe nomi..." aria-label="Qidirish" />
+        <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Osh, lavash, pitsa, do‘kon nomi..." aria-label="Qidirish" />
       </div>
 
       {favOnly && (
@@ -188,7 +188,7 @@ export default function HomePage() {
       <section id="stores-section" className="col g-3">
         <div className="sec-head">
           <div className="row g-2" style={{ alignItems: 'baseline', minWidth: 0 }}>
-            <h2>{favOnly ? 'Sevimli kafelar' : 'Kafelar'}</h2>
+            <h2>{favOnly ? 'Sevimli do‘konlar' : 'Do‘konlar'}</h2>
             {total > 0 ? <span className="sec-sub">{tj('{0} ta ochiq{1}', data?.open, total > (data?.open || 0) ? tf(' • jami {0}', total) : '')}</span> : null}
           </div>
           {(total > 1 || sort === 'open') && <select className="sort-mini" value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="Saralash">
@@ -203,17 +203,17 @@ export default function HomePage() {
             <WindowList items={stores.slice(0, HEAD)} chunk={6} className="grid-3" render={(s) => <StoreCard key={s.id} s={s} eager={s.id === stores[0].id || s.id === stores[1]?.id} />} />
             {total > PAGE && <div className="cj-row"><CourierJoin /></div>}
             {stores.length > HEAD && <WindowList items={stores.slice(HEAD)} chunk={6} className="grid-3" render={(s) => <StoreCard key={s.id} s={s} />} />}
-            <LoadMore onMore={() => load(stores.length)} busy={busy} done={stores.length >= total} error={err} label={tf('Yana kafelar ({0} ta)', (total - stores.length))} />
+            <LoadMore onMore={() => load(stores.length)} busy={busy} done={stores.length >= total} error={err} label={tf('Yana do‘konlar ({0} ta)', (total - stores.length))} />
           </>
         ) : favOnly ? (
-          <Empty>{favorites.length ? 'Sevimli kafelar bu hududda topilmadi.' : 'Hali sevimli kafe yo‘q. Kafe yonidagi yurakchani bossangiz, shu yerda turadi.'}</Empty>
+          <Empty>{favorites.length ? 'Sevimli do‘konlar bu hududda topilmadi.' : 'Hali sevimli do‘kon yo‘q. Do‘kon yonidagi yurakchani bossangiz, shu yerda turadi.'}</Empty>
         ) : anyStore ? (
-          <Empty>{q ? tf('“{0}” nomli kafe topilmadi.', q) : 'Kafe topilmadi.'}</Empty>
+          <Empty>{q ? tf('“{0}” nomli do‘kon topilmadi.', q) : 'Do‘kon topilmadi.'}</Empty>
         ) : (
           <div className="empty-hero">
             <span className="empty-hero-ic"><TIcon name="building-store" size={34} /></span>
-            <strong>Bu hududda kafelar endi ulanmoqda</strong>
-            <p>YETKAZ yangi ishga tushdi. Birinchi kafelar tez orada shu yerda paydo bo‘ladi.</p>
+            <strong>Bu hududda do‘konlar endi ulanmoqda</strong>
+            <p>YETKAZ yangi ishga tushdi. Birinchi do‘konlar tez orada shu yerda paydo bo‘ladi.</p>
             <div className="row g-2 wrap" style={{ justifyContent: 'center' }}>
               <button type="button" className="btn btn-outline" onClick={() => setLocOpen(true)}>Boshqa hududni ko‘rish</button>
             </div>
@@ -234,20 +234,20 @@ export default function HomePage() {
         </section>
       )}
 
-      {/* Birinchi marta kirgan odam uchun: qanday ishlashi va kafe egasiga taklif */}
+      {/* Birinchi marta kirgan odam uchun: qanday ishlashi va do‘kon egasiga taklif */}
       {has && !q && !favOnly && stores.length >= total && (
         <>
           <section className="col g-3" aria-label="Qanday ishlaydi">
             <h2 className="how-h">Qanday ishlaydi</h2>
             <ol className="card how">
-              <li><span><TIcon name="building-store" size={22} sw={2} /></span><div><strong>Kafeni tanlang</strong><small>Menyudan taomlarni savatga qo‘shing</small></div></li>
+              <li><span><TIcon name="building-store" size={22} sw={2} /></span><div><strong>Do‘konni tanlang</strong><small>Menyudan taomlarni savatga qo‘shing</small></div></li>
               <li><span><TIcon name="map-pin" size={22} sw={2} /></span><div><strong>Manzilingizni yozing</strong><small>Ro‘yxatdan o‘tish shart emas</small></div></li>
               <li><span><TIcon name="motorbike" size={22} sw={2} /></span><div><strong>Eshigingizda kutib oling</strong><small>Naqd to‘lasangiz ham bo‘ladi</small></div></li>
             </ol>
           </section>
           <section className="card partner">
-            <div><strong>Kafe yoki oshxonangiz bormi?</strong><span>{trial && settings.trial_left !== 0 ? tf('Menyuni qo‘ying va buyurtma oling: {0} kun bepul.', trial.period_days) : paid ? tf('Menyuni qo‘ying va buyurtma oling: {0} kun sinov — {1}.', paid.period_days, fmt(paid.price)) : 'Menyuni qo‘ying va onlayn buyurtma oling.'}</span></div>
-            <Link href="/pricing/" className="btn btn-primary">Kafemni qo‘shish</Link>
+            <div><strong>Do‘kon yoki oshxonangiz bormi?</strong><span>{trial && settings.trial_left !== 0 ? tf('Menyuni qo‘ying va buyurtma oling: {0} kun bepul.', trial.period_days) : paid ? tf('Menyuni qo‘ying va buyurtma oling: {0} kun sinov — {1}.', paid.period_days, fmt(paid.price)) : 'Menyuni qo‘ying va onlayn buyurtma oling.'}</span></div>
+            <Link href="/pricing/" className="btn btn-primary">Do‘konimni qo‘shish</Link>
           </section>
           <InstallCard />
         </>

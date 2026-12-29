@@ -114,7 +114,7 @@ function PricingInner() {
     <div className="col g-6">
       <div style={{ textAlign: 'center', maxWidth: 580, margin: '0 auto' }} className="col g-2">
         <span className="badge badge-green" style={{ width: 'fit-content', margin: '0 auto' }}>Biznes hamkorlik</span>
-        <h1 style={{ fontSize: 30, fontWeight: 800 }}>Kafe va oshxonalar uchun tariflar</h1>
+        <h1 style={{ fontSize: 30, fontWeight: 800 }}>Do‘kon va oshxonalar uchun tariflar</h1>
         <p style={{ fontSize: 14.5, color: 'var(--muted)' }}>Menyu, buyurtmalar, kuryer va hisobot — bitta panelda. Ariza yuborasiz, parollarni sayt yaratib beradi, tasdiqlangach panel ochiladi.</p>
         <p style={{ fontSize: 14, color: 'var(--muted)' }}>{tj('Savolingiz bormi? Telegramda yozing: {0}', <a href={SUPPORT_TG_URL} target="_blank" rel="noopener noreferrer" className="warn-link">{SUPPORT_TG}</a>)}</p>
       </div>
@@ -134,7 +134,7 @@ function PricingInner() {
       {myStore?.status === 'PENDING' && <WaitInstall />}
       {myStore === null && draft && !wizPlan && uid && (
         <div className="card wz-draft">
-          <div><strong>{tj('{0} — tugallanmagan', draft.f.name.trim() || 'Kafe arizasi')}</strong><span>{tj('{0}-bosqichda to‘xtagansiz. Yozganlaringiz saqlangan.', draft.step)}</span></div>
+          <div><strong>{tj('{0} — tugallanmagan', draft.f.name.trim() || 'Do‘kon arizasi')}</strong><span>{tj('{0}-bosqichda to‘xtagansiz. Yozganlaringiz saqlangan.', draft.step)}</span></div>
           <button type="button" className="btn btn-primary" onClick={() => setWizPlan(draft.f.plan)}>Davom etish</button>
           <button type="button" className="btn btn-outline" onClick={() => { removeImages(draft.uploads); clearDraft(draftKey(uid)); setDraft(null); }}>O‘chirish</button>
         </div>
@@ -232,7 +232,7 @@ function PricingInner() {
   );
 }
 
-const STEPS = ['Kafe va aloqa', 'Manzil va ish vaqti', 'Suratlar', 'Yetkazish hududi va narxlar', 'Do‘kon shartlari'];
+const STEPS = ['Do‘kon va aloqa', 'Manzil va ish vaqti', 'Suratlar', 'Yetkazish hududi va narxlar', 'Do‘kon shartlari'];
 interface WizForm {
   plan: string; name: string; category: string; owner: string; phone: string; loc: LocValue; open: string; close: string;
   dl: DeliveryValue; home: number | null; needCourier: boolean; logo: string | null; banner: string | null; storefront: string | null;
@@ -259,7 +259,7 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
   const [f, setF] = useState<WizForm>(saved ? { ...saved.f, plan: initialPlan } : {
     plan: initialPlan, name: '', category: STORE_TYPES[0],
     owner: profile?.full_name || '', phone: '+998 ', // do'kon raqami: mijozlar ko'radi. Egasining kirish raqami bilan to'ldirilmaydi
-    loc: { regionId: location.regionId, district: location.city, mfy: '', address: '', landmark: '', lat: location.lat, lng: location.lng },
+    loc: { regionId: location.regionId, district: location.city, mfy: '', address: '', landmark: '', lat: location.lat, lng: location.lng, accuracy: null }, // do'kon joyi — alohida: mijoz sifatida belgilagan nuqta bu yerga o'tmaydi
     open: '09:00', close: '22:00', dl: { fee: null, freeFrom: null, areas: [], mode: 'same' }, home: null, needCourier: false,
     logo: null, banner: null, storefront: null,
   });
@@ -273,12 +273,13 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
   const appFolder = 'applications/' + uid;
   const track = async (p: Promise<string>) => { const u = await p; uploads.current.push(u); return u; };
   const schedule = defaultSchedule(f.open, f.close);
+  const home = districts.find((d) => d.region_id === f.loc.regionId && d.name === f.loc.district);
   const homeDistrict = districtIdOf(districts, f.loc.regionId, f.loc.district);
 
   const free = (() => { const p = plans.find((x) => x.id === f.plan); return !!p?.is_trial && !p.price; })();
   const validate = (): string => {
     if (step === 1) {
-      if (f.name.trim().length < 2) return 'Kafe nomini kiriting';
+      if (f.name.trim().length < 2) return 'Do‘kon nomini kiriting';
       if (f.owner.trim().length < 3) return 'Ism va familiyangizni kiriting';
       if (!normalizePhone(f.phone)) return 'Do‘kon telefonini to‘liq yozing: +998 70 888 88 88';
     }
@@ -290,7 +291,7 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
     }
     if (step === 3) {
       if (!f.banner) return 'Muqova suratini yuklang — mijozlar birinchi shuni ko‘radi';
-      if (!f.storefront) return 'Kafe kirish suratini yuklang — mijozlar va kuryer kafeni shu bilan topadi';
+      if (!f.storefront) return 'Do‘kon kirish suratini yuklang — mijozlar va kuryer do‘konni shu bilan topadi';
     }
     if (step === 4) { const de = deliveryProblem(f.dl, districts, true); if (de) return de; }
     if (step === 5) {
@@ -313,7 +314,7 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
       if (!error && data === false) { setErr('Bu raqam bilan sinov ishlatilgan. Yuqoridan “Oylik” tarifni tanlang'); return; }
       if (planShut(pl, now, plans)) { setErr(pl.price ? 'Hozir bepul joy bor: yuqoridan 7 kunlik bepul sinovni tanlang' : 'Bepul joylar tugadi. Yuqoridan “Sinov — 15 kun” yoki “Oylik” tarifni tanlang'); return; }
     }
-    // Kafe o'z tumaniga yetkazadi deb belgilab qo'yamiz; boshqasini egasi o'zi tanlaydi
+    // Do‘kon o'z tumaniga yetkazadi deb belgilab qo'yamiz; boshqasini egasi o'zi tanlaydi
     if (step === 2 && f.home !== homeDistrict && homeDistrict !== null && f.dl.areas.every((a) => a.district_id === f.home)) set({ home: homeDistrict, dl: { ...f.dl, areas: [{ district_id: homeDistrict, fee: null }] } });
     setStep((s) => Math.min(STEPS.length, s + 1));
   };
@@ -346,11 +347,11 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
       refreshProfile();
     }
     passPack.set({ ...pack, ready: false });
-    // Ish vaqti, eng kam buyurtma va tayyorlash vaqti — oddiy boshlang'ich qiymat; keyin panelda "Kafe sozlamalari"da o'zgartiriladi
+    // Ish vaqti, eng kam buyurtma va tayyorlash vaqti — oddiy boshlang'ich qiymat; keyin panelda "Do‘kon sozlamalari"da o'zgartiriladi
     const { data, error } = await supabase.rpc('register_store', {
       p_name: f.name.trim(), p_category: f.category, p_description: '', p_plan: f.plan,
       p_region: f.loc.regionId, p_district: f.loc.district, p_mfy: f.loc.mfy.trim(), p_address: f.loc.address.trim(), p_landmark: f.loc.landmark.trim(),
-      p_phone: normalizePhone(f.phone) || f.phone, p_lat: f.loc.lat, p_lng: f.loc.lng,
+      p_phone: normalizePhone(f.phone) || f.phone, p_lat: (f.loc.accuracy ? null : home?.lat) ?? f.loc.lat, p_lng: (f.loc.accuracy ? null : home?.lng) ?? f.loc.lng,
       p_schedule: schedule, p_delivery_fee: dl.fee, p_free_from: f.dl.freeFrom || 0, p_areas: dl.areas,
       p_min_order: 0, p_prep: 25,
       p_logo: f.logo, p_banner: f.banner, p_storefront: f.storefront, p_license: null,
@@ -359,7 +360,7 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
     let id = data as string | null;
     if (error) {
       // Javob yo'lda uzilgan bo'lsa ariza o'tgan bo'lishi mumkin: “xato” demasdan oldin bazadan so'raymiz
-      const maybe = isLost(error) || /allaqachon kafe arizasi/.test(error.message || '');
+      const maybe = isLost(error) || /allaqachon (do.kon|kafe) arizasi/.test(error.message || '');
       if (maybe && profile) { const { data: got } = await supabase.from('stores').select('id').eq('owner_id', profile.id).maybeSingle(); id = (got as { id: string } | null)?.id || null; }
       if (!maybe || !id) { if (!isLost(error)) passPack.clear(); setBusy(false); setErr(errText(error)); return; }
     }
@@ -390,7 +391,7 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
           </button>
         ))}
       </div>
-      <div><label className="field-label" htmlFor="wz-name">Kafe nomi</label><input id="wz-name" className="input" value={f.name} maxLength={80} onChange={(e) => set({ name: e.target.value })} placeholder="Masalan: Navbahor oshxonasi" autoFocus /></div>
+      <div><label className="field-label" htmlFor="wz-name">Do‘kon nomi</label><input id="wz-name" className="input" value={f.name} maxLength={80} onChange={(e) => set({ name: e.target.value })} placeholder="Masalan: Navbahor oshxonasi" autoFocus /></div>
       <div><label className="field-label" htmlFor="wz-cat">Turi</label>
         <select id="wz-cat" className="select" value={f.category} onChange={(e) => set({ category: e.target.value })}>{STORE_TYPES.map((c) => <option key={c}>{c}</option>)}</select>
       </div>
@@ -408,7 +409,7 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
         <div><label className="field-label" htmlFor="wz-open">Ochiladi</label><input id="wz-open" className="input tabular" type="time" value={f.open} onChange={(e) => set({ open: e.target.value })} /></div>
         <div><label className="field-label" htmlFor="wz-close">Yopiladi</label><input id="wz-close" className="input tabular" type="time" value={f.close} onChange={(e) => set({ close: e.target.value })} /></div>
       </div>
-      <p style={{ fontSize: 12.5, color: 'var(--muted)' }}>Har kuni shu vaqtda ishlaydi. Dam olish kunlari va tanaffusni keyin “Kafe sozlamalari”da qo‘shasiz.</p>
+      <p style={{ fontSize: 12.5, color: 'var(--muted)' }}>Har kuni shu vaqtda ishlaydi. Dam olish kunlari va tanaffusni keyin “Do‘kon sozlamalari”da qo‘shasiz.</p>
     </div>
   );
   else if (step === 3) body = (
@@ -416,7 +417,7 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
       <p className="hint">Rasmni tanlaganda joylash oynasi ochiladi: suring, kattalashtiring, “Tayyor”ni bosing. Ramkada ko‘ringani saytda chiqadi.</p>
       <ImagePicker label="Muqova surati *" hint="Eng chiroyli taomingiz yoki zal — sahifa tepasida turadi" tip="Pastki o‘rtasida logo turadi — muhim narsa tepada qolsin." ratio="16 / 7" value={f.banner} fallback={svgFallback('Muqova')}
         upload={(file) => track(uploadToImages(appFolder, file, 'banner'))} onChange={(banner) => set({ banner })} />
-      <ImagePicker label="Kafe kirish surati *" hint="Kirish eshigi va peshlavha. Kuryer va mijoz shu bilan topadi." ratio="4 / 3" value={f.storefront} fallback={svgFallback('Kirish surati')}
+      <ImagePicker label="Do‘kon kirish surati *" hint="Kirish eshigi va peshlavha. Kuryer va mijoz shu bilan topadi." ratio="4 / 3" value={f.storefront} fallback={svgFallback('Kirish surati')}
         upload={(file) => track(uploadToImages(appFolder, file, 'storefront'))} onChange={(storefront) => set({ storefront })} />
       <div className="logo-pick" style={{ maxWidth: 220 }}><ImagePicker label="Logo (ixtiyoriy)" hint="Kvadrat" ratio="1 / 1" value={f.logo} fallback={svgFallback(f.name || 'Logo')}
         upload={(file) => track(uploadToImages(appFolder, file, 'logo'))} onChange={(logo) => set({ logo })} /></div>
@@ -445,7 +446,7 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
         </label>
       <label className="row g-2" style={{ fontSize: 13.5, alignItems: 'flex-start' }}>
         <input id="wz-agree" type="checkbox" checked={agree} onChange={(e) => { setErr(''); setAgree(e.target.checked); }} style={{ marginTop: 3 }} />
-        <span>{tj('Ma’lumotlar va suratlar haqiqiy. {0}', free ? 'To‘lov so‘ralmaydi: Telegramga yuborganlaringizni ko‘rib, do‘konni ochamiz va 7 kun bepul ishlaydi.' : 'Yuborgach to‘lov kartasi chiqadi — chekni Telegramda yuborasiz, tasdiqlangach kafe darhol ishga tushadi.')}</span>
+        <span>{tj('Ma’lumotlar va suratlar haqiqiy. {0}', free ? 'To‘lov so‘ralmaydi: Telegramga yuborganlaringizni ko‘rib, do‘konni ochamiz va 7 kun bepul ishlaydi.' : 'Yuborgach to‘lov kartasi chiqadi — chekni Telegramda yuborasiz, tasdiqlangach do‘kon darhol ishga tushadi.')}</span>
       </label>
     </div>
   );

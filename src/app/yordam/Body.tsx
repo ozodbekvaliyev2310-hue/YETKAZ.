@@ -19,28 +19,28 @@ export function Body() {
 
       <section className="card help-list">
         <h2>Buyurtma beruvchiga</h2>
-        <Q q="Qanday buyurtma beraman?">Kafeni tanlaysiz, taomlarni savatga qo‘shasiz, ism, telefon va manzilingizni yozasiz. Ro‘yxatdan o‘tish shart emas.</Q>
-        <Q q="Qanday to‘layman?">Naqd pulni kuryerga berasiz. Kafe yoqqan bo‘lsa, uning kartasiga o‘tkazsangiz ham bo‘ladi: karta raqami kafe buyurtmani qabul qilgach chiqadi. O‘tkazgach “Pulni o‘tkazdim”ni bosing: buyurtma yopilsa, pulni kafe qaytaradi.</Q>
-        <Q q="Yetkazish qancha turadi?">{tj('Narxni har bir kafe o‘zi belgilaydi. {0}', <FeeNote />)}</Q>
-        <Q q="O‘zim olib ketsam bo‘ladimi?">Kafe yoqqan bo‘lsa — ha. Savatda “O‘zim olib ketaman”ni tanlaysiz, yetkazish puli olinmaydi. Taom tayyor bo‘lganda holatida ko‘rinadi.</Q>
+        <Q q="Qanday buyurtma beraman?">Do‘konni tanlaysiz, taomlarni savatga qo‘shasiz, ism, telefon va manzilingizni yozasiz. Ro‘yxatdan o‘tish shart emas.</Q>
+        <Q q="Qanday to‘layman?">Naqd pulni kuryerga berasiz. Do‘kon yoqqan bo‘lsa, uning kartasiga o‘tkazsangiz ham bo‘ladi: karta raqami do‘kon buyurtmani qabul qilgach chiqadi. O‘tkazgach “Pulni o‘tkazdim”ni bosing: buyurtma yopilsa, pulni do‘kon qaytaradi.</Q>
+        <Q q="Yetkazish qancha turadi?">{tj('Narxni har bir do‘kon o‘zi belgilaydi. {0}', <FeeNote />)}</Q>
+        <Q q="O‘zim olib ketsam bo‘ladimi?">Do‘kon yoqqan bo‘lsa — ha. Savatda “O‘zim olib ketaman”ni tanlaysiz, yetkazish puli olinmaydi. Taom tayyor bo‘lganda holatida ko‘rinadi.</Q>
         <Q q="Buyurtmam qayerda ekanini qanday bilaman?">{tj('{0} sahifasida holati ko‘rinadi: qabul qilindi, tayyorlanmoqda, kuryerda, yetkazildi. Boshqa telefondan telefon va buyurtma raqami bilan topasiz.', <Link href="/orders/">Buyurtmalar</Link>)}</Q>
-        <Q q="Buyurtmani bekor qilsam bo‘ladimi?">Ha, kafe tayyorlashni boshlaguncha. Buyurtma sahifasida “Bekor qilish”ni bosasiz.</Q>
+        <Q q="Buyurtmani bekor qilsam bo‘ladimi?">Ha, do‘kon qabul qilguncha. Qabul qilingach bekor qilib bo‘lmaydi. Buyurtma sahifasida “Bekor qilish”ni bosasiz.</Q>
         <Q q="Taom noto‘g‘ri keldi yoki kechikdi">Zakaz bergan do‘koningizga qo‘ng‘iroq qiling: raqami buyurtma sahifasida va do‘kon sahifasida turadi.</Q>
       </section>
 
       <section className="card help-list" id="kafe">
-        <h2>Kafe egasiga</h2>
+        <h2>Do‘kon egasiga</h2>
         <p>Savolingiz bo‘lsa Telegramda yozing.</p>
         <a className="btn btn-telegram" href={SUPPORT_TG_URL} target="_blank" rel="noopener noreferrer"><TIcon name="brand-telegram" size={18} />{SUPPORT_TG}</a>
-        <Q q="Kafemni qanday qo‘shaman?">{tj('{0} sahifasidan ariza yuborasiz: nom, manzil, suratlar va yetkazish narxi. Biz ko‘rib chiqib, tasdiqlaymiz.', <Link href="/pricing/">Tariflar</Link>)}</Q>
+        <Q q="Do‘konimni qanday qo‘shaman?">{tj('{0} sahifasidan ariza yuborasiz: nom, manzil, suratlar va yetkazish narxi. Biz ko‘rib chiqib, tasdiqlaymiz.', <Link href="/pricing/">Tariflar</Link>)}</Q>
         <Q q="Narxi qancha?">{tj('Narxlar va sinov muddati {0} sahifasida yozilgan.', <Link href="/pricing/">Tariflar</Link>)}</Q>
-        <Q q="Panelga qanday kiraman?">{tj('{0} bo‘limidan telefon raqamingiz va parolingiz bilan. Raqam bilan PRO panel ochiladi: tushum va karta. Taom va buyurtmalar Sotuvchi panelida, sozlamalar Admin panelida. Ular do‘kon sahifasidagi “Panel” tugmasidan o‘z paroli bilan ochiladi.', <Link href="/login/">Kafe uchun</Link>)}</Q>
+        <Q q="Panelga qanday kiraman?">{tj('{0} bo‘limidan telefon raqamingiz va parolingiz bilan. Raqam bilan PRO panel ochiladi: tushum va karta. Taom va buyurtmalar Sotuvchi panelida, sozlamalar Admin panelida. Ular do‘kon sahifasidagi “Panel” tugmasidan o‘z paroli bilan ochiladi.', <Link href="/login/">Do‘kon uchun</Link>)}</Q>
         <Q q="Parolni unutdim">PRO paroli bo‘lsa, yuqoridagi Telegramga yozing: do‘kon egasi ekaningizni tekshirib, vaqtinchalik parol beramiz. Admin parolini egasi o‘z profilida, sotuvchi va kuryernikini Admin panel almashtiradi.</Q>
       </section>
 
       <section className="card help-list">
         <h2>Biz haqimizda</h2>
-        <p>YETKAZ — kafe va oshxonalar o‘z menyusini qo‘yib, buyurtmani to‘g‘ridan-to‘g‘ri qabul qiladigan o‘zbek platformasi. Taomni kafe tayyorlaydi va yetkazadi, biz esa mijozni kafe bilan bog‘laymiz.</p>
+        <p>YETKAZ — do‘kon va oshxonalar o‘z menyusini qo‘yib, buyurtmani to‘g‘ridan-to‘g‘ri qabul qiladigan o‘zbek platformasi. Taomni do‘kon tayyorlaydi va yetkazadi, biz esa mijozni do‘kon bilan bog‘laymiz.</p>
         <p>Mas’ul: Ozodbek Valiyev.</p>
         <p><Link href="/shartlar/">Foydalanish shartlari</Link> • <Link href="/maxfiylik/">Maxfiylik siyosati</Link></p>
       </section>

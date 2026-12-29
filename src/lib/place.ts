@@ -36,7 +36,7 @@ export async function placeOrderOnce(args: Record<string, unknown>): Promise<{ d
     // savat o'zgargan, lekin oldingi urinish javobsiz qolgan edi: avval o'shani aniqlaymiz
     const was = await askPending();
     if (was.order) return { data: was.order, error: null, lost: false, earlier: true };
-    // Bilib bo'lmasa yangisi yuborilmaydi: aks holda kafega ikkita zakaz tushib qolardi
+    // Bilib bo'lmasa yangisi yuborilmaydi: aks holda do‘konga ikkita zakaz tushib qolardi
     if (was.unknown) return { data: null, error: was.unknown, lost: true };
     p = null;
   }

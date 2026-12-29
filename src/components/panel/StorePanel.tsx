@@ -171,7 +171,7 @@ export function OrdersBoard({ store, onNewCount, view = false }: { store: Store;
     setBusyId(null);
     const where = (data as { blocked?: string | null } | null)?.blocked;
     if (error) toast(errText(error), 'error');
-    else toast(tf('Buyurtma yopildi. {0}', (where === 'all' ? 'Raqam hamma kafeda bloklandi' : where === 'store' ? 'Raqam kafengizda bloklandi' : 'Raqam belgilandi')));
+    else toast(tf('Buyurtma yopildi. {0}', (where === 'all' ? 'Raqam hamma do‘konda bloklandi' : where === 'store' ? 'Raqam do‘koningizda bloklandi' : 'Raqam belgilandi')));
     refresh();
   };
   const isNew = (o: Order) => o.status === 'YANGI' && needCall.includes(o.id);
@@ -587,10 +587,10 @@ export function ProductsAdmin({ store, plan }: { store: Store; plan?: Plan }) {
 interface Invite { id: number; role: 'manager' | 'courier'; name: string; code: string; expires_at: string }
 const TEAM = {
   manager: { title: 'Menejer', hint: 'Buyurtma va menyu', icon: 'list-check' },
-  courier: { title: 'Kuryer', hint: 'Faqat kafengiz buyurtmalari', icon: 'motorbike' },
+  courier: { title: 'Kuryer', hint: 'Faqat do‘koningiz buyurtmalari', icon: 'motorbike' },
 } as const;
 
-/** Jamoa: menejer va kafening o'z kuryerlari. Odam taklif kodi bilan o'zi ro'yxatdan o'tadi va parolini o'zi qo'yadi */
+/** Jamoa: menejer va do‘konning o'z kuryerlari. Odam taklif kodi bilan o'zi ro'yxatdan o'tadi va parolini o'zi qo'yadi */
 export function StaffAdmin({ store, onChange }: { store: Store; onChange?: () => void }) {
   const { toast, ask } = useApp();
   const [staff, setStaff] = useState<Profile[] | null>(null);
@@ -634,7 +634,7 @@ export function StaffAdmin({ store, onChange }: { store: Store; onChange?: () =>
     setName(''); toast('Kod tayyor — unga yuboring'); load();
   };
   const send = async (i: Invite) => {
-    const text = `${i.name}, sizni «${store.name}» kafesiga ${INVITE_ROLE[i.role]} qilib taklif qilamiz.\nTaklif kodi: ${prettyCode(i.code)}\nOching, ro‘yxatdan o‘ting va o‘zingiz parol qo‘ying: ${siteUrl()}/login/?taklif=${i.code}`;
+    const text = `${i.name}, sizni «${store.name}» do‘koniga ${INVITE_ROLE[i.role]} qilib taklif qilamiz.\nTaklif kodi: ${prettyCode(i.code)}\nOching, ro‘yxatdan o‘ting va o‘zingiz parol qo‘ying: ${siteUrl()}/login/?taklif=${i.code}`;
     if (navigator.share) { try { await navigator.share({ text }); return; } catch (e) { if ((e as Error).name === 'AbortError') return; } }
     if (await copyText(text)) toast('Taklif matni nusxalandi — Telegramda yuboring');
     else toast(tf('Nusxalab bo‘lmadi. Kodni o‘zingiz yuboring: {0}', prettyCode(i.code)), 'info');
@@ -697,7 +697,7 @@ export function StaffAdmin({ store, onChange }: { store: Store; onChange?: () =>
             <div className="tm-acts">{p.phone && <a href={'tel:' + p.phone} className="btn btn-soft btn-sm">Qo‘ng‘iroq</a>}<ResetPassword p={p} /><button type="button" className="btn btn-danger-soft btn-sm" onClick={() => remove(p)}>Jamoadan olish</button></div>
           </div>
         ))}
-        {!!staff?.some((p) => p.role === 'courier') && <p style={{ fontSize: 12.5, color: 'var(--muted)' }}>{store.needs_courier ? '“Kuryer kerak” yoqilgan: buyurtmalarni platforma kuryerlari ham ko‘radi.' : 'Buyurtmalarni faqat o‘z kuryerlaringiz ko‘radi. Yetishmasa, Kafe sozlamalarida “Kuryer kerak”ni yoqing.'}</p>}
+        {!!staff?.some((p) => p.role === 'courier') && <p style={{ fontSize: 12.5, color: 'var(--muted)' }}>{store.needs_courier ? '“Kuryer kerak” yoqilgan: buyurtmalarni platforma kuryerlari ham ko‘radi.' : 'Buyurtmalarni faqat o‘z kuryerlaringiz ko‘radi. Yetishmasa, Do‘kon sozlamalarida “Kuryer kerak”ni yoqing.'}</p>}
       </section>
     </div>
   );
@@ -799,14 +799,14 @@ export function StoreSettings({ store, onSaved }: { store: Store; onSaved: () =>
     uploads.current = []; clearDraft(dk);
     until.current = promo.promo_until;
     started.current = false; setF((x) => ({ ...x, promoDays: promo.promo_until ? 'keep' : 'none' })); // qoralama qayta yozilmaydi
-    toast('Kafe ma’lumotlari saqlandi'); onSaved();
+    toast('Do‘kon ma’lumotlari saqlandi'); onSaved();
   };
 
 
 
   return (
     <div className="col g-4">
-      <h2 style={{ fontSize: 20, fontWeight: 800 }}>Kafe sozlamalari</h2>
+      <h2 style={{ fontSize: 20, fontWeight: 800 }}>Do‘kon sozlamalari</h2>
 
       <section className="card col g-3 set-sec">
         <h3>Asosiy ma’lumotlar</h3>
@@ -830,7 +830,7 @@ export function StoreSettings({ store, onSaved }: { store: Store; onSaved: () =>
         <div className="grid-2">
           <div className="logo-pick"><ImagePicker label="Logo (1:1)" hint="Ixtiyoriy" ratio="1 / 1" value={f.logo_url} fallback={storeArt(f.name, f.category)}
             upload={(file) => track(uploadToImages(store.id, file, 'logo'))} onChange={(url) => setF((x) => ({ ...x, logo_url: url }))} /></div>
-          <ImagePicker label="Kafe kirish surati (4:3)" hint="Kirish eshigi va peshlavha — do‘kon sahifasida hamma ko‘radi" ratio="4 / 3" value={f.storefront_url} fallback={storeArt(f.name, f.category)}
+          <ImagePicker label="Do‘kon kirish surati (4:3)" hint="Kirish eshigi va peshlavha — do‘kon sahifasida hamma ko‘radi" ratio="4 / 3" value={f.storefront_url} fallback={storeArt(f.name, f.category)}
             upload={(file) => track(uploadToImages(store.id, file, 'storefront'))} onChange={(url) => setF((x) => ({ ...x, storefront_url: url }))} />
         </div>
       </section>
@@ -847,7 +847,7 @@ export function StoreSettings({ store, onSaved }: { store: Store; onSaved: () =>
 
       <section className="card col g-3 set-sec">
         <h3>Yetkazish</h3>
-        <p className="hint">Narxni faqat siz belgilaysiz — u faqat sizning kafengiz buyurtmalariga qo‘shiladi.</p>
+        <p className="hint">Narxni faqat siz belgilaysiz — u faqat sizning do‘koningiz buyurtmalariga qo‘shiladi.</p>
         <DeliveryEditor value={f.dl} onChange={(dl) => setF((x) => ({ ...x, dl }))} homeRegion={f.loc.regionId} />
         <div className="grid-2">
           <div><label className="field-label">Eng kam buyurtma, so‘m</label><MoneyInput value={f.minOrder === '' ? null : Number(f.minOrder)} onChange={(v) => setF((x) => ({ ...x, minOrder: v === null ? '' : String(v) }))} placeholder="0 — cheklovsiz" label="Eng kam buyurtma" /></div>
@@ -925,7 +925,7 @@ export function StoreSettings({ store, onSaved }: { store: Store; onSaved: () =>
         <section className="card col g-2 set-sec">
           <h3>Kunlik hisobot</h3>
           <label className="check-row">{tj('{0} Har kech 23:50 da Telegramga hisobot yuborilsin', <input type="checkbox" checked={f.report} onChange={(e) => setF({ ...f, report: e.target.checked })} />)}</label>
-          <p className="hint">Bugun nechta buyurtma yetkazildi, savdo, o‘rtacha chek, kechagiga nisbatan va eng ko‘p sotilgan taom. Faqat kafe egasiga (Telegramni ulagan bo‘lsa) boradi; buyurtma bo‘lmagan kuni xabar kelmaydi.</p>
+          <p className="hint">Bugun nechta buyurtma yetkazildi, savdo, o‘rtacha chek, kechagiga nisbatan va eng ko‘p sotilgan taom. Faqat do‘kon egasiga (Telegramni ulagan bo‘lsa) boradi; buyurtma bo‘lmagan kuni xabar kelmaydi.</p>
         </section>
       )}
 
@@ -938,7 +938,7 @@ export function StoreSettings({ store, onSaved }: { store: Store; onSaved: () =>
 }
 
 /* ------------------------------------------------------------------ */
-/* Kafe kartasi — mijoz "Kafe kartasiga o'tkazma" tanlasa, buyurtmadan keyin shu karta ko'rsatiladi */
+/* Do‘kon kartasi — mijoz "Do‘kon kartasiga o'tkazma" tanlasa, buyurtmadan keyin shu karta ko'rsatiladi */
 /* ------------------------------------------------------------------ */
 /** Faqat PRO panelda: kartani do'kon egasigina ko'radi va o'zgartiradi */
 export function PayoutSettings({ storeId }: { storeId: string }) {
@@ -982,7 +982,7 @@ export function PayoutSettings({ storeId }: { storeId: string }) {
   return (
     <section className="card col g-3 set-sec">
       <h3>Kartaga o‘tkazma</h3>
-      <p className="hint">Mijoz “Kafe kartasiga o‘tkazma”ni tanlasa, buyurtmani qabul qilganingizdan keyin faqat o‘sha mijozga shu karta ko‘rsatiladi. Karta kiritilmasa — bu usul yopiq.</p>
+      <p className="hint">Mijoz “Do‘kon kartasiga o‘tkazma”ni tanlasa, buyurtmani qabul qilganingizdan keyin faqat o‘sha mijozga shu karta ko‘rsatiladi. Karta kiritilmasa — bu usul yopiq.</p>
       {has === null ? (bad ? <ErrorBox text={bad} onRetry={() => setTryNo((n) => n + 1)} /> : <Loader kind="inline" />) : (
         <>
           <div className="grid-2">

@@ -5,11 +5,11 @@
 //          (TELEGRAM_BOT_TOKEN va SITE_URL telegram-auth uchun allaqachon qo'yilgan)
 // Har 10 daqiqada Supabase Cron chaqiradi (README, 12-bo'lim).
 // Ishlash tartibi:
-//   1) Tarifi 24 soat ichida tugaydigan va shu muddat uchun hali eslatilmagan kafelarni oladi.
-//   2) Kafe egasi va xodimlariga (Telegramni ulaganlarga) xabar yuboradi:
+//   1) Tarifi 24 soat ichida tugaydigan va shu muddat uchun hali eslatilmagan do‘konlarni oladi.
+//   2) Do‘kon egasi va xodimlariga (Telegramni ulaganlarga) xabar yuboradi:
 //      "Obunani uzaytiring — tarif ertaga soat 20:21 da tugaydi".
 //   3) Super Adminlarga qisqa ro'yxat yuboradi.
-//   4) Kafeni "eslatildi" deb belgilaydi — bir muddat uchun bitta xabar (muddat uzaytirilsa, keyingisida yana eslatadi).
+//   4) Do‘konni "eslatildi" deb belgilaydi — bir muddat uchun bitta xabar (muddat uzaytirilsa, keyingisida yana eslatadi).
 // Saytdagi ogohlantirish (panel tepasida qizil yozuv) bundan qat'i nazar har doim chiqadi.
 // =====================================================================
 import { createClient } from 'npm:@supabase/supabase-js@2';
@@ -82,7 +82,7 @@ Deno.serve(async (req) => {
     const text =
       `⏰ <b>Obunani uzaytiring</b>\n\n` +
       `«${esc(s.store_name)}» — ${esc(s.plan_name)} tarifi <b>${when}</b> da tugaydi.\n` +
-      `Muddat tugasa, kafe mijozlarga ko‘rinmay qoladi.\n\n` +
+      `Muddat tugasa, do‘kon mijozlarga ko‘rinmay qoladi.\n\n` +
       `To‘lov va savollar: ${SUPPORT}` +
       (SITE_URL ? `\nPanel: ${SITE_URL}/seller/` : '');
     for (const chat of s.chats || []) if (await send(chat, text)) sent++;
@@ -93,7 +93,7 @@ Deno.serve(async (req) => {
 
   const { data: admins } = await db.rpc('admin_telegram_chats');
   for (const chat of (admins as (number | string)[] | null) || []) {
-    if (await send(chat, `📋 <b>Obunasi tugayotgan kafelar</b>\n\n${adminLines.join('\n')}`)) sent++;
+    if (await send(chat, `📋 <b>Obunasi tugayotgan do‘konlar</b>\n\n${adminLines.join('\n')}`)) sent++;
   }
 
   return json({ stores: due.length, sent });
