@@ -60,13 +60,13 @@ function tagPlay(tune: Tune | 'jim', short = false): Promise<void> {
   return tag.play();
 }
 /** Ekranga tegilgan paytda: kutib turgan ohang shu tegishning o'zida chalinadi */
-let tagBusy = false;
+let tagBusy = false, tagFail = 0;
 function tagOpen() {
   if (tagOk || tagBusy) return;
   const p = pending && (pending.tune === 'welcome' || Date.now() - pending.at < 10 * 60000) ? pending : null;
   pending = null; tagBusy = true;
-  tagPlay(p ? p.tune : 'jim').then(() => { tagOk = true; tagBusy = false; tell(); if (pending) flush(); })
-    .catch(() => { tagBusy = false; pending = pending || p; if (ctx?.state === 'running') flush(); });
+  tagPlay(p ? p.tune : 'jim').then(() => { tagOk = true; tagBusy = false; tagFail = 0; tell(); if (pending) flush(); })
+    .catch(() => { tagBusy = false; tagFail++; pending = pending || p; if (ctx?.state === 'running') flush(); });
 }
 
 export const soundReady = () => tagOk || ctx?.state === 'running';
@@ -210,7 +210,7 @@ export function welcome(on: () => boolean) {
 /** Ekranga tegilganda: audioni ochadi (yoki telefon to'xtatib qo'ygan bo'lsa — qayta yoqadi) */
 function unlock() {
   try {
-    if (isIos()) { tagOpen(); if (tagOk) return; }
+    if (isIos() && tagFail < 8) { tagOpen(); if (tagOk || tagBusy) return; } // ikki ovoz birga ochilmaydi: eski iPhone bittasini o'chirib qo'yadi
     oldPhone();
     const c = open();
     if (!c) return;
