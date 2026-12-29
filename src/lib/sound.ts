@@ -26,7 +26,50 @@ let armed = false, loud = false;
 const subs = new Set<() => void>();
 const tell = () => subs.forEach((f) => f());
 
-export const soundReady = () => ctx?.state === 'running';
+/**
+ * iPhone (057): ovoz <audio> orqali chalinadi. Google, Instagram, Telegram ichidagi brauzerda va yon tugma "ovozsiz"da Web Audio jim qoladi, <audio> esa chaladi.
+ * Ohang telefonning o'zida yasaladi (internet sarflanmaydi). Birinchi tegishda shu tegishning o'zida chalinadi. Ishlamasa — eski yo'l.
+ */
+let tag: HTMLAudioElement | null = null;
+let tagOk = false, tagTune = '';
+const wavs: Record<string, string> = {};
+const isIos = () => /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+function wav(tune: Tune | 'jim', short = false): string {
+  const key = tune + (short ? '-q' : '');
+  if (wavs[key]) return wavs[key];
+  const rate = 22050, notes = tune === 'jim' ? [] : SCORE[tune].filter((n) => !short || n[0] <= 2.4), bell = tune === 'order' || tune === 'ready';
+  const n = Math.ceil(rate * (Math.max(1, ...notes.map((x) => x[0] + x[3])) + 0.05)), mix = new Float32Array(n);
+  for (const [at, hz, v, len] of notes) for (const [mul, amp, dur] of bell ? [[1, 1, len], [2, 0.55, len], [3, 0.35, len]] : [[1, 0.42, len], [2, 0.09, len * 0.6], [4, 0.08, 0.14]]) {
+    const a = Math.floor(at * rate), m = Math.floor(dur * rate), w = (2 * Math.PI * hz * mul) / rate, fall = Math.log(bell ? 0.3 : 0.001);
+    for (let i = 0; i < m && a + i < n; i++) mix[a + i] += Math.sin(w * i) * v * amp * Math.min(1, i / 130) * Math.exp((fall * i) / m) * Math.min(1, (m - i) / 400);
+  }
+  const b = new DataView(new ArrayBuffer(44 + n * 2));
+  const put = (at: number, t: string) => { for (let i = 0; i < t.length; i++) b.setUint8(at + i, t.charCodeAt(i)); };
+  put(0, 'RIFF'); b.setUint32(4, 36 + n * 2, true); put(8, 'WAVE'); put(12, 'fmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true);
+  b.setUint32(24, rate, true); b.setUint32(28, rate * 2, true); b.setUint16(32, 2, true); b.setUint16(34, 16, true); put(36, 'data'); b.setUint32(40, n * 2, true);
+  for (let i = 0; i < n; i++) b.setInt16(44 + i * 2, Math.round(32000 * (bell ? Math.tanh(mix[i] * 1.6) : Math.max(-1, Math.min(1, mix[i] * 0.95)))), true);
+  return (wavs[key] = URL.createObjectURL(new Blob([b.buffer], { type: 'audio/wav' })));
+}
+function tagPlay(tune: Tune | 'jim', short = false): Promise<void> {
+  if (!tag) {
+    tag = new Audio(); tag.setAttribute('playsinline', ''); tag.preload = 'auto';
+    // xodimda ohang tugagach jim fayl aylanib turadi: iPhone sahifani "ovoz chalyapti" deb uxlatmaydi
+    tag.onended = () => { tagTune = ''; if (loud && tagOk) tagPlay('jim').catch(() => undefined); };
+  }
+  session(); tagTune = tune; tag.loop = tune === 'jim' && loud; tag.src = wav(tune, short);
+  return tag.play();
+}
+/** Ekranga tegilgan paytda: kutib turgan ohang shu tegishning o'zida chalinadi */
+let tagBusy = false;
+function tagOpen() {
+  if (tagOk || tagBusy) return;
+  const p = pending && (pending.tune === 'welcome' || Date.now() - pending.at < 10 * 60000) ? pending : null;
+  pending = null; tagBusy = true;
+  tagPlay(p ? p.tune : 'jim').then(() => { tagOk = true; tagBusy = false; tell(); if (pending) flush(); })
+    .catch(() => { tagBusy = false; pending = pending || p; if (ctx?.state === 'running') flush(); });
+}
+
+export const soundReady = () => tagOk || ctx?.state === 'running';
 export const onSound = (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; };
 
 type Session = { type: string };
@@ -87,11 +130,16 @@ function open(): AC | null {
 export function stopTune() {
   if (pending && (pending.tune === 'order' || pending.tune === 'ready')) pending = null;
   try { navigator.vibrate?.(0); } catch { /* */ }
+  if (tag && (tagTune === 'order' || tagTune === 'ready')) { tag.pause(); tagTune = ''; if (loud && tagOk) tagPlay('jim').catch(() => undefined); }
   for (const r of ringing) { try { r.stop(); } catch { /* tugagan */ } }
   ringing = [];
 }
 
 function ring(tune: Tune, short = false) {
+  if (tagOk) {
+    tagPlay(tune, short).catch(() => { tagOk = false; if (ctx?.state === 'running') ring(tune, short); else { pending = { tune, at: Date.now() }; tell(); } });
+    return;
+  }
   const c = ctx, o = out, h = horn;
   if (!c || !o || !h) return;
   session(Math.max(...SCORE[tune].map((n) => n[0] + n[3])));
@@ -130,6 +178,7 @@ function ring(tune: Tune, short = false) {
 }
 
 function flush() {
+  if (tagBusy) return;
   const p = pending; pending = null;
   if (!p) return;
   if (p.tune === 'welcome' || Date.now() - p.at < 10 * 60000) ring(p.tune);
@@ -161,6 +210,7 @@ export function welcome(on: () => boolean) {
 /** Ekranga tegilganda: audioni ochadi (yoki telefon to'xtatib qo'ygan bo'lsa — qayta yoqadi) */
 function unlock() {
   try {
+    if (isIos()) { tagOpen(); if (tagOk) return; }
     oldPhone();
     const c = open();
     if (!c) return;
@@ -196,7 +246,7 @@ export function armSound(staff = false) {
   if (armed) return;
   armed = true;
   for (const e of ['pointerup', 'touchend', 'click', 'keydown']) window.addEventListener(e, unlock, { capture: true, passive: true });
-  document.addEventListener('visibilitychange', () => { if (document.hidden || !ctx) return; if (ctx.state !== 'running') ctx.resume().catch(() => undefined); else { probe = 0; alive(ctx); } });
+  document.addEventListener('visibilitychange', () => { if (document.hidden || !ctx || tagOk) return; if (ctx.state !== 'running') ctx.resume().catch(() => undefined); else { probe = 0; alive(ctx); } });
 }
 
 /** short — tugmadagi namuna (2 soniya); qo'ng'iroqning o'zi 10 soniya */

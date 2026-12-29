@@ -21,6 +21,8 @@ import { doorPath, panelHere, panelInfo } from '@/lib/panels';
 import { NEW_COUNT, OPEN_ORDERS } from '@/components/OrderBell';
 import { PlatformPay } from '@/components/PlatformPay';
 import { FrozenScreen, useFrozen } from '@/components/panel/Frozen';
+import { DeliveryBoard } from '@/components/panel/DeliveryBoard';
+import { LinkCard } from '@/components/panel/LinkCard';
 import { FirstSteps } from '@/components/panel/FirstSteps';
 import { OwnerNotice } from '@/components/panel/OwnerNotice';
 import { TelegramReminders } from '@/components/panel/TelegramReminders';
@@ -156,6 +158,7 @@ export default function SellerPage() {
       { key: 'orders', label: 'Buyurtmalar', icon: 'receipt', badge: newCount },
       { key: 'products', label: 'Mahsulotlar', icon: 'package' },
       { key: 'inventory', label: 'Ombor jurnali', icon: 'list-check' },
+      { key: 'delivery', label: 'Yetkazish', icon: 'motorbike' },
     ];
   const here = panelInfo(panelHere(profile, store) || 'sotuvchi');
   const section = nav.some((n) => n.key === picked) ? picked : nav[0].key;
@@ -181,6 +184,7 @@ export default function SellerPage() {
           {store.status === 'APPROVED' && left <= 864e5 && due.amount !== 0 && <PlatformPay amount={due.amount} planName={due.plan?.name} storeName={store.name} app={store} phone={store.phone} renew />}
           {store.status === 'PENDING' && <div className="notice">Do‘kon hali tasdiqlanmagan. Tasdiqlangach panellar to‘liq ishlaydi.</div>}
           {store.status === 'APPROVED' && <FirstSteps store={store} />}
+          {store.status === 'APPROVED' && <LinkCard store={store} />}
           <ProMonth />
           <ProBoard />
           <PayoutSettings storeId={store.id} />
@@ -188,7 +192,7 @@ export default function SellerPage() {
             <div>{tj('Tarif: {0}{1}', <strong>{plan?.name || store.plan_id}</strong>, plan ? ' — ' + planPrice(plan, store.custom_price).amount + ' ' + planPrice(plan, store.custom_price).per : '')}</div>
             <div>{tj('To‘langan muddat: {0}', <strong>{paid ? dateLabel(paid) : 'to‘lanmagan'}</strong>)}</div>
           </div>
-          <TelegramReminders hideWhenLinked />
+          <TelegramReminders hideWhenLinked kind="owner" />
           <Link href={doorPath(store.slug)} className="btn btn-outline">Boshqa panelga o‘tish</Link>
         </div>
       )}
@@ -197,6 +201,8 @@ export default function SellerPage() {
       {section === 'orders' && sells && <AlertSetup place="top" />}
       {section === 'orders' && boss && store.status === 'APPROVED' && <FirstSteps store={store} admin onSettings={() => { setSection('store'); window.scrollTo({ top: 0 }); }} />}
       {section === 'orders' && boss && store.status === 'APPROVED' && <StoreAlertWarn />}
+      {section === 'delivery' && <DeliveryBoard store={store} />}
+      {section === 'store' && store.status === 'APPROVED' && <LinkCard store={store} />}
       {section === 'orders' && <OrdersBoard store={store} onNewCount={setNewCount} view={!sells} />}
       {/* Yordamchi kartalar buyurtmalardan keyin — ish paytida birinchi bo'lib buyurtma ko'rinadi */}
       {section === 'orders' && <div className="after-orders">{boss ? <TelegramReminders hideWhenLinked kind="admin" /> : <AlertSetup place="bottom" />}</div>}

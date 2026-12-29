@@ -14,6 +14,7 @@ const SELLER: Row[] = [
   { key: 'customers', label: 'Mijozlar', icon: 'address-book', text: 'Kim, necha marta va qanchaga buyurtma qilgani, izohlar va qora ro‘yxat.' },
   { key: 'stats', label: 'Tushum', icon: 'chart-bar', text: 'Oxirgi 7 kun tushumi, har kun alohida va jami. Karta raqamingiz ham shu yerda.' },
   { key: 'inventory', label: 'Ombor jurnali', icon: 'list-check', text: 'Mahsulot qachon va qancha kirib-chiqqani.' },
+  { key: 'delivery', label: 'Yetkazish', icon: 'motorbike', text: 'Kuryer bo‘lmasa o‘zingiz yetkazasiz: mijoz joyi, telefoni va olinadigan pul shu yerda.' },
 ];
 const ADMIN: Row[] = [
   { key: 'apps', label: 'Arizalar', icon: 'file-text', text: 'Do‘kon va kuryer arizasini ko‘rib, tasdiqlaysiz yoki rad etasiz.' },

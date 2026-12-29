@@ -60,7 +60,13 @@ export function AlertSetup({ place, courier = false }: { place: 'top' | 'bottom'
     document.addEventListener('visibilitychange', back);
     return () => document.removeEventListener('visibilitychange', back);
   }, [load, linked]);
-  useEffect(() => { if (!linked) telegramLinkUrl().then(setTg).catch(() => undefined); }, [linked]);
+  // Bir martalik kod eskirmasin: panel kun bo'yi ochiq tursa ham tugma ishlaydi
+  useEffect(() => {
+    if (linked) return;
+    const f = () => { if (!document.hidden) telegramLinkUrl().then(setTg).catch(() => undefined); };
+    f(); const t = setInterval(f, 10 * 60000); document.addEventListener('visibilitychange', f);
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', f); };
+  }, [linked]);
   // Telegram'da Start bosib qaytganda
   useEffect(() => { if (st?.tg && !linked) refreshProfile().catch(() => undefined); }, [st, linked, refreshProfile]);
 
@@ -96,9 +102,10 @@ export function AlertSetup({ place, courier = false }: { place: 'top' | 'bottom'
   return (
     <section className={'card al-box' + (reach ? '' : ' warn')}>
       <div className="al-head">
-        <strong>{reach ? 'Zakaz ovozi' : courier ? 'Tayyor zakazni eshitmay qolasiz' : 'Yangi zakazni eshitmay qolasiz'}</strong>
-        <span>{reach ? 'Zakaz qabul qilinmaguncha har 15 soniyada qayta xabar keladi.' : 'Sayt yopiq turganda xabar kelishi uchun Telegram yoki telefon xabarini yoqing. Ikkalasi bo‘lsa ishonchliroq.'}</span>
+        <strong>{reach ? 'Zakaz ovozi' : 'Zakaz sizga kelmaydi: telefon ulanmagan'}</strong>
+        <span>{reach ? 'Zakaz qabul qilinmaguncha har 3 daqiqada qayta xabar keladi.' : !tg ? 'Sayt yopiq turganda ham xabar kelishi uchun pastdagi qadamlarni bajaring.' : courier ? 'Tugmani bosing, Telegramda Start ni bosing. Sayt yopiq, telefon qulflangan bo‘lsa ham har zakaz xabari keladi.' : 'Tugmani bosing, Telegramda Start ni bosing. Sayt yopiq, telefon qulflangan bo‘lsa ham har yangi zakaz keladi, qabul qilinmasa 3 daqiqada takrorlanadi.'}</span>
       </div>
+      {!reach && tg && <a className="btn btn-telegram al-big" href={tg} target="_blank" rel="noopener noreferrer"><TIcon name="brand-telegram" size={22} sw={1.9} />Telegramni ulash</a>}
       {!all && (
         <div className="al-app">
           <strong>Ilovani o‘rnating: yopiq bo‘lsa ham ovoz keladi</strong>
@@ -113,7 +120,7 @@ export function AlertSetup({ place, courier = false }: { place: 'top' | 'bottom'
       )}
       <ul>
         {row(sound && ready, 'Sayt ochiq turganda', sound && ready ? 'Baland ovoz tayyor' : sound ? 'Ovoz ochilishi uchun ekranga bir marta bosing' : 'Ovoz o‘chirilgan', sound ? <button type="button" className="btn btn-outline btn-sm" onClick={() => playTune(courier ? 'ready' : 'order', true)}>Eshitish</button> : <button type="button" className="btn btn-outline btn-sm" onClick={() => setSound(true)}>Yoqish</button>)}
-        {row(st.tg > 0, 'Telegram: eng baland va ishonchli', st.tg > 0 ? tf('{0} ta telefon ulangan', st.tg) : tg ? 'Bosing, Telegramda Start ni bosing' : 'Bot hozir javob bermayapti', tg && <a className="btn btn-telegram btn-sm" href={tg} target="_blank" rel="noopener noreferrer">Ulash</a>)}
+        {reach && row(st.tg > 0, 'Telegram: eng baland va ishonchli', st.tg > 0 ? tf('{0} ta telefon ulangan', st.tg) : tg ? 'Bosing, Telegramda Start ni bosing' : 'Bot hozir javob bermayapti', tg && <a className="btn btn-telegram btn-sm" href={tg} target="_blank" rel="noopener noreferrer">Ulash</a>)}
       </ul>
       {reach && <div className="al-act">
         <button type="button" className="btn btn-primary btn-sm" disabled={busy} onClick={test}>Sinab ko‘rish</button>

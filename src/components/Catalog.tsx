@@ -167,9 +167,9 @@ export function ProductCard({ p, storeName, storePrep, layout, demo }: { p: Prod
   );
 }
 
-/** Do'konning doimiy havolasi — QR kod shu manzilga olib boradi (slug o'zgarmaydi) */
+/** Do'konning doimiy qisqa havolasi (057): yetkazgo.com/nomi, worker/index.js do'konga olib boradi. Eski /store/?slug= havola va QR ham ishlaydi — QR kod shu manzilga olib boradi (slug o'zgarmaydi) */
 export function storeLink(slug: string): string {
-  return siteUrl() + '/store/?slug=' + encodeURIComponent(slug);
+  return siteUrl() + '/' + encodeURIComponent(slug);
 }
 
 type QrStore = Pick<Store, 'slug' | 'name'> & Partial<Pick<Store, 'category' | 'logo_url' | 'phone'>>;

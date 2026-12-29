@@ -839,3 +839,13 @@ Ariza yuborilgach (`/pricing/` va `/panel/`) “Ilovani o‘rnating: yopiq bo‘
 - Kuryerda nuqta belgilangan bo‘lsa “Aniq nuqtaga yo‘l” chiqadi, bo‘lmasa manzil matni bilan qidiriladi.
 - Buyurtma 5 daqiqa qabul qilinmasa mijozga “Do‘konga qo‘ng‘iroq qiling” chiqadi.
 - Mijoz faqat do‘kon qabul qilguncha bekor qiladi (`cancel_order_core`). Do‘kon o‘zi rad eta oladi.
+
+## 77. Zakaz xabari aniq yetadi, qisqa havola (057)
+
+- **Kimga:** yangi zakaz Sotuvchi va do‘kon egasiga (Telegram + telefon xabari), do‘konning o‘z kuryeriga “zakaz tushdi” deb bir marta; taom tayyor bo‘lganda kuryerga “Olib keting”.
+- **Takror:** qabul qilinmasa har 3 daqiqada, 31 daqiqagacha. Hech kimga yetmagan bo‘lsa 15 soniyada qayta uriniladi (4 marta). Hisobi `order_rings` jadvalida (`ring_mark`, `ring_list`).
+- Mijoz xaritada nuqta belgilagan bo‘lsa Telegram xabarida “📍 Mijoz joyi: aniq nuqta” tugmasi bor (`order_pin`).
+- **iPhone ovozi:** `src/lib/sound.ts` ohangni `<audio>` orqali chaladi. Brauzer qoidasi: birinchi tegishgacha ovoz chiqmaydi.
+- **Qisqa havola:** `yetkazgo.com/<nomi>` → `worker/index.js` do‘konga olib boradi; eski `/store/?slug=` va QR kodlar ham ishlaydi. Cloudflare’da `not_found_handling: none` bo‘lishi shart.
+- **Yetkazish:** Sotuvchi panelida `DeliveryBoard.tsx`: kuryer bo‘lmasa sotuvchi o‘zi yetkazadi.
+- **Trafik:** jonli aloqa ishlasa zaxira so‘rovlar daqiqada 1–2 marta, fon oynada to‘xtaydi.

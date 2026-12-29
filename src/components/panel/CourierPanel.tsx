@@ -1,8 +1,6 @@
 'use client';
 
 import { tf, tj, tr } from '@/lib/i18n';
-import { mapAddress } from '@/lib/address';
-import { isPinned, routeTo } from '@/lib/joy';
 import { OrderItems } from '@/components/OrderItems';
 import { useCallback, useEffect, useState } from 'react';
 import { useApp } from '@/lib/app';
@@ -11,6 +9,7 @@ import { orderNo, PAY_LABEL, STATUS_LABEL, statusOf, dateTimeLabel, fmt, prettyP
 import type { Order, OrderStatus, Profile, Store } from '@/lib/types';
 import { Empty, ErrorBox, Loader } from '../ui';
 import { TIcon } from '../Icons';
+import { RouteLink } from '../RouteLink';
 import { AlertSetup } from './AlertSetup';
 import { NotifyToggle } from './NotifyToggle';
 import { SoundButton } from '../OrderBell';
@@ -18,11 +17,8 @@ import { SoundButton } from '../OrderBell';
 type Tab = 'free' | 'mine' | 'history';
 type StoreInfo = Pick<Store, 'id' | 'name' | 'region_id' | 'district' | 'mfy' | 'address' | 'phone' | 'landmark' | 'storefront_url' | 'lat' | 'lng'>;
 
-/** Yo'l: manzil matni bo'yicha Yandex xaritada qidiruv (GPS nuqtasiz — aniq ko'cha va mahalla bo'yicha) */
-export const navLink = (...parts: (string | null | undefined)[]) => 'https://yandex.uz/maps/?text=' + encodeURIComponent(parts.filter(Boolean).join(', '));
-
 export function CourierPanel({ me }: { me: Profile }) {
-  const { toast, regions, districts, ask } = useApp();
+  const { toast, regions, ask } = useApp();
   const [tab, setTab] = useState<Tab>('free');
   const [free, setFree] = useState<Order[] | null>(null);
   const [bad, setBad] = useState('');
@@ -52,10 +48,11 @@ export function CourierPanel({ me }: { me: Profile }) {
 
   useEffect(() => { load(); }, [load]);
   useEffect(() => {
+    let on = false; // jonli aloqa ishlasa zaxira so'rov daqiqada 1 marta
     const ch = supabase.channel('courier-orders-' + me.id)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => load(true))
-      .subscribe();
-    const t = setInterval(() => load(true), 20000);
+      .subscribe((s) => { on = s === 'SUBSCRIBED'; });
+    let n = 0; const t = setInterval(() => { if (document.hidden) return; if (!on || ++n % 3 === 0) load(true); }, 20000);
     return () => { supabase.removeChannel(ch); clearInterval(t); };
   }, [me.id, load]);
 
@@ -91,12 +88,6 @@ export function CourierPanel({ me }: { me: Profile }) {
   }
   if (!free) return bad ? <ErrorBox text={bad} onRetry={() => load()} /> : <Loader kind="list" />;
 
-  const regionName = (id?: string | null) => regions.find((r) => r.id === id)?.name;
-  /** Nuqta belgilangan bo'lsa yo'l aynan o'sha yerga, bo'lmasa manzil matni bo'yicha */
-  const way = (lat: number | undefined, lng: number | undefined, region: string | null | undefined, district?: string | null, mfy?: string | null, address?: string | null) => {
-    const exact = lat && lng && isPinned(lat, lng, districts.find((d) => d.region_id === region && d.name === district));
-    return <a className="btn btn-outline btn-xs" href={exact ? routeTo(lat, lng) : navLink(regionName(region), district, mfy, mapAddress(address))} target="_blank" rel="noreferrer"><TIcon name="map-pin" size={14} sw={2} />{exact ? 'Aniq nuqtaga yo‘l' : 'Yo‘l'}</a>;
-  };
   const card = (o: Order, action: React.ReactNode) => {
     const st = stores[o.store_id];
     const collect = o.payment_method === 'CASH' && o.payment_status !== 'PAID';
@@ -127,7 +118,7 @@ export function CourierPanel({ me }: { me: Profile }) {
               )}
               <div className="kr-acts">
                 {st?.phone && <a className="btn btn-soft btn-xs" href={'tel:' + st.phone}><TIcon name="phone" size={14} sw={2} />{prettyPhone(st.phone)}</a>}
-                {way(st?.lat, st?.lng, st?.region_id || o.region_id, st?.district, st?.mfy, st?.address)}
+                <RouteLink lat={st?.lat} lng={st?.lng} region={st?.region_id || o.region_id} district={st?.district} mfy={st?.mfy} address={st?.address} />
               </div>
             </div>
           </div>
@@ -141,7 +132,7 @@ export function CourierPanel({ me }: { me: Profile }) {
               {o.comment && <span className="kr-land">{tj('Izoh: {0}', o.comment)}</span>}
               <div className="kr-acts">
                 <a className="btn btn-soft btn-xs" href={'tel:' + o.customer_phone}><TIcon name="phone" size={14} sw={2} />{prettyPhone(o.customer_phone)}</a>
-                {way(o.cust_lat, o.cust_lng, o.region_id, o.district, o.mfy, o.address)}
+                <RouteLink lat={o.cust_lat} lng={o.cust_lng} region={o.region_id} district={o.district} mfy={o.mfy} address={o.address} />
               </div>
             </div>
           </div>

@@ -2212,3 +2212,9 @@ html:not([lang="uz"]) .panel-ttl { white-space: normal; line-height: 1.2; }
 .pin-map .leaflet-control-zoom a { width: 36px; height: 36px; line-height: 36px; }
 .pin-where { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 14px; color: var(--green-text); } .pin-where b { color: var(--ink); } .pin-where small { font-size: 12px; color: var(--muted); }
 .pin-box .auth-link { white-space: nowrap; }
+
+/* Do'kon havolasi, Telegram tugmasi (057) */
+.link-card { display: flex; flex-direction: column; gap: 10px; padding: 16px; }
+.link-url { font-weight: 750; font-size: 17px; color: var(--green-text); overflow-wrap: anywhere; }
+.al-big { width: 100%; min-height: 54px; font-size: 16px; }
+.oc-who .btn-xs { margin-top: 6px; width: fit-content; }

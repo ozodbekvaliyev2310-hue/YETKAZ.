@@ -129,8 +129,11 @@ async function onNewApp(storeId: string) {
 async function onApproved(storeId: string) {
   const a = await loadApp(storeId);
   if (!a || a.status !== 'APPROVED' || !a.owner_chats?.length) return json({ sent: 0, skipped: true });
+  const slug = ((await db.from('stores').select('slug').eq('id', storeId).maybeSingle()).data as { slug?: string } | null)?.slug;
+  const link = slug ? `${SITE_URL}/${slug}` : '';
   const text = `🎉 <b>«${esc(a.name)}» ishga tushdi!</b>\n\n` +
     (a.is_trial && !a.amount ? '' : 'To‘lov qabul qilindi. ') + `Do‘kon mijozlarga ko‘rinmoqda.` + (a.plan_paid_until ? `\nTarif: ${esc(a.plan_name)} — ${day(a.plan_paid_until)} gacha.` : '') +
+    (link ? `\n\n🔗 <b>Do‘koningiz havolasi</b> (Instagram bioga qo‘ying):\n${link}` : '') +
     `\n\n<b>Endi 2 ish:</b>\n1. Sotuvchi panelida taomlarni qo‘shing.\n2. Sotuvchi va Kuryer panellarida ham “Telegramni ulash”ni bosing — yangi buyurtma shunda telefonga keladi.`;
   let sent = 0;
   for (const chat of a.owner_chats) {
@@ -193,8 +196,8 @@ type Update = {
 type Account = { kind: string; store: string | null };
 const GETS: Record<string, string> = {
   super: 'yangi do‘kon arizalari (shu yerda tasdiqlaysiz) va 10 daqiqa qabul qilinmagan buyurtmalar',
-  pro: 'tarif eslatmasi va kunlik hisobot', admin: 'har yangi buyurtma va kuryer bo‘lmoqchi bo‘lganlar arizasi', sotuvchi: 'har yangi buyurtma',
-  kuryer: 'yetkazishga tayyor buyurtmalar', ariza: 'arizangiz natijasi va tarif eslatmasi', mijoz: 'buyurtmangiz holati',
+  pro: 'har yangi buyurtma, tarif eslatmasi va kunlik hisobot', admin: 'har yangi buyurtma va kuryer bo‘lmoqchi bo‘lganlar arizasi', sotuvchi: 'har yangi buyurtma',
+  kuryer: 'yangi zakaz tushgani va yetkazishga tayyor buyurtmalar', ariza: 'arizangiz natijasi, keyin har yangi buyurtma va tarif eslatmasi', mijoz: 'buyurtmangiz holati',
 };
 const TITLE: Record<string, string> = { super: 'YETKAZ boshqaruvi', pro: 'PRO', admin: 'Admin', sotuvchi: 'Sotuvchi', kuryer: 'Kuryer', ariza: 'Do‘kon egasi', mijoz: 'Mijoz' };
 const accLine = (a: Account) => `<b>${TITLE[a.kind] || 'YETKAZ'}</b>${a.store && a.kind !== 'super' ? ' • ' + esc(a.store) : ''}\nKeladi: ${GETS[a.kind] || 'xabarlar'}`;

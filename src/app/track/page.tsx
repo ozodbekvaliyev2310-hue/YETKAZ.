@@ -55,15 +55,16 @@ function TrackInner() {
   }, [order, toast, token, chime]);
   useEffect(() => { armSound(); }, []);
 
-  // Holat har 6 soniyada, sahifaga qaytilganda esa darhol yangilanadi
+  // Holat qabul qilinguncha 6, keyin 12 soniyada (trafik kam), sahifaga qaytilganda esa darhol yangilanadi
   const final = order ? isFinalStatus(order.status) : true;
+  const early = order?.status === 'YANGI' || order?.status === 'AWAITING_PAYMENT';
   useEffect(() => {
     if (final) return;
-    const t = setInterval(() => { if (!document.hidden || notifyState() === 'granted') load(); }, 6000);
+    const t = setInterval(() => { if (!document.hidden || notifyState() === 'granted') load(); }, early ? 6000 : 12000);
     const back = () => { if (!document.hidden) load(); };
     document.addEventListener('visibilitychange', back);
     return () => { clearInterval(t); document.removeEventListener('visibilitychange', back); };
-  }, [final, load]);
+  }, [final, early, load]);
 
   // bonus sanog'i: shu do'konda bonus yoqilgan bo'lsa baza javob beradi, bo'lmasa null
   const loyalty = useLoyalty(order && order.status === 'YETKAZILDI' ? { id: order.store_id, loyalty_every: 1 } : null);

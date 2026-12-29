@@ -1,12 +1,12 @@
 {
-  // Cloudflare: https://yetkazgo.com — statik sayt, so'rovlar bepul va cheklanmagan; kod faqat video, do'kon havolasi va sitemap uchun ishlaydi
+  // Cloudflare: https://yetkazgo.com — statik sayt, so'rovlar bepul va cheklanmagan; kod faqat video, do'kon havolasi (yetkazgo.com/nomi), 404 va sitemap uchun ishlaydi
   "name": "app",
   "main": "worker/index.js",
   "compatibility_date": "2026-11-01",
   "workers_dev": true, // eski manzil: undagi sahifalar o'zi yangi domenga o'tkazadi (lib/domain-script.ts)
   "routes": [{ "pattern": "yetkazgo.com", "custom_domain": true }],
   "preview_urls": false,
-  "assets": { "directory": "./out", "binding": "ASSETS", "html_handling": "auto-trailing-slash", "not_found_handling": "404-page", "run_worker_first": ["/qollanma/*.mp4", "/store/", "/sitemap.xml"] },
+  "assets": { "directory": "./out", "binding": "ASSETS", "html_handling": "auto-trailing-slash", "not_found_handling": "none", "run_worker_first": ["/qollanma/*.mp4", "/store/", "/sitemap.xml"] },
   // Ochiq kalit (saytning o'zida ham ko'rinadi). service_role kalitni bu yerga HECH QACHON yozmang
   "vars": { "SB_URL": "https://tfhuituswooihgdwmykq.supabase.co", "SB_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRmaHVpdHVzd29vaWhnZHdteWtxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgxMTMyMjcsImV4cCI6MjExMzY4OTIyN30.fAjQq8kRG26ZFP9UucAmqFaTwNuUGZGROE_fkWnqUi0" }
 }

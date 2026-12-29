@@ -14,10 +14,9 @@ import { TIcon } from './Icons';
 import { OrderThumbs } from './OrderItems';
 
 interface Row { id: number; customer_name: string; store_name: string; total: number; order_items: OrderItem[] }
-const AGAIN = 10500;        // qo'ng'iroq 10 soniya: qabul qilinmaguncha deyarli tanaffussiz
+const AGAIN = 3 * 60000;    // 057: 10 soniya jiringlaydi, qabul qilinmasa har 3 daqiqada yana 10 soniya (egasi tanlagan)
 const STOP = 30 * 60000;    // 30 daqiqada javobsiz buyurtma o'zi yopiladi (035)
 const STOP_COURIER = 10 * 60000;
-const HUSH = 60000;         // ekranga tegib ko'rgan bo'lsa — bir daqiqa jim, qabul qilinmasa yana chalinadi
 export const NEW_COUNT = 'yetkaz:yangi-soni';
 export const OPEN_ORDERS = 'yetkaz:buyurtmalar';
 
@@ -31,7 +30,6 @@ export function OrderBell() {
   const router = useRouter();
   const courier = profile?.role === 'courier';
   const store = profile?.role === 'manager' ? profile.store_id : null; // Sotuvchi va do'konning Admin paneli (043)
-  const watch = profile?.role === 'manager' && profile.panel === 'admin'; // Admin faqat ko'radi: qabul qilinmasa daqiqada bir takrorlanadi
   const boss = profile?.role === 'super_admin';
   const me = courier || store || boss ? profile?.id : undefined;
   const [show, setShow] = useState<Row | null>(null);
@@ -42,7 +40,7 @@ export function OrderBell() {
   const quiet = useRef(0);   // shu vaqtgacha jim
   const home = courier ? '/courier/' : '/seller/';
   const onBoard = path.replace(/\/?$/, '/') === home;
-  const live = useRef({ sound, onBoard, courier, watch }); live.current = { sound, onBoard, courier, watch };
+  const live = useRef({ sound, onBoard, courier }); live.current = { sound, onBoard, courier };
 
   const load = useCallback(async () => {
     if (!me) return;
@@ -57,7 +55,7 @@ export function OrderBell() {
         if (!rows.length && ringing.current) { ringing.current = 0; stopTune(); }
         setShow((s) => (fresh[0] || (s && rows.find((r) => r.id === s.id)) || null));
         if (fresh.length) {
-          ringing.current = Date.now(); quiet.current = Date.now() + (live.current.watch ? HUSH : AGAIN - 1000);
+          ringing.current = Date.now(); quiet.current = Date.now() + AGAIN;
           if (live.current.sound) playTune(courier ? 'ready' : 'order');
           const what = (fresh[0].order_items || []).map((i) => i.name + ' × ' + i.qty).join(', ');
           if (document.hidden) showNotify(courier ? tf('🛵 Tayyor buyurtma {0}', orderNo(fresh[0].id)) : tf('🔔 Yangi buyurtma {0}', orderNo(fresh[0].id)), what + ' • ' + fmt(fresh[0].total), home);
@@ -79,20 +77,22 @@ export function OrderBell() {
     known.current = new Set(); apps.current = new Set(); ringing.current = 0; quiet.current = 0; setShow(null); setApp(null);
     if (!me) return;
     armSound(true);
-    load();
+    let last = 0, on = false; // jonli aloqa bor bo'lsa 30 soniyada, uzilgan bo'lsa 10 soniyada bir so'raladi: trafik kam, zakaz kechikmaydi
+    const pull = () => { last = Date.now(); load(); };
+    pull();
     const ch = supabase.channel('qongiroq-' + me)
-      .on('postgres_changes', store ? { event: '*', schema: 'public', table: 'orders', filter: tf('store_id=eq.{0}', store) } : { event: '*', schema: 'public', table: 'orders' }, () => load())
-      .subscribe();
-    const t = setInterval(load, 15000); // zaxira: jonli aloqa uzilsa ham kechikmaydi
+      .on('postgres_changes', store ? { event: '*', schema: 'public', table: 'orders', filter: tf('store_id=eq.{0}', store) } : { event: '*', schema: 'public', table: 'orders' }, () => pull())
+      .subscribe((s) => { on = s === 'SUBSCRIBED'; });
+    const t = setInterval(() => { if (Date.now() - last > (on ? 29000 : 9000)) pull(); }, 10000);
     const again = setInterval(() => {
       if (!ringing.current || Date.now() < quiet.current || Date.now() - ringing.current > (live.current.courier ? STOP_COURIER : STOP)) return;
-      if (live.current.watch) quiet.current = Date.now() + HUSH;
+      quiet.current = Date.now() + AGAIN;
       if (live.current.sound) playTune(live.current.courier ? 'ready' : 'order');
-    }, AGAIN);
-    const back = () => { if (!document.hidden) load(); };
+    }, 5000);
+    const back = () => { if (!document.hidden) pull(); };
     document.addEventListener('visibilitychange', back);
-    // Buyurtmalar ro'yxati ochiq turib ekranga tegilsa — ko'rdi: ovoz to'xtaydi, qabul qilinmasa bir daqiqadan keyin yana chalinadi
-    const saw = () => { if (live.current.onBoard && soundReady() && ringing.current) { quiet.current = Date.now() + HUSH; stopTune(); } };
+    // Buyurtmalar ro'yxati ochiq turib ekranga tegilsa — ko'rdi: ovoz to'xtaydi, qabul qilinmasa 3 daqiqadan keyin yana chalinadi
+    const saw = () => { if (live.current.onBoard && soundReady() && ringing.current) { stopTune(); } };
     window.addEventListener('pointerup', saw);
     return () => { supabase.removeChannel(ch); clearInterval(t); clearInterval(again); document.removeEventListener('visibilitychange', back); window.removeEventListener('pointerup', saw); stopTune(); };
   }, [me, store, load]);
@@ -110,7 +110,7 @@ export function OrderBell() {
   }, [store, onBoard, sound]);
 
   const go = () => {
-    quiet.current = Date.now() + HUSH; stopTune(); setShow(null);
+    stopTune(); setShow(null);
     if (!courier) writeDraft('bolim_seller', 'orders');
     if (onBoard) window.dispatchEvent(new Event(OPEN_ORDERS)); else router.push(home);
   };
@@ -122,7 +122,7 @@ export function OrderBell() {
         <span>{(show.order_items || []).map((i) => i.name + ' × ' + i.qty).join(', ')} • <b className="tabular">{fmt(show.total)}</b></span>
       </button>
       <button type="button" className="btn btn-primary btn-sm" onClick={go}>Ochish</button>
-      <button type="button" className="bell-x" aria-label="Yopish" onClick={() => { quiet.current = Date.now() + HUSH; stopTune(); setShow(null); toast('Buyurtma panelda kutib turibdi', 'info'); }}><TIcon name="x" size={18} sw={2.2} /></button>
+      <button type="button" className="bell-x" aria-label="Yopish" onClick={() => { stopTune(); setShow(null); toast('Buyurtma panelda kutib turibdi', 'info'); }}><TIcon name="x" size={18} sw={2.2} /></button>
     </div>
   );
   if (app && !path.startsWith('/admin')) return (

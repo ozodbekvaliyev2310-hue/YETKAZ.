@@ -19,6 +19,7 @@ import { Empty, ErrorBox, Img, Loader, Modal, ModalHead, StatCard } from '../ui'
 import { ProductCard } from '../Catalog';
 import { removeImages, uploadToImages } from '@/lib/upload';
 import { promoEnd, promoUntilLabel } from '@/lib/promo';
+import { RouteLink } from '../RouteLink';
 import { DeliveryEditor, LocationPicker, ScheduleEditor, type DeliveryValue, type LocValue } from '../StoreForm';
 import { MoneyInput } from '../MoneyInput';
 import { ImagePicker } from '../ImagePicker';
@@ -113,10 +114,11 @@ export function OrdersBoard({ store, onNewCount, view = false }: { store: Store;
   useEffect(() => { loadCounts(); }, [loadCounts]);
   useEffect(() => { setLimit(PAGE); }, [filter, q]);
   useEffect(() => {
+    let on = false;
     const ch = supabase.channel('store-orders-' + store.id)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'orders', filter: tf('store_id=eq.{0}', store.id) }, () => refresh())
-      .subscribe();
-    const t = setInterval(refresh, 20000); // zaxira: realtime uzilsa ham 20 soniyada yangilanadi
+      .subscribe((s) => { on = s === 'SUBSCRIBED'; });
+    let n = 0; const t = setInterval(() => { if (document.hidden) return; if (!on || ++n % 3 === 0) refresh(); }, 20000); // zaxira: realtime uzilsa 20 soniyada, ishlasa daqiqada 1 marta
     return () => { supabase.removeChannel(ch); clearInterval(t); };
   }, [store.id, refresh]);
 
@@ -218,7 +220,7 @@ export function OrdersBoard({ store, onNewCount, view = false }: { store: Store;
 
           <div className="oc-who">
             <div><TIcon name="users" size={18} sw={2} /><span><strong>{o.customer_name}</strong><a className="tabular" href={'tel:' + o.customer_phone}>{prettyPhone(o.customer_phone)}</a></span></div>
-            {!o.pickup && <div><TIcon name="map-pin" size={18} sw={2} /><span><strong>{[o.district, o.mfy, o.address].filter(Boolean).join(', ')}</strong>{o.landmark ? <small>{tj('Mo‘ljal: {0}', o.landmark)}</small> : null}</span></div>}
+            {!o.pickup && <div><TIcon name="map-pin" size={18} sw={2} /><span><strong>{[o.district, o.mfy, o.address].filter(Boolean).join(', ')}</strong>{o.landmark ? <small>{tj('Mo‘ljal: {0}', o.landmark)}</small> : null}<RouteLink onlyExact lat={o.cust_lat} lng={o.cust_lng} region={o.region_id} district={o.district} /></span></div>}
             {o.courier_name ? <div><TIcon name="motorbike" size={18} sw={2} /><span><strong>{o.courier_name}</strong><small>Kuryer</small></span></div> : null}
             {o.call_checked_at && <div><TIcon name="phone" size={18} sw={2} /><span><strong>{o.call_checked_name || 'Xodim'}</strong><small>{tj('Mijoz bilan gaplashdi • {0}', dateTimeLabel(o.call_checked_at))}</small></span></div>}
           </div>
