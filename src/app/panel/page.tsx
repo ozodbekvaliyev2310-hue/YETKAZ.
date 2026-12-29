@@ -3,6 +3,7 @@
 import { TrialMoved, TrialSend } from '@/components/StoreRules';
 import { tj } from '@/lib/i18n';
 import { NotifyToggle } from '@/components/panel/NotifyToggle';
+import { WaitInstall } from '@/components/panel/AlertSetup';
 import { TelegramReminders } from '@/components/panel/TelegramReminders';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -64,6 +65,7 @@ export default function PanelHub() {
       </div>
       {store.status === 'PENDING' && due.amount === 0 && <TrialSend store={store} />}
       {store.status === 'PENDING' && <TelegramReminders hideWhenLinked kind="wait" />}
+      {store.status === 'PENDING' && <WaitInstall />}
       {store.status === 'PENDING' && <NotifyToggle wide testTitle="YETKAZ" testUrl="/panel/" />}
       {store.status === 'PENDING' && due.amount !== 0 && <PlatformPay amount={due.amount} planName={due.plan?.name} storeName={store.name} app={store} phone={store.phone} />}
     </div>

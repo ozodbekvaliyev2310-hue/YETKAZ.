@@ -2118,6 +2118,8 @@ body { overflow: visible; }
 .al-box ul { list-style: none; margin: 0; padding: 0; } .al-box li { display: flex; align-items: center; gap: 10px; padding: 11px 0; border-top: 1px solid var(--line); }
 .al-box li > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; } .al-box li strong { font-size: 14.5px; } .al-box li div span { font-size: 13px; color: var(--ink-2); }
 .al-ic { color: #C2410C; flex: none; display: inline-flex; } .al-box li.ok .al-ic { color: var(--green-text); } .al-box li .btn { flex: none; }
+.al-app { background: var(--green-soft); border-radius: 14px; padding: 13px 13px 3px; } .al-app > strong { font-size: 15px; font-weight: 800; line-height: 1.35; display: block; margin-bottom: 8px; }
+.al-app ol { list-style: none; margin: 0; padding: 0; } .al-app ol li:first-child { border-top: 0; } .al-n { width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid var(--green-text); color: var(--green-text); font-size: 13px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; }
 .al-act { display: flex; gap: 8px; } .al-act .btn { flex: 1; min-height: 46px; }
 
 /* 036: aniq manzil */

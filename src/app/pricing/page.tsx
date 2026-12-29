@@ -1,5 +1,6 @@
 'use client';
 
+import { WaitInstall } from '@/components/panel/AlertSetup';
 import { StoreRules, TrialMoved, TrialSend } from '@/components/StoreRules';
 import { GuideVideo } from '@/components/GuideVideo';
 import { nowMs } from '@/lib/clock';
@@ -131,6 +132,7 @@ function PricingInner() {
         </div>
       )}
       {myStore?.status === 'PENDING' && planDue(myStore, plans).amount === 0 && <TrialSend store={myStore} />}
+      {myStore?.status === 'PENDING' && <WaitInstall />}
       {myStore === null && draft && !wizPlan && uid && (
         <div className="card wz-draft">
           <div><strong>{tj('{0} — tugallanmagan', draft.f.name.trim() || 'Kafe arizasi')}</strong><span>{tj('{0}-bosqichda to‘xtagansiz. Yozganlaringiz saqlangan.', draft.step)}</span></div>

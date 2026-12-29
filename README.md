@@ -792,3 +792,7 @@ Egasi tanlagan 2 o‘zgarish: rad sababi mijoz xabarida; bitta Wi-Fi’dan bitta
 - Do‘kon havolasi Telegram kabi joyga tashlansa do‘kon nomi, turi va rasmi chiqadi (`worker/index.js`, `shop`).
 - `/sitemap.xml` ga ochiq do‘konlar o‘zi qo‘shiladi (`siteMap`).
 - Worker’ga ikkita ochiq qiymat kerak: `SB_URL`, `SB_KEY` (anon). `run_worker_first`: `/qollanma/*.mp4`, `/store/`, `/sitemap.xml`.
+
+## 70. 29-dekabr: ariza kutayotgan egaga ilova eslatmasi
+
+Ariza yuborilgach (`/pricing/` va `/panel/`) “Ilovani o‘rnating: yopiq bo‘lsa ham ovoz keladi” kartasi chiqadi (`WaitInstall`). Tasdiqlangach yo‘qoladi, o‘rniga PRO paneldagi `OwnerAlerts` turadi. Do‘kon ilovalari (App Store, Play Market) hozircha qilinmaydi: egasi bepul yo‘lni tanlagan.

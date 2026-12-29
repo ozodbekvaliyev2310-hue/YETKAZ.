@@ -3,10 +3,12 @@
 import { tf, tj } from '@/lib/i18n';
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
+import Link from 'next/link';
 import { useApp } from '@/lib/app';
 import { errText, supabase } from '@/lib/supabase';
 import { notifyState, pushOn, type NotifyState } from '@/lib/notify';
 import { onSound, playTune, soundReady } from '@/lib/sound';
+import { doorPath } from '@/lib/panels';
 import { telegramLinkUrl } from '@/lib/telegram';
 import { InstallButton, useInstall } from '../Install';
 import { TIcon } from '../Icons';
@@ -15,8 +17,22 @@ import { Modal, ModalHead } from '../ui';
 
 interface State { push: number; tg: number }
 
+const TRIED = 'yetkaz_ovoz_sinaldi';
+const tried = () => { try { return !!localStorage.getItem(TRIED); } catch { return false; } };
+
+/** Bitta qadam: bajarilsa belgi, bajarilmasa raqami va tugmasi */
+function Step({ n, ok, title, text, action }: { n: number; ok: boolean; title: string; text: string; action?: React.ReactNode }) {
+  return (
+    <li className={ok ? 'ok' : ''}>
+      <span className="al-ic">{ok ? <TIcon name="circle-check" size={24} sw={2} /> : <b className="al-n">{n}</b>}</span>
+      <div><strong>{title}</strong><span>{text}</span></div>
+      {!ok && action}
+    </li>
+  );
+}
+
 /**
- * Sotuvchi va kuryer: zakaz kelganda telefon jiringlaydimi? Uch yo'l — ochiq turganda ovoz, telefon xabari, Telegram.
+ * Sotuvchi va kuryer: zakaz kelganda telefon jiringlaydimi? 3 qadam: ilova, ruxsat, sinov (egasi tanlagan B ko'rinish). Yonida Telegram va ochiq turgandagi ovoz.
  * Yopiq turganda ishlaydigan yo'l (xabar yoki Telegram) ulanmaguncha panel tepasida turadi, keyin pastga tushib qoladi.
  */
 export function AlertSetup({ place, courier = false }: { place: 'top' | 'bottom'; courier?: boolean }) {
@@ -27,6 +43,8 @@ export function AlertSetup({ place, courier = false }: { place: 'top' | 'bottom'
   const [tg, setTg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [help, setHelp] = useState(false);
+  const [done, setDone] = useState(false); // sinab ko'rgan
+  useEffect(() => { setDone(tried()); }, []);
   const ready = useSyncExternalStore(onSound, soundReady, () => false);
   const kind = useInstall();
   const linked = !!profile?.telegram_id;
@@ -62,6 +80,7 @@ export function AlertSetup({ place, courier = false }: { place: 'top' | 'bottom'
     setBusy(true);
     const { error } = await supabase.rpc('alert_test');
     setBusy(false);
+    if (!error) { try { localStorage.setItem(TRIED, '1'); } catch { /* */ } setDone(true); }
     toast(error ? errText(error) : 'Telefonni hozir qulflang: 10 soniyadan keyin 3 marta jiringlaydi', error ? 'error' : 'success');
   };
   const row = (ok: boolean, title: string, text: string, action: React.ReactNode) => (
@@ -72,18 +91,29 @@ export function AlertSetup({ place, courier = false }: { place: 'top' | 'bottom'
     </li>
   );
   const iosWeb = perm === 'ios-install';
+  const mine = perm === 'granted' && st.push > 0; // aynan shu telefon ulangan
+  const all = kind === 'installed' && mine && done;
   return (
     <section className={'card al-box' + (reach ? '' : ' warn')}>
       <div className="al-head">
         <strong>{reach ? 'Zakaz ovozi' : courier ? 'Tayyor zakazni eshitmay qolasiz' : 'Yangi zakazni eshitmay qolasiz'}</strong>
         <span>{reach ? 'Zakaz qabul qilinmaguncha har 15 soniyada qayta xabar keladi.' : 'Sayt yopiq turganda xabar kelishi uchun Telegram yoki telefon xabarini yoqing. Ikkalasi bo‘lsa ishonchliroq.'}</span>
       </div>
+      {!all && (
+        <div className="al-app">
+          <strong>Ilovani o‘rnating: yopiq bo‘lsa ham ovoz keladi</strong>
+          <ol>
+            <Step n={1} ok={kind === 'installed'} title="Ilovani o‘rnating" text={kind === 'installed' ? 'O‘rnatilgan' : 'Bepul. App Store yoki Play Market kerak emas'} action={<InstallButton className="btn btn-outline btn-sm" label="O‘rnatish" staff />} />
+            <Step n={2} ok={mine} title="Xabarga ruxsat bering" text={mine ? 'Yoqilgan' : iosWeb ? 'iPhone’da o‘rnatgach, YETKAZ belgisidan kirib yoqasiz' : perm === 'unsupported' ? 'Bu brauzerda ishlamaydi, Telegramni ulang' : perm === 'denied' ? 'Telefon sozlamalarida YETKAZ xabarlariga ruxsat bering' : '“Yoqish”, keyin “Ruxsat berish”ni bosing'}
+              action={!iosWeb && perm !== 'unsupported' && <button type="button" className="btn btn-outline btn-sm" disabled={busy} onClick={push}>Yoqish</button>} />
+            <Step n={3} ok={done && reach} title="Ovozni sinab ko‘ring" text={done && reach ? 'Sinab ko‘rilgan' : reach ? 'Bosing va telefonni qulflang: 3 marta jiringlaydi' : 'Avval 2-qadamni bajaring yoki Telegramni ulang'}
+              action={reach && <button type="button" className="btn btn-outline btn-sm" disabled={busy} onClick={test}>Sinash</button>} />
+          </ol>
+        </div>
+      )}
       <ul>
         {row(sound && ready, 'Sayt ochiq turganda', sound && ready ? 'Baland ovoz tayyor' : sound ? 'Ovoz ochilishi uchun ekranga bir marta bosing' : 'Ovoz o‘chirilgan', sound ? <button type="button" className="btn btn-outline btn-sm" onClick={() => playTune(courier ? 'ready' : 'order', true)}>Eshitish</button> : <button type="button" className="btn btn-outline btn-sm" onClick={() => setSound(true)}>Yoqish</button>)}
         {row(st.tg > 0, 'Telegram: eng baland va ishonchli', st.tg > 0 ? tf('{0} ta telefon ulangan', st.tg) : tg ? 'Bosing, Telegramda Start ni bosing' : 'Bot hozir javob bermayapti', tg && <a className="btn btn-telegram btn-sm" href={tg} target="_blank" rel="noopener noreferrer">Ulash</a>)}
-        {row(st.push > 0, 'Telefon xabari', st.push > 0 ? tf('{0} ta qurilma ulangan', st.push) : iosWeb ? 'iPhone’da avval ilovani o‘rnating' : perm === 'unsupported' ? 'Bu brauzerda ishlamaydi, Telegramni ulang' : 'Telefon ekraniga chiqadi',
-          iosWeb ? <InstallButton className="btn btn-outline btn-sm" label="O‘rnatish" staff /> : perm !== 'unsupported' && <button type="button" className="btn btn-outline btn-sm" disabled={busy} onClick={push}>Yoqish</button>)}
-        {kind !== 'installed' && !iosWeb && row(false, 'Telefonga ilova', 'Belgisidan bir bosishda ochiladi', <InstallButton className="btn btn-outline btn-sm" label="O‘rnatish" staff />)}
       </ul>
       {reach && <div className="al-act">
         <button type="button" className="btn btn-primary btn-sm" disabled={busy} onClick={test}>Sinab ko‘rish</button>
@@ -108,6 +138,48 @@ export function AlertSetup({ place, courier = false }: { place: 'top' | 'bottom'
           <button type="button" className="btn btn-primary" onClick={() => setHelp(false)}>Tushundim</button>
         </div>
       </Modal>, document.body)}
+    </section>
+  );
+}
+
+/**
+ * PRO panel (do'kon egasi): zakaz ovozi Sotuvchi paneli ochilgan telefonga keladi — shuni aytadi va ulanganini ko'rsatadi.
+ * Sotuvchi va kuryer ulangach o'zi yo'qoladi.
+ */
+export function OwnerAlerts({ slug }: { slug: string }) {
+  const kind = useInstall();
+  const [s, setS] = useState<{ seller: number; courier: number } | null>(null);
+  useEffect(() => {
+    const f = () => { if (!document.hidden) supabase.rpc('store_alerts').then(({ data, error }) => { if (!error) setS(data as { seller: number; courier: number }); }); };
+    f(); document.addEventListener('visibilitychange', f);
+    return () => document.removeEventListener('visibilitychange', f);
+  }, []);
+  if (!s || (s.seller && s.courier)) return null;
+  return (
+    <section className={'card al-box' + (s.seller ? '' : ' warn')}>
+      <div className="al-head">
+        <strong>Ilovani o‘rnating: yopiq bo‘lsa ham ovoz keladi</strong>
+        <span>Yangi zakaz ovozi Sotuvchi paneli ochilgan telefonga boradi. Zakaz qabul qilinmaguncha qayta-qayta jiringlaydi.</span>
+      </div>
+      <div className="al-app"><ol>
+        <Step n={1} ok={kind === 'installed'} title="Ilovani o‘rnating" text={kind === 'installed' ? 'Bu telefonda o‘rnatilgan' : 'Zakaz oladigan telefonga. Bepul, App Store yoki Play Market kerak emas'} action={<InstallButton className="btn btn-outline btn-sm" label="O‘rnatish" staff />} />
+        <Step n={2} ok={s.seller > 0} title="Sotuvchi ovozini yoqing" text={s.seller ? tf('{0} ta telefon ulangan', s.seller) : 'Sotuvchi panelida “Yoqish”ni bosing'} action={<Link className="btn btn-outline btn-sm" href={doorPath(slug, 'sotuvchi')}>Ochish</Link>} />
+        <Step n={3} ok={s.courier > 0} title="Kuryer ovozini yoqing" text={s.courier ? tf('{0} ta telefon ulangan', s.courier) : 'Kuryer o‘z telefonida shu ishni qiladi'} action={<Link className="btn btn-outline btn-sm" href={doorPath(slug, 'kuryer')}>Ochish</Link>} />
+      </ol></div>
+    </section>
+  );
+}
+
+/** Ariza yuborilgan, javob kutilyapti: do'kon egasi ovoz qanday kelishini oldindan bilsin (egasi tanlagan, 29-dekabr) */
+export function WaitInstall() {
+  const kind = useInstall();
+  const has = kind === 'installed';
+  return (
+    <section className="card al-box">
+      <div className="al-app"><strong>Ilovani o‘rnating: yopiq bo‘lsa ham ovoz keladi</strong><ol>
+        <Step n={1} ok={has} title="Ilovani o‘rnating" text={has ? 'Bu telefonda o‘rnatilgan' : 'Zakaz oladigan telefonga. Bepul, App Store yoki Play Market kerak emas'} action={<InstallButton className="btn btn-outline btn-sm" label="O‘rnatish" staff />} />
+        <Step n={2} ok={false} title="Tasdiqlangach ovozni yoqing" text="Ilovadan Sotuvchi paneliga kirib “Yoqish”ni bosasiz. Shundan keyin har yangi zakazda telefon jiringlaydi" />
+      </ol></div>
     </section>
   );
 }

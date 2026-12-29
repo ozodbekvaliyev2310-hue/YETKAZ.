@@ -15,7 +15,7 @@ import { CardButton, QrModal, QrWelcome } from '@/components/Catalog';
 import { storeCover } from '@/lib/art';
 import { dateLabel, planDue, planPrice, SUPPORT_TG, SUPPORT_TG_URL, expiryWhen, nextOpenShort, storeOpenNow } from '@/lib/format';
 import { PanelPasswords } from '@/components/panel/PanelPasswords';
-import { AlertSetup, StoreAlertWarn } from '@/components/panel/AlertSetup';
+import { AlertSetup, OwnerAlerts, StoreAlertWarn } from '@/components/panel/AlertSetup';
 import { ProBoard, Reviews } from '@/components/panel/ProBoard';
 import { doorPath, panelHere, panelInfo } from '@/lib/panels';
 import { NEW_COUNT, OPEN_ORDERS } from '@/components/OrderBell';
@@ -173,6 +173,7 @@ export default function SellerPage() {
       {isOwner && (
         <div className="col g-4">
           <OwnerNotice storeId={store.id} />
+          {store.status === 'APPROVED' && <OwnerAlerts slug={store.slug} />}
           {store.status === 'APPROVED' && left <= 864e5 && due.amount !== 0 && <PlatformPay amount={due.amount} planName={due.plan?.name} storeName={store.name} app={store} phone={store.phone} renew />}
           {store.status === 'PENDING' && <div className="notice">Do‘kon hali tasdiqlanmagan. Tasdiqlangach panellar to‘liq ishlaydi.</div>}
           {store.status === 'APPROVED' && <FirstDish store={store} />}
