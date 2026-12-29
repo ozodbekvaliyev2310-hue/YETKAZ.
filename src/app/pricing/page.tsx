@@ -23,8 +23,7 @@ import type { Store } from '@/lib/types';
 import { ErrorBox, Loader, Modal, ModalHead } from '@/components/ui';
 import { PhoneInput } from '@/components/PhoneInput';
 import { ImagePicker } from '@/components/ImagePicker';
-import { NewPassword, PasswordInput, passwordError } from '@/components/Password';
-import { PANELS, panelInfo } from '@/lib/panels';
+import { makePassword, passPack } from '@/lib/pass-pack';
 import { needsPassword } from '@/components/panel/OwnerPassword';
 import { DeliveryEditor, LocationPicker, type DeliveryValue, type LocValue } from '@/components/StoreForm';
 
@@ -116,7 +115,7 @@ function PricingInner() {
       <div style={{ textAlign: 'center', maxWidth: 580, margin: '0 auto' }} className="col g-2">
         <span className="badge badge-green" style={{ width: 'fit-content', margin: '0 auto' }}>Biznes hamkorlik</span>
         <h1 style={{ fontSize: 30, fontWeight: 800 }}>Kafe va oshxonalar uchun tariflar</h1>
-        <p style={{ fontSize: 14.5, color: 'var(--muted)' }}>Menyu, buyurtmalar, kuryer va hisobot — bitta panelda. Parol qo‘yib ariza yuborasiz, ariza tasdiqlangach panel ochiladi.</p>
+        <p style={{ fontSize: 14.5, color: 'var(--muted)' }}>Menyu, buyurtmalar, kuryer va hisobot — bitta panelda. Ariza yuborasiz, parollarni sayt yaratib beradi, tasdiqlangach panel ochiladi.</p>
         <p style={{ fontSize: 14, color: 'var(--muted)' }}>{tj('Savolingiz bormi? Telegramda yozing: {0}', <a href={SUPPORT_TG_URL} target="_blank" rel="noopener noreferrer" className="warn-link">{SUPPORT_TG}</a>)}</p>
       </div>
 
@@ -233,8 +232,7 @@ function PricingInner() {
   );
 }
 
-const PANEL_KEYS = ['admin', 'sotuvchi', 'kuryer'] as const;
-const STEPS = ['Kafe va aloqa', 'Manzil va ish vaqti', 'Suratlar', 'Yetkazish hududi va narxlar', 'Panel parollari'];
+const STEPS = ['Kafe va aloqa', 'Manzil va ish vaqti', 'Suratlar', 'Yetkazish hududi va narxlar', 'Do‘kon shartlari'];
 interface WizForm {
   plan: string; name: string; category: string; owner: string; phone: string; loc: LocValue; open: string; close: string;
   dl: DeliveryValue; home: number | null; needCourier: boolean; logo: string | null; banner: string | null; storefront: string | null;
@@ -253,12 +251,10 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
   const [busy, setBusy] = useState(false);
   const [agree, setAgree] = useState(false);
   const [card, setCard] = useState(false); // do'kon shartlari (QR): hamma tarifda, server ham tekshiradi
-  // Paroli yo'q hisob (eski ariza): parolsiz ariza yuborilmaydi — server ham tekshiradi. Parol qoralamaga yozilmaydi
+  // Paroli yo'q hisob (eski ariza): unga ham parolni sayt yaratadi
   const [askPass] = useState(() => !!profile && needsPassword(profile));
   const passed = useRef(false);
-  const [pw, setPw] = useState({ admin: '', sotuvchi: '', kuryer: '' });
-  const [p1, setP1] = useState('');
-  const [p2, setP2] = useState('');
+  const [keep] = useState(() => { const k = ownerKey.get(); return k && profile && k.phone === profile.phone ? k.key : ''; });
   const uploads = useRef<string[]>(saved?.uploads || []);
   const [f, setF] = useState<WizForm>(saved ? { ...saved.f, plan: initialPlan } : {
     plan: initialPlan, name: '', category: STORE_TYPES[0],
@@ -298,10 +294,6 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
     }
     if (step === 4) { const de = deliveryProblem(f.dl, districts, true); if (de) return de; }
     if (step === 5) {
-      if (askPass && !passed.current) { const pe = passwordError(p1, p2); if (pe) return pe; }
-      for (const k of PANEL_KEYS) { const pe = passwordError(pw[k], pw[k]); if (pe) { const t = tr(pe); return tr(panelInfo(k).title) + ': ' + t.charAt(0).toLowerCase() + t.slice(1); } }
-      const all = [...PANEL_KEYS.map((k) => pw[k]), ...(askPass ? [p1] : [])];
-      if (new Set(all).size !== all.length) return 'Har panelning paroli boshqacha bo‘lsin';
       if (!card) return 'Do‘kon shartlariga rozilikni belgilang';
       if (!agree) return 'Ma’lumotlar to‘g‘riligini tasdiqlang';
     }
@@ -334,11 +326,18 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
     const dl = cleanDelivery(f.dl);
     setBusy(true); setErr('');
     if (askPass && !passed.current) {
-      const { error: e1 } = await supabase.auth.updateUser({ password: p1 });
+      const fresh = makePassword();
+      if (profile) ownerKey.set({ phone: profile.phone || '', key: fresh }); // javob uzilsa ham yo'qolmasin
+      const { error: e1 } = await supabase.auth.updateUser({ password: fresh });
       const e2 = e1 || (await supabase.rpc('mark_password_set')).error;
       if (e2) { setBusy(false); setErr(errText(e2)); return; }
-      passed.current = true; ownerKey.clear();
+      passed.current = true;
     }
+    // Parollar oldin shu telefonga yoziladi, keyin bazaga: aloqa uzilsa ham egasi ularni ko'radi (NewPasswords)
+    const mine = ownerKey.get(), phone = profile?.phone || '';
+    const had = passPack.get(uid); // oldingi urinishdan qolgan: bazaga tushgan bo'lishi mumkin, shuning uchun o'shalar qoladi
+    const pw = had ? { admin: had.admin, sotuvchi: had.sotuvchi, kuryer: had.kuryer } : { admin: makePassword(), sotuvchi: makePassword(), kuryer: makePassword() };
+    const pack = { uid, name: f.name.trim(), phone, pro: mine && mine.phone === phone ? mine.key : null, ...pw };
     const pws = { p_admin: pw.admin, p_sotuvchi: pw.sotuvchi, p_kuryer: pw.kuryer };
     const { error: ec } = await supabase.rpc('check_panel_passwords', pws);
     if (ec) { setBusy(false); setErr(errText(ec)); return; }
@@ -346,6 +345,7 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
       await supabase.from('profiles').update({ full_name: f.owner.trim() }).eq('id', profile.id);
       refreshProfile();
     }
+    passPack.set({ ...pack, ready: false });
     // Ish vaqti, eng kam buyurtma va tayyorlash vaqti — oddiy boshlang'ich qiymat; keyin panelda "Kafe sozlamalari"da o'zgartiriladi
     const { data, error } = await supabase.rpc('register_store', {
       p_name: f.name.trim(), p_category: f.category, p_description: '', p_plan: f.plan,
@@ -361,20 +361,21 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
       // Javob yo'lda uzilgan bo'lsa ariza o'tgan bo'lishi mumkin: “xato” demasdan oldin bazadan so'raymiz
       const maybe = isLost(error) || /allaqachon kafe arizasi/.test(error.message || '');
       if (maybe && profile) { const { data: got } = await supabase.from('stores').select('id').eq('owner_id', profile.id).maybeSingle(); id = (got as { id: string } | null)?.id || null; }
-      if (!maybe || !id) { setBusy(false); setErr(errText(error)); return; }
+      if (!maybe || !id) { if (!isLost(error)) passPack.clear(); setBusy(false); setErr(errText(error)); return; }
     }
     done.current = true; clearDraft(draftKey(uid));
-    // Do'kon ochildi. Parol yozilmay qolsa, ariza yo'qolmaydi: egasi Profilda Admin parolini qo'yadi, qolganini Admin
     let { error: ep } = await supabase.rpc('set_panel_passwords', pws);
     for (let i = 0; ep && isLost(ep) && i < 3; i++) {
       await new Promise((r) => setTimeout(r, 1500 * (i + 1)));
       ({ error: ep } = await supabase.rpc('set_panel_passwords', pws));
-      if (ep && /Parollar qo.yilgan/.test(ep.message || '')) ep = null; // birinchi urinishning o'zi o'tgan ekan
     }
+    let other = false; // do'kon boshqa joydan ochilgan, parollari allaqachon berilgan: bularni ko'rsatsak yolg'on bo'ladi
+    if (ep && /Parollar qo.yilgan/.test(ep.message || '')) { other = !!error && !isLost(error) && !had; ep = null; }
     removeImages(uploads.current.filter((u) => u !== f.logo && u !== f.banner && u !== f.storefront));
     const { data: s } = await supabase.from('stores').select('*').eq('id', id as string).maybeSingle();
     setBusy(false);
-    if (ep) toast(tf('Ariza yuborildi, lekin panel parollari saqlanmadi: {0}. Profil sahifasida Admin parolini qo‘ying, qolganini Admin panelda', errText(ep)), 'error');
+    if (other) passPack.clear(); else if (!ep) passPack.set({ ...pack, ready: true }); // aks holda NewPasswords o'zi tugatadi
+    if (ep) toast('Ariza yuborildi. Internet tiklangach 4 ta parol chiqadi, sahifani yopmang', 'info');
     else toast(free ? 'Ariza yuborildi! Endi rasm, video va joylashuvni Telegramga yuboring.' : 'Ariza yuborildi! Endi to‘lov chekini Telegramda yuboring.');
     onDone((s as Store) || null);
   };
@@ -397,6 +398,7 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
         <div><label className="field-label" htmlFor="wz-owner">Egasining ismi va familiyasi</label><input id="wz-owner" className="input" value={f.owner} onChange={(e) => set({ owner: e.target.value })} placeholder="Ism Familiya" autoComplete="name" /></div>
         <div><label className="field-label" htmlFor="wz-phone">Do‘kon telefoni</label><PhoneInput id="wz-phone" value={f.phone} onChange={(phone) => set({ phone })} /><p className="hint">Mijozlar shu raqamga qo‘ng‘iroq qiladi</p></div>
       </div>
+      {keep && <p className="hint">{tj('Arizani boshqa telefon yoki brauzerda davom ettirsangiz, PRO parolingiz: {0}', <strong className="tabular" data-raw="" style={{ userSelect: 'all' }}>{keep}</strong>)}</p>}
     </div>
   );
   else if (step === 2) body = (
@@ -435,19 +437,7 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
   );
   else body = (
     <div className="col g-4">
-      <p className="hint">Do‘koningizda 4 ta panel bo‘ladi. Har biriga alohida parol qo‘ying va yozib oling: keyin ularni xodimlaringizga berasiz.</p>
-      <div className="wz-panel"><div className="pw-top"><span className="door-ic"><TIcon name={panelInfo('pro').icon} size={20} sw={1.9} /></span><span className="door-txt"><strong>PRO — o‘zingiz</strong><span>{askPass ? 'Raqamingiz va shu parol bilan kirasiz' : 'Raqamingiz va qo‘ygan parolingiz bilan kirasiz'}</span></span>{!askPass && <span className="badge badge-green">Qo‘yilgan</span>}</div>
-        {askPass && <NewPassword id="wz-p" p1={p1} p2={p2} onP1={(v) => { setErr(''); setP1(v); }} onP2={(v) => { setErr(''); setP2(v); }} hint="Panelga shu parol bilan kirasiz. Kamida 8 belgi: harf va raqam" />}
-      </div>
-      {PANELS.filter((p) => p.key !== 'pro').map((p) => {
-        const k = p.key as (typeof PANEL_KEYS)[number];
-        return (
-          <div key={k} className="wz-panel">
-            <div className="pw-top"><span className="door-ic"><TIcon name={p.icon} size={20} sw={1.9} /></span><span className="door-txt"><strong>{p.title}</strong><span>{p.text}</span></span></div>
-            <PasswordInput id={'wz-' + k} label={tf('{0} paroli', p.title)} value={pw[k]} onChange={(v) => { setErr(''); setPw((x) => ({ ...x, [k]: v })); }} fresh hint="Kamida 8 belgi: harf va raqam" />
-          </div>
-        );
-      })}
+      <div className="notice green">Parollarni sayt o‘zi yaratadi. Ariza yuborilgach 4 ta parol chiqadi: PRO, Admin, Sotuvchi va Kuryer. Ularni saqlab olasiz.</div>
       <div className="col g-2"><strong style={{ fontSize: 15 }}>Do‘kon ochish shartlari</strong><StoreRules trial={free} /></div>
         <label className="row g-2" style={{ fontSize: 13.5, alignItems: 'flex-start' }}>
           <input id="wz-card" type="checkbox" checked={card} onChange={(e) => { setErr(''); setCard(e.target.checked); }} style={{ marginTop: 3 }} />

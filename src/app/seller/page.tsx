@@ -20,6 +20,7 @@ import { ProBoard, Reviews } from '@/components/panel/ProBoard';
 import { doorPath, panelHere, panelInfo } from '@/lib/panels';
 import { NEW_COUNT, OPEN_ORDERS } from '@/components/OrderBell';
 import { PlatformPay } from '@/components/PlatformPay';
+import { FirstSteps } from '@/components/panel/FirstSteps';
 import { OwnerNotice } from '@/components/panel/OwnerNotice';
 import { TelegramReminders } from '@/components/panel/TelegramReminders';
 import { OwnerPassword, needsPassword } from '@/components/panel/OwnerPassword';
@@ -176,7 +177,7 @@ export default function SellerPage() {
           {store.status === 'APPROVED' && <OwnerAlerts slug={store.slug} />}
           {store.status === 'APPROVED' && left <= 864e5 && due.amount !== 0 && <PlatformPay amount={due.amount} planName={due.plan?.name} storeName={store.name} app={store} phone={store.phone} renew />}
           {store.status === 'PENDING' && <div className="notice">Do‘kon hali tasdiqlanmagan. Tasdiqlangach panellar to‘liq ishlaydi.</div>}
-          {store.status === 'APPROVED' && <FirstDish store={store} />}
+          {store.status === 'APPROVED' && <FirstSteps store={store} />}
           <ProBoard />
           <PayoutSettings storeId={store.id} />
           <div className="card col g-1" style={{ padding: 15, fontSize: 13.5 }}>
@@ -190,6 +191,7 @@ export default function SellerPage() {
       {!isOwner && store.status === 'PENDING' && <div className="notice">Do‘kon hali tasdiqlanmagan. Tasdiqlangach buyurtmalar shu yerga tushadi.</div>}
       {section === 'orders' && sells && <FirstDish store={store} onGo={() => setSection('products')} />}
       {section === 'orders' && sells && <AlertSetup place="top" />}
+      {section === 'orders' && boss && store.status === 'APPROVED' && <FirstSteps store={store} admin onSettings={() => { setSection('store'); window.scrollTo({ top: 0 }); }} />}
       {section === 'orders' && boss && store.status === 'APPROVED' && <StoreAlertWarn />}
       {section === 'orders' && <OrdersBoard store={store} onNewCount={setNewCount} view={!sells} />}
       {/* Yordamchi kartalar buyurtmalardan keyin — ish paytida birinchi bo'lib buyurtma ko'rinadi */}

@@ -703,7 +703,7 @@ Arizada va Kafe sozlamalarida har tuman qatorida “Mahallani tanlash” bor: bu
 
 ## 60. Video qo‘llanma
 - “Do‘kon ochish” (Tariflar) va “Kafe ochish” sahifalarida karta turadi (`components/GuideVideo.tsx`). Ixtiyoriy: bosilmaguncha video yuklanmaydi. Ichida 12 ta bo‘limga o‘tish tugmasi bor.
-- Fayl: `public/qollanma/dokon-ochish-3.mp4`. Almashtirilsa raqami oshiriladi (`-4`), `GuideVideo.tsx` da nom, uzunlik va bo‘lim soniyalari yangilanadi. Tarif narxi, sinov kuni yoki joylar soni o‘zgarsa, video ham eskiradi.
+- Fayl: `public/qollanma/dokon-ochish-4.mp4`. Almashtirilsa raqami oshiriladi (`-4`), `GuideVideo.tsx` da nom, uzunlik va bo‘lim soniyalari yangilanadi. Tarif narxi, sinov kuni yoki joylar soni o‘zgarsa, video ham eskiradi.
 - Ariza oynasida har bosqich endi tepasidan ochiladi.
 
 ## 61. Jonli sayt tekshiruvi (045)
@@ -804,3 +804,10 @@ Ariza yuborilgach (`/pricing/` va `/panel/`) “Ilovani o‘rnating: yopiq bo‘
 - Bitta Wi-Fi’dan hamma do‘konga jami chegara 25 → 60 (bitta do‘konga 20).
 - Tashrif statistikasi: Cloudflare → Analytics → Web analytics (`src/lib/stats-script.ts`). Faqat bosh, do‘kon, tariflar va yordam sahifalari.
 - 051: PRO panel ulangan sotuvchi va kuryer telefonini to‘g‘ri ko‘rsatadi.
+
+## 72. 29-dekabr: parollar, 3 qadam, xato xabari (053)
+
+- **Parol so‘ralmaydi.** Do‘kon egasi faqat ism va telefon yozadi. Ariza yuborilgach sayt 4 ta parol yaratib, bitta oynada ko‘rsatadi (`NewPasswords.tsx`, `lib/pass-pack.ts`). Bazada shifrlangan. Ochiq matni “Saqlab oldim” deguncha faqat o‘sha telefonda turadi, keyin o‘chadi.
+- **Birinchi 3 qadam** (`FirstSteps.tsx`): PRO va Admin panelida taom, yetkazish narxi, QR. Uchalasi tugasa qayta chiqmaydi.
+- **Ishchiga yuborish:** Admin → Parollar. Telegram orqali faqat havola ketadi.
+- **Xato Telegramga:** `log_client_error` yangi xatoda `admin-bot`ga `site_error` yuboradi. Bir xil xato kuniga 1 marta, jami ko‘pi bilan 5 ta.

@@ -13,6 +13,7 @@ import { STATS_SCRIPT } from '@/lib/stats-script';
 import { RESCUE_SCRIPT } from '@/lib/rescue-script';
 import { INSTALL_SCRIPT } from '@/lib/install-script';
 import { OLD_SCRIPT } from '@/lib/old-script';
+import { NewPasswords } from '@/components/NewPasswords';
 import { ConfirmHost, RouteFade, Toasts } from '@/components/ui';
 
 const SITE = (process.env.NEXT_PUBLIC_SITE_URL || 'https://yetkazgo.com').replace(/\/$/, '');
@@ -69,6 +70,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <Footer />
           <MobileNav />
           <LocationModal />
+          <NewPasswords />
           <ConfirmHost />
         </LangGate></AppProvider>
       </body>

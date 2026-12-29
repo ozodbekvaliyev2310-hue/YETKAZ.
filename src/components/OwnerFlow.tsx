@@ -5,8 +5,8 @@ import { TIcon } from './Icons';
 import type { Store } from '@/lib/types';
 
 /**
- * Kafe egasi parolni ariza yuborishdan OLDIN qo'yadi (026). Bu kalit faqat eski, parolsiz yuborilgan arizalar uchun:
- * u shu brauzerda turadi va parol qo'yilgan zahoti o'chiriladi.
+ * Kafe egasining sayt yaratgan PRO paroli: ariza tugaguncha shu brauzerda turadi (chiqib ketsa ham davom etadi)
+ * va egasi parollarni saqlab olgach o'chiriladi.
  */
 const KEY = 'yetkaz_owner_v1';
 export interface OwnerKey { phone: string; key: string }
@@ -19,7 +19,7 @@ export const ownerKey = {
 
 const isPaid = (s: Store) => !!s.plan_paid_until && new Date(s.plan_paid_until).getTime() > nowMs();
 const STEPS: [string, string][] = [
-  ['Parollar qo‘yildi', 'PRO panelga raqamingiz va parolingiz bilan kirasiz'],
+  ['Parollar yaratildi', 'PRO panelga raqamingiz va parolingiz bilan kirasiz'],
   ['Ariza yuborildi', 'Kafe ma’lumotlari bizda'],
   ['Tarif tasdiqlanadi', 'To‘lov chekini Telegramda yuborasiz, admin tasdiqlaydi'],
   ['Panel ochiladi', 'Taom qo‘shib, buyurtma qabul qilasiz'],

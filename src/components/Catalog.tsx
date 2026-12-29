@@ -425,6 +425,9 @@ async function withDpi(b: Blob, dpi: number): Promise<Blob> {
 }
 
 /** QR amallari: yuklab olish (SVG / PNG / stol kartasi), havoladan nusxa, Telegramda ulashish — QR oyna va "do'kon ochildi" kartasi uchun bitta joyda */
+/** QR fayl shu telefonda yuklab olingan: "Birinchi 3 qadam"dagi belgi uchun */
+export const QR_TAKEN = 'yetkaz:qr-olindi';
+export const qrTaken = (slug: string) => { try { return localStorage.getItem('yetkaz_qr_olindi_' + slug) === '1'; } catch { return false; } };
 export function useQrActions(store: QrStore) {
   const { toast } = useApp();
   const link = storeLink(store.slug);
@@ -456,6 +459,7 @@ export function useQrActions(store: QrStore) {
       } else {
         save(await qrPoster(store, link), store.slug + '-eshik-kassa-qr.png');
       }
+      if (format !== 'start') { try { localStorage.setItem('yetkaz_qr_olindi_' + store.slug, '1'); } catch { /* */ } window.dispatchEvent(new Event(QR_TAKEN)); }
       toast(format === 'start' ? 'Boshlash varag‘i yuklab olindi. A4 da chiqarib, jamoaga bering' : format === 'card' ? 'QR vizitka yuklab olindi. Bosmaxonaga shu faylni bering' : format === 'poster' ? 'Eshik va kassa uchun QR yuklab olindi. A5 yoki A4 qilib chiqaring' : format === 'sheet' ? 'Stol QR varag‘i yuklab olindi. A4 da chiqarib, chiziqdan kesing' : tf('QR {0} yuklab olindi', format.toUpperCase()));
     } catch { toast('Yuklab bo‘lmadi', 'error'); }
   };

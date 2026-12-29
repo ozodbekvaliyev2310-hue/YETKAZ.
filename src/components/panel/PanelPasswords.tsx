@@ -79,7 +79,9 @@ export function PanelPasswords({ store, onChange }: { store: Store; onChange?: (
             ) : (
               <div className="pw-acts">
                 <button type="button" className={'btn ' + (has ? 'btn-outline' : 'btn-primary')} onClick={() => { setEdit(p.key); setPass(''); setErr(''); }}>{has ? 'Parolni almashtirish' : 'Parol qo‘yish'}</button>
-                {has && <button type="button" className="btn btn-soft" onClick={() => share(p.key, p.title)}>Havolasini yuborish</button>}
+                {has && p.key === 'admin' && <button type="button" className="btn btn-soft" onClick={() => share(p.key, p.title)}>Havolasini yuborish</button>}
+                {has && p.key !== 'admin' && <a className="btn btn-telegram" href={'https://t.me/share/url?url=' + encodeURIComponent(siteUrl() + doorPath(store.slug, p.key)) + '&text=' + encodeURIComponent(tf('«{0}»: {1} paneli. Havolani oching va parolni yozing.', store.name, p.title))} target="_blank" rel="noopener noreferrer"><TIcon name="brand-telegram" size={17} />Ishchiga yuborish</a>}
+                {has && p.key !== 'admin' && <p className="hint" style={{ width: '100%' }}>Faqat havola ketadi. Parolni ishchiga o‘zingiz ayting.</p>}
               </div>
             )}
           </div>

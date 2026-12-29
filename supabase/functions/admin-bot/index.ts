@@ -8,6 +8,7 @@
 //        { event: 'new_app',  store_id } — yangi ariza → Super Admin(lar)ga tugmali xabar
 //        { event: 'approved', store_id } — ariza tasdiqlandi → kafe egasiga "ishga tushdi"
 //        { event: 'limit', items } — rasm yoki baza joyi 80% dan oshdi → Super Admin'ga (047)
+//        { event: 'site_error', msg, page, device } — mijozda sahifa buzildi → Super Admin'ga (053, kuniga ko'pi bilan 5 ta)
 //   2) Bir martalik sozlash (sarlavha x-cron-secret): { event: 'setup' } — botni shu funksiyaga ulaydi, menyusi va tavsifini yozadi (034: baza o'zi chaqiradi)
 //   3) Telegram'dan (webhook, sarlavha X-Telegram-Bot-Api-Secret-Token): tugma bosilishi, /start, /holat, /stop
 //
@@ -147,6 +148,17 @@ async function onLimit(items: Limit[]) {
     '\n\nTo‘lib qolsa yangi rasm yoki zakaz saqlanmasligi mumkin. Yopilgan do‘konlarni o‘chiring yoki Supabase’da pullik tarifga o‘ting (Billing → Upgrade). O‘tgach, Sozlamalarda chegarani oshiring.';
   let sent = 0;
   for (const chat of (data as (number | string)[] | null) || []) if (await say(chat, text, [[{ text: 'Sozlamalarni ochish', url: SITE_URL + '/admin/?b=settings' }]])) sent++;
+  return json({ sent });
+}
+
+/** Saytda xato chiqdi (053) → Super Admin'ga. Matn begona telefondan keladi: <code> ichida, havola bo'lib ochilmaydi */
+async function onSiteError(msg: string, page: string, device: string) {
+  if (!msg) return json({ sent: 0 });
+  const { data } = await db.rpc('admin_telegram_chats');
+  const phone = /iPhone|iPad/.test(device) ? 'iPhone' : /Android/.test(device) ? 'Android' : /Windows|Macintosh|Linux/.test(device) ? 'Kompyuter' : 'Noma’lum';
+  const text = `🛠 <b>YETKAZ: saytda xato chiqdi</b>\n\nSahifa: <code>${esc(page || '/')}</code>\nQurilma: ${phone}\nXato: <code>${esc(msg.slice(0, 250))}</code>\n\nShu xabarni nusxalab Claude’ga yuboring, tuzatib beradi. Bir xil xato kuniga 1 marta keladi.`;
+  let sent = 0;
+  for (const chat of (data as (number | string)[] | null) || []) if (await say(chat, text)) sent++;
   return json({ sent });
 }
 
@@ -322,9 +334,10 @@ Deno.serve(async (req) => {
 
   // Bazadan yoki sozlash
   if (!(await matches(req.headers.get('x-cron-secret') ?? '', (k) => k))) return json({ error: 'Ruxsat yo‘q' }, 401);
-  let event = '', storeId = '', items: Limit[] = [];
-  try { const b = await req.json(); event = String(b?.event || ''); storeId = String(b?.store_id || ''); if (Array.isArray(b?.items)) items = b.items; } catch { /* */ }
+  let event = '', storeId = '', items: Limit[] = [], body: Record<string, unknown> = {};
+  try { const b = await req.json(); body = b ?? {}; event = String(b?.event || ''); storeId = String(b?.store_id || ''); if (Array.isArray(b?.items)) items = b.items; } catch { /* */ }
   if (event === 'setup') return setup();
+  if (event === 'site_error') return onSiteError(String(body.msg || ''), String(body.page || ''), String(body.device || ''));
   if (event === 'limit') return items.length ? onLimit(items.slice(0, 5)) : json({ sent: 0 });
   if (!UUID.test(storeId)) return json({ error: 'store_id kerak' }, 400);
   if (event === 'new_app') return onNewApp(storeId);

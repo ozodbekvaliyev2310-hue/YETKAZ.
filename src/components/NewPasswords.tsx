@@ -1,0 +1,75 @@
+'use client';
+
+import { tf } from '@/lib/i18n';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useApp } from '@/lib/app';
+import { copyText } from '@/lib/copy';
+import { prettyPhone, siteUrl } from '@/lib/format';
+import { isLost } from '@/lib/sure';
+import { PANELS } from '@/lib/panels';
+import { PASS_EVENT, passPack, type PassPack } from '@/lib/pass-pack';
+import { errText, supabase } from '@/lib/supabase';
+import { TIcon } from './Icons';
+import { ownerKey } from './OwnerFlow';
+import { Modal, ModalHead } from './ui';
+
+/** Ariza yuborilgach: 4 ta parol bitta oynada. "Saqlab oldim" deyilguncha har kirganda yana chiqadi */
+export function NewPasswords() {
+  const { session, ask, toast } = useApp();
+  const uid = session?.user.id;
+  const [p, setP] = useState<PassPack | null>(null);
+  const [copied, setCopied] = useState('');
+  useEffect(() => { const f = () => setP(passPack.get(uid)); f(); window.addEventListener(PASS_EVENT, f); return () => window.removeEventListener(PASS_EVENT, f); }, [uid]);
+
+  // Ariza ketgan, lekin parollarni saqlash javobi uzilib qolgan bo'lsa — o'zi tugatadi
+  const busy = useRef(false), tries = useRef(0);
+  const waiting = !!p && !p.ready;
+  const finish = useCallback(async () => {
+    const v = passPack.get(uid);
+    if (!v || v.ready || busy.current || tries.current > 60) return;
+    busy.current = true;
+    try {
+      const { data, error } = await supabase.from('stores').select('id').eq('owner_id', v.uid).maybeSingle();
+      if (error || !data) { tries.current++; return; } // ariza hali yuborilmagan
+      const r = await supabase.rpc('set_panel_passwords', { p_admin: v.admin, p_sotuvchi: v.sotuvchi, p_kuryer: v.kuryer });
+      if (!r.error || /Parollar qo.yilgan/.test(r.error.message || '')) passPack.set({ ...v, ready: true });
+      else if (!isLost(r.error)) { passPack.clear(); toast(tf('Panel parollari saqlanmadi: {0}. Profil sahifasida Admin parolini qo‘ying, qolganini Admin panelda', errText(r.error)), 'error'); }
+    } finally { busy.current = false; }
+  }, [uid, toast]);
+  useEffect(() => {
+    if (!waiting) return;
+    const t = setInterval(finish, 5000), one = setTimeout(finish, 1500);
+    window.addEventListener('yetkaz:online', finish);
+    return () => { clearInterval(t); clearTimeout(one); window.removeEventListener('yetkaz:online', finish); };
+  }, [waiting, finish]);
+
+  if (!p?.ready) return null;
+  const rows = (['pro', 'admin', 'sotuvchi', 'kuryer'] as const).map((k) => ({ k, info: PANELS.find((x) => x.key === k)!, pass: p[k] }));
+  const copy = async (id: string, text: string) => {
+    if (await copyText(text)) { setCopied(id); setTimeout(() => setCopied((c) => (c === id ? '' : c)), 1800); } else toast('Nusxalab bo‘lmadi. Skrinshot oling', 'error');
+  };
+  const all = [tf('«{0}» — YETKAZ parollari', p.name), ...rows.map((r) => r.info.title + ': ' + (r.k === 'pro' ? prettyPhone(p.phone) + (r.pass ? ' • ' + r.pass : '') : r.pass)), siteUrl()].join('\n');
+  const close = async () => {
+    if (!(await ask('Parollarni saqlab oldingizmi? Ular qayta ko‘rsatilmaydi.', 'Ha, saqlab oldim'))) return;
+    passPack.clear(); ownerKey.clear(); setP(null);
+  };
+  return (
+    <Modal open onClose={close}>
+      <div className="col g-3 np">
+        <ModalHead title="4 ta parolingiz tayyor" sub={p.name} onClose={close} />
+        <div className="notice red"><strong>Parollarni saqlab oling, ular qayta ko‘rsatilmaydi.</strong></div>
+        {rows.map((r) => (
+          <div key={r.k} className="np-row">
+            <span className="door-ic"><TIcon name={r.info.icon} size={20} sw={1.9} /></span>
+            <span className="door-txt"><strong>{r.info.title}</strong><span>{r.info.text}</span>{r.k === 'pro' && <span className="tabular">{prettyPhone(p.phone)}</span>}</span>
+            {r.pass ? <><code id={'np-' + r.k} data-raw="">{r.pass}</code><button type="button" className="btn btn-outline btn-sm" onClick={() => copy(r.k, r.pass as string)}>{copied === r.k ? 'Nusxalandi ✓' : 'Nusxalash'}</button></>
+              : <em>O‘zingiz qo‘ygan parol</em>}
+          </div>
+        ))}
+        <button type="button" className="btn btn-soft" onClick={() => copy('all', all)}>{copied === 'all' ? 'Nusxalandi ✓' : 'Hammasini nusxalash'}</button>
+        <p className="hint">Sotuvchi va kuryer parolini ishchilaringizga o‘zingiz aytasiz. Keyin istalgan payt almashtirsa bo‘ladi: PRO parolini Profilda, qolganini Admin panelda.</p>
+        <button type="button" className="btn btn-primary" onClick={close}>Saqlab oldim</button>
+      </div>
+    </Modal>
+  );
+}
