@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { langWaiting } from './i18n';
-import { ALIVE_KEY, HOUR, PAGES, PATH_KEY, RESUME_HOURS } from './resume-script';
+import { ALIVE_KEY, HOUR, PAGES, PANELS, PATH_KEY, RESUME_HOURS } from './resume-script';
 
 /**
  * "Chiqib ketgan joyidan davom etish" — hammasi faqat shu qurilmada (localStorage) saqlanadi.
@@ -42,7 +42,8 @@ export function launchPath(): string {
   try {
     if (sessionStorage.getItem(ALIVE_KEY)) return '/';
     sessionStorage.setItem(ALIVE_KEY, '1');
-    return readResume()?.path || '/';
+    const p = readResume()?.path || '/';
+    return new RegExp('^/(' + PANELS + ')/(\\?|$)').test(p) ? p : '/';
   } catch { return '/'; }
 }
 

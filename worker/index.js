@@ -1,11 +1,16 @@
 /**
- * Faqat video uchun. Cloudflare statik fayllari "Range" so'roviga butun faylni qaytaradi, iPhone (Safari) esa bunday videoni ochmaydi.
+ * Uch ish: 1) video bo'laklari; 2) do'kon havolasi Telegram, Instagram kabi joyga tashlansa do'kon nomi va rasmi chiqadi;
+ * 3) sitemap.xml ga ochiq do'konlar qo'shiladi. Odamlarga do'kon sahifasi o'zgarishsiz, kutmasdan beriladi.
+ *
+ * Video: Cloudflare statik fayllari "Range" so'roviga butun faylni qaytaradi, iPhone (Safari) esa bunday videoni ochmaydi.
  * Video yig'ishda 1 MB dan bo'linadi (scripts/video-bolak.mjs); so'ralgan joyi shu bo'laklardan ulab beriladi.
  * Boshqa hamma sahifa va fayllar bu kodga kirmaydi (wrangler.jsonc → run_worker_first).
  */
 export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
+    if (url.pathname === '/store/') return shop(req, env, url);
+    if (url.pathname === '/sitemap.xml') return siteMap(req, env, url);
     const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.get('range') || '');
     if (!range || (!range[1] && !range[2]) || !/^\/qollanma\/[\w-]+\.mp4$/.test(url.pathname)) return withRanges(await env.ASSETS.fetch(req));
     const get = (p) => env.ASSETS.fetch(new Request(url.origin + url.pathname.replace('/qollanma/', '/qollanma/bolak/') + '/' + p));
@@ -36,4 +41,40 @@ export default {
     return new Response(readable, { status: 206, headers });
   },
 };
+
+const BOT = /bot|crawl|spider|facebookexternalhit|facebookcatalog|whatsapp|telegram|viber|vkshare|skype|preview|embed/i;
+/** Ochiq kalit bilan faqat ochiq do'konlar o'qiladi (bazadagi qoida). Baza javob bermasa — null, sahifa oddiy holicha beriladi */
+async function stores(env, query) {
+  try {
+    const r = await fetch(env.SB_URL + '/rest/v1/stores?status=eq.APPROVED&' + query, { headers: { apikey: env.SB_KEY, Authorization: 'Bearer ' + env.SB_KEY }, signal: AbortSignal.timeout(3000) });
+    return r.ok ? await r.json() : null;
+  } catch { return null; }
+}
+async function shop(req, env, url) {
+  const page = await env.ASSETS.fetch(req);
+  const slug = url.searchParams.get('slug') || '';
+  if (page.status !== 200 || !/^[a-z0-9-]{1,120}$/.test(slug) || !BOT.test(req.headers.get('user-agent') || '')) return page;
+  const s = (await stores(env, 'select=name,category,description,district,banner_url,logo_url&limit=1&slug=eq.' + slug))?.[0];
+  if (!s) return page;
+  const title = s.name + ' — YETKAZ', link = url.origin + '/store/?slug=' + slug;
+  const text = [[s.category, s.district].filter(Boolean).join(', '), (s.description || '').replace(/\s+/g, ' ').trim() || 'Menyuni ko‘ring va onlayn buyurtma bering'].filter(Boolean).join('. ').slice(0, 200);
+  const img = s.banner_url || s.logo_url;
+  const set = (v) => ({ element(e) { e.setAttribute('content', v); } });
+  let w = new HTMLRewriter()
+    .on('title', { element(e) { e.setInnerContent(title); } })
+    .on('meta[name="description"],meta[property="og:description"],meta[name="twitter:description"]', set(text))
+    .on('meta[property="og:title"],meta[name="twitter:title"]', set(title))
+    .on('head', { element(e) { const u = link.replace(/&/g, '&amp;'); e.append(`<link rel="canonical" href="${u}"/><meta property="og:url" content="${u}"/>`, { html: true }); } });
+  if (img) w = w.on('meta[property="og:image"],meta[name="twitter:image"]', set(img)).on('meta[property="og:image:alt"]', set(s.name))
+    .on('meta[property="og:image:width"],meta[property="og:image:height"]', { element(e) { e.remove(); } });
+  const h = new Headers(page.headers); h.delete('ETag'); h.set('Cache-Control', 'no-cache'); h.set('Vary', 'User-Agent');
+  return w.transform(new Response(page.body, { status: 200, headers: h }));
+}
+async function siteMap(req, env, url) {
+  const page = await env.ASSETS.fetch(new Request(url.origin + '/sitemap.xml'));
+  const list = page.status === 200 ? await stores(env, 'select=slug&order=slug&limit=1000') : null;
+  if (!list?.length) return page;
+  const add = list.filter((s) => /^[a-z0-9-]+$/.test(s.slug)).map((s) => `<url><loc>${url.origin}/store/?slug=${s.slug}</loc><changefreq>daily</changefreq><priority>0.8</priority></url>\n`).join('');
+  return new Response((await page.text()).replace('</urlset>', add + '</urlset>'), { headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=3600', 'X-Content-Type-Options': 'nosniff' } });
+}
 function withRanges(r) { const h = new Headers(r.headers); if (r.status === 200) h.set('Accept-Ranges', 'bytes'); return new Response(r.body, { status: r.status, headers: h }); }

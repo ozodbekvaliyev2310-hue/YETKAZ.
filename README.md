@@ -785,3 +785,10 @@ Arizada va Kafe sozlamalarida har tuman qatorida “Mahallani tanlash” bor: bu
 20. Platforma kartasi raqami to‘g‘rilandi (`PLATFORM_CARD`).
 
 Egasi tanlagan 2 o‘zgarish: rad sababi mijoz xabarida; bitta Wi-Fi’dan bitta do‘konga chegara 8 → 20.
+
+## 69. 29-dekabr: bosh sahifa va do‘kon havolasi
+
+- `yetkazgo.com` yozilsa mijozga doim bosh sahifa ochiladi. Oxirgi ish panelini ochgan xodimga o‘sha panel chiqadi (`src/lib/resume-script.ts`, `PANELS`).
+- Do‘kon havolasi Telegram kabi joyga tashlansa do‘kon nomi, turi va rasmi chiqadi (`worker/index.js`, `shop`).
+- `/sitemap.xml` ga ochiq do‘konlar o‘zi qo‘shiladi (`siteMap`).
+- Worker’ga ikkita ochiq qiymat kerak: `SB_URL`, `SB_KEY` (anon). `run_worker_first`: `/qollanma/*.mp4`, `/store/`, `/sitemap.xml`.
