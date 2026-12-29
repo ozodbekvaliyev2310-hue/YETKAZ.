@@ -13,7 +13,13 @@ export function Crash({ error }: { error: Error }) {
     if (!isOldFile(error)) { report('sahifa ochilmadi', error); return; }
     let last = 0;
     try { last = Number(sessionStorage.getItem(KEY)) || 0; sessionStorage.setItem(KEY, String(Date.now())); } catch { last = Date.now(); }
-    if (Date.now() - last > 60_000) window.location.reload(); else setWait(false);
+    if (Date.now() - last <= 60_000) { setWait(false); return; }
+    // Yangilash paytida kirgan bo'lsa "topilmadi" javobi telefon xotirasida qolib ketadi: buzuq fayl xotirani chetlab qayta olinadi, keyin sahifa ochiladi
+    const bad = /\/_next\/static\/[^\s'")]+/.exec(error.message || '')?.[0];
+    const files = bad ? [bad] : [...document.scripts].map((x) => x.src).filter((x) => x.includes('/_next/static/'));
+    const again = () => window.location.reload();
+    const t = setTimeout(again, 8000);
+    Promise.all(files.map((f) => fetch(f, { cache: 'reload' }).catch(() => undefined))).then(() => { clearTimeout(t); again(); });
   }, [error]);
   if (wait) return <div style={{ padding: 40, textAlign: 'center' }}>Sayt yangilandi, qayta ochilmoqda...</div>;
   return (
