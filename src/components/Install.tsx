@@ -101,6 +101,7 @@ async function askPhone(done: () => void): Promise<boolean> {
   }
 }
 
+let asked = false; // til almashsa sahifa qayta chiziladi: ?ornat=1 bilan kelgani shu yerda eslab qolinadi
 /** Butun sayt uchun bitta oyna. Safari yoki Chrome'ga ?ornat=1 bilan o'tkazilgan odamga o'zi ochiladi */
 export function InstallHost() {
   const kind = useInstall();
@@ -113,12 +114,13 @@ export function InstallHost() {
     if (u.searchParams.has(ASK)) {
       u.searchParams.delete(ASK);
       window.history.replaceState(window.history.state, '', u.pathname + u.search + u.hash);
-      if (installKind() !== 'installed') setOpen({ staff: false });
+      asked = true;
     }
+    if (asked && installKind() !== 'installed') setOpen({ staff: false });
     return () => window.removeEventListener(OPEN, f);
   }, []);
   if (!open || kind === 'installed') return null;
-  const close = () => setOpen(null);
+  const close = () => { asked = false; setOpen(null); };
   const now = async () => { if (await askPhone(() => toast('YETKAZ o‘rnatilmoqda — belgisi telefon ekranida chiqadi'))) close(); };
   return createPortal(
     <Modal open onClose={close}>
