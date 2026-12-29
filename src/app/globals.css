@@ -1837,6 +1837,7 @@ body { overflow: visible; }
 .qm-time { display: flex; gap: 8px; padding: 0 0 9px; }
 .qm-time .select, .qm-time .input { height: 40px; font-size: 13.5px; min-width: 0; flex: 1; }
 
+.lay-box { padding: 16px; }
 .lay-pick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .lay { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 12px 8px; border-radius: 14px; border: 2px solid var(--line); background: var(--surface); text-align: center; }
 .lay.on { border-color: var(--green); background: var(--green-soft); }

@@ -532,11 +532,11 @@ Huquq tekshiruvi har qator uchun emas, so‘rov boshida bir marta bajariladi —
 
 **O'rnatish:** yangi `supabase/ORNATISH/1_asosiy.sql` ni SQL Editor'da qayta ishga tushiring (eski ma'lumot o'chmaydi), keyin `3_tekshiruv.sql`.
 
-**Do'kon ko'rinishi (faqat Super Admin).** Arizani tasdiqlash oynasida va Moderatsiya → do'kon → "Ko'rinish" tugmasida:
+**Do'kon ko'rinishi (058 dan do'kon egasi tanlaydi).** PRO panelida va Admin → Do'kon sozlamalarida:
 - A: katta rasm, qatorda 1 ta, bo'limlar chiqmaydi. Do‘kon va oshxonaga tavsiya.
 - B: qatorda 2 ta, bo'limlar hammasi ko'rinadi. "Do'kon" turiga tavsiya.
 - `stores.layout` bo'sh bo'lsa, do'kon eski ko'rinishida qoladi. Almashtirilsa mahsulot, rasm va bo'limlar o'zgarmaydi.
-- Do‘kon egasida bu ustunni yozish huquqi yo'q, `admin_set_store_layout` esa faqat `super_admin` uchun ishlaydi.
+- Ustunni to'g'ridan-to'g'ri yozib bo'lmaydi: egasi va Admin paneli `store_set_layout` orqali o'zgartiradi. Yangi do'kon tasdiqlanganda turiga mosi o'zi qo'yiladi (`stores_first_layout_trg`).
 
 **Rasmlar.** Birinchi rasm avvalgidek `products.image_url`, 2- va 3-rasm `products.extra_images` (baza 4-rasmni qabul qilmaydi). 2- va 3-rasm mijoz surgandagina yuklanadi. Almashtirilgan, o'chirilgan yoki saqlanmagan rasm ombordan o'chadi (`PhotoSlots.tsx`, `ProductsAdmin`).
 
@@ -849,3 +849,8 @@ Ariza yuborilgach (`/pricing/` va `/panel/`) “Ilovani o‘rnating: yopiq bo‘
 - **Qisqa havola:** `yetkazgo.com/<nomi>` → `worker/index.js` do‘konga olib boradi; eski `/store/?slug=` va QR kodlar ham ishlaydi. Cloudflare’da `not_found_handling: none` bo‘lishi shart.
 - **Yetkazish:** Sotuvchi panelida `DeliveryBoard.tsx`: kuryer bo‘lmasa sotuvchi o‘zi yetkazadi.
 - **Trafik:** jonli aloqa ishlasa zaxira so‘rovlar daqiqada 1–2 marta, fon oynada to‘xtaydi.
+
+## 78. Ko‘rinishni egasi tanlaydi, sotuvchi boshidan oxirigacha yetkazadi (058)
+
+- Qatorda 1 ta yoki 2 ta: PRO panelida va Admin → Do‘kon sozlamalarida (`LayoutCard`, `store_set_layout`). 7-panelda bu tanlov yo‘q.
+- Sotuvchi → Yetkazish: qabul qilish, tayyorlash, yo‘lga chiqish va topshirish bitta joyda (`DeliveryBoard.tsx`).

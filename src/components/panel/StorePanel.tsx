@@ -32,7 +32,7 @@ import { OptionRows } from '../OptionRows';
 import { priceText, readRows, toRows, type OptRow } from '@/lib/options';
 import { guessSection, productArt, storeArt } from '@/lib/art';
 import { NotifyToggle } from './NotifyToggle';
-import { SoundButton } from '../OrderBell';
+import { ORDER_DONE, SoundButton } from '../OrderBell';
 import { getPaper, printTicket, setPaper, type Paper } from '@/lib/ticket';
 import { TIcon } from '../Icons';
 import { QuickMenu } from './QuickMenu';
@@ -128,7 +128,7 @@ export function OrdersBoard({ store, onNewCount, view = false }: { store: Store;
     setBusyId(null);
     if (error) { toast(errText(error), 'error'); refresh(); return false; }
     toast(orderNo(o.id) + ' → ' + tr(s === 'RAD_ETILDI' && o.pickup && o.status === 'TAYYOR' ? 'Kelmadi' : s === 'RAD_ETILDI' && o.status === 'ON_THE_WAY' ? 'Mijoz olmadi' : statusOf(o, s)));
-    refresh();
+    refresh(); window.dispatchEvent(new Event(ORDER_DONE));
     return true;
   };
 
@@ -137,7 +137,7 @@ export function OrdersBoard({ store, onNewCount, view = false }: { store: Store;
     const { error } = await supabase.rpc('confirm_call', { p_order_id: o.id });
     setBusyId(null);
     if (error) toast(errText(error), 'error'); else toast(orderNo(o.id) + ' → ' + STATUS_LABEL.TASDIQLANDI);
-    refresh();
+    refresh(); window.dispatchEvent(new Event(ORDER_DONE));
   };
   const release = async (o: Order) => {
     if (!(await ask(o.courier_id ? tf('{0}: {1} buyurtmadan olinsinmi? Boshqa kuryerlarga yana jiringlaydi.', orderNo(o.id), o.courier_name || 'Kuryer') : tf('{0} kuryerlarga berilsinmi?', orderNo(o.id)), o.courier_id ? 'Kuryerni almashtirish' : 'Kuryerga berish'))) return;

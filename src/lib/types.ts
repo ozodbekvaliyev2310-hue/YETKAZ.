@@ -57,7 +57,7 @@ export interface DeliveryMfy { name: string; fee: number | null }
 /** Yetkazish tumani: fee bo'sh — asosiy narx; mfys bo'sh yoki yo'q — butun tuman */
 export interface DeliveryArea { district_id: number; fee: number | null; mfys?: DeliveryMfy[] | null }
 
-/** Do'kon sahifasida mahsulotlar: A — katta rasm, qatorda 1 ta; B — qatorda 2 ta (025, faqat Super Admin tanlaydi) */
+/** Do'kon sahifasida mahsulotlar: A — katta rasm, qatorda 1 ta; B — qatorda 2 ta (025; 058 dan do'kon egasi tanlaydi) */
 export type StoreLayout = 'A' | 'B';
 
 export interface Store {

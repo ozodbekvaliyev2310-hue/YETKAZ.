@@ -23,6 +23,7 @@ import { PlatformPay } from '@/components/PlatformPay';
 import { FrozenScreen, useFrozen } from '@/components/panel/Frozen';
 import { DeliveryBoard } from '@/components/panel/DeliveryBoard';
 import { LinkCard } from '@/components/panel/LinkCard';
+import { LayoutCard } from '@/components/panel/LayoutPick';
 import { FirstSteps } from '@/components/panel/FirstSteps';
 import { OwnerNotice } from '@/components/panel/OwnerNotice';
 import { TelegramReminders } from '@/components/panel/TelegramReminders';
@@ -185,6 +186,7 @@ export default function SellerPage() {
           {store.status === 'PENDING' && <div className="notice">Do‘kon hali tasdiqlanmagan. Tasdiqlangach panellar to‘liq ishlaydi.</div>}
           {store.status === 'APPROVED' && <FirstSteps store={store} />}
           {store.status === 'APPROVED' && <LinkCard store={store} />}
+          {store.status === 'APPROVED' && <LayoutCard key={'k' + store.layout} store={store} onSaved={loadStore} />}
           <ProMonth />
           <ProBoard />
           <PayoutSettings storeId={store.id} />
@@ -202,7 +204,7 @@ export default function SellerPage() {
       {section === 'orders' && boss && store.status === 'APPROVED' && <FirstSteps store={store} admin onSettings={() => { setSection('store'); window.scrollTo({ top: 0 }); }} />}
       {section === 'orders' && boss && store.status === 'APPROVED' && <StoreAlertWarn />}
       {section === 'delivery' && <DeliveryBoard store={store} />}
-      {section === 'store' && store.status === 'APPROVED' && <LinkCard store={store} />}
+      {section === 'store' && store.status === 'APPROVED' && <div className="col g-4"><LinkCard store={store} /><LayoutCard key={'k' + store.layout} store={store} onSaved={loadStore} /></div>}
       {section === 'orders' && <OrdersBoard store={store} onNewCount={setNewCount} view={!sells} />}
       {/* Yordamchi kartalar buyurtmalardan keyin — ish paytida birinchi bo'lib buyurtma ko'rinadi */}
       {section === 'orders' && <div className="after-orders">{boss ? <TelegramReminders hideWhenLinked kind="admin" /> : <AlertSetup place="bottom" />}</div>}

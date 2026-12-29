@@ -10,9 +10,19 @@ import { Empty, ErrorBox, Loader } from '../ui';
 import { TIcon } from '../Icons';
 import { OrderItems } from '../OrderItems';
 import { RouteLink } from '../RouteLink';
+import { ORDER_DONE } from '../OrderBell';
+
+const STEPS: OrderStatus[] = ['YANGI', 'TASDIQLANDI', 'TAYYORLANMOQDA', 'TAYYOR', 'ON_THE_WAY'];
+/** Yo'lga chiqquncha: bitta bosish — bitta qadam */
+const NEXT: Partial<Record<OrderStatus, [OrderStatus, string]>> = {
+  YANGI: ['TASDIQLANDI', 'Qabul qilaman'],
+  TASDIQLANDI: ['TAYYORLANMOQDA', 'Tayyorlashni boshlash'],
+  TAYYORLANMOQDA: ['TAYYOR', 'Tayyor bo‘ldi'],
+  TAYYOR: ['ON_THE_WAY', 'O‘zim yetkazaman — yo‘lga chiqdim'],
+};
 
 /**
- * Sotuvchi panelidagi "Yetkazish" (057): tayyor va yo'ldagi zakazlar, mijoz joyi, olinadigan pul.
+ * Sotuvchi panelidagi "Yetkazish" (057): qabul qilishdan yetkazishgacha bitta joyda — mijoz joyi, olinadigan pul, har zakazda bitta keyingi tugma.
  * Kuryer bo'lmasa sotuvchi o'zi yetkazadi; kuryer olgan bo'lsa kimda ekani va telefoni ko'rinadi. Holatlarni baza tekshiradi (set_order_status).
  */
 export function DeliveryBoard({ store }: { store: Store }) {
@@ -20,9 +30,14 @@ export function DeliveryBoard({ store }: { store: Store }) {
   const [list, setList] = useState<Order[] | null>(null);
   const [bad, setBad] = useState('');
   const [busy, setBusy] = useState<number | null>(null);
+  const [needCall, setNeedCall] = useState<number[]>([]); // yangi raqam: avval gaplashish kerak (baza hisoblaydi)
   const load = useCallback(async () => {
-    const { data, error } = await supabase.from('orders').select('*, order_items(*)').eq('store_id', store.id).eq('pickup', false).in('status', ['TAYYOR', 'ON_THE_WAY']).order('created_at').limit(50);
+    const { data, error } = await supabase.from('orders').select('*, order_items(*)').eq('store_id', store.id).eq('pickup', false).in('status', STEPS).order('created_at').limit(50);
     if (error) { setBad(errText(error)); return; }
+    if ((data as Order[] | null)?.some((o) => o.status === 'YANGI')) {
+      const r = await supabase.rpc('store_need_calls', { p_store: store.id });
+      if (r.data) setNeedCall((r.data as (number | string)[]).map(Number));
+    }
     setBad(''); setList((data as Order[]) || []);
   }, [store.id]);
   useEffect(() => {
@@ -43,15 +58,24 @@ export function DeliveryBoard({ store }: { store: Store }) {
     const { error } = await supabase.rpc('set_order_status', { p_order_id: o.id, p_status: s, p_reason: null });
     setBusy(null);
     if (error) toast(errText(error), 'error'); else toast(orderNo(o.id) + ' → ' + tr(s === 'RAD_ETILDI' ? 'Mijoz olmadi' : STATUS_LABEL[s]));
-    load();
+    load(); window.dispatchEvent(new Event(ORDER_DONE));
+  };
+
+  const confirmCall = async (o: Order) => {
+    setBusy(o.id);
+    const { error } = await supabase.rpc('confirm_call', { p_order_id: o.id });
+    setBusy(null);
+    if (error) toast(errText(error), 'error'); else toast(orderNo(o.id) + ' → ' + tr(STATUS_LABEL.TASDIQLANDI));
+    load(); window.dispatchEvent(new Event(ORDER_DONE));
   };
 
   if (!list) return bad ? <ErrorBox text={bad} onRetry={load} /> : <Loader kind="list" />;
-  if (!list.length) return <Empty>Yetkaziladigan zakaz yo‘q. Zakazni “Tayyor” qilsangiz, shu yerda chiqadi.</Empty>;
+  if (!list.length) return <Empty>Yetkaziladigan zakaz yo‘q. Yangi zakaz tushsa, shu yerda chiqadi.</Empty>;
   return (
     <div className="col g-3 dl-board">
+      <p className="hint">Rad etish, chek va boshqa amallar “Buyurtmalar” bo‘limida.</p>
       {list.map((o) => {
-        const cash = o.payment_method === 'CASH' && o.payment_status !== 'PAID', off = busy === o.id;
+        const cash = o.payment_method === 'CASH' && o.payment_status !== 'PAID', off = busy === o.id, call = o.status === 'YANGI' && needCall.includes(o.id), next = NEXT[o.status];
         return (
           <div key={o.id} className="card kr-card">
             <div className="between g-2"><strong className="kr-id">{orderNo(o.id)}</strong><span className="badge badge-green">{statusOf(o)}</span></div>
@@ -78,8 +102,11 @@ export function DeliveryBoard({ store }: { store: Store }) {
             </div>
             {o.courier_id ? (
               <div className="notice oc-call"><span>{tj('Kuryer: {0}', <strong>{o.courier_name || 'Kuryer'}</strong>)}</span>{o.courier_phone && <a className="btn btn-outline btn-sm" href={'tel:' + o.courier_phone}>{prettyPhone(o.courier_phone)}</a>}</div>
-            ) : o.status === 'TAYYOR' ? (
-              <button type="button" className="btn btn-primary kr-main" disabled={off} onClick={() => set(o, 'ON_THE_WAY')}>O‘zim yetkazaman — yo‘lga chiqdim</button>
+            ) : call ? (
+              <><p className="oc-tip">Yangi mijoz: avval qo‘ng‘iroq qilib, buyurtmani so‘rang.</p>
+                <button type="button" className="btn btn-primary kr-main" disabled={off} onClick={() => confirmCall(o)}>Gaplashdim, tasdiqlash</button></>
+            ) : next ? (
+              <button type="button" className="btn btn-primary kr-main" disabled={off} onClick={() => set(o, next[0])}>{tr(next[1])}</button>
             ) : (
               <div className="grid-2">
                 <button type="button" className="btn btn-danger-soft" disabled={off} onClick={() => set(o, 'RAD_ETILDI', [tf('{0}: mijoz olmadimi? Buyurtma yopiladi, zaxira qaytmaydi.', orderNo(o.id)), 'Ha, olmadi'])}>Mijoz olmadi</button>

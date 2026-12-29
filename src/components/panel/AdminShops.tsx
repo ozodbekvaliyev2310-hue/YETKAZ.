@@ -106,7 +106,7 @@ export function AdminShops() {
                 : <button type="button" className="btn btn-primary" onClick={() => setAct(s)}>To‘lov qildi — uzaytirish</button>}
               {s.status === 'APPROVED' && <button type="button" className="btn btn-outline" disabled={busy === s.id} onClick={() => remind(s)}><TIcon name="bell" size={17} sw={2} />{busy === s.id ? 'Yuborilmoqda...' : 'Eslatma yuborish'}</button>}
               <a className="btn btn-outline" href={'tel:' + phone} aria-label={tf('Qo‘ng‘iroq: {0}', prettyPhone(phone))}>{tj('{0}Qo‘ng‘iroq', <TIcon name="phone" size={17} sw={2} />)}</a>
-              {!ice && <button type="button" className="btn btn-outline" onClick={() => setSetup(s)}>Tarif va ko‘rinish</button>}
+              {!ice && <button type="button" className="btn btn-outline" onClick={() => setSetup(s)}>Tarif</button>}
               {!ice && <button type="button" className="btn btn-danger-soft" onClick={() => setStatus(s, 'BLOCKED')}><TIcon name="lock" size={17} sw={2} />Muzlatish</button>}
               {s.status === 'BLOCKED' && <button type="button" className="btn btn-danger-soft" disabled={busy === s.id} onClick={() => wipe(s)}><TIcon name="trash" size={17} sw={2} />{busy === s.id ? 'O‘chirilmoqda...' : 'Butunlay o‘chirish'}</button>}
             </div>

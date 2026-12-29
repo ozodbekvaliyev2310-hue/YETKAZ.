@@ -19,6 +19,8 @@ const STOP = 30 * 60000;    // 30 daqiqada javobsiz buyurtma o'zi yopiladi (035)
 const STOP_COURIER = 10 * 60000;
 export const NEW_COUNT = 'yetkaz:yangi-soni';
 export const OPEN_ORDERS = 'yetkaz:buyurtmalar';
+/** Zakaz shu telefonda qabul qilindi: ovoz va qizil belgi darrov to'xtaydi */
+export const ORDER_DONE = 'yetkaz:zakaz-olindi';
 
 /**
  * Buyurtma qo'ng'irog'i: xodim saytning qaysi sahifasida bo'lmasin, yangi buyurtma ovoz va rasm bilan chiqadi.
@@ -93,8 +95,8 @@ export function OrderBell() {
     document.addEventListener('visibilitychange', back);
     // Buyurtmalar ro'yxati ochiq turib ekranga tegilsa — ko'rdi: ovoz to'xtaydi, qabul qilinmasa 3 daqiqadan keyin yana chalinadi
     const saw = () => { if (live.current.onBoard && soundReady() && ringing.current) { stopTune(); } };
-    window.addEventListener('pointerup', saw);
-    return () => { supabase.removeChannel(ch); clearInterval(t); clearInterval(again); document.removeEventListener('visibilitychange', back); window.removeEventListener('pointerup', saw); stopTune(); };
+    window.addEventListener('pointerup', saw); window.addEventListener(ORDER_DONE, pull);
+    return () => { supabase.removeChannel(ch); clearInterval(t); clearInterval(again); document.removeEventListener('visibilitychange', back); window.removeEventListener('pointerup', saw); window.removeEventListener(ORDER_DONE, pull); stopTune(); };
   }, [me, store, load]);
 
   // Sotuvchi va Adminning buyurtmalar sahifasi ochiq tursa ekran o'chib qolmaydi: o'chsa brauzer ovozni ham to'xtatadi
