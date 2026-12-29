@@ -122,9 +122,17 @@ export default function SellerPage() {
       : supabase.from('stores').select('*').eq('owner_id', profile.id).maybeSingle();
     const { data, error } = await q;
     if (error) { setLoadErr(errText(error)); return; } // internet uzildi: ochiq panel joyida turadi
-    setLoadErr(''); setStore((data as Store) || null);
+    setLoadErr(''); setStore((old) => { const n = (data as Store) || null; return old && n && JSON.stringify(old) === JSON.stringify(n) ? old : n; }); // o'zgarmagan bo'lsa ekran qayta chizilmaydi
   }, [profile]);
   useEffect(() => { if (status === 'ok') loadStore(); }, [status, loadStore]);
+  // Boshqa telefondan yopilgan, 05:00 da o'zi ochilgan yoki tarifi uzaytirilgan do'kon holati ekranda eskirib qolmasin
+  useEffect(() => {
+    if (status !== 'ok') return;
+    const f = () => { if (!document.hidden) loadStore(); };
+    const t = setInterval(f, 60000);
+    document.addEventListener('visibilitychange', f);
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', f); };
+  }, [status, loadStore]);
   useEffect(() => { if (!loadErr) return; window.addEventListener('yetkaz:online', loadStore); const t = setTimeout(loadStore, 8000); return () => { window.removeEventListener('yetkaz:online', loadStore); clearTimeout(t); }; }, [loadErr, loadStore]);
 
   if (status === 'loading') return <PanelLoading />;
@@ -189,7 +197,7 @@ export default function SellerPage() {
       {section === 'staff' && <StaffAdmin store={store} onChange={() => setBump((n) => n + 1)} />}
       {section === 'panels' && <PanelPasswords store={store} onChange={() => setBump((n) => n + 1)} />}
       {section === 'promos' && <PromosAdmin store={store} />}
-      {section === 'store' && <StoreSettings key={store.id + store.name} store={store} onSaved={loadStore} />}
+      {section === 'store' && <StoreSettings key={store.id} store={store} onSaved={loadStore} />}
       {section === 'customers' && <div className="col g-5"><CustomersList /><Reviews /></div>}
       {section === 'inventory' && <InventoryLog store={store} />}
     </PanelShell>

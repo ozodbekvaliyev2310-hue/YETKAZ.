@@ -1,12 +1,12 @@
 'use client';
 
 import { nowMs } from '@/lib/clock';
-import { fold } from '@/lib/search';
+import { findOrders, fold } from '@/lib/search';
 import { tf, tj, tm, tr } from '@/lib/i18n';
 import { addressProblem } from '@/lib/address';
 import { OrderItems } from '@/components/OrderItems';
 import { clearDraft, takeDraft, writeDraft } from '@/lib/resume';
-import { orderNo, orderNoText, uz } from '@/lib/format';
+import { cardOk, orderNo, orderNoText, uz } from '@/lib/format';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useApp } from '@/lib/app';
 import { supabase, errText } from '@/lib/supabase';
@@ -89,15 +89,13 @@ export function OrdersBoard({ store, onNewCount, view = false }: { store: Store;
   const gen = useRef(0); // sekin internetda eski bo'lim javobi yangisining ustiga tushmasin
   const load = useCallback(async (quiet = false) => {
     const my = ++gen.current;
-    const t = q.trim().replace(/^#/, '');
+    const t = q.trim();
     // Raqam, telefon yoki ism yozilsa hamma bo'limdan qidiriladi: zakaz qaysi bo'limda turgani bilinmaydi
     const everywhere = !!t && filter !== 'refund' && filter !== 'owed';
     let query = supabase.from('orders').select('*, order_items(*)').eq('store_id', store.id).in('status', everywhere ? ALL : GROUPS[filter]);
     if (filter === 'refund') query = query.eq('payment_status', 'REFUND_NEEDED');
     if (filter === 'owed') query = query.eq('payment_method', 'TRANSFER').eq('payment_status', 'PENDING').gt('status_at', new Date(nowMs() - 7 * 864e5).toISOString());
-    if (/^\d{3}\s?\d{3}$|^\d{6,9}$/.test(t)) query = query.eq('id', Number(t.replace(/\s/g, '')));
-    else if (/^[+\d\s]{5,}$/.test(t)) query = query.ilike('customer_phone', '%' + t.replace(/\s/g, '') + '%');
-    else if (t) query = query.ilike('customer_name', '%' + t + '%');
+    query = findOrders(query, t, 'customer_name');
     const [{ data, error }, calls] = await Promise.all([
       query.order('created_at', { ascending: filter !== 'done' && !everywhere }).limit(limit),
       (filter === 'new' || everywhere) && !view ? supabase.rpc('store_need_calls', { p_store: store.id }) : null,
@@ -526,8 +524,8 @@ export function ProductsAdmin({ store, plan }: { store: Store; plan?: Plan }) {
             <PhotoSlots wide={layout === 'A'} value={form.photos} upload={upload} onBusy={setPhotoBusy} onChange={(fn) => setForm((x) => (x ? { ...x, photos: fn(x.photos) } : x))} />
             <div><label className="field-label" htmlFor="pf-name">Nomi</label><input id="pf-name" className="input" maxLength={120} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></div>
             {!form.variants?.length && <div className="grid-2 pf-2">
-              <div><label className="field-label" htmlFor="pf-old">Eski narx (ixtiyoriy)</label><input id="pf-old" className="input tabular" type="number" inputMode="numeric" min={0} value={form.old_price} onChange={(e) => setForm({ ...form, old_price: e.target.value })} /></div>
-              <div><label className="field-label" htmlFor="pf-price">Yangi narx (so‘m)</label><input id="pf-price" className="input tabular" type="number" inputMode="numeric" min={1} value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} /></div>
+              <div><label className="field-label" htmlFor="pf-old">Eski narx (ixtiyoriy)</label><MoneyInput id="pf-old" label="Eski narx (ixtiyoriy)" value={form.old_price === '' ? null : Number(form.old_price)} onChange={(v) => setForm({ ...form, old_price: v === null ? '' : String(v) })} /></div>
+              <div><label className="field-label" htmlFor="pf-price">Yangi narx (so‘m)</label><MoneyInput id="pf-price" label="Yangi narx (so‘m)" value={form.price === '' ? null : Number(form.price)} onChange={(v) => setForm({ ...form, price: v === null ? '' : String(v) })} /></div>
             </div>}
             <OptionRows id="pf-variants" title="Porsiyalar (ixtiyoriy)" add="Porsiya qo‘shish" sample="Masalan: Kichik" max={6} rows={form.variants || []} onChange={(variants) => setForm({ ...form, variants })}
               hint={form.variants?.length ? 'Mijoz bittasini tanlaydi. Menyuda eng arzoni ko‘rinadi. Zaxira hammasiga umumiy' : 'Kichik, katta kabi har xil narx bo‘lsa yozing: 2–6 ta'} />
@@ -550,7 +548,7 @@ export function ProductsAdmin({ store, plan }: { store: Store; plan?: Plan }) {
               <summary>Qo‘shimcha: tannarx, o‘lchov, tavsif</summary>
               <div className="col g-3">
                 <div className="grid-2 pf-2">
-                  <div><label className="field-label" htmlFor="pf-cost">Tannarx (mijozga ko‘rinmaydi)</label><input id="pf-cost" className="input tabular" type="number" inputMode="numeric" min={0} value={form.cost} onChange={(e) => setForm({ ...form, cost: e.target.value })} /></div>
+                  <div><label className="field-label" htmlFor="pf-cost">Tannarx (mijozga ko‘rinmaydi)</label><MoneyInput id="pf-cost" label="Tannarx (mijozga ko‘rinmaydi)" value={form.cost === '' ? null : Number(form.cost)} onChange={(v) => setForm({ ...form, cost: v === null ? '' : String(v) })} /></div>
                   <div><label className="field-label" htmlFor="pf-unit">O‘lchov</label><input id="pf-unit" className="input" value={form.unit} onChange={(e) => setForm({ ...form, unit: e.target.value })} placeholder="1 porsiya / 0.5 L / 1 dona" /></div>
                 </div>
                 <div><label className="field-label" htmlFor="pf-desc">Tavsif</label><textarea id="pf-desc" className="textarea" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></div>
@@ -709,11 +707,13 @@ export function StaffAdmin({ store, onChange }: { store: Store; onChange?: () =>
 /* Do'kon sozlamalari                                                  */
 /* ------------------------------------------------------------------ */
 type PromoDays = 'keep' | 'none' | '0' | '2' | '6';
+/** Kalitlar tartibi farq qilsa ham bir xil qiymat bir xil matn beradi (baza tartibni o'zi almashtiradi) */
+const stable = (v: unknown): string => JSON.stringify(v, (_, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : 1))) : x));
 
 export function StoreSettings({ store, onSaved }: { store: Store; onSaved: () => void }) {
   const { toast, districts } = useApp();
   const dk = 'sozlama_' + store.id;
-  const initial = {
+  const fresh = () => ({
     name: store.name, category: store.category, description: store.description, phone: store.phone,
     loc: { regionId: store.region_id, district: store.district, mfy: store.mfy || '', address: store.address, landmark: store.landmark, lat: store.lat, lng: store.lng } as LocValue,
     schedule: store.schedule, dl: { fee: store.delivery_fee, freeFrom: store.free_from, areas: store.delivery_areas || [], mode: deliveryMode(store.delivery_fee, store.delivery_areas || []) } as DeliveryValue, minOrder: String(store.min_order || 0),
@@ -724,10 +724,23 @@ export function StoreSettings({ store, onSaved }: { store: Store; onSaved: () =>
     loyalty: !!store.loyalty_every, every: String(store.loyalty_every || 5), lpct: String(store.loyalty_pct || 10),
     promo: store.promo_text || '',
     promoDays: (store.promo_until ? 'keep' : 'none') as PromoDays,
-  };
+  });
+  type Form = ReturnType<typeof fresh>;
   // Saqlamay chiqib ketgan bo'lsa — yozganlari joyida
-  const [back] = useState(() => takeDraft<{ f: typeof initial; uploads: string[] }>(dk));
-  const [f, setF] = useState(back?.f || initial);
+  const [back] = useState(() => takeDraft<{ f: Form; uploads: string[]; base?: Form }>(dk));
+  const [f, setF] = useState<Form>(() => back?.f || fresh());
+  // Boshqa telefonda saqlangan o'zgarish: bu yerda tegilmagan kataklar yangilanadi, yozib turilgani joyida qoladi
+  const base = useRef<Form>(back?.base || fresh());
+  const eq = (a: unknown, b: unknown) => stable(a) === stable(b);
+  useEffect(() => {
+    const now = fresh(), was = base.current; base.current = now;
+    if (eq(now, was)) return;
+    setF((x) => {
+      const n = { ...x } as Record<string, unknown>, o = was as Record<string, unknown>; let diff = false;
+      for (const [k, v] of Object.entries(now)) if (k !== 'is_open' && eq(n[k], o[k]) && !eq(n[k], v)) { n[k] = v; diff = true; }
+      return diff ? (n as Form) : x;
+    });
+  }, [store]); // eslint-disable-line react-hooks/exhaustive-deps
   // "Qabul" tepadagi tugma yoki boshqa telefondan ham almashadi: shu yerda bosilmagan bo'lsa, eski holat bilan bosib yozilmaydi
   const touched = useRef(false);
   useEffect(() => { touched.current = false; setF((x) => (x.is_open === store.is_open ? x : { ...x, is_open: store.is_open })); }, [store.is_open]);
@@ -737,7 +750,7 @@ export function StoreSettings({ store, onSaved }: { store: Store; onSaved: () =>
   const until = useRef(store.promo_until); // aksiya tugashi: “7 kun” bir marta sanaladi, keyingi saqlashlarda uzayib ketmaydi
   useEffect(() => { until.current = store.promo_until; }, [store.promo_until]);
   const started = useRef(false);
-  useEffect(() => { if (!started.current) { started.current = true; return; } writeDraft(dk, { f, uploads: uploads.current }); }, [f, dk]);
+  useEffect(() => { if (!started.current) { started.current = true; return; } if (uploads.current.length || !eq(f, base.current)) writeDraft(dk, { f, uploads: uploads.current, base: base.current }); else clearDraft(dk); }, [f, dk]);
   const [busy, setBusy] = useState(false);
   const [qr, setQr] = useState(false);
   const track = async (p: Promise<string>) => { const u = await p; uploads.current.push(u); return u; };
@@ -765,7 +778,8 @@ export function StoreSettings({ store, onSaved }: { store: Store; onSaved: () =>
       : { promo_text: null, promo_until: null };
     setBusy(true); saving.current = true;
     const promo = promoPatch(), mine = [...uploads.current];
-    const { error } = await supabase.from('stores').update({
+    const was = { ...store, min_order: store.min_order || 0, mfy: store.mfy || '' } as unknown as Record<string, unknown>;
+    const row: Record<string, unknown> = {
       name: f.name.trim(), category: f.category, description: f.description.trim(), phone: tel,
       region_id: f.loc.regionId, district: f.loc.district, mfy: f.loc.mfy.trim(), address: f.loc.address.trim(), landmark: f.loc.landmark.trim(), lat: f.loc.lat, lng: f.loc.lng,
       schedule: f.schedule, delivery_fee: dl.fee, free_from: f.dl.freeFrom, delivery_areas: dl.areas, min_order: minOrder, ...(f.is_open !== store.is_open && touched.current ? { is_open: f.is_open } : {}),
@@ -775,11 +789,14 @@ export function StoreSettings({ store, onSaved }: { store: Store; onSaved: () =>
       // faqat 008 ishga tushgan bo'lsa va o'zgargan bo'lsa (aks holda saqlash buzilmasin)
       ...(store.daily_report !== undefined && f.report !== store.daily_report ? { daily_report: f.report } : {}),
       ...(store.promo_text !== undefined ? promo : {}),
-    }).eq('id', store.id);
+    };
+    // Faqat o'zgargani yuboriladi: ikki telefonda ochiq sozlama bir-birining ustiga eski qiymatni yozmaydi
+    const patch = Object.fromEntries(Object.entries(row).filter(([k, v]) => !eq(v ?? null, was[k] ?? null)));
+    const { error } = Object.keys(patch).length ? await supabase.from('stores').update(patch).eq('id', store.id) : { error: null };
     setBusy(false); saving.current = false;
     if (error) { toast(errText(error), 'error'); return; }
     const keep = [f.banner_url, f.logo_url, f.storefront_url];
-    removeImages([...mine, store.banner_url, store.logo_url, store.storefront_url].filter((u) => u && !keep.includes(u)));
+    removeImages([...mine, ...(['banner_url', 'logo_url', 'storefront_url'] as const).filter((k) => k in patch).map((k) => store[k])].filter((u) => u && !keep.includes(u)));
     uploads.current = []; clearDraft(dk);
     until.current = promo.promo_until;
     started.current = false; setF((x) => ({ ...x, promoDays: promo.promo_until ? 'keep' : 'none' })); // qoralama qayta yozilmaydi
@@ -934,7 +951,7 @@ export function StoreSettings({ store, onSaved }: { store: Store; onSaved: () =>
 /* ------------------------------------------------------------------ */
 /** Faqat PRO panelda: kartani do'kon egasigina ko'radi va o'zgartiradi */
 export function PayoutSettings({ storeId }: { storeId: string }) {
-  const { toast } = useApp();
+  const { toast, ask } = useApp();
   const [card, setCard] = useState('');
   const [holder, setHolder] = useState('');
   const [has, setHas] = useState<boolean | null>(null);
@@ -956,6 +973,7 @@ export function PayoutSettings({ storeId }: { storeId: string }) {
   const show = digits.replace(/(\d{4})(?=\d)/g, '$1 ');
   const save = async () => {
     if (digits.length !== 16) { toast('Karta raqami 16 ta raqam bo‘lsin', 'error'); return; }
+    if (!cardOk(digits) && !(await ask(tf('{0}: bu raqamda xato bo‘lishi mumkin. Kartangizga qarab solishtiring. Noto‘g‘ri bo‘lsa, mijoz pulni boshqa kartaga o‘tkazadi.', show), 'Raqam to‘g‘ri, saqlansin'))) return;
     if (holder.trim().length < 2) { toast('Karta egasining ism-familiyasini yozing', 'error'); return; }
     setBusy(true);
     const { error } = await supabase.from('store_payout').upsert({ store_id: storeId, card_number: digits, card_holder: holder.trim(), updated_at: new Date().toISOString() });
@@ -1056,7 +1074,7 @@ export function PromosAdmin({ store }: { store: Store }) {
         <div className="promo-form">
           <div><label className="field-label">Kod</label><input aria-label="Kod" className="input" value={np.code} maxLength={20} onChange={(e) => setNp({ ...np, code: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '') })} placeholder="NAVBAHOR10" /></div>
           <div><label className="field-label">Chegirma, %</label><input aria-label="Chegirma, %" className="input tabular" type="number" min={1} max={90} value={np.pct} onChange={(e) => setNp({ ...np, pct: e.target.value })} /></div>
-          <div><label className="field-label">Min. buyurtma, so‘m</label><input aria-label="Min. buyurtma, so‘m" className="input tabular" type="number" min={0} value={np.min} onChange={(e) => setNp({ ...np, min: e.target.value })} /></div>
+          <div><label className="field-label">Min. buyurtma, so‘m</label><MoneyInput label="Min. buyurtma, so‘m" value={np.min === '' ? null : Number(np.min)} onChange={(v) => setNp({ ...np, min: v === null ? '' : String(v) })} /></div>
           <div><label className="field-label">Necha marta (ixt.)</label><input aria-label="Necha marta (ixt.)" className="input tabular" type="number" min={1} value={np.max} onChange={(e) => setNp({ ...np, max: e.target.value })} placeholder="Cheksiz" /></div>
           <div><label className="field-label">Tugash sanasi (ixt.)</label><input aria-label="Tugash sanasi (ixt.)" className="input" type="date" value={np.until} onChange={(e) => setNp({ ...np, until: e.target.value })} /></div>
         </div>

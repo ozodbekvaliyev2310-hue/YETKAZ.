@@ -1,7 +1,7 @@
 'use client';
 
 import { nowMs } from '@/lib/clock';
-import { fold } from '@/lib/search';
+import { findOrders, fold } from '@/lib/search';
 import { tf, tj, tr } from '@/lib/i18n';
 import { mapAddress } from '@/lib/address';
 import { OrderThumbs } from '@/components/OrderItems';
@@ -18,6 +18,7 @@ import { Empty, ErrorBox, Img, Loader, Modal, ModalHead, StatCard } from '../ui'
 import QRCode from 'qrcode';
 import { QrModal, storeLink } from '../Catalog';
 import { TIcon } from '../Icons';
+import { MoneyInput } from '../MoneyInput';
 import { fetchAll } from '@/lib/all';
 import { CourierCard } from './CourierCard';
 import { NotifyToggle } from './NotifyToggle';
@@ -531,10 +532,8 @@ export function AdminOrders({ canEdit }: { canEdit: boolean }) {
     if (f === 'refund') query = query.eq('payment_status', 'REFUND_NEEDED');
     if (f === 'active') query = query.in('status', ['YANGI', 'TASDIQLANDI', 'TAYYORLANMOQDA', 'TAYYOR', 'ON_THE_WAY']);
     if (f === 'unpaid') query = query.eq('status', 'AWAITING_PAYMENT');
-    const t = q.trim().replace(/^#/, '');
-    if (/^\d{3}\s?\d{3}$|^\d{6,9}$/.test(t)) query = query.eq('id', Number(t.replace(/\s/g, '')));
-    else if (/^[+\d\s]{5,}$/.test(t)) query = query.ilike('customer_phone', '%' + t.replace(/\s/g, '') + '%');
-    else if (t) query = query.ilike('store_name', '%' + t + '%');
+    const t = q.trim();
+    query = findOrders(query, t, 'store_name');
     const { data, error } = await query.order('created_at', { ascending: false }).limit(limit);
     if (my !== gen.current) return;
     if (error) setBad(errText(error)); else { setBad(''); setRows((data as Order[]) || []); }
@@ -710,7 +709,7 @@ export function AdminSettings() {
       <div className="card col g-3" style={{ padding: 15 }}>
         <label className="check-row">{tj('{0} Xizmat haqi faol', <input type="checkbox" checked={s.service_fee_enabled} onChange={(e) => setS({ ...s, service_fee_enabled: e.target.checked })} />)}</label>
         <div className="grid-3">
-          <div><label className="field-label">Xizmat haqi (so‘m, har buyurtmaga)</label>{num('service_fee_amount')}</div>
+          <div><label className="field-label">Xizmat haqi (so‘m, har buyurtmaga)</label><MoneyInput label="Xizmat haqi (so‘m, har buyurtmaga)" value={s.service_fee_amount} onChange={(v) => setS({ ...s, service_fee_amount: v ?? 0 })} /></div>
           <div><label className="field-label">Bepul sinov: nechta do‘konga</label>{num('trial_slots')}</div>
         </div>
         <span style={{ fontSize: 12.5, color: 'var(--muted)' }}>Yetkazish narxini har bir kafe o‘zi belgilaydi (Kafe sozlamalari → Yetkazish: narx, bepul summa va tumanlar).</span>
@@ -729,7 +728,7 @@ export function AdminSettings() {
             ) : (
             <>
             <label className="field-label">{tj('Narx / {0}{1}', p.period_days ? tf('{0} kun', p.period_days) : 'oy', p.is_trial ? ' (sinov, 1 marta)' : '')}</label>
-            <input className="input tabular" type="number" value={p.price} onChange={(e) => setPlans(plans.map((x, j) => (j === i ? { ...x, price: Math.max(0, Number(e.target.value)) } : x)))} />
+            <MoneyInput label={tf('{0} narxi', p.name)} value={p.price} onChange={(v) => setPlans(plans.map((x, j) => (j === i ? { ...x, price: v ?? 0 } : x)))} />
             </>
             )}
             <div className="grid-2">

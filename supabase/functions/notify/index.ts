@@ -23,6 +23,8 @@ type Payload = {
   chats: (number | string)[] | null; token?: string | null; courier_name?: string | null; courier_phone?: string | null;
   /** 032: mijoz o'zi olib ketadi; missed — kelmagani uchun yopilgan */
   pickup?: boolean; missed?: boolean;
+  /** 050: do'kon yozgan rad sababi (faqat mijozga) */
+  reason?: string | null;
 };
 
 const json = (body: unknown, status = 200) =>
@@ -86,7 +88,7 @@ function customerText(o: Payload, status: string): string | null {
       return `🎉 Buyurtma ${o.pickup ? 'olib ketildi' : 'yetkazildi'}. Yoqimli ishtaha!\n${head}\n\nKafeni baholab qo‘ying — boshqalarga yordam beradi.`;
     case 'RAD_ETILDI':
       if (o.pickup && o.missed) return `⚠️ Buyurtma olib ketilmadi va yopildi\n${head}`;
-      return `❌ Kafe buyurtmani qabul qila olmadi\n${head}\n\n` +
+      return `❌ Kafe buyurtmani qabul qila olmadi\n${head}\n\n` + (o.reason ? `Sabab: ${esc(o.reason)}\n` : '') +
         (paidOnline ? 'To‘lagan pulingiz qaytariladi.' : 'Boshqa kafedan buyurtma berib ko‘ring.');
     case 'BEKOR':
       return `⚠️ Buyurtma bekor qilindi\n${head}` + (paidOnline ? '\n\nTo‘lagan pulingiz qaytariladi.' : '');
@@ -131,7 +133,7 @@ function pushMsg(event: string, o: Payload, status: string): Msg | null {
     case 'TAYYOR': return o.pickup ? { title: '🛍 Buyurtmangiz tayyor!', body: `${o.store_name}: ${shop(o)}\nKelib olib ketishingiz mumkin.`, url, tag, urgent: true } : null;
     case 'YETKAZILDI': return { title: o.pickup ? '🎉 Olib ketildi. Yoqimli ishtaha!' : '🎉 Yetkazildi. Yoqimli ishtaha!', body: `${o.store_name}ni baholab qo‘ying.`, url, tag };
     case 'RAD_ETILDI': if (o.pickup && o.missed) return { title: `⚠️ Buyurtma ${n} olib ketilmadi`, body: `${o.store_name}: buyurtma yopildi.`, url, tag };
-      return { title: '❌ Kafe buyurtmani qabul qila olmadi', body: o.payment_status === 'REFUND_NEEDED' ? 'To‘lagan pulingiz qaytariladi.' : 'Boshqa kafedan buyurtma berib ko‘ring.', url, tag, urgent: true };
+      return { title: '❌ Kafe buyurtmani qabul qila olmadi', body: (o.reason ? `Sabab: ${o.reason}\n` : '') + (o.payment_status === 'REFUND_NEEDED' ? 'To‘lagan pulingiz qaytariladi.' : 'Boshqa kafedan buyurtma berib ko‘ring.'), url, tag, urgent: true };
     case 'BEKOR': return { title: `⚠️ Buyurtma ${n} bekor qilindi`, body: o.store_name, url, tag, urgent: true };
   }
   return null;
@@ -274,6 +276,18 @@ async function onTest(user: string) {
 }
 const TEST_WAIT = Number(Deno.env.get('TEST_WAIT_MS') ?? 8000);
 
+/** 050: do'kon kuryerni almashtirdi — zakaz endi eski kuryerda emas (courier_id bo'shagan), shuning uchun unga alohida yoziladi */
+async function onReleased(order: number, user: string) {
+  if (!Number.isInteger(order) || order <= 0 || !/^[0-9a-f-]{36}$/.test(user)) return json({ error: 'order_id va user_id kerak' }, 400);
+  const { data } = await db.from('orders').select('id,store_name,courier_id').eq('id', order).maybeSingle();
+  const o = data as { id: number; store_name: string; courier_id: string | null } | null;
+  if (!o || o.courier_id === user) return json({ sent: 0, skipped: true });
+  const m: Msg = { title: `↩️ Buyurtma ${no(o.id)} sizdan olindi`, body: `${o.store_name} kuryerni almashtirdi. Bormang. Taom sizda bo‘lsa, kafega qaytaring.`, url: '/courier/', tag: 'yk-olindi-' + o.id, urgent: true };
+  const [{ data: devs }, { data: links }] = await Promise.all([db.from('push_devices').select('endpoint,p256dh,auth').eq('user_id', user), db.from('tg_links').select('chat_id').eq('user_id', user)]);
+  const [push, telegram] = await Promise.all([pushTo((devs as Dev[]) || [], m), sendTelegram(((links as { chat_id: number }[]) || []).map((l) => l.chat_id), plain(m), m.url)]);
+  return json({ sent: push + telegram, push, telegram });
+}
+
 /** Push kaliti. Telegram botni admin-bot o'zi ulaydi (034) */
 async function setup() {
   return json({ push: !!(await vapid()) });
@@ -326,6 +340,7 @@ Deno.serve(async (req) => {
   if (event === 'setup') return setup();
   if (event === 'ring') return onRing();
   if (event === 'test') return onTest(String(b.user_id || ''));
+  if (event === 'released') return onReleased(orderId, String(b.user_id || ''));
   if (['app_new', 'app_ok', 'app_no', 'courier_new', 'courier_app', 'plan'].includes(event)) return onApp(event, b);
   if (!['new', 'waiting', 'late', 'ready', 'nocourier', 'cancelled', 'stopped', 'customer', 'stuck', 'paid', 'refund'].includes(event)) return json({ error: 'Noma’lum event' }, 400);
   if (!Number.isInteger(orderId) || orderId <= 0) return json({ error: 'order_id kerak' }, 400);
@@ -340,6 +355,7 @@ Deno.serve(async (req) => {
 
   if (event === 'stuck' && o.status !== status) return json({ sent: 0, skipped: true });
 
+  if (event === 'customer' && (status || o.status) === 'RAD_ETILDI') o.reason = ((await db.from('orders').select('reject_reason').eq('id', orderId).maybeSingle()).data as { reject_reason?: string | null } | null)?.reject_reason?.slice(0, 200);
   const m = pushMsg(event, o, status || o.status);
   if (!m) return json({ sent: 0, skipped: true });
   // Yangi raqam: kafe avval mijoz bilan gaplashishi kerak (019)

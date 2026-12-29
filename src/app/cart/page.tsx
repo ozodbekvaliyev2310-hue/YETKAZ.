@@ -9,6 +9,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useApp } from '@/lib/app';
+import { useBack } from '@/lib/back';
 import { supabase, errText } from '@/lib/supabase';
 import {
   deliveryQuote, districtIdOf, fmt, nextOpenShort, normalizePhone, paymentUrl, prettyPhone, storeOpenNow, todayHours, PAYME_ON, CLICK_ON,
@@ -205,6 +206,7 @@ export default function CartPage() {
     return '';
   };
   const go = (n: 1 | 2 | 3) => { setErr(''); setStep(n); window.scrollTo({ top: 0 }); };
+  useBack(step > 1 && cart.length > 0 && !busy, () => go(step === 3 ? 2 : 1)); // telefonning “Orqaga”si oldingi bosqichga qaytaradi
   const toAddress = () => {
     if (cartBlock) { setErr(cartBlock); return; }
     const m = quote.status === 'outside' && !quote.mfyMiss ? 'Yetkazish joyini tanlang' : quote.mfyMiss || quote.partial ? 'Mahallangizni tanlang' : '';

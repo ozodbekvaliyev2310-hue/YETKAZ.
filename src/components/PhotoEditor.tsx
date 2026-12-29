@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useBack } from '@/lib/back';
 import { TIcon } from './Icons';
 
 interface Job { file: File; url: string; ratio: number; title: string; hint?: string; band?: number; sharp?: boolean; done: (f: File | null) => void }
@@ -84,6 +85,7 @@ function Editor({ job }: { job: Job }) {
     el.addEventListener('wheel', w, { passive: false });
     return () => el.removeEventListener('wheel', w);
   });
+  useBack(true, () => job.done(null));
   // Ostidagi oyna (ariza, mahsulot) Escape'da yopilib ketmasin
   useEffect(() => {
     const h = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); job.done(null); } };

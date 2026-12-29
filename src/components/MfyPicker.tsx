@@ -82,10 +82,14 @@ export function MfyPicker({ districtId, value, onChange, label = 'Mahalla (MFY)'
     const hit = cache.get(districtId);
     if (hit) { setList(hit); return; }
     setList(null);
-    let on = true;
-    loadMfys(districtId).then((l) => { if (on) setList(l); }).catch(() => { if (on) { setList([]); setFailed(true); } });
-    return () => { on = false; };
-  }, [districtId]);
+    let on = true, down = false, t: ReturnType<typeof setTimeout> | undefined;
+    // Internet uzilsa nom qo'lda yoziladi, ro'yxat esa o'zi qayta so'raladi (odam yozayotgan paytda almashmaydi)
+    const again = () => { clearTimeout(t); if (!down) return; if (document.activeElement?.id === inputId) t = setTimeout(again, 3000); else get(); };
+    const get = () => { loadMfys(districtId).then((l) => { if (!on) return; if (down && l.length && document.activeElement?.id === inputId) { t = setTimeout(again, 3000); return; } down = false; setFailed(false); setList(l); }).catch(() => { if (on) { down = true; setList([]); setFailed(true); clearTimeout(t); t = setTimeout(again, 8000); } }); };
+    get();
+    window.addEventListener('yetkaz:online', again);
+    return () => { on = false; clearTimeout(t); window.removeEventListener('yetkaz:online', again); };
+  }, [districtId, inputId]);
 
   const items = useMemo(() => {
     if (!list) return [];
@@ -113,10 +117,20 @@ export function MfyPicker({ districtId, value, onChange, label = 'Mahalla (MFY)'
     el?.scrollIntoView({ block: 'nearest' });
   }, [active, open]);
 
+  /** Nomni to'liq yozib, ro'yxatdan bosmagan bo'lsa ham yozgani yo'qolmaydi */
+  const keepTyped = () => {
+    if (typed.length < 2 || !list) return false;
+    const hit = items.filter((n) => fold(n) === fold(typed));
+    const one = hit.length === 1 ? hit[0] : hit.find((n) => mfyShort(n).toLowerCase() === typed.toLowerCase());
+    if (!one) return false;
+    choose(one); return true;
+  };
+  const keep = useRef(keepTyped);
+  keep.current = keepTyped;
   // tashqariga bosilsa yopiladi
   useEffect(() => {
     if (!open) return;
-    const h = (e: PointerEvent) => { if (!boxRef.current?.contains(e.target as Node)) setOpen(false); };
+    const h = (e: PointerEvent) => { if (!boxRef.current?.contains(e.target as Node)) { keep.current(); setOpen(false); } };
     document.addEventListener('pointerdown', h);
     return () => document.removeEventListener('pointerdown', h);
   }, [open]);
@@ -190,6 +204,7 @@ export function MfyPicker({ districtId, value, onChange, label = 'Mahalla (MFY)'
           onClick={() => { if (!open) openList(); }}
           onChange={(e) => { setQuery(e.target.value); if (!open) setOpen(true); }}
           onKeyDown={onKey}
+          onBlur={() => setTimeout(() => { if (!boxRef.current?.contains(document.activeElement)) keep.current(); }, 250)}
         />
         {value && !open && !onPick && <span className="mfy-ok"><TIcon name="circle-check" size={18} sw={2} /></span>}
         {(!value || onPick) && !open && <TIcon name={onPick ? 'plus' : 'chevron-down'} size={18} />}

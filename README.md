@@ -760,3 +760,28 @@ Arizada va Kafe sozlamalarida har tuman qatorida “Mahallani tanlash” bor: bu
 8. Saqlash ketayotganda oyna yopilsa yangi rasm ombordan o‘chib ketardi.
 9. Aksiya muddati har saqlashda uzayib ketardi; rad etish ikki marta yuborilishi mumkin edi.
 10. Bepul joy tugab arizasi 15 kunlikka o‘tgan (yoki bepulga qaytgan) egasiga xabar bormasdi (049).
+
+## 68. 29-dekabr: 20 ta xato tuzatildi (050)
+
+1. Telefonning “Orqaga”si ochiq oynani yopadi (oldin sahifadan chiqarib yuborardi): `src/lib/back.ts`.
+2. Savatda “Orqaga” oldingi bosqichga qaytaradi.
+3. Sotuvchi panelida do‘kon ochiq/yopiqligi 60 soniyada va ekranga qaytganda yangilanadi.
+4. Mahalla nomi to‘liq yozilib, ro‘yxatdan bosilmasa ham saqlanadi.
+5. Mahalla ro‘yxati uzilishdan keyin o‘zi qayta yuklanadi.
+6. O‘tmagan parol 15 soniyadan keyin serverdan qayta tekshiriladi.
+7. Kuryer arizasida uzilish “do‘kon yo‘q” deb ko‘rinmaydi.
+8. Kuryer arizasi holati kelmasa bo‘sh forma chiqmaydi.
+9. Taklif kodi uzilishdan keyin o‘zi tekshiriladi.
+10. Taom narxi “25.000” deb yozilsa 25 000 bo‘ladi (oldin 25 so‘m saqlanardi). Promokod va tannarx ham.
+11. Tarif narxi va xizmat haqi ham shunday.
+12. Zakaz telefon bo‘yicha +998 siz, chiziqchali va oxirgi raqamlari bilan topiladi.
+13. Ism tutuq belgisi har xil yozilsa ham topiladi.
+14. Kuryer almashtirilsa eski kuryerga “sizdan olindi” xabari boradi (`released`).
+15. Do‘kon “Mijoz olmadi” desa kuryerga xabar boradi.
+16. Xodim paroli tiklansa eski telefoniga zakaz bormaydi.
+17. Sozlamada faqat o‘zgargan katak yuboriladi: ikki telefon bir-birinikini o‘chirmaydi.
+18. Kunlik hisobot Telegram band bo‘lsa 3 marta uriniladi, bormagani “yuborildi” deb belgilanmaydi.
+19. Do‘kon kartasi raqami xato bo‘lsa ogohlantiradi (`cardOk`).
+20. Platforma kartasi raqami to‘g‘rilandi (`PLATFORM_CARD`).
+
+Egasi tanlagan 2 o‘zgarish: rad sababi mijoz xabarida; bitta Wi-Fi’dan bitta do‘konga chegara 8 → 20.

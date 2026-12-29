@@ -61,6 +61,25 @@ export function reportText(r: Row, day: string): string {
     `\nBatafsil: ${SITE_URL}/seller/`;
 }
 
+/** Telegram band (429), ishlamayotgan (5xx) yoki aloqa uzilgan bo'lsa — yana 2 marta uriniladi */
+async function send(chat: number | string, text: string): Promise<'ok' | 'blocked' | 'no' | 'down'> {
+  for (let i = 0; i < 3; i++) {
+    let wait = 1 + i;
+    try {
+      const r = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ chat_id: chat, text, parse_mode: 'HTML', disable_web_page_preview: true }),
+      });
+      if (r.ok) return 'ok';
+      if (r.status === 403) return 'blocked';
+      if (r.status !== 429 && r.status < 500) return 'no';
+      if (r.status === 429) wait = Math.min(10, Number((await r.json().catch(() => null))?.parameters?.retry_after) || wait);
+    } catch { /* aloqa uzildi */ }
+    if (i < 2) await new Promise((z) => setTimeout(z, wait * 1000));
+  }
+  return 'down';
+}
+
 Deno.serve(async (req) => {
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
   if (!(await allowed(req.headers.get('x-cron-secret') ?? ''))) return json({ error: 'Ruxsat yo‘q' }, 401);
@@ -78,21 +97,16 @@ Deno.serve(async (req) => {
   const { data, error } = await db.rpc('daily_report_payload', { p_day: day });
   if (error) return json({ error: 'Bazadan o‘qib bo‘lmadi' }, 500);
   const rows = (data as Row[]) || [];
-  let sent = 0;
+  let sent = 0, failed = 0;
   for (const r of rows) {
     const text = reportText(r, day);
+    let got = 0, down = 0;
     for (const chat of r.chats || []) {
-      try {
-        const res = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ chat_id: chat, text, parse_mode: 'HTML', disable_web_page_preview: true }),
-        });
-        if (res.ok) sent++;
-        else if (res.status === 403) await db.rpc('bot_unlink_chat', { p_chat: chat });
-      } catch { /* */ }
+      const s = await send(chat, text);
+      if (s === 'ok') { sent++; got++; } else if (s === 'down') down++; else if (s === 'blocked') await db.rpc('bot_unlink_chat', { p_chat: chat });
     }
-    // Bir kunga bitta urinish: bot bloklangan bo'lsa ham qayta-qayta yuborilmaydi
-    await db.rpc('mark_daily_report', { p_store: r.store_id, p_day: day });
+    // Telegram umuman javob bermagan bo'lsa "yuborildi" deb belgilanmaydi. Boshqa holatda bir kunga bitta hisobot
+    if (got || !down) await db.rpc('mark_daily_report', { p_store: r.store_id, p_day: day }); else failed++;
   }
-  return json({ day, stores: rows.length, sent });
+  return json({ day, stores: rows.length, sent, failed });
 });

@@ -10,7 +10,7 @@ import { COURIER_HOURS, COURIER_TRANSPORT, normalizePhone, prettyPhone } from '@
 import { clearDraft, readDraft, takeDraft, writeDraft } from '@/lib/resume';
 import { TIcon } from './Icons';
 import { PhoneInput, focusNext } from './PhoneInput';
-import { Loader, Modal, ModalHead } from './ui';
+import { ErrorBox, Loader, Modal, ModalHead } from './ui';
 
 const TOKEN_KEY = 'yetkaz_courier_app_v1';
 const RESUME_KEY = 'yetkaz_courier_resume';
@@ -49,6 +49,9 @@ function Inner({ onClose }: { onClose: () => void }) {
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const [stores, setStores] = useState<CStore[] | null>(null);
+  const [badSt, setBadSt] = useState(''); // ariza holati kelmadi: yuborilgan arizani “yo'q” deb ko'rsatmaymiz
+  const [badStores, setBadStores] = useState('');
+  const [tryNo, setTryNo] = useState(0);
   const [find, setFind] = useState('');
   const [again, setAgain] = useState(false);
   const [f, setF] = useState(() => readDraft<CjForm>('kuryer') || {
@@ -61,15 +64,15 @@ function Inner({ onClose }: { onClose: () => void }) {
     const token = read(TOKEN_KEY);
     if (!token && !session) { setSt(null); return; }
     const { data, error } = await supabase.rpc('my_courier_application', { p_token: token });
-    if (error) { setErr(errText(error)); setSt(null); return; }
-    setSt((data as Status) || null);
+    if (error) { setBadSt(errText(error)); return; }
+    setBadSt(''); setSt((data as Status) || null);
   }, [session]);
   useEffect(() => { load(); }, [load]);
   useEffect(() => {
-    let on = true; setStores(null);
-    supabase.rpc('courier_stores', { p_region: f.region, p_district: f.district }).then(({ data, error }) => { if (!on) return; if (error) setErr(errText(error)); setStores((data as CStore[]) || []); });
+    let on = true; setStores(null); setBadStores('');
+    supabase.rpc('courier_stores', { p_region: f.region, p_district: f.district }).then(({ data, error }) => { if (!on) return; if (error) { setBadStores(errText(error)); return; } setStores((data as CStore[]) || []); });
     return () => { on = false; };
-  }, [f.region, f.district]);
+  }, [f.region, f.district, tryNo]);
   const picked = stores?.find((s) => s.id === f.store);
 
   const send = async (e: React.FormEvent) => {
@@ -113,7 +116,7 @@ function Inner({ onClose }: { onClose: () => void }) {
     write(TOKEN_KEY, null); setErr(''); setAgain(true);
   };
 
-  if (st === undefined) return <Loader kind="list" />;
+  if (st === undefined) return badSt ? <><ModalHead title="Kuryerlik arizangiz" onClose={onClose} /><ErrorBox text={badSt} onRetry={load} /></> : <Loader kind="list" />;
   if (st && !again) {
     const ok = st.status === 'APPROVED', no = st.status === 'REJECTED';
     return (
@@ -125,7 +128,7 @@ function Inner({ onClose }: { onClose: () => void }) {
           <p>{ok ? (session ? tf('{0}Panelni oching — buyurtmalar shu yerda chiqadi.', (st.store ? tf('«{0}» sizni kuryer qilib oldi. ', st.store.name) : '')) : tf('{0}Hisob ochib, parol qo‘ying — panelingiz ochiladi.', (st.store ? tf('«{0}» sizni kuryer qilib oldi. ', st.store.name) : '')))
             : no ? 'Boshqa do‘konni tanlab, qayta yuborishingiz mumkin.' : tf('{0}U sizga qo‘ng‘iroq qiladi. Javobni shu yerda ham ko‘rasiz.', (st.store ? tf('Arizangiz «{0}»da. ', st.store.name) : ''))}</p>
         </div>
-        {err && <div className="notice red" role="alert">{err}</div>}
+        {(err || badSt) && <div className="notice red" role="alert">{err || badSt}</div>}
         {ok ? <button type="button" className="btn btn-primary" disabled={busy} onClick={start}>{session ? 'Kuryer panelini ochish' : 'Hisob ochish va boshlash'}</button>
           : no ? <button type="button" className="btn btn-primary" onClick={() => setAgain(true)}>Qayta ariza yuborish</button>
             : <div className="col g-2">
@@ -157,7 +160,7 @@ function Inner({ onClose }: { onClose: () => void }) {
       <div role="radiogroup" aria-label="Qaysi do‘konda ishlaysiz?">
         <span className="field-label">Qaysi do‘konda ishlaysiz?</span>
         {(stores?.length || 0) > 6 && <input className="input" type="search" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Do‘kon nomi" aria-label="Do‘konni qidirish" style={{ marginBottom: 8 }} />}
-        {!stores ? <Loader kind="list" /> : !stores.length ? <div className="notice">Bu viloyatda hali do‘kon yo‘q. Boshqa viloyatni tanlang.</div> : (
+        {badStores ? <ErrorBox text={badStores} onRetry={() => setTryNo((n) => n + 1)} /> : !stores ? <Loader kind="list" /> : !stores.length ? <div className="notice">Bu viloyatda hali do‘kon yo‘q. Boshqa viloyatni tanlang.</div> : (
           <div className="cj-stores">
             {list.map((s) => (
               <button key={s.id} type="button" role="radio" aria-checked={f.store === s.id} className={'kind' + (f.store === s.id ? ' on' : '')} onClick={() => set({ store: s.id })}>

@@ -18,14 +18,15 @@ export function InviteField({ code, onCode, onInfo }: { code: string; onCode: (c
   useEffect(() => {
     setInfo(null); onInfo?.(null);
     if (code.length !== 8) { setState(''); return; }
-    let on = true; setState('busy');
-    supabase.rpc('invite_info', { p_code: code }).then(({ data, error }) => {
+    let on = true, t: ReturnType<typeof setTimeout> | undefined; setState('busy');
+    const ask = () => supabase.rpc('invite_info', { p_code: code }).then(({ data, error }) => {
       if (!on) return;
-      if (error) { setState(errText(error)); return; }
+      if (error) { setState(errText(error)); clearTimeout(t); t = setTimeout(ask, 4000); return; } // internet uzildi: kodni qayta yozdirmaydi, o'zi yana tekshiradi
       const i = (data as InviteInfo) || null;
       setInfo(i); onInfo?.(i); setState(i ? '' : 'bad');
     });
-    return () => { on = false; };
+    ask();
+    return () => { on = false; clearTimeout(t); };
   }, [code]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div>

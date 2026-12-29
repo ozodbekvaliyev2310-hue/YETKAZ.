@@ -1,6 +1,7 @@
 'use client';
 
 import { thumbUrl } from '@/lib/thumb';
+import { useBack } from '@/lib/back';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
 import { useApp } from '@/lib/app';
@@ -105,6 +106,7 @@ export function Modal({ open, onClose, wide, children }: { open: boolean; onClos
   }, [open]);
   const close = useRef(onClose);
   close.current = onClose;
+  useBack(open, onClose);
   useEffect(() => {
     if (!open) return;
     const me = Symbol('oyna');

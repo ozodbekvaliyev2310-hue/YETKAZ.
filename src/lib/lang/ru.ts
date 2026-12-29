@@ -686,6 +686,8 @@ const d: Record<string, string> = {
   "Bepul joylar tugagan. “Sinov — 15 kun” yoki “Oylik” tarifni tanlang": "Бесплатные места закончились. Выберите «Пробный — 15 дней» или «Месячный»",
   "Hozir bepul joy bor: 7 kunlik bepul sinovni tanlang": "Сейчас есть бесплатные места: выберите бесплатные 7 дней",
   "Bu raqam bilan sinov ishlatilgan — oylik to‘lov kerak": "Пробный период для этого номера использован — нужна месячная оплата",
+ "{0}: bu raqamda xato bo‘lishi mumkin. Kartangizga qarab solishtiring. Noto‘g‘ri bo‘lsa, mijoz pulni boshqa kartaga o‘tkazadi.": "{0}: в этом номере может быть ошибка. Сверьте его со своей картой. Если он неверный, клиент переведёт деньги на чужую карту.",
+ "Raqam to‘g‘ri, saqlansin": "Номер верный, сохранить",
  "Hozir xizmat haqi olinmaydi: taom va yetkazish narxini to‘laysiz.": "Сейчас сервисного сбора нет: вы платите только за блюда и доставку.",
  "{0}, {1}-rasm": "{0}, фото {1}",
  "Oldingi rasm": "Предыдущее фото",

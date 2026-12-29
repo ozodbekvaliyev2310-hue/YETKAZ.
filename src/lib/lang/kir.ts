@@ -686,6 +686,8 @@ const d: Record<string, string> = {
  "Bepul joylar tugagan. “Sinov — 15 kun” yoki “Oylik” tarifni tanlang": "Бепул жойлар тугаган. “Синов — 15 кун” ёки “Ойлик” тарифни танланг",
  "Hozir bepul joy bor: 7 kunlik bepul sinovni tanlang": "Ҳозир бепул жой бор: 7 кунлик бепул синовни танланг",
  "Bu raqam bilan sinov ishlatilgan — oylik to‘lov kerak": "Бу рақам билан синов ишлатилган — ойлик тўлов керак",
+ "{0}: bu raqamda xato bo‘lishi mumkin. Kartangizga qarab solishtiring. Noto‘g‘ri bo‘lsa, mijoz pulni boshqa kartaga o‘tkazadi.": "{0}: бу рақамда хато бўлиши мумкин. Картангизга қараб солиштиринг. Нотўғри бўлса, мижоз пулни бошқа картага ўтказади.",
+ "Raqam to‘g‘ri, saqlansin": "Рақам тўғри, сақлансин",
  "Hozir xizmat haqi olinmaydi: taom va yetkazish narxini to‘laysiz.": "Ҳозир хизмат ҳақи олинмайди: таом ва етказиш нархини тўлайсиз.",
  "{0}, {1}-rasm": "{0}, {1}-расм",
  "Oldingi rasm": "Олдинги расм",

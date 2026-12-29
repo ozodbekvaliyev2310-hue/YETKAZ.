@@ -430,7 +430,9 @@ export function agoLabel(iso: string, now = nowMs()): string {
 
 /* ---------------- Platforma to'lovi (tarif uchun) ---------------- */
 /** Kafe ochish/tarif to'lovi qabul qilinadigan karta. O'zgartirish — shu yerda. */
-export const PLATFORM_CARD = { number: '5616681817735032', holder: 'Ozodbek Valiyev' };
+export const PLATFORM_CARD = { number: '5614681817735032', holder: 'Ozodbek Valiyev' };
+/** Karta raqamining nazorat raqami to'g'rimi (Luhn): bitta raqam adashsa bilinadi */
+export const cardOk = (n: string) => [...n.replace(/\D/g, '')].reverse().reduce((s, c, i) => { const d = Number(c) * (i % 2 ? 2 : 1); return s + (d > 9 ? d - 9 : d); }, 0) % 10 === 0;
 export const cardGroups = (n: string) => n.replace(/\D/g, '').replace(/(\d{4})(?=\d)/g, '$1 ');
 
 /** 22.06.2027 */
