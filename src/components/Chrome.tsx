@@ -243,7 +243,8 @@ export function Footer() {
         <nav className="foot-grid" aria-label="Pastki menyu">
           <Link href="/orders/"><TIcon name="receipt" size={19} sw={1.9} /><span>Buyurtmalar</span></Link>
           <Link href="/yordam/" prefetch={false}><TIcon name="help-circle" size={19} sw={1.9} /><span>Yordam</span></Link>
-          <Link href="/pricing/"><TIcon name="building-store" size={19} sw={1.9} /><span>Do‘kon ochish</span></Link>
+          {/* Do'kon ichida va panellarda chalg'itmasin: u yerdagi odam mijoz yoki do'koni allaqachon bor */}
+          {!/^\/(store|seller|courier)(\/|$)/.test(path || '') && <Link href="/pricing/"><TIcon name="building-store" size={19} sw={1.9} /><span>Do‘kon ochish</span></Link>}
           <CourierJoin />
           <InstallButton className="foot-install" label="Ilovani o‘rnatish: Android va iPhone" />
         </nav>

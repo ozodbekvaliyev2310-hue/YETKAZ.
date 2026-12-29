@@ -1306,16 +1306,7 @@ body { overflow: visible; }
 .cat-bar .chip.active { background: var(--green-hover); border-color: var(--green-hover); }
 .cat-bar .sk-chip { height: 40px; flex-shrink: 0; }
 
-.sale-row { display: flex; gap: 10px; overflow-x: auto; margin: 0 -14px; padding: 0 14px 2px; scroll-snap-type: x proximity; scroll-padding-left: 14px; }
-@media (min-width: 641px) { .sale-row { margin: 0; padding: 0 0 2px; scroll-padding-left: 0; } }
-.sale-card { position: relative; flex: 0 0 248px; display: flex; align-items: center; gap: 10px; padding: 8px; scroll-snap-align: start; box-shadow: none; }
-.sale-img { width: 64px; height: 64px; border-radius: 10px; object-fit: cover; flex-shrink: 0; background: var(--bg); }
-.sale-txt { display: flex; flex-direction: column; min-width: 0; line-height: 1.35; padding-right: 34px; }
-.sale-txt strong { font-size: 14px; }
-.sale-txt small { font-size: 12px; color: var(--muted); }
-.sale-txt b { font-size: 13.5px; }
-.sale-txt s, .pr-main s { font-size: 11.5px; color: var(--muted); margin-left: 4px; }
-.sale-pct { position: absolute; top: 8px; right: 8px; font-size: 11.5px; font-weight: 800; color: #fff; background: var(--red); border-radius: 8px; padding: 2px 6px; }
+.pr-main s { font-size: 11.5px; color: var(--muted); margin-left: 4px; }
 
 /* Kafe qatori */
 .home .grid-3 { gap: 10px; }
@@ -1484,9 +1475,6 @@ body { overflow: visible; }
   .tk-foot { margin-top: 8px; }
 }
 
-.sale-txt { padding-right: 0; flex: 1; }
-.sale-txt strong { padding-right: 44px; }
-.sale-txt > .tabular { white-space: nowrap; }
 @media (max-width: 640px) {
   .main .route-in > .col.g-5, .main .container > .col.g-5 { gap: 12px; }
   .qr-welcome { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 12px; align-items: center; padding: 12px; }
@@ -1518,9 +1506,6 @@ body { overflow: visible; }
   .cu { gap: 8px; padding: 10px; }
 }
 /* Aksiya banneri */
-.sc-promo { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; align-self: flex-start;
-  background: #FFF1E7; color: #C2410C; font-size: 12px; font-weight: 750; padding: 4px 10px; border-radius: 99px; }
-.sc-promo svg { flex-shrink: 0; }
 .promo-banner { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 16px;
   background: linear-gradient(100deg, #FFF4EC 0%, #FFE6D3 100%); border: 1px solid #FBD3B5; color: #7C2D12; }
 .promo-banner-ic { flex-shrink: 0; width: 42px; height: 42px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center;
@@ -2207,3 +2192,5 @@ html:not([lang="uz"]) .panel-ttl { white-space: normal; line-height: 1.2; }
 .gv-parts span { min-width: 0; overflow-wrap: anywhere; } @media (max-width: 350px) { .gv-parts { grid-template-columns: minmax(0, 1fr); } }
 .np-row { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px 12px; padding: 12px; border: 1px solid var(--line); border-radius: 14px; }
 .np-row code { grid-column: 1 / 3; font: 700 19px/1.2 ui-monospace, Menlo, Consolas, monospace; letter-spacing: .06em; user-select: all; overflow-wrap: anywhere; } .np-row .door-txt { grid-column: 2 / 4; } .np-row em { grid-column: 1 / -1; font-style: normal; font-size: 14px; color: var(--ink-2); }
+.ins { list-style: none; padding: 0; gap: 8px; } .ins li { display: flex; align-items: center; gap: 14px; padding: 12px; border: 1px solid var(--line); border-radius: 14px; } .ins i { flex: none; width: 48px; height: 48px; border-radius: 13px; background: var(--green-soft); color: var(--green-text); display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 26px; }
+.ins div { display: flex; flex-direction: column; gap: 2px; min-width: 0; } .ins strong { font-size: 16px; } .ins span { font-size: 13.5px; color: var(--ink-2); line-height: 1.35; }

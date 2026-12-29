@@ -811,3 +811,9 @@ Ariza yuborilgach (`/pricing/` va `/panel/`) “Ilovani o‘rnating: yopiq bo‘
 - **Birinchi 3 qadam** (`FirstSteps.tsx`): PRO va Admin panelida taom, yetkazish narxi, QR. Uchalasi tugasa qayta chiqmaydi.
 - **Ishchiga yuborish:** Admin → Parollar. Telegram orqali faqat havola ketadi.
 - **Xato Telegramga:** `log_client_error` yangi xatoda `admin-bot`ga `site_error` yuboradi. Bir xil xato kuniga 1 marta, jami ko‘pi bilan 5 ta.
+
+## 73. 29-dekabr: o‘rnatish, pastki menyu, aksiya
+
+- **O‘rnatish** (`Install.tsx`): har kimga faqat o‘z telefonining yo‘li. Android Chrome’da 1 bosish. Telegram, Instagram va Google ilovasi ichida bitta tugma sahifani Safari yoki Chrome’da ochadi (`/?ornat=1`, oyna o‘zi chiqadi). iPhone’da Apple avtomatik o‘rnatishga ruxsat bermaydi: 3 ta bosish rasmi bilan.
+- **Do‘kon ochish** havolasi do‘kon sahifasi, sotuvchi va kuryer panellarida chiqmaydi.
+- **Aksiyalar** bosh sahifada chiqmaydi, faqat do‘konning o‘z sahifasida.

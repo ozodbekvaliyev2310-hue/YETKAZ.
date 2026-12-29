@@ -915,7 +915,7 @@ export function StoreSettings({ store, onSaved }: { store: Store; onSaved: () =>
             </div>
           )}
           <div className="between wrap g-2">
-            <p className="hint">Kafe sahifasida banner va kafe kartasida “Aksiya” belgisi bo‘lib chiqadi. Muddat tugasa o‘zi yo‘qoladi. Narxlarni o‘zgartirish uchun — Sotuvchi paneli yoki Promokodlar bo‘limi.</p>
+            <p className="hint">Faqat do‘koningiz sahifasida banner bo‘lib chiqadi. Muddat tugasa o‘zi yo‘qoladi. Narxlarni o‘zgartirish uchun — Sotuvchi paneli yoki Promokodlar bo‘limi.</p>
             {f.promo && <button type="button" className="btn btn-danger-soft btn-sm" onClick={() => setF({ ...f, promo: '', promoDays: 'none' })}>Aksiyani o‘chirish</button>}
           </div>
         </section>

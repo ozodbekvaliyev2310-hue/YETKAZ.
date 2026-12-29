@@ -9,21 +9,18 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useApp } from '@/lib/app';
 import { supabase, errText } from '@/lib/supabase';
 import { fmt, freeTrial, paidTrial } from '@/lib/format';
-import { productArt } from '@/lib/art';
 import { useRouter } from 'next/navigation';
 import { fastRpc } from '@/lib/fast';
-import { StoreLink } from '@/components/StoreLink';
 import { takeDraft, writeDraft } from '@/lib/resume';
 import type { Product, Store } from '@/lib/types';
 import { ProductCard, StoreCard } from '@/components/Catalog';
-import { Empty, Img, Loader } from '@/components/ui';
+import { Empty, Loader } from '@/components/ui';
 import { LoadMore } from '@/components/Net';
 import { WindowList } from '@/components/WindowList';
 import { CourierJoin } from '@/components/CourierJoin';
 import { IconSearch, TIcon } from '@/components/Icons';
 
 type Sort = 'near' | 'rating' | 'popular' | 'open';
-const salePct = (p: Product) => Math.round((((p.old_price || p.price) - p.price) / (p.old_price || p.price || 1)) * 100);
 
 const PAGE = 10; // kafelar 10 tadan yuklanadi, saralash serverda
 interface HomeData { items: Store[]; total: number; open: number; cats: { c: string; total: number; open: number }[] }
@@ -31,10 +28,10 @@ type SaleProduct = Product & { store_name: string; store_slug: string };
 
 /** Kafeni ko'rib ortga qaytganda ro'yxat boshidan emas, qolgan joyidan davom etadi */
 const HEAD = 12; // kuryerlik qatoridan oldingi kafelar: 1, 2 va 3 ustunda ham to'liq qator bo'ladi
-let memo: { key: string; at: number; y: number; data: HomeData; sales: SaleProduct[]; sort: Sort } | null = null;
+let memo: { key: string; at: number; y: number; data: HomeData; sort: Sort } | null = null;
 const MEMO_MS = 5 * 60000;
 const KEPT = 'yetkaz_bosh_v1';
-function readKept(): { key: string; at: number; data: HomeData; sales: SaleProduct[] } | null {
+function readKept(): { key: string; at: number; data: HomeData } | null {
   try { const v = JSON.parse(localStorage.getItem(KEPT) || 'null'); return v && Date.now() - v.at < 864e5 && Array.isArray(v.data?.items) ? v : null; } catch { return null; }
 }
 
@@ -49,7 +46,6 @@ export default function HomePage() {
   const [data, setData] = useState<HomeData | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const [sales, setSales] = useState<SaleProduct[]>([]);
   const [products, setProducts] = useState<SaleProduct[]>([]);
   const gen = useRef(0); // eski so'rov javobi yangisini buzmasligi uchun
 
@@ -108,7 +104,7 @@ export default function HomePage() {
     if (locSaved === null) return; // saqlangan manzil hali o'qilmadi
     if (!used.current && first && first.key === key) {
       used.current = true;
-      setData(first.data); setSales(first.sales);
+      setData(first.data);
       requestAnimationFrame(() => requestAnimationFrame(() => window.scrollTo(0, first.y)));
       refresh(first.data.items.length);
       return;
@@ -117,7 +113,7 @@ export default function HomePage() {
     used.current = true;
     // Oldingi kirishdagi ro'yxat darhol ko'rinadi, yangisi orqa fonda keladi
     const k = fresh ? readKept() : null;
-    if (k && k.key === key) { setData(k.data); setSales(k.sales); refresh(PAGE); return; }
+    if (k && k.key === key) { setData(k.data); refresh(PAGE); return; }
     setData(null);
     load(0);
   }, [key, load, refresh, locSaved, first]);
@@ -135,26 +131,26 @@ export default function HomePage() {
   // Asosiy ro'yxat (filtrsiz) telefonda saqlanadi
   useEffect(() => {
     if (!data || sort !== 'near' || q || favOnly) return;
-    try { localStorage.setItem(KEPT, JSON.stringify({ key, at: Date.now(), data: { ...data, items: data.items.slice(0, PAGE) }, sales })); } catch { /* xotira to'la */ }
-  }, [data, sales, key]); // eslint-disable-line react-hooks/exhaustive-deps
+    try { localStorage.setItem(KEPT, JSON.stringify({ key, at: Date.now(), data: { ...data, items: data.items.slice(0, PAGE) } })); } catch { /* xotira to'la */ }
+  }, [data, key]); // eslint-disable-line react-hooks/exhaustive-deps
   // Kafe sahifasi qobig'i oldindan tayyor turadi (hamma kafe uchun bitta)
   const router = useRouter();
   useEffect(() => { const t = setTimeout(() => router.prefetch('/store/'), 600); return () => clearTimeout(t); }, [router]);
 
   // Sahifadan chiqayotganda joyini eslab qolamiz
-  const live = useRef({ key, data, sales, sort, y: 0 });
-  live.current = { ...live.current, key, data, sales, sort };
+  const live = useRef({ key, data, sort, y: 0 });
+  live.current = { ...live.current, key, data, sort };
   useEffect(() => {
     const on = () => { live.current.y = window.scrollY; };
     window.addEventListener('scroll', on, { passive: true });
     return () => {
       window.removeEventListener('scroll', on);
       const l = live.current;
-      memo = l.data ? { key: l.key, at: Date.now(), y: l.y, data: l.data, sales: l.sales, sort: l.sort } : null;
+      memo = l.data ? { key: l.key, at: Date.now(), y: l.y, data: l.data, sort: l.sort } : null;
     };
   }, []);
 
-  // Aksiyalar va qidirilgan taomlar — yengil alohida so'rov
+  // Qidirilgan taomlar. Aksiyalar bosh sahifada chiqmaydi: faqat do'konning o'z sahifasida (egasi tanlagan, 29-dekabr)
   const has = !!data;
   useEffect(() => {
     if (!has || favOnly) return;
@@ -164,7 +160,7 @@ export default function HomePage() {
       const ask = (text: string) => supabase.rpc('home_products', { ...base, p_q: text, p_limit: 12 });
       ask(lotin(q)).then((a) => (hasCyr(q) && !a.error && !a.data?.length ? ask(q) : a)).then(({ data: r }) => { if (on) setProducts((r as SaleProduct[]) || []); });
     }
-    else { setProducts([]); if (!q) supabase.rpc('home_products', base).then(({ data: r }) => { if (on) setSales((r as SaleProduct[]) || []); }); }
+    else setProducts([]);
     return () => { on = false; };
   }, [has, q, favOnly, location.regionId, location.city, location.mfy]);
 
@@ -186,26 +182,6 @@ export default function HomePage() {
         <div className="cat-bar">
           <button type="button" className="chip active" onClick={() => setFavOnly(false)} aria-pressed="true">{tj('{0}Sevimlilar{1}', <TIcon name="heart" size={16} sw={2} />, <span aria-hidden="true">×</span>)}</button>
         </div>
-      )}
-
-      {/* Aksiyalar: kafe o'zi chegirma qo'ygan taomlar (faqat ochiq va sizga yetkazadigan kafelardan) */}
-      {!favOnly && !q && sales.length > 0 && (
-        <section className="col g-2" aria-label="Aksiyalar">
-          <div className="sec-head"><h2>Aksiyalar</h2><span className="sec-sub">{tj('{0} ta taom', sales.length)}</span></div>
-          <div className="sale-row no-scrollbar">
-            {sales.map((p) => (
-                <StoreLink key={p.id} slug={p.store_slug} className="card sale-card">
-                  <Img small src={p.image_url} alt="" fallback={productArt(p.name, p.category)} className="sale-img" />
-                  <span className="sale-txt">
-                    <strong className="truncate">{p.name}</strong>
-                    <small className="truncate">{p.store_name}</small>
-                    <span className="tabular"><b>{fmt(p.price)}</b> <s>{fmt(p.old_price as number)}</s></span>
-                  </span>
-                  <span className="sale-pct tabular">-{salePct(p)}%</span>
-                </StoreLink>
-            ))}
-          </div>
-        </section>
       )}
 
       {/* Do'konlar */}

@@ -13,6 +13,7 @@ import { STATS_SCRIPT } from '@/lib/stats-script';
 import { RESCUE_SCRIPT } from '@/lib/rescue-script';
 import { INSTALL_SCRIPT } from '@/lib/install-script';
 import { OLD_SCRIPT } from '@/lib/old-script';
+import { InstallHost } from '@/components/Install';
 import { NewPasswords } from '@/components/NewPasswords';
 import { ConfirmHost, RouteFade, Toasts } from '@/components/ui';
 
@@ -71,6 +72,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <MobileNav />
           <LocationModal />
           <NewPasswords />
+          <InstallHost />
           <ConfirmHost />
         </LangGate></AppProvider>
       </body>
