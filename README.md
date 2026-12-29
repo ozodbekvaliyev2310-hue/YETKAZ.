@@ -817,3 +817,9 @@ Ariza yuborilgach (`/pricing/` va `/panel/`) “Ilovani o‘rnating: yopiq bo‘
 - **O‘rnatish** (`Install.tsx`): har kimga faqat o‘z telefonining yo‘li. Android Chrome’da 1 bosish. Telegram, Instagram va Google ilovasi ichida bitta tugma sahifani Safari yoki Chrome’da ochadi (`/?ornat=1`, oyna o‘zi chiqadi). iPhone’da Apple avtomatik o‘rnatishga ruxsat bermaydi: 3 ta bosish rasmi bilan.
 - **Do‘kon ochish** havolasi do‘kon sahifasi, sotuvchi va kuryer panellarida chiqmaydi.
 - **Aksiyalar** bosh sahifada chiqmaydi, faqat do‘konning o‘z sahifasida.
+
+## 74. 29-dekabr: muzlatish (054)
+
+- **Muzlagan do‘kon** = admin “Muzlatish” bosgan yoki tarifi tugagan. Mijozga ko‘rinmaydi, 4 ta paneli ham ochilmaydi (bazada `store_frozen()`, ekranda `Frozen.tsx`). Mahsulot, zakaz va mijozlar o‘chmaydi. Egasining panelida to‘lov kartasi chiqadi.
+- Oxirgi 24 soatdagi tugallanmagan zakaz bo‘lsa, panel o‘sha tugaguncha ishlaydi, yangi zakaz tushmaydi.
+- **7 → Do‘konlar:** bitta ro‘yxat, ishlayotganlar tepada, muzlaganlar pastda. “To‘lov qildi — ochish” bosilsa do‘kon va panellari ochiladi. Moderatsiya bo‘limi olib tashlandi: tarif, individual narx va ko‘rinish “Tarif va ko‘rinish” tugmasida.

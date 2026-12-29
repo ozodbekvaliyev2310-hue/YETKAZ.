@@ -20,6 +20,7 @@ import { ProBoard, Reviews } from '@/components/panel/ProBoard';
 import { doorPath, panelHere, panelInfo } from '@/lib/panels';
 import { NEW_COUNT, OPEN_ORDERS } from '@/components/OrderBell';
 import { PlatformPay } from '@/components/PlatformPay';
+import { FrozenScreen, useFrozen } from '@/components/panel/Frozen';
 import { FirstSteps } from '@/components/panel/FirstSteps';
 import { OwnerNotice } from '@/components/panel/OwnerNotice';
 import { TelegramReminders } from '@/components/panel/TelegramReminders';
@@ -136,10 +137,13 @@ export default function SellerPage() {
   }, [status, loadStore]);
   useEffect(() => { if (!loadErr) return; window.addEventListener('yetkaz:online', loadStore); const t = setTimeout(loadStore, 8000); return () => { window.removeEventListener('yetkaz:online', loadStore); clearTimeout(t); }; }, [loadErr, loadStore]);
 
+  const frozen = useFrozen(store);
   if (status === 'loading') return <PanelLoading />;
   if (status === 'denied' || !profile || (profile.role === 'super_admin' && !profile.store_id)) return <AccessDenied profile={profile!} need="do‘kon egalari va menejerlar" />;
   if (store === undefined) return loadErr ? <ErrorBox text={loadErr} onRetry={loadStore} /> : <PanelLoading />;
   if (!store) return <div className="notice red">Sizga do‘kon biriktirilmagan. Administrator bilan bog‘laning.</div>;
+  if (frozen === undefined) return <PanelLoading />;
+  if (frozen) return <FrozenScreen store={store} owner={isOwner} />;
 
   const nav: NavItem[] = isOwner ? [{ key: 'stats', label: 'Tushum', icon: 'chart-bar' }]
     : boss ? [
@@ -161,9 +165,9 @@ export default function SellerPage() {
   const paid = store.plan_paid_until ? new Date(store.plan_paid_until) : null;
   const left = paid ? paid.getTime() - nowMs() : -1;
   const pay = <a href={SUPPORT_TG_URL} target="_blank" rel="noopener noreferrer" className="warn-link">{SUPPORT_TG}</a>;
-  const warn = store.status === 'BLOCKED' ? 'Do‘kon bloklangan — mijozlarga ko‘rinmaydi.'
-    : !paid || left <= 0 ? <>{tj('{0} tugagan — do‘kon mijozlarga ko‘rinmaydi. Mahsulot va buyurtmalaringiz joyida. To‘lov: {1}', plan?.is_trial ? 'Sinov muddati' : 'Tarif muddati', pay)}</>
-      : left <= 864e5 ? <>{tj('{0} — tarif {1} da tugaydi. To‘lov: {2}', <strong>Obunani uzaytiring</strong>, expiryWhen(store.plan_paid_until as string), pay)}</>
+  const warn = store.status === 'BLOCKED' ? 'Do‘kon muzlatilgan. Oxirgi zakazlarni tugating, keyin panel yopiladi.'
+    : !paid || left <= 0 ? <>{tj('{0} tugagan — do‘kon mijozlarga ko‘rinmaydi. Oxirgi zakazlarni tugating, keyin panel muzlaydi. To‘lov: {1}', plan?.is_trial ? 'Sinov muddati' : 'Tarif muddati', pay)}</>
+      : left <= 864e5 ? <>{tj('{0} — tarif {1} da tugaydi, keyin do‘kon muzlaydi. To‘lov: {2}', <strong>Obunani uzaytiring</strong>, expiryWhen(store.plan_paid_until as string), pay)}</>
         : left <= 3 * 864e5 ? <>{tj('Tarif {0} da tugaydi. Uzaytirish: {1}', expiryWhen(store.plan_paid_until as string), pay)}</> : null;
 
   if (needsPassword(profile) && (!isOwner || store.status === 'APPROVED')) return <OwnerPassword storeName={store.name} />;

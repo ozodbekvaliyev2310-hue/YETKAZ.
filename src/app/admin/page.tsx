@@ -21,14 +21,14 @@ function AdminInner() {
   const [pending, setPending] = useState(0);
   const [couriers, setCouriers] = useState(0);
   const [refunds, setRefunds] = useState(0);
-  const [ending, setEnding] = useState(0); // 3 kun ichida tugaydigan yoki tugagan tariflar
+  const [ending, setEnding] = useState(0); // 3 kun ichida tugaydigan tariflar (tugagani muzlaydi)
   const [bump, setBump] = useState(0);
 
   useEffect(() => {
     if (status !== 'ok') return;
     supabase.from('stores').select('id').eq('status', 'PENDING').limit(500).then(({ data }) => { if (data) setPending(data.length); });
     supabase.from('courier_applications').select('id').eq('status', 'NEW').limit(500).then(({ data }) => { if (data) setCouriers(data.length); });
-    supabase.from('stores').select('id').eq('status', 'APPROVED').lte('plan_paid_until', new Date(Date.now() + 3 * 864e5).toISOString()).limit(500).then(({ data }) => { if (data) setEnding(data.length); });
+    supabase.from('stores').select('id').eq('status', 'APPROVED').gt('plan_paid_until', new Date().toISOString()).lte('plan_paid_until', new Date(Date.now() + 3 * 864e5).toISOString()).limit(500).then(({ data }) => { if (data) setEnding(data.length); });
     supabase.rpc('order_counts', {}).then(({ data }) => { if (data) setRefunds(Number((data as { refund?: number }).refund || 0)); });
   }, [status, picked, bump]);
 
@@ -40,7 +40,7 @@ function AdminInner() {
   const sup = profile.role === 'super_admin';
   const all: NavItem[] = [
     { key: 'stats', label: 'Moliyaviy tahlil', icon: 'chart-bar' },
-    { key: 'stores', label: sup ? 'Moderatsiya' : 'Do‘konlar', icon: 'building-store', badge: sup ? 0 : pending },
+    ...(sup ? [] : [{ key: 'stores', label: 'Do‘konlar', icon: 'building-store', badge: pending }]), // Super Adminda hammasi "Do'konlar" bo'limida
     { key: 'orders', label: 'Buyurtmalar', icon: 'receipt', badge: refunds },
     ...(sup ? [
       { key: 'blacklist', label: 'Qora ro‘yxat', icon: 'ban' },
@@ -65,7 +65,7 @@ function AdminInner() {
       {section === 'more' && sup && <PanelGuide role="super_admin" title="Qo‘shimcha" keys={all.map((n) => n.key)} onPick={setSection} />}
       {section === 'apps' && sup && <AdminApplications key={couriers && !pending ? 'k' : 's'} stores={pending} couriers={couriers} onChange={() => setBump((n) => n + 1)} />}
       {section === 'stats' && <AdminStats />}
-      {section === 'stores' && <AdminStores canEdit={sup} />}
+      {section === 'stores' && !sup && <AdminStores canEdit={false} />}
       {section === 'orders' && <AdminOrders canEdit={sup} />}
       {section === 'blacklist' && sup && <div className="col g-3"><h2 style={{ fontSize: 20, fontWeight: 800 }}>Qora ro‘yxat</h2><Blacklist all /></div>}
       {section === 'users' && sup && <AdminUsers />}

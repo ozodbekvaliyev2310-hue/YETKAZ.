@@ -24,7 +24,7 @@ export function Body() {
       <h2>Kafelar</h2>
       <ul>
         <li>Ma’lumot, surat va narxlar haqiqiy bo‘lishi kerak.</li>
-        <li>Ariza tasdiqlangach kafe mijozlarga ko‘rinadi. Sinov yoki to‘langan tarif muddati tugasa, ko‘rinmay qoladi, ma’lumotlari o‘chmaydi.</li>
+        <li>Ariza tasdiqlangach kafe mijozlarga ko‘rinadi. Sinov yoki to‘langan tarif muddati tugasa, do‘kon muzlaydi: mijozlarga ko‘rinmaydi va panellari ochilmaydi. Ma’lumotlari o‘chmaydi, to‘lov tasdiqlangach qayta ochiladi.</li>
         <li>Sinov (bepul yoki to‘lovli) bitta telefon raqamiga 1 marta beriladi. Bepul joylar soni cheklangan. Narxlar va qolgan joylar Tariflar sahifasida yozilgan.</li>
         <li>{tf('Hamma tarifda do‘kon o‘z QR kodini chiqaradi: kamida {0} ta (kirish eshigi va kassa), har stolga bittadan va kamida {1} ta vizitka. Tayyor fayllar saytda bepul, chop etish do‘kon hisobidan.', QR_MIN, CARDS_MIN)}</li>
         <li>Taom xavfsizligi, ruxsatnoma va soliq majburiyatlari kafening zimmasida.</li>
