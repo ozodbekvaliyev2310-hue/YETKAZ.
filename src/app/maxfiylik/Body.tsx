@@ -29,6 +29,7 @@ export function Body() {
       <p>Ism, telefon va manzilingizni faqat buyurtma bergan kafengiz, kuryer va YETKAZ administratori ko‘radi. Ma’lumotni sotmaymiz.</p>
       <p>Ma’lumotlar Supabase bulutli bazasida, sayt esa hosting xizmatida saqlanadi. Bildirishnomalar o‘zingiz yoqsangiz telefoningizga yoki Telegram orqali boradi. Onlayn to‘lov tanlansa, to‘lov Click yoki Payme sahifasida bo‘ladi — karta ma’lumotingiz bizga kelmaydi.</p>
       <p>Sayt telefoningizda xato bersa, xato matni, sahifa nomi va telefon turi bizga yuboriladi. Ismingiz, raqamingiz va manzilingiz yuborilmaydi. Bu yozuv 30 kunda o‘chadi.</p>
+      <p>Saytga nechta odam kirganini Cloudflare Web Analytics hisoblaydi. U cookie ishlatmaydi, ism, raqam va buyurtmangiz yuborilmaydi.</p>
       <h2>Telefoningizda nima saqlanadi</h2>
       <p>Savat, manzil, tanlangan til, buyurtmalaringiz ro‘yxati, oxirgi ochgan sahifangiz va yozib tugatmagan ma’lumotlaringiz shu qurilmaning o‘zida turadi. Parol saqlanmaydi. Brauzer yoki ilova ma’lumotlarini tozalasangiz, ular o‘chadi.</p>
       <h2>O‘chirish va o‘zgartirish</h2>

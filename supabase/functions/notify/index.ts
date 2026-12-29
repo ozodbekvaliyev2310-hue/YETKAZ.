@@ -25,6 +25,8 @@ type Payload = {
   pickup?: boolean; missed?: boolean;
   /** 050: do'kon yozgan rad sababi (faqat mijozga) */
   reason?: string | null;
+  /** 052: do'kon telefoni (faqat kechikkan zakaz, saytning adminiga) */
+  phone?: string | null;
 };
 
 const json = (body: unknown, status = 200) =>
@@ -117,7 +119,7 @@ function pushMsg(event: string, o: Payload, status: string): Msg | null {
   switch (event) {
     case 'new': return { title: `🔔 Yangi buyurtma ${n} — ${som(o.total)}`, body: `${items(o)}\n${place(o)}\nTasdiqlang — mijoz kutyapti.`, url: '/seller/', tag, urgent: true };
     case 'waiting': return { title: `⏰ Buyurtma ${n} kutyapti`, body: `${items(o)}\nHali qabul qilinmadi. Tasdiqlang yoki rad eting.`, url: '/seller/', tag, urgent: true };
-    case 'late': return { title: `⚠️ ${o.store_name}: buyurtma ${n} qabul qilinmadi`, body: 'Kafega qo‘ng‘iroq qiling.', url: '/admin/', tag, urgent: true };
+    case 'late': return { title: `⚠️ ${o.store_name}: buyurtma ${n} qabul qilinmadi`, body: `10 daqiqadan beri javob yo‘q. Kafega qo‘ng‘iroq qiling${o.phone ? ': ' + o.phone : '.'}`, url: '/admin/', tag, urgent: true };
     case 'ready': return { title: `🛵 Yangi buyurtma ${n}`, body: `${o.store_name} → ${place(o)}\n${cash ? 'Naqd olinadi: ' + som(o.total) : waitCard(o) ? 'Kartaga o‘tkazma: chekini so‘rang' : 'To‘langan'}. Birinchi qabul qilgan oladi.`, url: '/courier/', tag, urgent: true };
     case 'nocourier': return { title: `🛵 ${n}: kuryer hali olmadi`, body: 'Taom tayyor. Kuryeringizga qo‘ng‘iroq qiling.', url: '/seller/', tag, urgent: true };
     case 'stuck': return { title: `⏰ Zakaz ${n} unutildimi?`, body: STUCK[o.status]?.(o) || 'Holatini belgilang.', url: '/seller/', tag, urgent: true };
@@ -356,6 +358,7 @@ Deno.serve(async (req) => {
   if (event === 'stuck' && o.status !== status) return json({ sent: 0, skipped: true });
 
   if (event === 'customer' && (status || o.status) === 'RAD_ETILDI') o.reason = ((await db.from('orders').select('reject_reason').eq('id', orderId).maybeSingle()).data as { reject_reason?: string | null } | null)?.reject_reason?.slice(0, 200);
+  if (event === 'late') o.phone = ((await db.from('orders').select('stores(phone)').eq('id', orderId).maybeSingle()).data as { stores?: { phone?: string | null } | null } | null)?.stores?.phone;
   const m = pushMsg(event, o, status || o.status);
   if (!m) return json({ sent: 0, skipped: true });
   // Yangi raqam: kafe avval mijoz bilan gaplashishi kerak (019)

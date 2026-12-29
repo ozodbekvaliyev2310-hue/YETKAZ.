@@ -9,6 +9,7 @@ import { Resume } from '@/components/Resume';
 import { earlyScript } from '@/lib/early';
 import { DOMAIN_SCRIPT } from '@/lib/domain-script';
 import { RESUME_SCRIPT } from '@/lib/resume-script';
+import { STATS_SCRIPT } from '@/lib/stats-script';
 import { RESCUE_SCRIPT } from '@/lib/rescue-script';
 import { INSTALL_SCRIPT } from '@/lib/install-script';
 import { OLD_SCRIPT } from '@/lib/old-script';
@@ -54,6 +55,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: RESUME_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: RESCUE_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: INSTALL_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: STATS_SCRIPT }} />
         {EARLY && <script dangerouslySetInnerHTML={{ __html: EARLY }} />}
         <AppProvider><LangGate>
           <Resume />

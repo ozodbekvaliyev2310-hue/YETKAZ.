@@ -711,6 +711,7 @@ const d: Record<string, string> = {
  "Kuryer o‘z telefonida shu ishni qiladi": "Курьер делает то же на своём телефоне",
  "Tasdiqlangach ovozni yoqing": "После одобрения включите звук",
  "Ilovadan Sotuvchi paneliga kirib “Yoqish”ni bosasiz. Shundan keyin har yangi zakazda telefon jiringlaydi": "Откройте в приложении панель продавца и нажмите «Включить». После этого телефон будет звонить при каждом новом заказе",
+ "Saytga nechta odam kirganini Cloudflare Web Analytics hisoblaydi. U cookie ishlatmaydi, ism, raqam va buyurtmangiz yuborilmaydi.": "Число посетителей сайта считает Cloudflare Web Analytics. Он не использует cookie, ваше имя, номер и заказ не передаются.",
  "Hozir xizmat haqi olinmaydi: taom va yetkazish narxini to‘laysiz.": "Сейчас сервисного сбора нет: вы платите только за блюда и доставку.",
  "{0}, {1}-rasm": "{0}, фото {1}",
  "Oldingi rasm": "Предыдущее фото",

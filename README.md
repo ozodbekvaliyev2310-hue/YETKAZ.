@@ -796,3 +796,11 @@ Egasi tanlagan 2 o‘zgarish: rad sababi mijoz xabarida; bitta Wi-Fi’dan bitta
 ## 70. 29-dekabr: ariza kutayotgan egaga ilova eslatmasi
 
 Ariza yuborilgach (`/pricing/` va `/panel/`) “Ilovani o‘rnating: yopiq bo‘lsa ham ovoz keladi” kartasi chiqadi (`WaitInstall`). Tasdiqlangach yo‘qoladi, o‘rniga PRO paneldagi `OwnerAlerts` turadi. Do‘kon ilovalari (App Store, Play Market) hozircha qilinmaydi: egasi bepul yo‘lni tanlagan.
+
+## 71. 29-dekabr: 4 ta tuzatish (051, 052)
+
+- Do‘kon tarifi zakaz yo‘lda turganda tugasa ham kuryer do‘kon manzili va telefonini ko‘radi (`my_courier_work_stores`).
+- 10 daqiqa javobsiz zakaz xabarida do‘kon telefoni yoziladi.
+- Bitta Wi-Fi’dan hamma do‘konga jami chegara 25 → 60 (bitta do‘konga 20).
+- Tashrif statistikasi: Cloudflare → Analytics → Web analytics (`src/lib/stats-script.ts`). Faqat bosh, do‘kon, tariflar va yordam sahifalari.
+- 051: PRO panel ulangan sotuvchi va kuryer telefonini to‘g‘ri ko‘rsatadi.
