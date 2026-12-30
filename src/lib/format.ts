@@ -403,24 +403,27 @@ export const planShut = (p: Plan, seats: number | undefined, ps: Plan[]) => p.is
 /** Sinovga kelgan odamga hozir ochig'i: bepul → to'lovli sinov → oylik */
 export const openTrial = (seats: number | undefined, ps: Plan[]) => [freeTrial(ps), paidTrial(ps), monthlyPlan(ps)].find((p) => p && !planShut(p, seats, ps));
 
+/** Shu do'kon oylik narxi: ochilish narxida kirgan bo'lsa o'shasi qoladi (065) */
+export const monthPrice = (s: Pick<Store, 'launch_price'>, p: Plan) => (p.is_trial ? p.price : s.launch_price ?? p.price);
+
 /** "Bepul / 7 kun", "199 000 so‘m / oy", individual — "Kelishiladi" */
-export function planPrice(p: Plan, customPrice?: number | null): { amount: string; per: string } {
+export function planPrice(p: Plan, customPrice?: number | null, launchPrice?: number | null): { amount: string; per: string } {
   if (p.is_custom) return customPrice != null ? { amount: fmt(customPrice), per: tr('/ oy') } : { amount: tr('Kelishiladi'), per: '' };
-  return { amount: p.is_trial && !p.price ? tr('Bepul') : fmt(p.price), per: p.period_days ? tf('/ {0} kun', p.period_days) : tr('/ oy') };
+  return { amount: p.is_trial && !p.price ? tr('Bepul') : fmt(p.is_trial ? p.price : launchPrice ?? p.price), per: p.period_days ? tf('/ {0} kun', p.period_days) : tr('/ oy') };
 }
 
 /** Shu do'kon hozir qancha to'laydi. Bepul sinovga ariza — 0 (to'lov so'ralmaydi); sinovdan keyin — oylik tarif narxi; individual — kelishilgani */
-export function planDue(s: Pick<Store, 'plan_id' | 'status' | 'trial_used' | 'custom_price'>, plans: Plan[]): { plan?: Plan; amount: number | null } {
+export function planDue(s: Pick<Store, 'plan_id' | 'status' | 'trial_used' | 'custom_price' | 'launch_price'>, plans: Plan[]): { plan?: Plan; amount: number | null } {
   let plan = plans.find((p) => p.id === s.plan_id);
   if (plan?.is_trial && (s.trial_used || s.status === 'APPROVED')) plan = monthlyPlan(plans) || plan;
-  return { plan, amount: s.custom_price ?? (plan && !plan.is_custom ? plan.price : null) };
+  return { plan, amount: s.custom_price ?? (plan && !plan.is_custom ? monthPrice(s, plan) : null) };
 }
 
 /** Do‘kon uchun amaldagi limitlar (individual shartlar bo'lsa — o'shalar) */
-export function planLimits(store: Pick<Store, 'custom_max_products' | 'custom_price'>, p?: Plan) {
+export function planLimits(store: Pick<Store, 'custom_max_products' | 'custom_price' | 'launch_price'>, p?: Plan) {
   return {
     products: store.custom_max_products ?? p?.max_products ?? 0,
-    price: store.custom_price ?? p?.price ?? 0,
+    price: store.custom_price ?? (p ? monthPrice(store, p) : 0),
   };
 }
 

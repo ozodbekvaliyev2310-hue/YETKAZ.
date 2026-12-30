@@ -29,6 +29,8 @@ import { DeliveryEditor, LocationPicker, type DeliveryValue, type LocValue } fro
 
 function PricingInner() {
   const { plans, settings, session, profile, ready, ask, toast } = useApp();
+  // 065: ochilish narxi. Joylar tugagach narx rostdan 299 000 bo'ladi va chizilgan narx yo'qoladi
+  const full = settings.full_price || 0, deal = !!settings.launch_left && full > (monthlyPlan(plans)?.price || Infinity);
   const seats = settings.trial_left; // qolgan bepul joylar; undefined — hali noma'lum
   const router = useRouter();
   const [myStore, setMyStore] = useState<Store | null | undefined>(undefined);
@@ -121,7 +123,7 @@ function PricingInner() {
     <div className="col g-6">
       <div style={{ textAlign: 'center', maxWidth: 580, margin: '0 auto' }} className="col g-2">
         <span className="badge badge-green" style={{ width: 'fit-content', margin: '0 auto' }}>Biznes hamkorlik</span>
-        {by && <p className="notice green">{tj('{0} sizni taklif qildi: oylikni to‘lagach, tarifingizga 7 kun bepul qo‘shiladi.', <strong>{by}</strong>)}</p>}
+        {by && <p className="notice green">{tj('{0} sizni YETKAZ’ga taklif qildi.', <strong>{by}</strong>)}</p>}
         <h1 style={{ fontSize: 30, fontWeight: 800 }}>Do‘kon va oshxonalar uchun tariflar</h1>
         <p style={{ fontSize: 14.5, color: 'var(--muted)' }}>Menyu, buyurtmalar, kuryer va hisobot — bitta panelda. Ariza yuborasiz, parollarni sayt yaratib beradi, tasdiqlangach panel ochiladi.</p>
         <p style={{ fontSize: 14, color: 'var(--muted)' }}>{tj('Savolingiz bormi? Telegramda yozing: {0}', <a href={SUPPORT_TG_URL} target="_blank" rel="noopener noreferrer" className="warn-link">{SUPPORT_TG}</a>)}</p>
@@ -165,7 +167,7 @@ function PricingInner() {
               {free && <span className={seats === 0 ? 'off' : ''}><b>{tj('{0} kun bepul', free.period_days)}</b> — {settings.trial_slots ? tf('birinchi {0} ta do‘konga', settings.trial_slots) : 'birinchi do‘konlarga'}</span>}
               {paid && <span><b>{tj('{0} kun — {1}', paid.period_days, fmt(paid.price))}</b> — bepul joy tugagach</span>}
             </span><TIcon name="arrow-right" size={16} />
-            <span>{tj('keyin {0} — {1} tagacha taom, narx oshmaydi', <b>{tj('har oy {0}', fmt(monthly.price))}</b>, monthly.max_products)}</span>
+            <span>{tj('keyin {0} — {1} tagacha taom', <b>{tj('har oy {0}', fmt(monthly.price))}</b>, monthly.max_products)}</span>
           </div>
         ) : null;
       })()}
@@ -186,8 +188,9 @@ function PricingInner() {
                 {pl.is_trial && !gratis && <span className={'badge ' + (shut ? 'badge-amber' : 'badge-green')}>{shut ? 'Keyingi navbat' : 'Hozir ochiq'}</span>}
                 {featured && <span className="badge badge-solid">Sinovdan keyin</span>}
               </div>
+              {featured && deal && <div className="plan-old"><s className="tabular">{fmt(full)}</s><span className="badge badge-green tabular">−{fmt(full - pl.price)}</span></div>}
               <div className="tabular plan-price">{pr.amount}{pr.per && <small> {pr.per}</small>}</div>
-              <p style={{ fontSize: 13, color: 'var(--muted)' }}>{gratis && settings.trial_slots ? tf('Faqat birinchi {0} ta do‘konga: 7 kun to‘liq ishlab ko‘ring, to‘lovsiz. Bitta raqamga 1 marta.', settings.trial_slots) : pl.description}</p>
+              <p style={{ fontSize: 13, color: 'var(--muted)' }}>{gratis && settings.trial_slots ? tf('Faqat birinchi {0} ta do‘konga: 7 kun to‘liq ishlab ko‘ring, to‘lovsiz. Bitta raqamga 1 marta.', settings.trial_slots) : pl.description}{featured && deal && <><br />{tf('Ochilish narxi birinchi {0} ta do‘konga. Hozir ochsangiz, sizda shu narx qoladi.', settings.launch_slots)}</>}</p>
               <div className="plan-feats col g-2">
                 {pl.is_custom ? (
                   <>

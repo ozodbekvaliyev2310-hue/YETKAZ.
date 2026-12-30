@@ -896,3 +896,7 @@ Ariza yuborilgach (`/pricing/` va `/panel/`) “Ilovani o‘rnating: yopiq bo‘
 - **Kelmay qolgan** (`WinBack.tsx`, `store_lapsed`, `winbacks`): 14, 30, 60 kundan beri olmaganlar. SMS egasining telefonidan ketadi; yozilgani 30 kun belgilanib turadi. Faqat egasi.
 - **Do‘kon olib kelsa** (`InviteShop.tsx`, `store_referrals`): `/pricing/?dost=<slug>`. Yangisi oylik (sinov emas) tarifni to‘lab tasdiqlangach ikkalasiga 7 kun, bitta yangi do‘kon uchun bir marta.
 - Yopilgan yoki o‘chirilgan do‘kon sahifasida eski savat osilib qolmaydi. Kuryerda zakaz bo‘lsa, ulash oynasi pastda turadi.
+
+## 85. Ochilish narxi va 1 oy bonus (065)
+- Birinchi `settings.launch_slots` (50) ta tasdiqlangan do‘konga oylik 199 000 (`stores.launch_price`), keyin `plans.START.price` o‘zi `settings.full_price` (299 000) bo‘ladi. Joylar tugaguncha ariza yuborganlarga ham 199 000 qoladi. Tarif kartasidagi chizilgan narx faqat chegirma haqiqatan ishlab turganda ko‘rinadi (`launch_left()`).
+- **1 oy bepul olish** (Do‘kon → Bonus): olib kelingan 2 ta do‘kon oylikni to‘lasa, olib kelganga 1 oy (`pay_referral`, `store_referrals.rewarded_at`). 064 dagi 7 kunlik bonus o‘rniga. Tasdiqlangan do‘konga bot ham aytadi.

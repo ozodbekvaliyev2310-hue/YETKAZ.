@@ -47,6 +47,10 @@ export interface Settings {
   /** 041: bepul sinov joylari soni; trial_left — hozir qolgani (app_boot beradi) */
   trial_slots?: number;
   trial_left?: number;
+  /** 065: ochilish narxi. launch_left — chegirmali joydan qolgani, full_price — joylar tugagach yangi do'konlarga narx */
+  launch_slots?: number;
+  launch_left?: number;
+  full_price?: number;
 }
 
 /** Bir kunlik ish vaqti. off = dam olish kuni; break_* — tushlik tanaffusi (ixtiyoriy) */
@@ -120,6 +124,7 @@ export interface Store {
   trial_used?: boolean;
   approved_at?: string | null;
   custom_price?: number | null;
+  launch_price?: number | null;
   custom_max_products?: number | null;
   custom_max_staff?: number | null;
   banner_url: string | null;

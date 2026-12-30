@@ -1,6 +1,6 @@
 'use client';
 
-import { tj } from '@/lib/i18n';
+import { tf } from '@/lib/i18n';
 import { useEffect, useState } from 'react';
 import { useApp } from '@/lib/app';
 import { copyText } from '@/lib/copy';
@@ -8,25 +8,31 @@ import { supabase } from '@/lib/supabase';
 import type { Store } from '@/lib/types';
 import { TIcon } from '../Icons';
 
-/** Do'kon do'kon olib kelsa (064): yangisi oylikni to'lagach ikkalasiga 7 kun */
+/** Do'kon do'kon olib kelsa (065): har 2 ta to'lagan do'kon uchun 1 oy bepul */
 export function InviteShop({ store }: { store: Pick<Store, 'slug' | 'name'> }) {
   const { toast } = useApp();
-  const [n, setN] = useState<{ wait: number; paid: number } | null>(null);
-  useEffect(() => { supabase.rpc('my_referrals').then(({ data, error }) => { if (!error) setN(data as { wait: number; paid: number }); }); }, []);
+  const [n, setN] = useState<{ wait: number; paid: number; months: number } | null>(null);
+  useEffect(() => { supabase.rpc('my_referrals').then(({ data, error }) => { if (!error) setN(data as { wait: number; paid: number; months: number }); }); }, []);
   if (!n) return null;
   const link = window.location.origin + '/pricing/?dost=' + store.slug;
   const copy = async () => { toast((await copyText(link)) ? 'Havola nusxalandi' : 'Nusxa olinmadi. Havolani bosib turib nusxalang', 'info'); };
   const share = async () => { if (navigator.share) { try { await navigator.share({ title: 'YETKAZ', url: link }); } catch { /* yopdi */ } return; } copy(); };
   return (
     <section className="card link-card">
-      <strong>Do‘kon olib keling: ikkalangizga 7 kun bepul</strong>
-      <p className="hint">Tanish do‘koningizga havolani yuboring. U shu havoladan do‘kon ochib, oylikni to‘lagach, ikkalangizning tarifingizga 7 kun qo‘shiladi.</p>
+      <strong>2 ta do‘kon olib keling: 1 oy bepul</strong>
+      <ol className="ios-steps">
+        <li>Pastdagi havolani tanish do‘konlarga yuboring.</li>
+        <li>Ular shu havoladan do‘kon ochib, oylikni to‘laydi.</li>
+        <li>2 tasi to‘lagach, tarifingizga 1 oy o‘zi qo‘shiladi. Yana 2 tasi to‘lasa, yana 1 oy.</li>
+      </ol>
+      <div className="inv-n" role="img" aria-label={tf('To‘lagan do‘konlar: {0} / 2', n.paid)}><i className={n.paid > 0 ? 'on' : ''} /><i /><b className="tabular">{n.paid} / 2</b></div>
+      {n.wait > 0 && <p className="hint">{tf('{0} ta do‘kon ochgan, hali oylikni to‘lamagan.', n.wait)}</p>}
+      {n.months > 0 && <p className="hint">{tf('Siz olgan bepul oylar: {0}', n.months)}</p>}
       <a className="link-url" href={link} target="_blank" rel="noopener noreferrer" data-raw="">{link.replace(/^https?:\/\//, '')}</a>
       <div className="grid-2">
         <button type="button" className="btn btn-primary btn-sm" onClick={share}>Ulashish</button>
         <button type="button" className="btn btn-outline btn-sm" onClick={copy}><TIcon name="copy" size={16} sw={2} />Havoladan nusxa</button>
       </div>
-      {n.wait + n.paid > 0 && <p className="hint">{tj('Ochgan do‘konlar: {0}. To‘lagani: {1}', <strong>{n.wait + n.paid}</strong>, <strong>{n.paid}</strong>)}</p>}
     </section>
   );
 }

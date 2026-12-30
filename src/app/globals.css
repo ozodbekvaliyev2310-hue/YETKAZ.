@@ -2301,3 +2301,8 @@ html:not([lang="uz"]) .panel-ttl { white-space: normal; line-height: 1.2; }
 .cb-mine { padding: 14px 16px; display: flex; flex-direction: column; gap: 2px; border: 1.5px solid var(--green); } .cb-mine strong { font-size: 24px; } .cb-mine span { font-weight: 700; } .cb-mine small { font-size: 13px; color: var(--muted); line-height: 1.4; }
 .wb { display: flex; align-items: center; gap: 10px; padding: 11px 14px; border-top: 1px solid var(--line); } .wb:first-child { border-top: 0; } .wb .cu-main { flex: 1; min-width: 0; } .wb .btn { flex: none; min-height: 44px; } .wb small { white-space: normal; }
 .wb small.tabular { white-space: nowrap; } @media (max-width: 420px) { .wb { flex-wrap: wrap; } .wb .cu-main { flex: 1 0 100%; } .wb .btn { flex: 1; } .wb .badge { flex: 1; justify-content: center; padding: 10px; } }
+
+/* 065: ochilish narxi (A ko'rinish), do'kon olib kelish */
+.plan-old { display: flex; align-items: center; gap: 10px; margin-bottom: -10px; } .plan-old s { font-size: 18px; color: var(--muted); } .plan-card .plan-old + .plan-price { color: var(--green-text); font-size: 32px; }
+.inv-n { display: flex; align-items: center; gap: 8px; } .inv-n i { flex: 1; height: 10px; border-radius: 5px; background: var(--line); } .inv-n i.on { background: var(--green); } .inv-n b { font-size: 15px; }
+@media (max-width: 340px) { .mnav-item { font-size: 10px; } }

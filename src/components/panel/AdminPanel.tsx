@@ -10,7 +10,7 @@ import { isPinned, pointOn } from '@/lib/joy';
 import { copyText } from '@/lib/copy';
 import { useApp } from '@/lib/app';
 import { supabase, errText } from '@/lib/supabase';
-import { statusOf, roleName, uz, monthlyPlan, planDue, orderNo, orderNoText, COURIER_HOURS, COURIER_TRANSPORT, PAY_LABEL, PAY_STATUS_LABEL, ROLE_LABEL, STATUS_LABEL, WEEKDAYS_SHORT, dateTimeLabel, dayLabel, fmt, isFinalStatus, prettyPhone, svgFallback, tashkentDate, areasLabel, freeLabel, fullDateTime, agoLabel, dateLabel, loginPhone, normalizePhone, phoneEmail, hoursLabel, appCode } from '@/lib/format';
+import { statusOf, roleName, uz, monthlyPlan, monthPrice, planDue, orderNo, orderNoText, COURIER_HOURS, COURIER_TRANSPORT, PAY_LABEL, PAY_STATUS_LABEL, ROLE_LABEL, STATUS_LABEL, WEEKDAYS_SHORT, dateTimeLabel, dayLabel, fmt, isFinalStatus, prettyPhone, svgFallback, tashkentDate, areasLabel, freeLabel, fullDateTime, agoLabel, dateLabel, loginPhone, normalizePhone, phoneEmail, hoursLabel, appCode } from '@/lib/format';
 import { useSection } from '@/lib/resume';
 import type { CourierApplication, Order, OrderStatus, Plan, Profile, Role, Settings, Store } from '@/lib/types';
 import { Empty, ErrorBox, Img, Loader, Modal, ModalHead, StatCard } from '../ui';
@@ -190,7 +190,7 @@ export function ApproveModal({ s, onClose, onDone }: { s: StoreRow; onClose: () 
   }, [pl?.is_trial, s.id, s.trial_used, toast]);
   const free = !!trial && !pl?.price;
   const due = pl?.is_trial && !trial ? monthlyPlan(plans) : pl;
-  const price = s.custom_price ?? due?.price ?? 0;
+  const price = s.custom_price ?? (due ? monthPrice(s, due) : 0);
   const asks = s.status !== 'APPROVED';
   const go = async () => {
     setBusy(true);

@@ -71,7 +71,7 @@ function FirstDish({ store, onGo }: { store: Store; onGo: () => void }) {
 /** Kam kerak bo'limlar: hammasi “Do‘kon” (sotuvchida “Yana”) ichida */
 const SECTIONS: Record<string, string> = {
   vaqt: 'Ish vaqti', yetkaz: 'Yetkazish', nom: 'Nomi va telefon', rasm: 'Rasm va ko‘rinish', manzil: 'Manzil', bonus: 'Aksiya va bonus', promos: 'Promokodlar',
-  customers: 'Mijozlar', staff: 'Jamoa', panels: 'Parollar', havola: 'QR kod va havola', xabar: 'Ovoz va Telegram', inventory: 'Ombor jurnali', delivery: 'O‘zim yetkazaman', tarif: 'Tarif va to‘lov',
+  customers: 'Mijozlar', staff: 'Jamoa', panels: 'Parollar', havola: 'QR kod va havola', xabar: 'Ovoz va Telegram', inventory: 'Ombor jurnali', delivery: 'O‘zim yetkazaman', tarif: 'Tarif va to‘lov', dost: '1 oy bepul olish',
 };
 const PARTS: SetPart[] = ['vaqt', 'yetkaz', 'nom', 'rasm', 'manzil', 'bonus', 'xabar'];
 const OWNER_IN = Object.keys(SECTIONS), SELLER_IN = ['xabar', 'inventory', 'havola'];
@@ -133,7 +133,7 @@ export default function SellerPage() {
   if (frozen === undefined) return <PanelLoading />;
   if (frozen) return <FrozenScreen store={store} owner={isOwner} />;
 
-  const inside = boss ? OWNER_IN.filter((k) => k !== 'tarif' || isOwner) : SELLER_IN;
+  const inside = boss ? OWNER_IN.filter((k) => !['tarif', 'dost'].includes(k) || isOwner) : SELLER_IN;
   const nav: NavItem[] = [
     { key: 'orders', label: 'Buyurtma', icon: 'receipt', badge: newCount },
     { key: 'products', label: 'Menyu', icon: 'tools-kitchen-2' },
@@ -173,6 +173,7 @@ export default function SellerPage() {
       row('rasm', 'layout-grid', store.banner_url ? 'Muqova, logo, menyu ko‘rinishi' : 'Muqova rasmi yo‘q'),
       row('manzil', 'map-pin', [store.district, store.mfy].filter(Boolean).join(', ')),
     ] },
+    ...(isOwner ? [{ title: 'Bonus', rows: [row('dost', 'discount', '2 ta do‘kon olib keling')] }] : []),
     { title: 'Mijozlar', rows: [
       row('havola', 'qrcode', 'Instagram, eshik va stol uchun'),
       row('bonus', 'flame', store.promo_text || (store.loyalty_every ? tf('Har {0}-buyurtmaga {1}%', store.loyalty_every, store.loyalty_pct || 0) : 'O‘chiq')),
@@ -187,7 +188,7 @@ export default function SellerPage() {
     { title: 'Boshqa', rows: [
       row('xabar', 'bell', 'Zakaz ovozi, xabar, chek qog‘ozi'),
       row('inventory', 'list-check', 'Mahsulot kirim-chiqimi'),
-      ...(isOwner ? [row('tarif', 'credit-card', paid ? tf('{0} gacha • bepul kun olish', dateLabel(paid)) : 'To‘lanmagan')] : []),
+      ...(isOwner ? [row('tarif', 'credit-card', paid ? tf('{0} gacha', dateLabel(paid)) : 'To‘lanmagan')] : []),
       ...site,
     ] },
   ] : [{ title: 'Yana', rows: [
@@ -224,13 +225,13 @@ export default function SellerPage() {
       {section === 'promos' && <PromosAdmin store={store} />}
       {section === 'customers' && <div className="col g-5"><CustomersList store={store} /><Reviews /></div>}
       {section === 'inventory' && <InventoryLog store={store} />}
+      {section === 'dost' && <InviteShop store={store} />}
       {section === 'tarif' && <div className="col g-4">
         <div className="card col g-1" style={{ padding: 15, fontSize: 14 }}>
-          <div>{tj('Tarif: {0}{1}', <strong>{plan?.name || store.plan_id}</strong>, plan ? ' — ' + planPrice(plan, store.custom_price).amount + ' ' + planPrice(plan, store.custom_price).per : '')}</div>
+          <div>{tj('Tarif: {0}{1}', <strong>{plan?.name || store.plan_id}</strong>, plan ? ' — ' + planPrice(plan, store.custom_price, store.launch_price).amount + ' ' + planPrice(plan, store.custom_price, store.launch_price).per : '')}</div>
           <div>{tj('To‘langan muddat: {0}', <strong>{paid ? dateLabel(paid) : 'to‘lanmagan'}</strong>)}</div>
         </div>
         {payNow && <PlatformPay amount={due.amount} planName={due.plan?.name} storeName={store.name} app={store} phone={store.phone} renew />}
-        <InviteShop store={store} />
         <TelegramReminders kind="plan" />
       </div>}
     </PanelShell>

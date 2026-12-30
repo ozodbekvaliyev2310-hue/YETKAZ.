@@ -15,7 +15,7 @@ export function OwnerNotice({ storeId }: { storeId: string }) {
   }, [storeId]);
   useEffect(() => { load(); const t = setInterval(() => { if (!document.hidden) load(); }, 60000); return () => clearInterval(t); }, [load]);
   if (!n) return null;
-  const gift = n.body.includes('7 kun bepul'); // 064: do'kon do'kon olib keldi
+  const gift = n.body.includes('1 oy bepul'); // 064: do'kon do'kon olib keldi
   const ok = async () => { const id = n.id; setN(null); await supabase.rpc('seen_store_notice', { p_id: id }); };
   return (
     <div className="card own-note" role="alert">
