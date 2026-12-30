@@ -43,7 +43,7 @@ export function NotifyToggle({ testTitle, testUrl, wide }: { testTitle: string; 
         <ol className="ios-steps">
           <li>{tj('Safari’da {0} belgisini bosing (kvadrat va tepaga strelka).', <strong>Ulashish</strong>)}</li>
           <li>{tj('{0}ni tanlang.', <strong>Bosh ekranga qo‘shish</strong>)}</li>
-          <li>{tj('Telefon ekranida paydo bo‘lgan {0} belgisidan kiring.', <strong>YETKAZ</strong>)}</li>
+          <li>{tj('Telefon ekranida paydo bo‘lgan {0} belgisidan kiring.', <strong>YETKAZGO</strong>)}</li>
           <li>Shu tugmani yana bosing va ruxsat bering.</li>
         </ol>
         <button type="button" className="btn btn-primary" onClick={() => setHelp(false)}>Tushundim</button>

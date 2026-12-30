@@ -1,3 +1,4 @@
+import { drawMark, drawWord } from './brand';
 import { tf } from './i18n';
 
 /** Matn sig'maguncha yozuv biroz kichrayadi (ruscha va uzun nomli do'kon): hech narsa kesilmaydi */
@@ -24,7 +25,7 @@ async function draw(k: number, store: { name: string }, link: string, font: stri
 
   // Tepa: sarlavha, do'kon nomi, QR
   const Q = 480, qx = R - Q, qy = 150;
-  set(800, 44, GREEN); x.fillText('YETKAZ', L, 190);
+  drawMark(x, L, 88, 92); drawWord(x, L + 114, 104, 72);
   set(800, 112); x.fillText(tf('Boshlash varag‘i'), L, 320);
   let size = 78; set(700, size, GREEN);
   while (size > 44 && wrap(store.name, qx - L - 80).length > 2) { size -= 4; set(700, size, GREEN); }
@@ -41,8 +42,8 @@ async function draw(k: number, store: { name: string }, link: string, font: stri
 
   // Uchta panel: sotuvchi va kuryer yonma-yon, egasi pastda enli
   const parts: [string, string[]][] = [
-    [tf('Sotuvchi'), [tf('Taomga nom, narx va tiniq rasm qo‘ying'), tf('Panel ochiq tursin: zakaz kelsa 10 soniya ovoz chaladi'), tf('Yangi mijozga avval qo‘ng‘iroq qiling, keyin tasdiqlang'), tf('Tasdiqlash → Tayyorlashni boshlash → Tayyor'), tf('Taom tugasa, “Tugadi” deb belgilang')]],
-    [tf('Kuryer'), [tf('Tayyor zakazni panelda oling'), tf('Manzil va telefon shu yerda chiqadi'), tf('Yo‘lga chiqqanda va topshirganda tugmani bosing'), tf('Naqd pulni mijozdan oling')]],
+    [tf('Sotuvchi'), [tf('Mahsulotni birma-bir joylang: rasm, nom, joyi, narx'), tf('Panel ochiq tursin: zakaz kelsa 10 soniya ovoz chaladi'), tf('Zakazni ko‘rib tayyorlang: uni kuryer qabul qiladi'), tf('Taom tugasa, “Tugadi” deb belgilang')]],
+    [tf('Kuryer'), [tf('Yangi mijozga avval qo‘ng‘iroq qiling, keyin “Qabul qilish”ni bosing'), tf('Manzil va telefon shu yerda chiqadi'), tf('Olganda “Oldim — yo‘ldaman”, topshirganda “Yetkazildi”ni bosing'), tf('Naqd pulni mijozdan oling')]],
     [tf('Egasi'), [tf('Ish vaqti va yetkazish narxini to‘g‘ri qo‘ying'), tf('QR kodlarni eshik, kassa va stollarga qo‘ying'), tf('Har zakazga 1 ta vizitka soling'), tf('Ishchi ketsa, parolni darhol almashtiring'), tf('Kunlik tushumni kuzating'), tf('Pul tushadigan kartani kiriting')]],
   ];
   const cw = (R - L - 60) / 2, rows = [0, 0];
@@ -63,7 +64,7 @@ async function draw(k: number, store: { name: string }, link: string, font: stri
 
   // Har kuni ochishdan oldin
   y = top + rows[0] + rows[1] + 50 + 110; set(800, 56, GREEN); x.fillText(tf('Har kuni ochishdan oldin'), L, y); y += 40;
-  const daily = [tf('Telefon ovozi baland, zaryadi bor'), tf('Internet ishlayapti'), tf('Sotuvchi paneli ochiq, “Eshitish” bosib ko‘rildi'), tf('Telegram ulangan: sayt yopiq bo‘lsa ham xabar keladi'), tf('Bugun yo‘q taomlar “Tugadi” qilingan'), tf('Kuryer ishda, telefoni yoniq')];
+  const daily = [tf('Telefon ovozi baland, zaryadi bor'), tf('Internet ishlayapti'), tf('Sotuvchi va kuryer paneli ochiq, ovozi eshitib ko‘rildi'), tf('Telegram ulangan: sayt yopiq bo‘lsa ham xabar keladi'), tf('Bugun yo‘q taomlar “Tugadi” qilingan'), tf('Kuryer ishda, telefoni yoniq')];
   let hy = y; const col = [y, y];
   daily.forEach((t, i) => {
     const k = i % 2, l = L + k * (cw + 60); hy = col[k];

@@ -97,7 +97,7 @@ export function LangHero() {
   useEffect(() => { try { localStorage.setItem(SEEN, '1'); } catch { /* xotira yopiq */ } }, []);
   return (
     <section className="lang-hero" aria-label="Til / Тил / Язык">
-      <strong><TIcon name="world" size={20} sw={2} /><span>YETKAZ sizning tilingizda</span></strong>
+      <strong><TIcon name="world" size={20} sw={2} /><span>YETKAZGO sizning tilingizda</span></strong>
       <div role="group" aria-label="Til / Тил / Язык">
         {LANGS.map((l) => (
           <button key={l.id} type="button" lang={htmlLang(l.id)} aria-pressed={l.id === getLang()} disabled={!!busy}

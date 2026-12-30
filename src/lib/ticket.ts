@@ -48,7 +48,7 @@ export function printTicket(o: Order, mm: Paper = getPaper()) {
     el('hr', ''),
     el('div', 'tk-b', o.customer_name + ', ' + prettyPhone(o.customer_phone)),
     el('div', '', o.pickup ? 'Mijoz o‘zi olib ketadi' : [o.district, o.mfy, o.address].filter(Boolean).join(', ') + (o.landmark ? ' (' + o.landmark + ')' : '')),
-    el('div', 'tk-c tk-foot', 'YETKAZ'),
+    el('div', 'tk-c tk-foot', 'YETKAZGO'),
   );
   const page = document.createElement('style');
   page.textContent = '@page{size:' + mm + 'mm auto;margin:3mm}';

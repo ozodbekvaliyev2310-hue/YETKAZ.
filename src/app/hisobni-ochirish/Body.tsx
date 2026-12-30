@@ -6,7 +6,7 @@ import { Legal } from '@/components/Legal';
 
 export function Body() {
   return (
-    <Legal title="YETKAZ hisobini o‘chirish" date="23.12.2026">
+    <Legal title="YETKAZGO hisobini o‘chirish" date="23.12.2026">
       <h2>Qanday o‘chiriladi</h2>
       <ol>
         <li>Telefon raqamingiz va parolingiz bilan kiring.</li>

@@ -54,7 +54,7 @@ export function PlatformPay({ amount, planName, storeName, app, phone, renew = f
       <ol className="pp-steps">
         <li>{tj('Shu kartaga {0} o‘tkazing (Click, Payme yoki bank ilovasi orqali).', amount !== null ? <strong className="tabular">{fmt(amount)}</strong> : 'kelishilgan summani')}</li>
         <li>{tj('Pastdagi tugmani bosing — {0} bilan chat tayyor xabar bilan ochiladi{1}. Chek rasmini qo‘shib yuboring.', <strong>{SUPPORT_TG}</strong>, app ? <>{tj(' (ariza {0})', <strong className="tabular">{appCode(app)}</strong>)}</> : '')}</li>
-        <li>{renew ? 'To‘lov tasdiqlangan zahoti tarif muddati uzayadi.' : 'Tasdiqlangach panel o‘zi ochiladi: taomlarni qo‘shasiz va buyurtma qabul qilasiz.'}</li>
+        <li>{renew ? 'To‘lov tasdiqlangan zahoti tarif muddati uzayadi.' : 'Tasdiqlangach panel o‘zi ochiladi. Sotuvchi panelida mahsulot joylaysiz, buyurtmani kuryer qabul qiladi.'}</li>
       </ol>
       <a className="btn btn-telegram pp-tg" href={supportTgLink(text)} target="_blank" rel="noopener noreferrer" onClick={openTg}>{tj('{0}Chekni Telegramda yuborish', <TIcon name="brand-telegram" size={18} />)}</a>
       {msgCopied && <span className="pp-hint" role="status">Xabar nusxalandi — Telegramda matn chiqmasa, yozish maydoniga joylashtiring.</span>}

@@ -16,7 +16,7 @@ export function InviteShop({ store }: { store: Pick<Store, 'slug' | 'name'> }) {
   if (!n) return null;
   const link = window.location.origin + '/pricing/?dost=' + store.slug;
   const copy = async () => { toast((await copyText(link)) ? 'Havola nusxalandi' : 'Nusxa olinmadi. Havolani bosib turib nusxalang', 'info'); };
-  const share = async () => { if (navigator.share) { try { await navigator.share({ title: 'YETKAZ', url: link }); } catch { /* yopdi */ } return; } copy(); };
+  const share = async () => { if (navigator.share) { try { await navigator.share({ title: 'YETKAZGO', url: link }); } catch { /* yopdi */ } return; } copy(); };
   return (
     <section className="card link-card">
       <strong>2 ta do‘kon olib keling: 1 oy bepul</strong>

@@ -80,7 +80,7 @@ export function AlertSetup({ place, courier = false, onOpen }: { place: 'top' | 
   if ((place === 'top') === reach) return null;
 
   const push = async () => {
-    if (perm === 'denied') { toast('Bildirishnoma bloklangan. Telefon sozlamalarida YETKAZ uchun ruxsat bering', 'error'); return; }
+    if (perm === 'denied') { toast('Bildirishnoma bloklangan. Telefon sozlamalarida YETKAZGO uchun ruxsat bering', 'error'); return; }
     setBusy(true);
     const how = await pushOn().catch(() => 'off' as const);
     setBusy(false); await load();
@@ -115,7 +115,7 @@ export function AlertSetup({ place, courier = false, onOpen }: { place: 'top' | 
           <strong>Ilovani o‘rnating: yopiq bo‘lsa ham ovoz keladi</strong>
           <ol>
             <Step n={1} ok={kind === 'installed'} title="Ilovani o‘rnating" text={kind === 'installed' ? 'O‘rnatilgan' : 'Bepul. App Store yoki Play Market kerak emas'} action={<InstallButton className="btn btn-outline btn-sm" label="O‘rnatish" staff />} />
-            <Step n={2} ok={mine} title="Xabarga ruxsat bering" text={mine ? 'Yoqilgan' : iosWeb ? 'iPhone’da o‘rnatgach, YETKAZ belgisidan kirib yoqasiz' : perm === 'unsupported' ? 'Bu brauzerda ishlamaydi, Telegramni ulang' : perm === 'denied' ? 'Telefon sozlamalarida YETKAZ xabarlariga ruxsat bering' : '“Yoqish”, keyin “Ruxsat berish”ni bosing'}
+            <Step n={2} ok={mine} title="Xabarga ruxsat bering" text={mine ? 'Yoqilgan' : iosWeb ? 'iPhone’da o‘rnatgach, YETKAZGO belgisidan kirib yoqasiz' : perm === 'unsupported' ? 'Bu brauzerda ishlamaydi, Telegramni ulang' : perm === 'denied' ? 'Telefon sozlamalarida YETKAZGO xabarlariga ruxsat bering' : '“Yoqish”, keyin “Ruxsat berish”ni bosing'}
               action={!iosWeb && perm !== 'unsupported' && <button type="button" className="btn btn-outline btn-sm" disabled={busy} onClick={push}>Yoqish</button>} />
             <Step n={3} ok={done && reach} title="Ovozni sinab ko‘ring" text={done && reach ? 'Sinab ko‘rilgan' : reach ? 'Bosing va telefonni qulflang: 3 marta jiringlaydi' : 'Avval 2-qadamni bajaring yoki Telegramni ulang'}
               action={reach && <button type="button" className="btn btn-outline btn-sm" disabled={busy} onClick={test}>Sinash</button>} />
@@ -136,13 +136,13 @@ export function AlertSetup({ place, courier = false, onOpen }: { place: 'top' | 
           <ModalHead title="Ovozni balandlatish" sub="Bir marta sozlaysiz" onClose={() => setHelp(false)} />
           <strong>Telegram (iPhone va Android)</strong>
           <ol className="ios-steps">
-            <li>{tj('YETKAZ botiga {0} deb yozing — bot qo‘ng‘iroq ovozini yuboradi.', <strong>/ovoz</strong>)}</li>
+            <li>{tj('YETKAZGO botiga {0} deb yozing — bot qo‘ng‘iroq ovozini yuboradi.', <strong>/ovoz</strong>)}</li>
             <li>{tj('Ovoz ustiga bosib turing → {0} (Сохранить для уведомлений).', <strong>Save for Notifications</strong>)}</li>
-            <li>{tj('Bot nomini bosing → {0} → {1} → {2} → {3}.', <strong>Mute</strong>, <strong>Customize</strong>, <strong>Sound</strong>, <strong>YETKAZ qo‘ng‘iroq</strong>)}</li>
+            <li>{tj('Bot nomini bosing → {0} → {1} → {2} → {3}.', <strong>Mute</strong>, <strong>Customize</strong>, <strong>Sound</strong>, <strong>YETKAZGO qo‘ng‘iroq</strong>)}</li>
           </ol>
           <strong>Android: telefon xabari</strong>
           <ol className="ios-steps">
-            <li>{tj('YETKAZ xabari kelganda uni bosib turing → {0}.', <strong>Sozlamalar</strong>)}</li>
+            <li>{tj('YETKAZGO xabari kelganda uni bosib turing → {0}.', <strong>Sozlamalar</strong>)}</li>
             <li>{tj('{0} → uzun va baland ohangni tanlang.', <strong>Ovoz</strong>)}</li>
           </ol>
           <div className="notice">Telefon ovozini oxirigacha ko‘taring. “Ovozsiz” va “Bezovta qilmang” rejimida xabar jim keladi.</div>

@@ -1,4 +1,4 @@
--- YETKAZ — 2-fayl: tuman va mahallalar. 1-fayldan KEYIN ishga tushiring
+-- YETKAZGO — 2-fayl: tuman va mahallalar. 1-fayldan KEYIN ishga tushiring
 -- Bu fayl avtomatik yig'iladi (npm run sql). O'zgartirishni supabase/migrations ichida qiling.
 
 -- ===== 004_hududlar_mfy.sql =====

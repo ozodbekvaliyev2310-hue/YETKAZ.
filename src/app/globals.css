@@ -112,11 +112,11 @@ img { display: block; max-width: 100%; }
 .brand-btn { display: inline-flex; align-items: center; gap: 10px; flex-shrink: 0; }
 .brand-mark {
   width: 38px; height: 38px; border-radius: 11px;
-  background: var(--green); color: #FFFFFF;
+  background: linear-gradient(#1FBF6B, #0B8145); color: #FFFFFF; overflow: hidden;
   display: inline-flex; align-items: center; justify-content: center;
   box-shadow: 0 2px 8px rgba(17, 155, 85, 0.24);
 }
-.brand-word { font-size: 18px; font-weight: 800; letter-spacing: -0.03em; color: var(--ink); }
+.brand-word { display: block; flex: none; } .bw-a { fill: #0A1F16; } .bw-b { fill: #119B55; }
 
 .loc-pill {
   display: inline-flex; align-items: center; gap: 6px;
@@ -986,9 +986,6 @@ body { overflow: visible; }
   .area-text .truncate { font-size: 12px; font-weight: 700; color: var(--ink); }
   .cart-top-btn { height: 44px; padding: 0 12px; gap: 7px; }
 }
-@media (max-width: 380px) {
-  .brand-word { display: none; }
-}
 
 /* v16 — bosh sahifa: bo'limlar (4 tasi ko'rinadi, qolgani suriladi), do‘kon kartasi belgisi */
 .cat-grid { display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; padding: 2px 2px 4px; margin: 0 -2px; scroll-snap-type: x proximity; }
@@ -1084,10 +1081,9 @@ body { overflow: visible; }
 @media (max-width: 860px) {
   .header-inner { gap: 6px; }
   .brand-btn { gap: 7px; }
-  .brand-word { font-size: 16.5px; }
   .area-text .truncate { font-size: 11.5px; }
 }
-@media (max-width: 420px) { .brand-word { display: none; } .area-pill { padding: 0 12px; } }
+@media (max-width: 420px) { .header .brand-word { display: none; } .area-pill { padding: 0 12px; } }
 @media (max-width: 860px) {
   .area-text .truncate { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.15; }
   .area-text small { line-height: 1.1; }
@@ -2365,3 +2361,6 @@ a.float-cart-inner { height: 80px; background: #0B5C36; color: #fff; padding: 0 
 .kb .oi-qty { font-size: 20px; font-weight: 800; } .oc-tip .warn-link { display: block; min-height: 40px; }
 .sale-own { display: inline-flex; align-items: center; gap: 8px; font-size: 14.5px; color: var(--ink-2); } a.float-cart-inner > strong { margin-left: 8px; }
 @media (max-width: 345px) { .rs-top .rs-acts svg { display: none; } .rs-top .rs-acts .btn, .rs-top .door-mini { font-size: 12.5px; } .area-off { display: none; } }
+/* YETKAZGO logotipi: telefonda bosh sahifada yozuvi bilan */
+.brand-mark svg { width: 100%; height: 100%; display: block; } .foot-brand .brand-word { margin-bottom: 4px; }
+@media (min-width: 375px) and (max-width: 420px) { .header.at-home .brand-word { display: block; width: 78px; height: 17px; } .header.at-home .area-pill { padding: 0 8px; } }

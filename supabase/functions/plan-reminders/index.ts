@@ -1,5 +1,5 @@
 // =====================================================================
-// YETKAZ — obuna tugashidan 1 kun oldin eslatma (Telegram)
+// YETKAZGO — obuna tugashidan 1 kun oldin eslatma (Telegram)
 // Deploy:  supabase functions deploy plan-reminders --no-verify-jwt
 // Secret:  supabase secrets set CRON_SECRET=<o'zingiz o'ylab topgan uzun maxfiy so'z>
 //          (TELEGRAM_BOT_TOKEN va SITE_URL telegram-auth uchun allaqachon qo'yilgan)

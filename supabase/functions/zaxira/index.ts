@@ -1,5 +1,5 @@
 // =====================================================================
-// YETKAZ — kunlik zaxira nusxa (035). Baza har kuni 02:30 da (Toshkent) chaqiradi: { event: 'backup' }
+// YETKAZGO — kunlik zaxira nusxa (035). Baza har kuni 02:30 da (Toshkent) chaqiradi: { event: 'backup' }
 // Yopiq "zaxira" papkasiga yozadi: malumot/<sana>.json.gz — hamma jadval (sayt admini yuklab oladi),
 // hisoblar/<sana>.json.gz — kirish hisoblari (faqat server). Oxirgi 14 kun saqlanadi.
 // Deploy: supabase functions deploy zaxira --no-verify-jwt

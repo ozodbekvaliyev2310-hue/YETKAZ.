@@ -48,7 +48,7 @@ export function NewPasswords() {
   const copy = async (id: string, text: string) => {
     if (await copyText(text)) { setCopied(id); setTimeout(() => setCopied((c) => (c === id ? '' : c)), 1800); } else toast('Nusxalab bo‘lmadi. Skrinshot oling', 'error');
   };
-  const all = [tf('«{0}» — YETKAZ parollari', p.name), ...rows.map((r) => r.info.title + ': ' + (r.k === 'pro' ? prettyPhone(p.phone) + (r.pass ? ' • ' + r.pass : '') : r.pass)), siteUrl()].join('\n');
+  const all = [tf('«{0}» — YETKAZGO parollari', p.name), ...rows.map((r) => r.info.title + ': ' + (r.k === 'pro' ? prettyPhone(p.phone) + (r.pass ? ' • ' + r.pass : '') : r.pass)), siteUrl()].join('\n');
   const close = async () => {
     if (!(await ask('Parollarni saqlab oldingizmi? Ular qayta ko‘rsatilmaydi.', 'Ha, saqlab oldim'))) return;
     passPack.clear(); ownerKey.clear(); setP(null);

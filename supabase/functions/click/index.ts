@@ -1,5 +1,5 @@
 // =====================================================================
-// YETKAZ — Click SHOP API (Prepare / Complete) uchun Supabase Edge Function
+// YETKAZGO — Click SHOP API (Prepare / Complete) uchun Supabase Edge Function
 // Deploy:  supabase functions deploy click --no-verify-jwt
 // Secret:  supabase secrets set CLICK_SECRET_KEY=<secret> CLICK_SERVICE_ID=<service_id>
 // Click kabinetida Prepare URL ham, Complete URL ham:

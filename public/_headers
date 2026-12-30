@@ -7,14 +7,30 @@
 /qollanma/*
   Cache-Control: public, max-age=2592000
 /icon-192.png
-  Cache-Control: public, max-age=2592000
+  Cache-Control: public, max-age=3600
 /icon-512.png
-  Cache-Control: public, max-age=2592000
+  Cache-Control: public, max-age=3600
 /icon-maskable-512.png
-  Cache-Control: public, max-age=2592000
+  Cache-Control: public, max-age=3600
 /apple-touch-icon.png
-  Cache-Control: public, max-age=2592000
+  Cache-Control: public, max-age=3600
 /og.png
+  Cache-Control: public, max-age=3600
+/belgi-192.png
+  Cache-Control: public, max-age=2592000
+/belgi-512.png
+  Cache-Control: public, max-age=2592000
+/belgi-toliq-512.png
+  Cache-Control: public, max-age=2592000
+/belgi-apple.png
+  Cache-Control: public, max-age=2592000
+/ulashish.png
+  Cache-Control: public, max-age=2592000
+/belgi.svg
+  Cache-Control: public, max-age=2592000
+/belgi-xabar.png
+  Cache-Control: public, max-age=2592000
+/oqfon/*
   Cache-Control: public, max-age=2592000
 /*
   X-Content-Type-Options: nosniff

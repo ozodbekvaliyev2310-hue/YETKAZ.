@@ -23,7 +23,7 @@ export function ResetPassword({ p }: { p: Pick<Profile, 'id' | 'full_name' | 'ph
     if (error) toast(errText(error), 'error'); else setCode(String(data));
   };
   const copy = async () => {
-    const t = `YETKAZ: vaqtinchalik parolingiz ${code}\nRaqam: ${phone}\nKiring va o‘zingiz yangi parol qo‘ying: ${siteUrl()}/login/`;
+    const t = `YETKAZGO: vaqtinchalik parolingiz ${code}\nRaqam: ${phone}\nKiring va o‘zingiz yangi parol qo‘ying: ${siteUrl()}/login/`;
     if (await copyText(t)) toast('Nusxalandi — o‘ziga yuboring'); else toast('Nusxalab bo‘lmadi, parolni qo‘lda yuboring', 'info');
   };
   return (

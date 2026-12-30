@@ -9,7 +9,7 @@ import { siteUrl } from '@/lib/format';
 import { Modal, ModalHead } from './ui';
 
 /**
- * YETKAZ'ni telefonga ilova qilib o'rnatish. Har kimga faqat o'z telefonining yo'li ko'rinadi:
+ * YETKAZGO'ni telefonga ilova qilib o'rnatish. Har kimga faqat o'z telefonining yo'li ko'rinadi:
  * - Android (Chrome, Samsung, Edge): 1 bosish, telefonning o'zi "O'rnatish" oynasini chiqaradi.
  * - Telegram, Instagram, Google ilovasi ichida o'rnatib bo'lmaydi: tugma sahifani Chrome yoki Safari'da ochadi (?ornat=1), oyna o'sha yerda o'zi chiqadi.
  * - iPhone Safari/Chrome: Apple saytga o'zi o'rnatishga ruxsat bermaydi, 3 ta bosish rasmi bilan ko'rsatiladi.
@@ -50,11 +50,11 @@ function Steps({ ios }: { ios: boolean }) {
   return ios ? <Rows rows={[
     [<ShareIcon key="s" />, '“Ulashish”ni bosing', 'Shu belgi brauzerning pastida yoki tepasida. Ko‘rinmasa, avval ··· ni bosing'],
     [<PlusIcon key="p" />, '“Bosh ekranga qo‘shish”ni bosing', 'Ro‘yxatni pastga suring. Ruscha: На экран «Домой»'],
-    [<OkIcon key="o" />, '“Qo‘shish”ni bosing', 'Tepada, o‘ngda. YETKAZ belgisi ekranda paydo bo‘ladi'],
+    [<OkIcon key="o" />, '“Qo‘shish”ni bosing', 'Tepada, o‘ngda. YETKAZGO belgisi ekranda paydo bo‘ladi'],
   ]} /> : <Rows rows={[
     [<Dots key="d" />, '“Uch nuqta”ni bosing', 'Chrome’ning tepasida, o‘ngda'],
     [<PlusIcon key="p" />, '“Ilovani o‘rnatish”ni bosing', 'Yoki “Bosh ekranga qo‘shish”. Ruscha: Установить приложение'],
-    [<OkIcon key="o" />, '“O‘rnatish”ni bosing', 'YETKAZ belgisi ekranda paydo bo‘ladi'],
+    [<OkIcon key="o" />, '“O‘rnatish”ni bosing', 'YETKAZGO belgisi ekranda paydo bo‘ladi'],
   ]} />;
 }
 
@@ -64,7 +64,7 @@ function OpenOut({ ios }: { ios: boolean }) {
   const copy = async () => { if (await copyText(siteUrl() + '/?' + ASK + '=1')) toast('Havola nusxalandi'); else toast('Nusxalab bo‘lmadi', 'error'); };
   return (
     <>
-      <p className="hint">{ios ? 'Bu oynada o‘rnatib bo‘lmaydi. Tugmani bosing: YETKAZ Safari’da ochiladi va qolganini ko‘rsatadi.' : 'Bu oynada o‘rnatib bo‘lmaydi. Tugmani bosing: YETKAZ Chrome’da ochiladi va o‘rnatiladi.'}</p>
+      <p className="hint">{ios ? 'Bu oynada o‘rnatib bo‘lmaydi. Tugmani bosing: YETKAZGO Safari’da ochiladi va qolganini ko‘rsatadi.' : 'Bu oynada o‘rnatib bo‘lmaydi. Tugmani bosing: YETKAZGO Chrome’da ochiladi va o‘rnatiladi.'}</p>
       <a className="btn btn-primary btn-lg" href={outLink(ios)}>{ios ? 'Safari’da ochish' : 'Chrome’da ochish'}</a>
       <button type="button" className="btn btn-outline" onClick={copy}>Havolani nusxalash</button>
       <p className="hint">{ios ? 'Safari ochilmasa: havolani nusxalab, Safari’ga o‘zingiz qo‘ying.' : 'Chrome ochilmasa: havolani nusxalab, Chrome’ga o‘zingiz qo‘ying.'}</p>
@@ -121,15 +121,15 @@ export function InstallHost() {
   }, []);
   if (!open || kind === 'installed') return null;
   const close = () => { asked = false; setOpen(null); };
-  const now = async () => { if (await askPhone(() => toast('YETKAZ o‘rnatilmoqda — belgisi telefon ekranida chiqadi'))) close(); };
+  const now = async () => { if (await askPhone(() => toast('YETKAZGO o‘rnatilmoqda — belgisi telefon ekranida chiqadi'))) close(); };
   return createPortal(
     <Modal open onClose={close}>
       <div className="col g-3">
-        <ModalHead title="YETKAZ ilovasini o‘rnatish" sub="Bepul. App Store yoki Play Market kerak emas" onClose={close} />
+        <ModalHead title="YETKAZGO ilovasini o‘rnatish" sub="Bepul. App Store yoki Play Market kerak emas" onClose={close} />
         {kind === 'prompt' ? <button type="button" className="btn btn-primary btn-lg" onClick={now}>O‘rnatish</button>
           : kind === 'ios-inapp' ? <OpenOut ios /> : kind === 'android-inapp' ? <OpenOut ios={false} />
             : kind === 'desktop' ? <Both /> : <Steps ios={kind === 'ios'} />}
-        {open.staff && <div className="notice">O‘rnatgach telefon ekranidagi YETKAZ belgisidan kiring. Birinchi marta panel parolini yana yozasiz, keyin eslab qoladi.</div>}
+        {open.staff && <div className="notice">O‘rnatgach telefon ekranidagi YETKAZGO belgisidan kiring. Birinchi marta panel parolini yana yozasiz, keyin eslab qoladi.</div>}
         {(kind === 'ios' || kind === 'android' || kind === 'desktop') && <button type="button" className="btn btn-primary" onClick={close}>Tushundim</button>}
       </div>
     </Modal>, document.body);
@@ -140,7 +140,7 @@ export function InstallButton({ className = 'btn btn-primary', label = 'Ilovani 
   const kind = useInstall();
   const { toast } = useApp();
   if (kind === 'installed') return null;
-  const click = async () => { if (!(await askPhone(() => toast('YETKAZ o‘rnatilmoqda — belgisi telefon ekranida chiqadi')))) window.dispatchEvent(new CustomEvent(OPEN, { detail: staff })); };
+  const click = async () => { if (!(await askPhone(() => toast('YETKAZGO o‘rnatilmoqda — belgisi telefon ekranida chiqadi')))) window.dispatchEvent(new CustomEvent(OPEN, { detail: staff })); };
   return <button type="button" className={className} onClick={click}>{label}</button>;
 }
 
@@ -152,7 +152,7 @@ export function InstallCard() {
   if (!on || kind === 'installed') return null;
   return (
     <section className="card partner">
-      <div><strong>YETKAZ telefoningizda</strong><span>Android va iPhone’ga ilova qilib o‘rnating: bir bosishda ochiladi, joy deyarli olmaydi.</span></div>
+      <div><strong>YETKAZGO telefoningizda</strong><span>Android va iPhone’ga ilova qilib o‘rnating: bir bosishda ochiladi, joy deyarli olmaydi.</span></div>
       <InstallButton />
     </section>
   );

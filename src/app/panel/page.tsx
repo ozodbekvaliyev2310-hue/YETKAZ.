@@ -66,7 +66,7 @@ export default function PanelHub() {
       {store.status === 'PENDING' && due.amount === 0 && <TrialSend store={store} />}
       {store.status === 'PENDING' && <TelegramReminders hideWhenLinked kind="wait" />}
       {store.status === 'PENDING' && <WaitInstall />}
-      {store.status === 'PENDING' && <NotifyToggle wide testTitle="YETKAZ" testUrl="/panel/" />}
+      {store.status === 'PENDING' && <NotifyToggle wide testTitle="YETKAZGO" testUrl="/panel/" />}
       {store.status === 'PENDING' && due.amount !== 0 && <PlatformPay amount={due.amount} planName={due.plan?.name} storeName={store.name} app={store} phone={store.phone} />}
     </div>
   );

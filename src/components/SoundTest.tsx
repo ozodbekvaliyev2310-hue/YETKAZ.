@@ -48,7 +48,7 @@ export function useSoundTest(tune: 'order' | 'ready') {
             <li>YouTube’da video qo‘ying. U ham jim bo‘lsa, muammo telefonda.</li>
             <li>Telefonni o‘chirib yoqing va shu tugmani yana bosing.</li>
           </ol>
-          <div className="notice">Bu natija YETKAZ’ga yuborildi: telefon turini ko‘rib, tuzatamiz.</div>
+          <div className="notice">Bu natija YETKAZGO’ga yuborildi: telefon turini ko‘rib, tuzatamiz.</div>
           <button type="button" className="btn btn-primary snd-b" onClick={() => play(0)}>Qayta tekshirish</button>
         </>}
       </div>

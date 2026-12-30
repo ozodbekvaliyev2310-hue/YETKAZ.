@@ -75,7 +75,7 @@ async function shop(req, env, url) {
   if (page.status !== 200 || !/^[a-z0-9-]{1,120}$/.test(slug) || !BOT.test(req.headers.get('user-agent') || '')) return page;
   const s = (await stores(env, 'select=name,category,description,district,banner_url,logo_url&limit=1&slug=eq.' + slug))?.[0];
   if (!s) return page;
-  const title = s.name + ' — YETKAZ', link = url.origin + '/' + slug;
+  const title = s.name + ' — YETKAZGO', link = url.origin + '/' + slug;
   const text = [[s.category, s.district].filter(Boolean).join(', '), (s.description || '').replace(/\s+/g, ' ').trim() || 'Menyuni ko‘ring va onlayn buyurtma bering'].filter(Boolean).join('. ').slice(0, 200);
   const img = s.banner_url || s.logo_url;
   const set = (v) => ({ element(e) { e.setAttribute('content', v); } });

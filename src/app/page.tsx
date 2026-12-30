@@ -213,7 +213,7 @@ export default function HomePage() {
           <div className="empty-hero">
             <span className="empty-hero-ic"><TIcon name="building-store" size={34} /></span>
             <strong>Bu hududda do‘konlar endi ulanmoqda</strong>
-            <p>YETKAZ yangi ishga tushdi. Birinchi do‘konlar tez orada shu yerda paydo bo‘ladi.</p>
+            <p>YETKAZGO yangi ishga tushdi. Birinchi do‘konlar tez orada shu yerda paydo bo‘ladi.</p>
             <div className="row g-2 wrap" style={{ justifyContent: 'center' }}>
               <button type="button" className="btn btn-outline" onClick={() => setLocOpen(true)}>Boshqa hududni ko‘rish</button>
             </div>

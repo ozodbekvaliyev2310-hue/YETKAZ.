@@ -18,7 +18,8 @@ import { fillPinned } from '@/lib/joy';
 import { MfyPicker } from './MfyPicker';
 import { PinBox } from './PinBox';
 import { SaveAs, SavedPick } from './AddressBook';
-import { IconArrow, IconCalendar, IconCart, IconGrid, IconHome, IconPin, IconSearch, IconSend, IconUser, TIcon } from './Icons';
+import { IconArrow, IconCalendar, IconCart, IconGrid, IconHome, IconPin, IconSearch, IconUser, TIcon } from './Icons';
+import { BrandMark, BrandWord } from './Brand';
 import { Modal, ModalHead } from './ui';
 import { panelPath } from './panel/PanelShell';
 import { NetBanner } from './Net';
@@ -66,13 +67,13 @@ export function Header() {
   ];
 
   return (
-    <header className={'header' + (inPanel(path) ? ' at-panel' : '')}>
+    <header className={'header' + (inPanel(path) ? ' at-panel' : '') + (key === 'home' ? ' at-home' : '')}>
       <NetBanner />
       <div className="container header-inner">
         <div className="row g-3" style={{ minWidth: 0 }}>
-          <Link href="/" className="brand-btn" onClick={() => { setFavOnly(false); logoTap(); }} aria-label="YETKAZ bosh sahifa">
-            <span className="brand-mark"><IconSend /></span>
-            <span className="brand-word">YETKAZ</span>
+          <Link href="/" className="brand-btn" onClick={() => { setFavOnly(false); logoTap(); }} aria-label="YETKAZGO bosh sahifa">
+            <span className="brand-mark"><BrandMark /></span>
+            <BrandWord h={27} />
           </Link>
           <button type="button" className="loc-pill desktop-loc" onClick={() => setLocOpen(true)}>
             <IconPin />
@@ -242,8 +243,8 @@ export function Footer() {
       <AdminGate open={gate} onClose={() => setGate(false)} />
       <div className="container foot">
         <div className="foot-brand">
-          <span className="brand-mark foot-logo" onClick={logoTap}><IconSend size={19} sw={2.2} /></span>
-          <div><strong>YETKAZ</strong><span>Har bir do‘kon — bitta platformada</span></div>
+          <span className="brand-mark foot-logo" onClick={logoTap}><BrandMark /></span>
+          <div><BrandWord h={25} /><span>Har bir do‘kon — bitta platformada</span></div>
         </div>
         <nav className="foot-grid" aria-label="Pastki menyu">
           <Link href="/orders/"><TIcon name="receipt" size={19} sw={1.9} /><span>Buyurtmalar</span></Link>
@@ -254,7 +255,7 @@ export function Footer() {
           <InstallButton className="foot-install" label="Ilovani o‘rnatish: Android va iPhone" />
         </nav>
         <div className="foot-end">
-          <span suppressHydrationWarning>{'© ' + Math.max(2027, new Date().getFullYear()) + ' YETKAZ'}</span>
+          <span suppressHydrationWarning>{'© ' + Math.max(2027, new Date().getFullYear()) + ' YETKAZGO'}</span>
           <Link href="/shartlar/" prefetch={false}>Shartlar</Link>
           <Link href="/maxfiylik/" prefetch={false}>Maxfiylik</Link>
         </div>

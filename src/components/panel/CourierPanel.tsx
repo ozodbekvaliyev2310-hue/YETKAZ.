@@ -212,8 +212,8 @@ export function CourierPanel({ me, tab, setTab, onCounts }: { me: Profile; tab: 
       <div className="kr-top">
         <span className="badge badge-green"><TIcon name="map-pin" size={13} sw={2.2} />{(myRegion || '').replace(/ viloyati$/, '')}</span>
         <SoundButton tune="order" />
-        <Link className="btn btn-sm btn-soft" href="/yordam/"><TIcon name="message-circle" size={17} sw={2} />YETKAZ’ga yozish</Link>
-        <NotifyToggle testTitle="🛵 YETKAZ kuryer" testUrl="/courier/" />
+        <Link className="btn btn-sm btn-soft" href="/yordam/"><TIcon name="message-circle" size={17} sw={2} />YETKAZGO’ga yozish</Link>
+        <NotifyToggle testTitle="🛵 YETKAZGO kuryer" testUrl="/courier/" />
       </div>
     </div>
   );

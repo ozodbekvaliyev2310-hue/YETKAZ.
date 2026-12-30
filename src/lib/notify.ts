@@ -39,7 +39,7 @@ export async function enableNotify(): Promise<NotifyState> {
 export async function showNotify(title: string, body: string, url = '/', test = false): Promise<boolean> {
   if (notifyState() !== 'granted') return false;
   if (!test && pushed) return true; // shu qurilmaga server o'zi yuboradi — ikki marta chiqmasin
-  const opts: NotificationOptions = { body, icon: '/icon-192.png', badge: '/icon-192.png', tag: title, data: { url } };
+  const opts: NotificationOptions = { body, icon: '/belgi-192.png', badge: '/belgi-xabar.png', tag: title, data: { url } };
   try {
     const reg = await registration();
     if (reg) { await reg.showNotification(title, opts); return true; }

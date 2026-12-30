@@ -1,6 +1,6 @@
 import { supabase } from './supabase';
 
-/** YETKAZ bilan suhbat (063). Hisobsiz odamning kaliti shu telefonda saqlanadi: suhbatni faqat o'zi ko'radi */
+/** YETKAZGO bilan suhbat (063). Hisobsiz odamning kaliti shu telefonda saqlanadi: suhbatni faqat o'zi ko'radi */
 export interface HelpMsg { id: number; admin: boolean; body: string; at: string }
 export interface HelpThread { id: string; no: number; name: string; phone: string; store: string; kind: string; closed: boolean; wait: boolean; msgs: HelpMsg[] }
 export interface HelpRow { id: string; no: number; name: string; phone: string; store: string; kind: string; closed: boolean; wait: boolean; last_at: string; last: string }

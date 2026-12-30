@@ -324,7 +324,7 @@ export function StoreApplications({ onChange }: { onChange?: () => void }) {
     <div className="col g-4">
       <div className="between wrap g-2">
         <h2 style={{ fontSize: 20, fontWeight: 800 }}>{tj('Arizalar {0}', <span className="tabular" style={{ color: 'var(--muted)' }}>({rows.length})</span>)}</h2>
-        <div className="row g-2"><NotifyToggle testTitle="YETKAZ admin" testUrl="/admin/?b=apps" /><button type="button" className="btn btn-outline btn-sm" onClick={load}>Yangilash</button></div>
+        <div className="row g-2 wrap"><NotifyToggle testTitle="YETKAZGO admin" testUrl="/admin/?b=apps" /><button type="button" className="btn btn-outline btn-sm" onClick={load}>Yangilash</button></div>
       </div>
       <TelegramReminders hideWhenLinked kind="super" />
       {left !== null && <div className={'notice ' + (left ? 'green' : 'red')}>{left ? tj('Bepul sinov: {0} ta joy qoldi. Joy do‘konni ochganingizda band bo‘ladi.', <strong className="tabular">{left}</strong>) : 'Bepul joylar tugadi. Yangi do‘konlar 15 kunlik sinov yoki oylik tarif bilan ochiladi. Joylar soni: Profil → Sayt sozlamalari → Tarif narxlari.'}</div>}
@@ -675,7 +675,7 @@ export function AdminSettings() {
     if (error) toast(errText(error), 'error'); else toast(tf('{0} saqlandi', p.name));
   };
   const num = (k: keyof Settings) => (
-    <input className="input tabular" type="number" min={0} value={Number(s[k])} onChange={(e) => setS({ ...s, [k]: Number(e.target.value) })} />
+    <input aria-label="Bepul sinov: nechta do‘konga" className="input tabular" type="number" min={0} value={Number(s[k])} onChange={(e) => setS({ ...s, [k]: Number(e.target.value) })} />
   );
 
   return (

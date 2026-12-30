@@ -1,5 +1,5 @@
 // =====================================================================
-// YETKAZ — xabarlar: telefon bildirishnomasi (Web Push, sayt yopiq bo'lsa ham) va Telegram
+// YETKAZGO — xabarlar: telefon bildirishnomasi (Web Push, sayt yopiq bo'lsa ham) va Telegram
 // Deploy:  supabase functions deploy notify --no-verify-jwt
 // Maxfiy so'z: notify_config.secret (bazaning o'zi yaratadi) yoki CRON_SECRET. Ixtiyoriy secret: TELEGRAM_BOT_TOKEN (Telegram xabarlari uchun), SITE_URL (sayt manzili o'zgarsa)
 // Bazadagi trigger va jadval chaqiradi (018_bildirishnomalar.sql): { event, order_id?, store_id?, status? }
@@ -309,14 +309,14 @@ async function onReleased(order: number, user: string) {
   return json({ sent: push + telegram, push, telegram });
 }
 
-/** 063: YETKAZ murojaatga javob berdi → yozgan odamning telefoni va Telegrami */
+/** 063: YETKAZGO murojaatga javob berdi → yozgan odamning telefoni va Telegrami */
 async function onHelpReply(id: string) {
   if (!/^[0-9a-f-]{36}$/.test(id)) return json({ error: 'thread kerak' }, 400);
   const [{ data: h }, { data: t }] = await Promise.all([db.rpc('bot_help', { p_id: id }), db.from('help_threads').select('user_id').eq('id', id).maybeSingle()]);
   const a = h as { answer: string | null; chats: number[] | null } | null, user = (t as { user_id: string | null } | null)?.user_id;
   if (!a?.answer || !user) return json({ sent: 0, skipped: true }); // hisobsiz odam javobni saytda ko'radi
   const { data: devs } = await db.from('push_devices').select('endpoint,p256dh,auth').eq('user_id', user);
-  const m: Msg = { title: '💬 YETKAZ javob berdi', body: a.answer.slice(0, 300), url: '/yordam/', tag: 'yk-yordam', urgent: true };
+  const m: Msg = { title: '💬 YETKAZGO javob berdi', body: a.answer.slice(0, 300), url: '/yordam/', tag: 'yk-yordam', urgent: true };
   const [push, telegram] = await Promise.all([pushTo((devs as Dev[]) || [], m), sendTelegram(a.chats, plain({ ...m, body: a.answer }), m.url)]);
   return json({ sent: push + telegram, push, telegram });
 }

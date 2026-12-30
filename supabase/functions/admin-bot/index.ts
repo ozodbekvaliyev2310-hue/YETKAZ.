@@ -1,5 +1,5 @@
 // =====================================================================
-// YETKAZ — arizani Telegramdan bir bosishda tasdiqlash
+// YETKAZGO — arizani Telegramdan bir bosishda tasdiqlash
 // Deploy:  supabase functions deploy admin-bot --no-verify-jwt
 // Secret:  faqat TELEGRAM_BOT_TOKEN. Bazaning maxfiy so'zi notify_config.secret dan o'qiladi; SITE_URL ixtiyoriy
 //
@@ -151,7 +151,7 @@ type Limit = { kind: string; pct: number; used: number; max: number };
 async function onLimit(items: Limit[]) {
   const { data } = await db.rpc('admin_telegram_chats');
   const mb = (n: number) => String(Math.round(Number(n))).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' MB';
-  const text = '⚠️ <b>YETKAZ: joy tugayapti</b>\n\n' + items.map((i) => `${i.kind === 'rasm' ? 'Rasmlar' : 'Baza'}: <b>${Number(i.pct)}%</b> (${mb(i.used)} / ${mb(i.max)})`).join('\n') +
+  const text = '⚠️ <b>YETKAZGO: joy tugayapti</b>\n\n' + items.map((i) => `${i.kind === 'rasm' ? 'Rasmlar' : 'Baza'}: <b>${Number(i.pct)}%</b> (${mb(i.used)} / ${mb(i.max)})`).join('\n') +
     '\n\nTo‘lib qolsa yangi rasm yoki zakaz saqlanmasligi mumkin. Yopilgan do‘konlarni o‘chiring yoki Supabase’da pullik tarifga o‘ting (Billing → Upgrade). O‘tgach, Sozlamalarda chegarani oshiring.';
   let sent = 0;
   for (const chat of (data as (number | string)[] | null) || []) if (await say(chat, text, [[{ text: 'Sozlamalarni ochish', url: SITE_URL + '/admin/?b=settings' }]])) sent++;
@@ -163,13 +163,13 @@ async function onSiteError(msg: string, page: string, device: string) {
   if (!msg) return json({ sent: 0 });
   const { data } = await db.rpc('admin_telegram_chats');
   const phone = /iPhone|iPad/.test(device) ? 'iPhone' : /Android/.test(device) ? 'Android' : /Windows|Macintosh|Linux/.test(device) ? 'Kompyuter' : 'Noma’lum';
-  const text = `🛠 <b>YETKAZ: saytda xato chiqdi</b>\n\nSahifa: <code>${esc(page || '/')}</code>\nQurilma: ${phone}\nXato: <code>${esc(msg.slice(0, 250))}</code>\n\nShu xabarni nusxalab Claude’ga yuboring, tuzatib beradi. Bir xil xato kuniga 1 marta keladi.`;
+  const text = `🛠 <b>YETKAZGO: saytda xato chiqdi</b>\n\nSahifa: <code>${esc(page || '/')}</code>\nQurilma: ${phone}\nXato: <code>${esc(msg.slice(0, 250))}</code>\n\nShu xabarni nusxalab Claude’ga yuboring, tuzatib beradi. Bir xil xato kuniga 1 marta keladi.`;
   let sent = 0;
   for (const chat of (data as (number | string)[] | null) || []) if (await say(chat, text)) sent++;
   return json({ sent });
 }
 
-/* ---------------- 063: murojaatlar (YETKAZ bilan suhbat) ---------------- */
+/* ---------------- 063: murojaatlar (YETKAZGO bilan suhbat) ---------------- */
 type Help = { no: number; name: string; phone: string; store: string; kind: string; ask: string | null; admins: (number | string)[] | null };
 const WHO: Record<string, string> = { mijoz: 'Mijoz', dokon: 'Do‘kon', kuryer: 'Kuryer' };
 /** Yangi murojaat → Super Admin'ga. Javob: shu xabarga “Javob berish” (reply) yoki tugma */
@@ -261,8 +261,8 @@ async function setup() {
     { command: 'yordam', description: 'Bot nima qiladi' },
     { command: 'stop', description: 'Xabarlarni to‘xtatish' },
   ] });
-  await tg('setMyDescription', { description: 'YETKAZ xabarlari: yangi buyurtma, tayyor taom, ariza va tarif eslatmasi.\n\nUlash: YETKAZ panelingizda “Telegramni ulash”ni bosing. Kanalimiz: @' + CHANNEL });
-  await tg('setMyShortDescription', { short_description: 'YETKAZ — buyurtma va do‘kon xabarlari' });
+  await tg('setMyDescription', { description: 'YETKAZGO xabarlari: yangi buyurtma, tayyor taom, ariza va tarif eslatmasi.\n\nUlash: YETKAZGO panelingizda “Telegramni ulash”ni bosing. Kanalimiz: @' + CHANNEL });
+  await tg('setMyShortDescription', { short_description: 'YETKAZGO — buyurtma va do‘kon xabarlari' });
   const { error } = await db.from('notify_config').update({ bot: name }).eq('id', 1);
   await db.from('tg_gate').delete().lt('created_at', new Date(Date.now() - 7 * 864e5).toISOString());
   return json({ ok: !error, bot: name, channel: await channelState() }, error ? 500 : 200);
@@ -281,14 +281,14 @@ const GETS: Record<string, string> = {
   pro: 'har yangi buyurtma, tarif eslatmasi va kunlik hisobot', admin: 'har yangi buyurtma va kuryer bo‘lmoqchi bo‘lganlar arizasi', sotuvchi: 'har yangi buyurtma',
   kuryer: 'yangi zakaz tushgani va yetkazishga tayyor buyurtmalar', ariza: 'arizangiz natijasi, keyin har yangi buyurtma va tarif eslatmasi', mijoz: 'buyurtmangiz holati',
 };
-const TITLE: Record<string, string> = { super: 'YETKAZ boshqaruvi', pro: 'Egasi', admin: 'Egasi (Admin paroli)', sotuvchi: 'Sotuvchi', kuryer: 'Kuryer', ariza: 'Do‘kon egasi', mijoz: 'Mijoz' };
-const accLine = (a: Account) => `<b>${TITLE[a.kind] || 'YETKAZ'}</b>${a.store && a.kind !== 'super' ? ' • ' + esc(a.store) : ''}\nKeladi: ${GETS[a.kind] || 'xabarlar'}`;
+const TITLE: Record<string, string> = { super: 'YETKAZGO boshqaruvi', pro: 'Egasi', admin: 'Egasi (Admin paroli)', sotuvchi: 'Sotuvchi', kuryer: 'Kuryer', ariza: 'Do‘kon egasi', mijoz: 'Mijoz' };
+const accLine = (a: Account) => `<b>${TITLE[a.kind] || 'YETKAZGO'}</b>${a.store && a.kind !== 'super' ? ' • ' + esc(a.store) : ''}\nKeladi: ${GETS[a.kind] || 'xabarlar'}`;
 /** Baland qo'ng'iroq: Telegram shu chatga 5 soniyagacha o'z ovozini qo'yishga ruxsat beradi */
 async function sendTone(chat: number) {
-  await tg('sendAudio', { chat_id: chat, audio: SITE_URL + '/ovoz/yetkaz-qongiroq.mp3', title: 'YETKAZ qo‘ng‘iroq', performer: 'Zakaz ovozi', parse_mode: 'HTML',
-    caption: '🔊 <b>Zakaz baland ovoz bilan kelsin</b>\n\n1. Shu ovoz ustiga bosib turing → <b>Save for Notifications</b> (Сохранить для уведомлений).\n2. Tepadagi bot nomini bosing → <b>Mute</b> (Звук / Уведомления) → <b>Customize</b> → <b>Sound</b>.\n3. Ro‘yxatdan <b>YETKAZ qo‘ng‘iroq</b>ni tanlang va saqlang.\n\nTelefon ovozini oxirigacha ko‘taring, “Ovozsiz” va “Bezovta qilmang” rejimlarini o‘chiring.' });
+  await tg('sendAudio', { chat_id: chat, audio: SITE_URL + '/ovoz/yetkaz-qongiroq.mp3', title: 'YETKAZGO qo‘ng‘iroq', performer: 'Zakaz ovozi', parse_mode: 'HTML',
+    caption: '🔊 <b>Zakaz baland ovoz bilan kelsin</b>\n\n1. Shu ovoz ustiga bosib turing → <b>Save for Notifications</b> (Сохранить для уведомлений).\n2. Tepadagi bot nomini bosing → <b>Mute</b> (Звук / Уведомления) → <b>Customize</b> → <b>Sound</b>.\n3. Ro‘yxatdan <b>YETKAZGO qo‘ng‘iroq</b>ni tanlang va saqlang.\n\nTelefon ovozini oxirigacha ko‘taring, “Ovozsiz” va “Bezovta qilmang” rejimlarini o‘chiring.' });
 }
-const HELP = 'Bu <b>YETKAZ</b> boti. Yangi buyurtma, tayyor taom, ariza va tarif xabarlari shu yerga keladi.\n\n<b>Ulash:</b> saytda o‘z panelingizga kiring va “Telegramni ulash”ni bosing. Bitta Telegramga bir nechta panel ulash mumkin.\n\n/holat — qayerga ulangansiz\n/ovoz — baland qo‘ng‘iroq ovozi\n/stop — xabarlarni to‘xtatish';
+const HELP = 'Bu <b>YETKAZGO</b> boti. Yangi buyurtma, tayyor taom, ariza va tarif xabarlari shu yerga keladi.\n\n<b>Ulash:</b> saytda o‘z panelingizga kiring va “Telegramni ulash”ni bosing. Bitta Telegramga bir nechta panel ulash mumkin.\n\n/holat — qayerga ulangansiz\n/ovoz — baland qo‘ng‘iroq ovozi\n/stop — xabarlarni to‘xtatish';
 const uuidOf = (hex: string) => hex.replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5');
 
 async function onTelegram(u: Update) {
@@ -329,7 +329,7 @@ async function onTelegram(u: Update) {
     const { data } = await db.rpc('bot_chat_accounts', { p_chat: u.message.chat.id });
     const list = (data as Account[] | null) || [];
     await say(u.message.chat.id, list.length && /^\/(holat|start)\b/.test(text) ? '<b>Ulangan:</b>\n\n' + list.map(accLine).join('\n\n') : /^\/holat\b/.test(text) ? 'Hali ulanmagansiz. Saytda o‘z panelingizga kiring va “Telegramni ulash”ni bosing.' : HELP,
-      [[{ text: 'YETKAZ’ni ochish', url: SITE_URL + '/' }]]);
+      [[{ text: 'YETKAZGO’ni ochish', url: SITE_URL + '/' }]]);
     if (/^\/holat\b/.test(text) && (await admins()).map(Number).includes(u.message.chat.id)) await say(u.message.chat.id, channelLine((await channelState()).admin));
     return json({ ok: true });
   }

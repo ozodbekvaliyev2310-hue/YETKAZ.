@@ -7,10 +7,10 @@ import { TIcon } from './Icons';
 import { Modal, ModalHead } from './ui';
 
 /** Video almashsa: fayl nomidagi raqam oshiriladi, uzunligi va bo'lim soniyalari shu yerda yangilanadi */
-const VIDEO = '/qollanma/dokon-ochish-5.mp4', POSTER = '/qollanma/dokon-ochish-5.jpg', LENGTH = '3:47';
+const VIDEO = '/qollanma/dokon-ochish-6.mp4', POSTER = '/qollanma/dokon-ochish-6.jpg', LENGTH = '3:55';
 const PARTS: [number, string][] = [
-  [12, 'Tarif tanlash'], [29.9, 'Ro‘yxatdan o‘tish'], [37.4, 'Do‘kon ma’lumotlari'], [58.9, 'Rasm yuklash'], [67.4, 'Yetkazish narxi'], [80.3, 'Do‘kon shartlari'],
-  [91.4, 'Parollar'], [101.8, 'Telegramga yuborish'], [127.7, 'Taom qo‘shish'], [153.1, 'Zakaz qabul qilish'], [170, 'Kuryer ishi'], [183.2, 'QR kodlar'], [200.1, 'Sozlama va tushum'],
+  [12, 'Tarif tanlash'], [30, 'Ro‘yxatdan o‘tish'], [37.5, 'Do‘kon ma’lumotlari'], [59, 'Rasm yuklash'], [67.5, 'Yetkazish narxi'], [80.6, 'Do‘kon shartlari'],
+  [91.7, 'Parollar'], [102.1, 'Telegramga yuborish'], [127.9, 'Taom qo‘shish'], [160, 'Kuryer zakazni qabul qiladi'], [179, 'Yetkazib berish'], [188.2, 'QR kodlar'], [207.4, 'Sozlama va tushum'],
 ];
 const clock = (s: number) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 

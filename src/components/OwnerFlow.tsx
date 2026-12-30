@@ -22,7 +22,7 @@ const STEPS: [string, string][] = [
   ['Parollar yaratildi', 'Panelga raqamingiz va parolingiz bilan kirasiz'],
   ['Ariza yuborildi', 'Do‘kon ma’lumotlari bizda'],
   ['Tarif tasdiqlanadi', 'To‘lov chekini Telegramda yuborasiz, admin tasdiqlaydi'],
-  ['Panel ochiladi', 'Taom qo‘shib, buyurtma qabul qilasiz'],
+  ['Panel ochiladi', 'Mahsulot joylaysiz, buyurtma tusha boshlaydi'],
 ];
 
 /** Do‘kon egasi hozir qaysi bosqichda ekani */

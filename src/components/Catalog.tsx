@@ -14,6 +14,7 @@ import { hasOptions, pickOf, priceText, type Picked } from '@/lib/options';
 import { OptionPick } from './OptionPick';
 import { photosOf, prepLabel, prepOf } from '@/lib/prep';
 import type { Product, Store, StoreLayout } from '@/lib/types';
+import { WORD, drawMark, drawWord } from '@/lib/brand';
 import { copyText } from '@/lib/copy';
 import { Gallery } from './Gallery';
 import { Img, Modal, ModalHead, Stepper } from './ui';
@@ -255,14 +256,9 @@ async function qrPoster(store: QrStore, link: string, table = false): Promise<st
   x.quadraticCurveTo(CX, band + 70, 0, band - 90); x.closePath(); x.fill();
 
   x.textAlign = 'center'; x.textBaseline = 'middle';
-  // YETKAZ — harflar orasi keng
-  x.fillStyle = 'rgba(255,255,255,0.92)'; x.font = `800 52px ${POSTER_FONT}`;
-  const brand = 'YETKAZ'.split('');
-  const gap = 22;
-  const bw = brand.reduce((s, ch) => s + x.measureText(ch).width, 0) + gap * (brand.length - 1);
-  let bx = CX - bw / 2;
-  x.textAlign = 'left';
-  brand.forEach((ch) => { x.fillText(ch, bx, 100); bx += x.measureText(ch).width + gap; });
+  // belgi va “yetkazgo” yozuvi o'rtada
+  const wh = 74, ww = (wh * WORD.w) / WORD.h, ms = 96, bl = CX - (ms + 26 + ww) / 2;
+  x.fillStyle = '#FFFFFF'; rrect(x, bl - 5, 47, ms + 10, ms + 10, 27); x.fill(); drawMark(x, bl, 52, ms); drawWord(x, bl + ms + 26, 70, wh, true);
   x.textAlign = 'center';
 
   // logo doirasi
@@ -371,7 +367,7 @@ async function qrCard(store: QrStore, link: string): Promise<Blob> {
   await (await qrLib()).toCanvas(qr, link, { width: (box - pad * 2) * 3, margin: 0, errorCorrectionLevel: QR_LEVEL, color: { dark: '#000000', light: '#FFFFFF' } });
   x.drawImage(qr, bx + pad, by + pad, box - pad * 2, box - pad * 2);
 
-  // chap: nom, matn, telefon, YETKAZ. Nom uzun bo'lsa kichrayadi va 3 qatorgacha bo'linadi
+  // chap: nom, matn, telefon, YETKAZGO. Nom uzun bo'lsa kichrayadi va 3 qatorgacha bo'linadi
   const maxW = bx - safe - px(3), top = safe, bottom = H - safe;
   const font = (w: number, mm: number) => { x.font = `${w} ${px(mm)}px ${POSTER_FONT}`; };
   const wrap = (t: string) => {
@@ -394,7 +390,7 @@ async function qrCard(store: QrStore, link: string): Promise<Blob> {
   font(800, name.mm);
   let y = top + px(name.mm * 0.78);
   name.l.forEach((r) => { x.fillText(r, safe, y); y += px(name.mm * 1.14); });
-  const brandY = bottom, phoneY = brandY - px(5.6);
+  const brandY = bottom, phoneY = brandY - px(7);
   const say = fit('Keyingi zakazni telefon qilmasdan bering', 600, 3.6, 2.5, 3);
   font(600, say.mm); x.fillStyle = 'rgba(255,255,255,0.92)';
   const free0 = y - px(name.mm * 1.14) + px(name.mm * 0.3), free1 = phoneY - px(4.4), hText = px(say.mm * (0.78 + 1.25 * (say.l.length - 1)));
@@ -402,8 +398,7 @@ async function qrCard(store: QrStore, link: string): Promise<Blob> {
   say.l.forEach((r) => { x.fillText(r, safe, sy); sy += px(say.mm * 1.25); });
   x.fillStyle = '#FFFFFF';
   if (store.phone) { const t = prettyPhone(store.phone); const p = fit(t, 800, 4.2, 2.6, 1); font(800, p.mm); x.fillText(t, safe, phoneY); }
-  font(800, 2.9);
-  let gx = safe; for (const ch of 'YETKAZ') { x.fillText(ch, gx, brandY); gx += x.measureText(ch).width + px(0.7); }
+  drawWord(x, safe, brandY - px(3.3), px(4), true);
 
   const raw = await new Promise<Blob>((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error('png'))), 'image/png'));
   return withDpi(raw, CARD_MM.dpi);
@@ -462,7 +457,7 @@ export function useQrActions(store: QrStore) {
   };
   const copy = async () => { const ok = await copyText(link); toast(ok ? 'Havola nusxalandi' : 'Nusxalab bo‘lmadi', ok ? 'success' : 'error'); };
   const shareTelegram = () => {
-    const url = 'https://t.me/share/url?url=' + encodeURIComponent(link) + '&text=' + encodeURIComponent(store.name + ' — menyu va yetkazib berish YETKAZ’da');
+    const url = 'https://t.me/share/url?url=' + encodeURIComponent(link) + '&text=' + encodeURIComponent(store.name + ' — menyu va yetkazib berish YETKAZGO’da');
     window.open(url, '_blank', 'noopener,noreferrer');
   };
   return { link, local, download, copy, shareTelegram };

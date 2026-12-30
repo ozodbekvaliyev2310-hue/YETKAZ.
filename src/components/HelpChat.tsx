@@ -34,7 +34,7 @@ export function HelpInput({ onSend, label }: { onSend: (t: string) => Promise<bo
   );
 }
 
-/** Yordam sahifasi tepasida: hamma muammosini yozadi, YETKAZ shu yerda javob beradi. Suhbatni faqat yozgan odam ko'radi */
+/** Yordam sahifasi tepasida: hamma muammosini yozadi, YETKAZGO shu yerda javob beradi. Suhbatni faqat yozgan odam ko'radi */
 export function HelpChat() {
   const { ready, session, profile, guest, toast } = useApp();
   const [th, setTh] = useState<HelpThread | null | undefined>(undefined);
@@ -80,7 +80,7 @@ export function HelpChat() {
   if (sup) return <section className="card hc"><h2>Murojaatlar</h2><p className="hc-sub">Odamlar yozgan muammolarga “7” panelda javob berasiz.</p><Link className="btn btn-primary" href="/admin/?b=help">Murojaatlarni ochish</Link></section>;
   return (
     <section className="card hc" id="yozish">
-      <div><h2>YETKAZ’ga yozing</h2><p className="hc-sub">{th ? (th.closed ? 'Muammo hal bo‘ldi. Yana savol bo‘lsa, yozavering.' : th.wait ? 'Xabaringiz yetib bordi. Javob shu yerga keladi.' : 'YETKAZ javob berdi.') : 'Muammo yoki taklifingizni yozing. Javobni shu yerda o‘qiysiz, suhbatni faqat siz ko‘rasiz.'}</p></div>
+      <div><h2>YETKAZGO’ga yozing</h2><p className="hc-sub">{th ? (th.closed ? 'Muammo hal bo‘ldi. Yana savol bo‘lsa, yozavering.' : th.wait ? 'Xabaringiz yetib bordi. Javob shu yerga keladi.' : 'YETKAZGO javob berdi.') : 'Muammo yoki taklifingizni yozing. Javobni shu yerda o‘qiysiz, suhbatni faqat siz ko‘rasiz.'}</p></div>
       {failed && !th && <button type="button" className="btn btn-outline" onClick={load}>Suhbat ochilmadi. Qayta urinish</button>}
       {th && <><HelpBubbles msgs={th.msgs} /><HelpInput label="Xabar yozing" onSend={send} /></>}
       {th === null && <div className="col g-3">
@@ -119,7 +119,7 @@ export function HelpNotice() {
   return (
     <div className="bell" role="alert">
       <span className="bell-ic"><TIcon name="message-circle" size={22} sw={2} /></span>
-      <button type="button" className="bell-t" onClick={go}><strong>YETKAZ javob berdi</strong><span>{text}</span></button>
+      <button type="button" className="bell-t" onClick={go}><strong>YETKAZGO javob berdi</strong><span>{text}</span></button>
       <button type="button" className="btn btn-primary btn-sm" onClick={go}>Ochish</button>
       <button type="button" className="bell-x" aria-label="Yopish" onClick={() => setText('')}><TIcon name="x" size={18} sw={2.2} /></button>
     </div>

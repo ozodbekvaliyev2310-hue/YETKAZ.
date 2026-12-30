@@ -123,7 +123,7 @@ function PricingInner() {
     <div className="col g-6">
       <div style={{ textAlign: 'center', maxWidth: 580, margin: '0 auto' }} className="col g-2">
         <span className="badge badge-green" style={{ width: 'fit-content', margin: '0 auto' }}>Biznes hamkorlik</span>
-        {by && <p className="notice green">{tj('{0} sizni YETKAZ’ga taklif qildi.', <strong>{by}</strong>)}</p>}
+        {by && <p className="notice green">{tj('{0} sizni YETKAZGO’ga taklif qildi.', <strong>{by}</strong>)}</p>}
         <h1 style={{ fontSize: 30, fontWeight: 800 }}>Do‘kon va oshxonalar uchun tariflar</h1>
         <p style={{ fontSize: 14.5, color: 'var(--muted)' }}>Menyu, buyurtmalar, kuryer va hisobot — bitta panelda. Ariza yuborasiz, parollarni sayt yaratib beradi, tasdiqlangach panel ochiladi.</p>
         <p style={{ fontSize: 14, color: 'var(--muted)' }}>{tj('Savolingiz bormi? Telegramda yozing: {0}', <a href={SUPPORT_TG_URL} target="_blank" rel="noopener noreferrer" className="warn-link">{SUPPORT_TG}</a>)}</p>
@@ -282,7 +282,8 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
   // Har o'zgarish shu telefonda saqlanadi — sahifa yopilsa ham yozilganlar yo'qolmaydi
   useEffect(() => { if (!done.current) writeDraft(draftKey(uid), { f, step, open: true, uploads: uploads.current }); }, [f, step, uid]);
   const appFolder = 'applications/' + uid;
-  const track = async (p: Promise<string>) => { const u = await p; uploads.current.push(u); return u; };
+  const [loading, setLoading] = useState(0); // rasm hali yuklanayotganda davom etilsa, rasm qolib ketardi
+  const track = async (p: Promise<string>) => { setLoading((n) => n + 1); try { const u = await p; uploads.current.push(u); return u; } finally { setLoading((n) => n - 1); } };
   const schedule = defaultSchedule(f.open, f.close);
   const home = districts.find((d) => d.region_id === f.loc.regionId && d.name === f.loc.district);
   const homeDistrict = districtIdOf(districts, f.loc.regionId, f.loc.district);
@@ -474,7 +475,7 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
           {err && <div className="notice red" role="alert">{err}</div>}
           <div className="grid-2 wz-acts">
             {step > 1 ? <button type="button" className="btn btn-outline" onClick={prev}>Orqaga</button> : <button type="button" className="btn btn-outline" onClick={cancel}>Keyinroq</button>}
-            <button type="submit" className="btn btn-primary" disabled={busy}>{step < STEPS.length ? (busy ? 'Tekshirilmoqda...' : 'Davom etish') : busy ? 'Yuborilmoqda...' : 'Arizani yuborish'}</button>
+            <button type="submit" className="btn btn-primary" disabled={busy || loading > 0}>{loading ? 'Rasm yuklanmoqda...' : step < STEPS.length ? (busy ? 'Tekshirilmoqda...' : 'Davom etish') : busy ? 'Yuborilmoqda...' : 'Arizani yuborish'}</button>
           </div>
         </form>
       </div>

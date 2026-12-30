@@ -1,5 +1,5 @@
 // =====================================================================
-// YETKAZ — do‘kon egasiga kunlik hisobot (Telegram)
+// YETKAZGO — do‘kon egasiga kunlik hisobot (Telegram)
 // Deploy:  supabase functions deploy daily-report --no-verify-jwt
 // Secret:  faqat TELEGRAM_BOT_TOKEN (maxfiy so'z notify_config.secret dan o'qiladi)
 // Har kech 23:50 da (Toshkent) Supabase Cron chaqiradi — README 16-bo'lim.

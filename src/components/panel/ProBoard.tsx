@@ -39,7 +39,7 @@ export function ProBoard() {
   );
 }
 
-/** "YETKAZ sizga nima berdi" (055): shu oydagi haqiqiy raqamlar, taxmin yo'q */
+/** "YETKAZGO sizga nima berdi" (055): shu oydagi haqiqiy raqamlar, taxmin yo'q */
 export function ProMonth() {
   const [d, setD] = useState<{ orders: number; revenue: number; customers: number } | null>(null);
   useEffect(() => {
@@ -49,7 +49,7 @@ export function ProMonth() {
   if (!d) return null; // pastdagi 7 kunlik karta xatoni o'zi aytadi
   return (
     <section className="card pro-box">
-      <div className="pro-head"><h2>YETKAZ shu oy sizga nima berdi</h2></div>
+      <div className="pro-head"><h2>YETKAZGO shu oy sizga nima berdi</h2></div>
       <div className="pm-row">
         <div><strong className="tabular">{d.orders}</strong><span>zakaz</span></div>
         <div className="wide"><strong className="tabular">{fmt(Number(d.revenue))}</strong><span>tushum</span></div>

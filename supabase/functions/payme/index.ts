@@ -1,5 +1,5 @@
 // =====================================================================
-// YETKAZ — Payme Merchant API (JSON-RPC) uchun Supabase Edge Function
+// YETKAZGO — Payme Merchant API (JSON-RPC) uchun Supabase Edge Function
 // Deploy:  supabase functions deploy payme --no-verify-jwt
 // Secret:  supabase secrets set PAYME_KEY=<kassa kaliti>
 // Payme kabinetida endpoint: https://<project>.supabase.co/functions/v1/payme

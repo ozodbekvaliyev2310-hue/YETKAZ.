@@ -7,16 +7,16 @@ import { Legal } from '@/components/Legal';
 export function Body() {
   return (
     <Legal title="Maxfiylik siyosati" date="23.12.2026">
-      <p>YETKAZ — do‘kon va oshxonalardan ovqat yetkazib berish xizmati. Bu yerda qaysi ma’lumotni olishimiz, nima uchun kerakligi va uni qanday o‘chirish yozilgan.</p>
+      <p>YETKAZGO — do‘kon va oshxonalardan ovqat yetkazib berish xizmati. Bu yerda qaysi ma’lumotni olishimiz, nima uchun kerakligi va uni qanday o‘chirish yozilgan.</p>
       <h2>Qanday ma’lumot olamiz</h2>
       <ul>
         <li>{tj('{0} ism, telefon, yetkazish manzili va buyurtma tarkibi. Buyurtma uchun hisob ochish kerak emas.', <strong>Mijoz:</strong>)}</li>
         <li>{tj('{0} ism, telefon, do‘kon nomi, manzili, suratlari, menyusi, ish vaqti va yetkazish narxlari. Do‘kon xohlasa, pul o‘tkaziladigan karta raqami.', <strong>Do‘kon egasi va menejer:</strong>)}</li>
-        <li>{tj('{0} ism, telefon, yosh, hudud, transport turi va bo‘sh vaqti. Arizani faqat siz tanlagan do‘konning administratori va YETKAZ administratori ko‘radi.', <strong>Kuryer:</strong>)}</li>
-        <li>{tj('{0} ism, xabar matni va xohlasangiz telefon. Faqat siz va YETKAZ administratori ko‘radi.', <strong>YETKAZ’ga yozganlar:</strong>)}</li>
+        <li>{tj('{0} ism, telefon, yosh, hudud, transport turi va bo‘sh vaqti. Arizani faqat siz tanlagan do‘konning administratori va YETKAZGO administratori ko‘radi.', <strong>Kuryer:</strong>)}</li>
+        <li>{tj('{0} ism, xabar matni va xohlasangiz telefon. Faqat siz va YETKAZGO administratori ko‘radi.', <strong>YETKAZGO’ga yozganlar:</strong>)}</li>
         <li>{tj('{0} faqat o‘zingiz ulasangiz — bildirishnoma yuborish uchun Telegram raqamli belgisi (ID).', <strong>Telegram:</strong>)}</li>
       </ul>
-      <p>Joylashuvingiz (GPS) faqat “Turgan joyimni aniqlash”ni bosganingizda bir marta olinadi. Bu nuqtani buyurtma bergan do‘koningiz, kuryer va YETKAZ administratori ko‘radi. Xarita va ko‘cha nomi uchun nuqta OpenStreetMap xizmatiga ismsiz yuboriladi. Email so‘ramaymiz, reklama kuzatuvchilari ishlatmaymiz.</p>
+      <p>Joylashuvingiz (GPS) faqat “Turgan joyimni aniqlash”ni bosganingizda bir marta olinadi. Bu nuqtani buyurtma bergan do‘koningiz, kuryer va YETKAZGO administratori ko‘radi. Xarita va ko‘cha nomi uchun nuqta OpenStreetMap xizmatiga ismsiz yuboriladi. Email so‘ramaymiz, reklama kuzatuvchilari ishlatmaymiz.</p>
       <h2>Nima uchun ishlatamiz</h2>
       <ul>
         <li>Buyurtmani do‘konga yetkazish va sizga olib borish uchun.</li>
@@ -25,9 +25,9 @@ export function Body() {
       </ul>
       <h2>Soxta buyurtmadan himoya</h2>
       <p>Do‘kon yangi raqamga buyurtmani tasdiqlash uchun qo‘ng‘iroq qiladi va kim, qachon gaplashgani saqlanadi. Buyurtma soxta bo‘lsa, do‘kon raqamni belgilaydi: telefon, ism, buyurtma va sana qora ro‘yxatda turadi. Bitta do‘kon 2 marta belgilasa, raqam shu do‘konda, 2 ta har xil do‘kon belgilasa, hamma do‘konda bloklanadi.</p>
-      <p>Bu ro‘yxatni faqat belgilagan do‘konning administratori (o‘zinikini) va YETKAZ administratori ko‘radi. Raqamingiz xato bloklangan bo‘lsa, do‘konga qo‘ng‘iroq qiling yoki bizga yozing — chiqaramiz.</p>
+      <p>Bu ro‘yxatni faqat belgilagan do‘konning administratori (o‘zinikini) va YETKAZGO administratori ko‘radi. Raqamingiz xato bloklangan bo‘lsa, do‘konga qo‘ng‘iroq qiling yoki bizga yozing — chiqaramiz.</p>
       <h2>Kim ko‘radi</h2>
-      <p>Ism, telefon va manzilingizni faqat buyurtma bergan do‘koningiz, kuryer va YETKAZ administratori ko‘radi. Ma’lumotni sotmaymiz.</p>
+      <p>Ism, telefon va manzilingizni faqat buyurtma bergan do‘koningiz, kuryer va YETKAZGO administratori ko‘radi. Ma’lumotni sotmaymiz.</p>
       <p>Ma’lumotlar Supabase bulutli bazasida, sayt esa hosting xizmatida saqlanadi. Bildirishnomalar o‘zingiz yoqsangiz telefoningizga yoki Telegram orqali boradi. Onlayn to‘lov tanlansa, to‘lov Click yoki Payme sahifasida bo‘ladi — karta ma’lumotingiz bizga kelmaydi.</p>
       <p>Sayt telefoningizda xato bersa, xato matni, sahifa nomi va telefon turi bizga yuboriladi. Ismingiz, raqamingiz va manzilingiz yuborilmaydi. Bu yozuv 30 kunda o‘chadi.</p>
       <p>Saytga nechta odam kirganini Cloudflare Web Analytics hisoblaydi. U cookie ishlatmaydi, ism, raqam va buyurtmangiz yuborilmaydi.</p>

@@ -787,7 +787,8 @@ export function StoreSettings({ store, part, onSaved }: { store: Store; part: Se
   useEffect(() => { if (!started.current) { started.current = true; return; } const changed = uploads.current.length > 0 || !eq(f, base.current); unsaved.on = changed; if (changed) writeDraft(dk, { f, uploads: uploads.current, base: base.current }); else clearDraft(dk); }, [f, dk]);
   useEffect(() => { if (back) unsaved.on = true; return () => { unsaved.on = false; }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [busy, setBusy] = useState(false);
-  const track = async (p: Promise<string>) => { const u = await p; uploads.current.push(u); return u; };
+  const [loading, setLoading] = useState(0); // rasm hali yuklanayotganda davom etilsa, rasm qolib ketardi
+  const track = async (p: Promise<string>) => { setLoading((n) => n + 1); try { const u = await p; uploads.current.push(u); return u; } finally { setLoading((n) => n - 1); } };
 
   const save = async () => {
     const on = (p: SetPart) => p === part;
@@ -963,7 +964,7 @@ export function StoreSettings({ store, part, onSaved }: { store: Store; part: Se
 
 
       <div className="save-bar">
-        <button type="button" className="btn btn-primary" disabled={busy} onClick={save}>{busy ? 'Saqlanmoqda...' : 'Saqlash'}</button>
+        <button type="button" className="btn btn-primary" disabled={busy || loading > 0} onClick={save}>{loading ? 'Rasm yuklanmoqda...' : busy ? 'Saqlanmoqda...' : 'Saqlash'}</button>
       </div>
     </div>
   );

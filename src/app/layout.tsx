@@ -25,17 +25,17 @@ const DESC = 'Do‘kon va oshxonalardan tezkor yetkazib berish. Ro‘yxatdan o�
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE),
-  title: 'YETKAZ — do‘kon va oshxonalardan yetkazib berish',
+  title: 'YETKAZGO — do‘kon va oshxonalardan yetkazib berish',
   description: DESC,
   // Har sahifaning asosiy manzili — o'zi (yetkazgo.com da): eski manzildagi nusxasi Google'da alohida sayt bo'lib chiqmaydi
   alternates: { canonical: './' },
-  applicationName: 'YETKAZ',
+  applicationName: 'YETKAZGO',
   manifest: '/manifest.webmanifest',
-  icons: { icon: [{ url: '/icon.svg', type: 'image/svg+xml' }, { url: '/icon-192.png', sizes: '192x192', type: 'image/png' }], apple: '/apple-touch-icon.png' },
+  icons: { icon: [{ url: '/belgi.svg', type: 'image/svg+xml' }, { url: '/belgi-192.png', sizes: '192x192', type: 'image/png' }], apple: '/belgi-apple.png' },
   // Telegram, Instagram, WhatsApp'da havola ulashilganda chiqadigan rasm va matn
-  openGraph: { type: 'website', locale: 'uz_UZ', siteName: 'YETKAZ', title: 'YETKAZ — do‘kon va oshxonalardan yetkazib berish', description: DESC, images: [{ url: '/og.png', width: 1200, height: 630, alt: 'YETKAZ' }] },
-  twitter: { card: 'summary_large_image', title: 'YETKAZ', description: DESC, images: ['/og.png'] },
-  appleWebApp: { capable: true, title: 'YETKAZ', statusBarStyle: 'default' },
+  openGraph: { type: 'website', locale: 'uz_UZ', siteName: 'YETKAZGO', title: 'YETKAZGO — do‘kon va oshxonalardan yetkazib berish', description: DESC, images: [{ url: '/ulashish.png', width: 1200, height: 630, alt: 'YETKAZGO' }] },
+  twitter: { card: 'summary_large_image', title: 'YETKAZGO', description: DESC, images: ['/ulashish.png'] },
+  appleWebApp: { capable: true, title: 'YETKAZGO', statusBarStyle: 'default' },
   formatDetection: { telephone: false },
 };
 

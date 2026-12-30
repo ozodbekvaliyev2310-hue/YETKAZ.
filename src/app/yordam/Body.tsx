@@ -36,13 +36,13 @@ export function Body() {
         <a className="btn btn-telegram" href={SUPPORT_TG_URL} target="_blank" rel="noopener noreferrer"><TIcon name="brand-telegram" size={18} />{SUPPORT_TG}</a>
         <Q q="Do‘konimni qanday qo‘shaman?">{tj('{0} sahifasidan ariza yuborasiz: nom, manzil, suratlar va yetkazish narxi. Biz ko‘rib chiqib, tasdiqlaymiz.', <Link href="/pricing/">Tariflar</Link>)}</Q>
         <Q q="Narxi qancha?">{tj('Narxlar va sinov muddati {0} sahifasida yozilgan.', <Link href="/pricing/">Tariflar</Link>)}</Q>
-        <Q q="Panelga qanday kiraman?">{tj('{0} bo‘limidan telefon raqamingiz va parolingiz bilan. Egasi paneli ochiladi: buyurtma, menyu, pul va sozlamalar bitta joyda. Sotuvchi va kuryer do‘kon sahifasidagi “Panel” tugmasidan o‘z paroli bilan kiradi.', <Link href="/login/">Do‘kon uchun</Link>)}</Q>
+        <Q q="Panelga qanday kiraman?">{tj('{0} bo‘limidan telefon raqamingiz va parolingiz bilan. Egasi paneli ochiladi: do‘kon ma’lumoti, tushum va zakazlar. Sotuvchi (mahsulot joylaydi) va kuryer (zakazni qabul qiladi, yetkazadi) do‘kon sahifasidagi “Panel” tugmasidan o‘z paroli bilan kiradi.', <Link href="/login/">Do‘kon uchun</Link>)}</Q>
         <Q q="Parolni unutdim">Egasining paroli bo‘lsa, yuqoridagi Telegramga yozing: do‘kon egasi ekaningizni tekshirib, vaqtinchalik parol beramiz. Sotuvchi va kuryer parolini egasi o‘z panelida, “Do‘kon” → “Parollar”da almashtiradi.</Q>
       </section>
 
       <section className="card help-list">
         <h2>Biz haqimizda</h2>
-        <p>YETKAZ — do‘kon va oshxonalar o‘z menyusini qo‘yib, buyurtmani to‘g‘ridan-to‘g‘ri qabul qiladigan o‘zbek platformasi. Taomni do‘kon tayyorlaydi va yetkazadi, biz esa mijozni do‘kon bilan bog‘laymiz.</p>
+        <p>YETKAZGO — do‘kon va oshxonalar o‘z menyusini qo‘yib, buyurtmani to‘g‘ridan-to‘g‘ri qabul qiladigan o‘zbek platformasi. Taomni do‘kon tayyorlaydi va yetkazadi, biz esa mijozni do‘kon bilan bog‘laymiz.</p>
         <p>Mas’ul: Ozodbek Valiyev.</p>
         <p><Link href="/shartlar/">Foydalanish shartlari</Link> • <Link href="/maxfiylik/">Maxfiylik siyosati</Link></p>
       </section>

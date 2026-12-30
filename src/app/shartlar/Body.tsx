@@ -9,8 +9,8 @@ import { Legal } from '@/components/Legal';
 export function Body() {
   return (
     <Legal title="Foydalanish shartlari" date="28.12.2026">
-      <h2>YETKAZ nima qiladi</h2>
-      <p>YETKAZ mijozni do‘kon bilan bog‘laydi: menyuni ko‘rsatadi, buyurtmani do‘konga yuboradi va holatini ko‘rsatadi. Taomni do‘kon tayyorlaydi, uning sifati, tarkibi va narxiga do‘kon javob beradi.</p>
+      <h2>YETKAZGO nima qiladi</h2>
+      <p>YETKAZGO mijozni do‘kon bilan bog‘laydi: menyuni ko‘rsatadi, buyurtmani do‘konga yuboradi va holatini ko‘rsatadi. Taomni do‘kon tayyorlaydi, uning sifati, tarkibi va narxiga do‘kon javob beradi.</p>
       <h2>Buyurtma</h2>
       <ul>
         <li>Ism, telefon va manzil to‘g‘ri yozilishi kerak — kuryer shu bo‘yicha topadi.</li>

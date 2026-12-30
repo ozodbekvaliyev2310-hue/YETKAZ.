@@ -1,4 +1,4 @@
--- YETKAZ — 1-fayl: butun baza. Supabase → SQL Editor → New query → joylashtiring → Run
+-- YETKAZGO — 1-fayl: butun baza. Supabase → SQL Editor → New query → joylashtiring → Run
 -- Bu fayl avtomatik yig'iladi (npm run sql). O'zgartirishni supabase/migrations ichida qiling.
 
 -- ===== 001_schema.sql =====

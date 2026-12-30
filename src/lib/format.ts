@@ -315,7 +315,7 @@ export function dateTimeLabel(iso: string): string {
 }
 
 export function svgFallback(title: string, bg = '#EBF7F0'): string {
-  const clean = String(title || 'YETKAZ').replace(/[<>&"]/g, '').slice(0, 28);
+  const clean = String(title || 'YETKAZGO').replace(/[<>&"]/g, '').slice(0, 28);
   return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(
     '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="420" viewBox="0 0 640 420">' +
     '<rect width="640" height="420" fill="' + bg + '"/>' +

@@ -112,7 +112,7 @@ function StoreInner() {
   // brauzer sarlavhasi — ulashganda va tarixda do‘kon nomi ko'rinadi
   useEffect(() => {
     if (!store) return;
-    const prev = document.title, mine = tf('{0} — YETKAZ', store.name);
+    const prev = document.title, mine = tf('{0} — YETKAZGO', store.name);
     const put = () => { if (document.title !== mine) document.title = mine; };
     put();
     // Next sahifaning umumiy sarlavhasini kechroq qo'yib, do‘kon nomini o'chirib yuborardi

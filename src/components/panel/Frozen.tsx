@@ -45,7 +45,7 @@ export function FrozenScreen({ store, owner }: { store: Store; owner?: boolean }
         <span><TIcon name="lock" size={28} sw={2} /></span>
         <strong>Do‘kon muzlatilgan</strong>
         <p>{store.name}</p>
-        <p>{!owner ? 'Do‘kon qayta ochilgach, panel shu yerda o‘zi ochiladi. Do‘kon egasiga ayting.' : pay ? 'Tarif muddati tugagan. To‘lov qiling: tasdiqlangach do‘kon va panellar o‘zi ochiladi.' : 'Do‘konni YETKAZ administratori to‘xtatgan.'}</p>
+        <p>{!owner ? 'Do‘kon qayta ochilgach, panel shu yerda o‘zi ochiladi. Do‘kon egasiga ayting.' : pay ? 'Tarif muddati tugagan. To‘lov qiling: tasdiqlangach do‘kon va panellar o‘zi ochiladi.' : 'Do‘konni YETKAZGO administratori to‘xtatgan.'}</p>
         <p>Mahsulotlar, zakazlar va mijozlar saqlanib turibdi.</p>
         {owner && !pay && <p>{tj('Sababini so‘rang: {0}', <a className="warn-link" href={SUPPORT_TG_URL} target="_blank" rel="noopener noreferrer">{SUPPORT_TG}</a>)}</p>}
         <Link href="/profile/" className="btn btn-outline">Profil</Link>
