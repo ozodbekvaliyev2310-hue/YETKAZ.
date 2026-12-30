@@ -3,11 +3,11 @@
 create extension if not exists http with schema extensions;
 do $yetkaz$
 declare
-  manba text := 'https://raw.githubusercontent.com/ozodbekvaliyev2310-hue/YETKAZ./4d8a93ea40ded189a58e6a123527276aeb6f8649/supabase/ORNATISH/';
+  manba text := 'https://raw.githubusercontent.com/ozodbekvaliyev2310-hue/YETKAZ./e4da47e9c013a17e08f58e16292657bebad88a61/supabase/ORNATISH/';
   r record; j record;
 begin
   perform extensions.http_set_curlopt('CURLOPT_TIMEOUT_MS', '40000');
-  for r in select * from (values (1, '1_asosiy.sql', 'aac197412487e620aa8b384ca29310fb'), (2, '2_mahallalar.sql', '9f6404fcd0a1536ed41a908339aafe2c')) f(n, nom, izi) order by n loop
+  for r in select * from (values (1, '1_asosiy.sql', 'bfc8f87af123f1696f2440d6d25c565f'), (2, '2_mahallalar.sql', '9f6404fcd0a1536ed41a908339aafe2c')) f(n, nom, izi) order by n loop
     select status, content into j from extensions.http_get(manba || r.nom);
     if j.status <> 200 then raise exception '% yuklanmadi (javob %). Yana Run bosing', r.nom, j.status; end if;
     if md5(j.content) <> r.izi then raise exception '% buzilib keldi. Yana Run bosing', r.nom; end if;
