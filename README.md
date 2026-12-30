@@ -911,3 +911,12 @@ Ariza yuborilgach (`/pricing/` va `/panel/`) “Ilovani o‘rnating: yopiq bo‘
 - `PanelTour.tsx`: birinchi kirganda 3 qadam, shu telefonda bir marta (`yetkaz_yol_<kim>`).
 - Taom qo‘shish: rasm, nom, narx. Qolgani “Yana” ichida, yangi taom soni cheksiz.
 - Do‘kon sahifasi: ma’lumot ixcham, muqova faqat bosh sahifada, taomlar birinchi ekranda qatorda 2 tadan, bo‘limlar bitta qatorda suriladi. 066: yangi do‘kon `layout = 'B'` bilan ochiladi.
+
+## 88. Uch panel, chegirma, oq fon, kataklar (067, 30-dekabr)
+- **Egasi**: Do‘kon, Tushum, Zakazlar (kuzatuv; kuryer bo‘lmasa “o‘zim bajaraman”). **Sotuvchi**: Mahsulot, Zakazlar (`KitchenBoard`, faqat ko‘radi; olib ketish zakazida tugma bor), Yana. **Kuryer**: yangi zakazni `courier_accept` bilan qabul qiladi (yangi raqam bo‘lsa avval qo‘ng‘iroq), “Oldim — yo‘ldaman”, “Yetkazildi”, rad etish va soxta belgisi.
+- **Mahsulot joylash** (`AddProduct.tsx`): rasm, nom, joy, narx, son; har safar bitta savol. Tahrirda hamma maydon.
+- **Oq fon** (`lib/white.ts`, `public/oqfon`): U²-Net kichik modeli (Apache-2.0) va onnxruntime-web 1.18 (MIT). Telefonning o‘zida ishlaydi, faqat tugma bosilganda ~15 MB yuklanadi.
+- **Chegirma** (`SaleCard`, `set_sale`, `product_sale` triggeri): yoqsa hamma narx tushadi, `full_price/full_old/full_variants` asl narxni saqlaydi, o‘chirsa qaytadi. Savat va server narxni shu jadvaldan oladi.
+- **Vaqt**: `stores.real_minutes` — oxirgi 20 ta yetkazilgan zakaz o‘rtasi, 3 tadan keyin chiqadi. Taxminiy 25 daqiqa olib tashlandi.
+- **Hudud**: faqat do‘konning o‘z viloyati, yaqinidan uzog‘iga (`stores_own_region_trg`).
+- **Do‘kon sahifasi**: `lib/groups.ts` kataklari (bo‘limlar soniga moslashadi), “+ Savatga” va − 1 +, bo‘lim oxirida keyingi joy, savat butunlay bosiladi.

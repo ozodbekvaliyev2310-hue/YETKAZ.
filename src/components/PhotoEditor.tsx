@@ -3,9 +3,10 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useBack } from '@/lib/back';
+import { whiteBack } from '@/lib/white';
 import { TIcon } from './Icons';
 
-interface Job { file: File; url: string; ratio: number; title: string; hint?: string; band?: number; sharp?: boolean; done: (f: File | null) => void }
+interface Job { file: File; url: string; ratio: number; title: string; hint?: string; band?: number; sharp?: boolean; /** “Oq fon” tugmasi */ white?: boolean; done: (f: File | null) => void }
 
 /**
  * Rasmni joylash oynasi: barmoq bilan suriladi, ikki barmoq yoki surgich bilan kattalashadi, buriladi.
@@ -14,7 +15,7 @@ interface Job { file: File; url: string; ratio: number; title: string; hint?: st
 export function usePhotoEditor() {
   const [job, setJob] = useState<Job | null>(null);
   const live = useRef<Job | null>(null);
-  const edit = useCallback((file: File, ratio: number, title: string, hint?: string, band?: number, sharp?: boolean) => new Promise<File | null>((res, rej) => {
+  const edit = useCallback((file: File, ratio: number, title: string, hint?: string, band?: number, sharp?: boolean, white?: boolean) => new Promise<File | null>((res, rej) => {
     if (!file.type.startsWith('image/') && !/\.(heic|heif)$/i.test(file.name)) { rej(new Error('Faqat rasm fayli tanlang (JPG, PNG, WEBP)')); return; }
     if (file.size > 20 * 1024 * 1024) { rej(new Error('Rasm juda katta (20 MB dan oshmasin)')); return; }
     const url = URL.createObjectURL(file);
@@ -23,7 +24,7 @@ export function usePhotoEditor() {
     probe.onload = () => {
       if (probe.naturalWidth < 200 || probe.naturalHeight < 120) { URL.revokeObjectURL(url); rej(new Error('Rasm juda kichik — kamida 200 piksel bo‘lsin')); return; }
       live.current?.done(null);
-      const j: Job = { file, url, ratio, title, hint, band, sharp, done: (f) => { if (live.current === j) { live.current = null; setJob(null); } setTimeout(() => URL.revokeObjectURL(url), 1000); res(f); } };
+      const j: Job = { file, url, ratio, title, hint, band, sharp, white, done: (f) => { if (live.current === j) { live.current = null; setJob(null); } setTimeout(() => URL.revokeObjectURL(url), 1000); res(f); } };
       live.current = j; setJob(j);
     };
     probe.src = url;
@@ -53,6 +54,24 @@ function Editor({ job }: { job: Job }) {
   const [v, setV] = useState<View>({ z: 1, x: 0, y: 0, rot: 0 }); // z: 1 = ramkani to'ldirgan holat; x,y — ramka eniga nisbatan
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
+  const [oq, setOq] = useState<string | null>(null); // oq fonli nusxa
+  const [making, setMaking] = useState(false);
+  const [on, setOn] = useState(false); // hozir oq fon ko'rinib turibdi
+  const alive = useRef(true);
+  useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
+  useEffect(() => () => { if (oq) URL.revokeObjectURL(oq); }, [oq]);
+  const flip = async () => {
+    if (making || busy || !img.current) return;
+    setErr('');
+    let u = oq;
+    if (!on && !u) {
+      setMaking(true);
+      await new Promise((r) => setTimeout(r, 60)); // “kuting” yozuvi chizilib olsin
+      try { u = URL.createObjectURL(await whiteBack(img.current)); if (!alive.current) { URL.revokeObjectURL(u); return; } setOq(u); } catch (e) { if (alive.current) { setMaking(false); setErr((e as Error).message); } return; }
+      setMaking(false);
+    }
+    setNat(null); setV({ z: 1, x: 0, y: 0, rot: v.rot }); setOn(!on);
+  };
   const pts = useRef(new Map<number, { x: number; y: number }>());
 
   useLayoutEffect(() => {
@@ -145,7 +164,7 @@ function Editor({ job }: { job: Job }) {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           {back && v.z < 0.999 && <img className="pe-fill" src={back} alt="" draggable={false} />}
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img ref={img} src={job.url} alt="" draggable={false} onLoad={(e) => setNat({ w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })}
+          <img ref={img} src={on && oq ? oq : job.url} alt="" draggable={false} onLoad={(e) => setNat({ w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })}
             style={nat ? { width: nat.w * px, height: nat.h * px, left: box.w / 2 + v.x * box.w, top: box.h / 2 + v.y * box.w, transform: 'translate(-50%, -50%) rotate(' + v.rot * 90 + 'deg)' } : { opacity: 0 }} />
           <i className="pe-grid" aria-hidden="true" />
           {job.band && <i className="pe-band" aria-hidden="true" style={{ top: 50 - (50 * job.ratio) / job.band + '%', bottom: 50 - (50 * job.ratio) / job.band + '%' }} />}
@@ -157,8 +176,9 @@ function Editor({ job }: { job: Job }) {
           <button type="button" onClick={() => setV((p) => zoom(p, p.z * 1.2))} aria-label="Kattalashtirish"><TIcon name="plus" size={20} sw={2.2} /></button>
           <button type="button" onClick={() => setV((p) => fit({ z: 1, x: 0, y: 0, rot: (p.rot + 1) % 4 }))} aria-label="Burish"><TIcon name="rotate" size={20} sw={2} /></button>
         </div>
+        {job.white && <button type="button" className={'pe-white' + (on ? ' on' : '')} aria-pressed={on} disabled={making || busy || (!nat && !on)} onClick={flip}><span aria-hidden="true" />{making ? 'Fon oqartirilmoqda, kuting...' : on ? 'Asl rasmga qaytarish' : 'Fonni oq qilish'}</button>}
         <div className="op-err" aria-live="polite">{err || (poor ? 'Bu joyi xira chiqadi. Kamroq kattalashtiring yoki tiniqroq surat tanlang.' : '')}</div>
-        <div className="grid-2 pe-acts"><button type="button" className="btn btn-outline" disabled={busy} onClick={() => job.done(null)}>Bekor</button><button type="button" className="btn btn-primary pe-ok" disabled={busy || !nat} onClick={save}>{busy ? 'Tayyorlanmoqda...' : 'Tayyor'}</button></div>
+        <div className="grid-2 pe-acts"><button type="button" className="btn btn-outline" disabled={busy} onClick={() => job.done(null)}>Bekor</button><button type="button" className="btn btn-primary pe-ok" disabled={busy || making || !nat} onClick={save}>{busy ? 'Tayyorlanmoqda...' : 'Tayyor'}</button></div>
       </div>
     </div>, document.body);
 }

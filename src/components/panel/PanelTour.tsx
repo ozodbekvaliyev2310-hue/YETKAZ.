@@ -5,25 +5,25 @@ import { tf } from '@/lib/i18n';
 
 const STEPS: Record<'egasi' | 'sotuvchi' | 'kuryer', [string, string][]> = {
   egasi: [
-    ['Buyurtma', 'Yangi zakaz shu yerda chiqadi. “Qabul qilish”ni bosasiz, keyingi tugma o‘zi chiqadi.'],
-    ['Menyu', 'Taom qo‘shasiz: rasm, nom va narx yetarli. Taom tugasa “Tugadi”ni bosasiz.'],
-    ['Do‘kon', 'Ish vaqti, yetkazish narxi, QR kod va ishchilar paroli shu yerda.'],
+    ['Do‘kon', 'Ish vaqti, yetkazish narxi, QR kod, chegirma va parollar shu yerda.'],
+    ['Tushum', 'Necha pul ishlaganingiz kun va oy bo‘yicha.'],
+    ['Zakazlar', 'Hamma zakaz va holati. Kuryer qabul qiladi va yetkazadi.'],
   ],
   sotuvchi: [
-    ['Buyurtma', 'Yangi zakaz shu yerda chiqadi. “Qabul qilish”ni bosasiz, keyingi tugma o‘zi chiqadi.'],
-    ['Menyu', 'Taom tugasa “Tugadi”ni bosasiz, mijoz uni ololmaydi.'],
+    ['Mahsulot', '“Mahsulot joylash”ni bosing: rasm, nom, joyi, narx. Birma-bir so‘raydi.'],
+    ['Zakazlar', 'Nima tayyorlash kerakligi chiqadi. Zakazni kuryer qabul qiladi.'],
     ['Yana', '“Ovoz va Telegram”ni oching va zakaz ovozini yoqing.'],
   ],
   kuryer: [
-    ['Yangi', 'Tayyor zakaz shu yerda chiqadi. Birinchi bo‘lib “Qabul qilish”ni bosing.'],
-    ['Menda', 'Mijoz manzili va telefoni shu yerda. Bergach “Yetkazildi”ni bosasiz.'],
+    ['Yangi', 'Yangi zakaz shu yerda chiqadi. “Qabul qilish”ni bosing.'],
+    ['Menda', 'Mahsulotni olib “Oldim — yo‘ldaman”ni, bergach “Yetkazildi”ni bosasiz.'],
     ['Tarix', 'Nechta yetkazganingiz va do‘konga topshiradigan naqd pulingiz.'],
   ],
 };
 
 /** Panelga birinchi kirganda 3 qadam (egasi so'radi, 30-dekabr). Ekranni to'smaydi: shu payt zakaz kelsa ham ishlayveradi */
 export function PanelTour({ who }: { who: keyof typeof STEPS }) {
-  const key = 'yetkaz_yol_' + who;
+  const key = 'yetkaz_yol2_' + who;
   const [n, setN] = useState(-1);
   useEffect(() => { try { if (!localStorage.getItem(key)) setN(0); } catch { /* xotira yopiq: ko'rsatilmaydi */ } }, [key]);
   const step = STEPS[who][n];
@@ -31,12 +31,10 @@ export function PanelTour({ who }: { who: keyof typeof STEPS }) {
   // Pastdagi kerakli tugma halqa bilan ajratiladi
   useEffect(() => {
     if (!name) return;
-    const i = { Buyurtma: 0, Yangi: 0, Menyu: 1, Menda: 1, Tarix: 2 }[name] ?? -1;
-    const all = document.querySelectorAll('.panel-nav .panel-btn');
-    const b = i < 0 ? all[all.length - 1] : all[i];
+    const b = document.querySelectorAll('.panel-nav .panel-btn')[n];
     b?.classList.add('tour-on');
     return () => b?.classList.remove('tour-on');
-  }, [name]);
+  }, [name, n]);
   if (!step) return null;
   const end = () => { try { localStorage.setItem(key, '1'); } catch { /* */ } setN(-1); };
   const last = n === STEPS[who].length - 1;

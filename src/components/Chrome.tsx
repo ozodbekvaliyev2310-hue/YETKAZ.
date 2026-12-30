@@ -301,16 +301,11 @@ export function FloatCart() {
   if (!qty || key !== 'store') return null; // faqat do'kon ichida: boshqa sahifalarda pastdagi “Savat” belgisi yetadi
   return (
     <div className="float-cart">
-      <div className="float-cart-inner">
-        <div className="row g-3" style={{ minWidth: 0 }}>
-          <span className="cart-count-pill tabular">{qty}</span>
-          <div className="col" style={{ minWidth: 0, lineHeight: 1.25 }}>
-            <strong className="truncate" style={{ fontSize: 16 }}>{cartStoreName || 'Savat'}</strong>
-            <span className="tabular nowrap" style={{ fontSize: 14, color: 'rgba(255,255,255,0.82)' }}>{fmt(sum)}</span>
-          </div>
-        </div>
-        <Link href="/cart/" className="float-cart-cta"><span>Savatga o‘tish</span><IconArrow /></Link>
-      </div>
+      <Link href="/cart/" className="float-cart-inner">
+        <span className="fc-ic"><TIcon name="shopping-cart" size={28} sw={2} /><b className="cart-count-pill tabular">{qty}</b></span>
+        <strong className="tabular nowrap">{fmt(sum)}</strong>
+        <span className="float-cart-cta"><span>Savat</span><IconArrow /></span>
+      </Link>
     </div>
   );
 }

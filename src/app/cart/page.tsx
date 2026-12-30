@@ -314,7 +314,7 @@ export default function CartPage() {
     );
   }
 
-  const prep = cartPrep(cart, store.prep_minutes);
+  const prep = cartPrep(cart, null);
   const ready = prep === null ? null : (
     <div className="co-ready"><TIcon name="clock" size={18} sw={2} />
       <span><strong>{prep ? <>{tj('Tayyor bo‘ladi: ~{0} daqiqa', prep)}</> : 'Tayyor turibdi'}</strong>{pickup ? <small>Tayyor bo‘lsa, holatida ko‘rinadi</small> : <small>Yetkazish vaqti bunga kirmaydi</small>}</span></div>

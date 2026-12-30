@@ -74,6 +74,8 @@ export const ROLE_LABEL = {
   pro_admin: 'Pro Admin', super_admin: 'Super Admin',
 } as const;
 
+/** Chegirmali narx: bazadagi sale_price() bilan bir xil */
+export const salePrice = (p: number, pct: number): number => (!pct ? p : p >= 1000 ? Math.max(100, Math.floor((p * (100 - pct)) / 100 / 100) * 100) : Math.max(1, Math.floor((p * (100 - pct)) / 100)));
 export function fmt(n: number | null | undefined): string {
   return tf('{0} so‘m', String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ' '));
 }

@@ -87,20 +87,23 @@ export interface DeliveryValue { fee: number | null; freeFrom: number | null; ar
  * Yetkazish sozlamasi — faqat shu do‘kon uchun: viloyat → tumanlar belgilanadi, narx hammasiga bir xil yoki har tumanga alohida.
  * Har tuman ichida mahallalarni ham tanlash mumkin (MfySheet). simple — ariza oynasi: ogohlantirishlar qisqaroq.
  */
-export function DeliveryEditor({ value, onChange, homeRegion, simple }: { value: DeliveryValue; onChange: (v: DeliveryValue) => void; homeRegion: string; simple?: boolean }) {
+export function DeliveryEditor({ value, onChange, homeRegion, homeDistrict, simple }: { value: DeliveryValue; onChange: (v: DeliveryValue) => void; homeRegion: string; homeDistrict?: string; simple?: boolean }) {
   const { regions, districts } = useApp();
-  const [region, setRegion] = useState(homeRegion || 'fergana');
+  const region = homeRegion || 'fergana'; // 067: faqat do'konning o'z viloyati
   const [fill, setFill] = useState<number | null>(null);
-  useEffect(() => { if (homeRegion) setRegion(homeRegion); }, [homeRegion]);
   // mahallalari tanlanayotgan tuman (oyna ochiq)
   const [sheet, setSheet] = useState<number | null>(null);
   const each = value.mode === 'each';
-  const list = districts.filter((d) => d.region_id === region);
+  // Yaqinidan uzog'iga: do'kon tumanidan boshlab
+  const home = districts.find((d) => d.region_id === region && d.name === homeDistrict);
+  const km = (d: { lat: number; lng: number }) => (home ? Math.round(Math.hypot((d.lat - home.lat) * 111.2, (d.lng - home.lng) * 111.2 * Math.cos((home.lat * Math.PI) / 180))) : 0);
+  const list = districts.filter((d) => d.region_id === region).sort((a, b) => (home ? km(a) - km(b) : 0));
   const cities = list.filter((d) => / shahri$/.test(d.name));
   const picked = new Map(value.areas.map((a) => [a.district_id, a]));
   const byId = new Map(districts.map((d) => [d.id, d]));
-  const others = regions.filter((r) => r.id !== region).map((r) => ({ r, l: value.areas.filter((a) => byId.get(a.district_id)?.region_id === r.id) })).filter((x) => x.l.length);
   const setAreas = (areas: DeliveryArea[]) => onChange({ ...value, areas });
+  const alien = districts.length > 0 && value.areas.some((a) => byId.get(a.district_id)?.region_id !== region);
+  useEffect(() => { if (alien) setAreas(value.areas.filter((a) => byId.get(a.district_id)?.region_id === region)); }, [alien]); // eslint-disable-line react-hooks/exhaustive-deps
   const patch = (id: number, p: Partial<DeliveryArea>) => setAreas(value.areas.map((a) => (a.district_id === id ? { ...a, ...p } : a)));
   const toggle = (id: number, on: boolean) => {
     setAreas(on ? [...value.areas, { district_id: id, fee: null }] : value.areas.filter((a) => a.district_id !== id));
@@ -122,11 +125,10 @@ export function DeliveryEditor({ value, onChange, homeRegion, simple }: { value:
     <div className="col g-4">
       <div className="col g-2">
         <span className="field-label" style={{ margin: 0 }}>1. Qayerlarga yetkazasiz?</span>
-        <select className="select" value={region} onChange={(e) => setRegion(e.target.value)} aria-label="Viloyat" id="dl-region">
-          {regions.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
-        </select>
+        <div className="dl-how"><strong>{regions.find((r) => r.id === region)?.name || ''}</strong>
+          <ol><li>Yetkaza oladigan tumaningizni belgilang. Yaqini tepada turadi.</li><li>Faqat ayrim mahallalarga borsangiz, “Mahallani tanlash”ni bosing.</li><li>Belgilanmagan joydan buyurtma tushmaydi.</li></ol></div>
         <div className="dl-quick">
-          <button type="button" className={'dl-chip' + (allOn ? ' on' : '')} aria-pressed={allOn} onClick={() => (allOn ? clearRegion() : addMany(list))}>{tj('{0}Butun viloyat', <TIcon name={allOn ? 'circle-check' : 'map-pin'} size={15} sw={2} />)}</button>
+          <button type="button" className={'dl-chip' + (allOn ? ' on' : '')} aria-pressed={allOn} onClick={() => (allOn ? clearRegion() : addMany(list))}>{tj('{0}Hamma tumanlar', <TIcon name={allOn ? 'circle-check' : 'map-pin'} size={15} sw={2} />)}</button>
           {cities.length > 0 && (
             <button type="button" className={'dl-chip' + (citiesOn ? ' on' : '')} aria-pressed={citiesOn}
               onClick={() => (citiesOn ? setAreas(value.areas.filter((a) => !cities.some((d) => d.id === a.district_id))) : addMany(cities))}>{tj('{0}Faqat shaharlar ({1})', <TIcon name={citiesOn ? 'circle-check' : 'building-store'} size={15} sw={2} />, cities.length)}</button>
@@ -167,7 +169,7 @@ export function DeliveryEditor({ value, onChange, homeRegion, simple }: { value:
                 <div className="area-row">
                   <label className="check-row area-name">
                     <input type="checkbox" checked={!!a} onChange={(e) => toggle(d.id, e.target.checked)} />
-                    <span className="area-label">{d.name}</span>
+                    <span className="area-label">{d.name}{home ? <small>{d.id === home.id ? 'Do‘kon shu yerda' : tf('{0} km', km(d))}</small> : null}</span>
                   </label>
                   {!a ? <span className="area-off">yetkazilmaydi</span>
                     : each ? <MoneyInput value={a.fee} onChange={(f) => patch(d.id, { fee: f })} label={tf('{0} narxi', d.name)} placeholder="Narx" />
@@ -184,11 +186,7 @@ export function DeliveryEditor({ value, onChange, homeRegion, simple }: { value:
             );
           })}
         </div>
-        {others.length > 0 && (
-          <div className="dl-quick" aria-label="Boshqa viloyatlardan tanlanganlar">
-            {others.map(({ r, l }) => <button key={r.id} type="button" className="dl-chip on" onClick={() => setRegion(r.id)}>{tj('{0}: {1} ta', r.name, l.length)}</button>)}
-          </div>
-        )}
+        {home && <p className="hint">Km — tuman markazlari orasi, to‘g‘ri chiziqda. Yo‘l bundan uzunroq bo‘ladi.</p>}
       </div>
 
       <div>

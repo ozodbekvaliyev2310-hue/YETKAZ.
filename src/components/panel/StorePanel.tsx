@@ -37,6 +37,8 @@ import { ORDER_DONE } from '../OrderBell';
 import { getPaper, printTicket, setPaper, type Paper } from '@/lib/ticket';
 import { TIcon } from '../Icons';
 import { QuickMenu } from './QuickMenu';
+import { AddProduct, addKey } from './AddProduct';
+import { SaleCard } from './SaleCard';
 import { fetchAll } from '@/lib/all';
 import { copyText } from '@/lib/copy';
 import { alreadySaved, uuid } from '@/lib/sure';
@@ -65,7 +67,7 @@ const PAGE = 30;
 type Counts = { new: number; work: number; done: number; today: number; refund?: number; stuck?: number; owed?: number };
 
 /** Yangi zakaz birinchi turadi. Qidiruv faqat ro'yxat ko'payganda chiqadi, ovoz va chek sozlamasi “Ovoz va Telegram”da (062) */
-export function OrdersBoard({ store, onNewCount }: { store: Store; onNewCount?: (n: number) => void }) {
+export function OrdersBoard({ store, onNewCount, onSelf }: { store: Store; onNewCount?: (n: number) => void; /** 067: kuryersiz o'zi bajarish bo'limi */ onSelf: () => void }) {
   const { toast, ask } = useApp();
   const [needCall, setNeedCall] = useState<number[]>([]); // yangi raqam: avval gaplashish kerak (baza hisoblaydi)
   const [orders, setOrders] = useState<Order[] | null>(null);
@@ -272,23 +274,21 @@ export function OrdersBoard({ store, onNewCount }: { store: Store; onNewCount?: 
               <div className="row g-2 wrap"><button type="button" className="btn btn-outline btn-sm" disabled={busyId === o.id} onClick={() => fixClosed(o)}>Aslida yetkazilgan edi</button></div></div>
           )}
           {o.reject_reason && <div className="notice red">{tj('Sabab: {0}', o.reject_reason)}</div>}
-          {!o.pickup && o.status === 'TAYYOR' && !o.courier_id && <p className="oc-tip">Kuryer kutilmoqda. Kuryer bo‘lmasa, o‘zingiz yetkazishingiz mumkin.</p>}
-          {isNew(o) && <p className="oc-tip">Yangi mijoz: avval qo‘ng‘iroq qilib, buyurtmani so‘rang.</p>}
+          {o.pickup && isNew(o) && <p className="oc-tip">Yangi mijoz: avval qo‘ng‘iroq qilib, buyurtmani so‘rang.</p>}
 
+          {!o.pickup && !GROUPS.done.includes(o.status) && <p className="oc-tip">{o.status === 'YANGI' ? 'Kuryer qabul qilishi kutilmoqda.' : o.courier_name ? tf('Zakaz kuryerda: {0}', o.courier_name) : 'Kuryer kutilmoqda.'}{!o.courier_id && <button type="button" className="warn-link" onClick={onSelf}>Kuryer bo‘lmasa, o‘zim bajaraman</button>}</p>}
           <div className="oc-main">
             <a className="btn btn-soft" href={'tel:' + o.customer_phone}>{tj('{0}Qo‘ng‘iroq', <TIcon name="phone" size={18} sw={2} />)}</a>
-            {isNew(o) && <button type="button" className="btn btn-primary" disabled={busyId === o.id || rest} onClick={() => confirmCall(o)}>Gaplashdim, tasdiqlash</button>}
-            {o.status === 'YANGI' && !isNew(o) && <button type="button" className="btn btn-primary" disabled={busyId === o.id || rest} onClick={() => setStatus(o, 'TASDIQLANDI')}>Qabul qilish</button>}
-            {o.status === 'TASDIQLANDI' && <button type="button" className="btn btn-primary" disabled={busyId === o.id || rest} onClick={() => setStatus(o, 'TAYYORLANMOQDA')}>Tayyorlashni boshlash</button>}
-            {o.status === 'TAYYORLANMOQDA' && <button type="button" className="btn btn-primary" disabled={busyId === o.id || rest} onClick={() => setStatus(o, 'TAYYOR')}>{o.pickup ? 'Tayyor — mijozga xabar' : 'Tayyor — kuryerga'}</button>}
-            {!o.pickup && o.status === 'TAYYOR' && !o.courier_id && <button type="button" className="btn btn-outline" disabled={busyId === o.id || rest} onClick={() => setStatus(o, 'ON_THE_WAY')}>O‘zimiz yetkazamiz</button>}
-            {!o.pickup && o.status === 'ON_THE_WAY' && <button type="button" className={'btn ' + (o.courier_id ? 'btn-outline' : 'btn-primary')} disabled={busyId === o.id} onClick={async () => { if (await ask(tf('{0} mijozga yetkazildimi?', orderNo(o.id)), 'Ha, yetkazildi')) setStatus(o, 'YETKAZILDI'); }}>Yetkazildi</button>}
+            {o.pickup && isNew(o) && <button type="button" className="btn btn-primary" disabled={busyId === o.id || rest} onClick={() => confirmCall(o)}>Gaplashdim, tasdiqlash</button>}
+            {o.pickup && o.status === 'YANGI' && !isNew(o) && <button type="button" className="btn btn-primary" disabled={busyId === o.id || rest} onClick={() => setStatus(o, 'TASDIQLANDI')}>Qabul qilish</button>}
+            {o.pickup && o.status === 'TASDIQLANDI' && <button type="button" className="btn btn-primary" disabled={busyId === o.id || rest} onClick={() => setStatus(o, 'TAYYORLANMOQDA')}>Tayyorlashni boshlash</button>}
+            {o.pickup && o.status === 'TAYYORLANMOQDA' && <button type="button" className="btn btn-primary" disabled={busyId === o.id || rest} onClick={() => setStatus(o, 'TAYYOR')}>{o.pickup ? 'Tayyor — mijozga xabar' : 'Tayyor — kuryerga'}</button>}
             {o.pickup && o.status === 'TAYYOR' && <button type="button" className="btn btn-primary" disabled={busyId === o.id} onClick={() => setStatus(o, 'YETKAZILDI')}>Mijoz olib ketdi</button>}
             {o.pickup && o.status === 'TAYYOR' && <button type="button" className="btn btn-danger-soft" disabled={busyId === o.id} onClick={async () => { if (await ask(tf('{0}: mijoz kelmadimi? Buyurtma yopiladi, zaxira qaytmaydi.', orderNo(o.id)), 'Ha, kelmadi')) setStatus(o, 'RAD_ETILDI'); }}>Kelmadi</button>}
           </div>
           <div className="oc-more">
             {!now && <button type="button" onClick={() => printTicket(o, getPaper())}>Chek</button>}
-            {!o.pickup && (o.status === 'ON_THE_WAY' || (o.status === 'TAYYOR' && o.courier_id)) && <button type="button" disabled={busyId === o.id} onClick={() => release(o)}>{o.courier_id ? 'Kuryerni almashtirish' : 'Kuryerga berish'}</button>}
+            {!o.pickup && (o.status === 'ON_THE_WAY' || (GROUPS.work.includes(o.status) && o.courier_id)) && <button type="button" disabled={busyId === o.id} onClick={() => release(o)}>{o.courier_id ? 'Kuryerni almashtirish' : 'Kuryerga berish'}</button>}
             {!o.pickup && o.status === 'ON_THE_WAY' && <button type="button" className="red" disabled={busyId === o.id} onClick={async () => { if (await ask(tf('{0}: mijoz olmadimi? Buyurtma yopiladi, zaxira qaytmaydi.', orderNo(o.id)), 'Ha, olmadi')) setStatus(o, 'RAD_ETILDI'); }}>Mijoz olmadi</button>}
             {['YANGI', 'TASDIQLANDI', 'TAYYORLANMOQDA'].includes(o.status) && <button type="button" className="red" onClick={() => { setReason(''); setRejectFor(o); }}>Rad etish</button>}
             {now || GROUPS.done.includes(o.status) || o.status === 'AWAITING_PAYMENT' || o.payment_status !== 'PENDING' ? null : <button type="button" className="red" disabled={busyId === o.id} onClick={() => markFake(o)}>Soxta buyurtma</button>}
@@ -347,10 +347,9 @@ export function PaperPick() {
 /* ------------------------------------------------------------------ */
 interface PForm { id?: string; name: string; category: string; unit: string; description: string; price: string; old_price: string; cost: string; stock: string; mode: StockMode; was?: { mode: StockMode; stock: string }; popular: boolean; is_active: boolean; photos: string[]; prep: string; prepOther: boolean; variants?: OptRow[]; extras?: OptRow[];
   /** yangi taomning raqami telefonda beriladi: internet uzilib qayta bosilsa ikki marta qo'shilmaydi */ newId?: string; /** bo'limni o'zi tanlagan: nomidan topilgani ustiga yozilmaydi */ catSet?: boolean; costWas?: string }
-/** Yangi taom: soni cheksiz (ko'rinmas chegara bo'lmasin), tugasa ro'yxatda “Tugadi” bosiladi */
-const emptyForm = (cat: string, unit: string): PForm => ({ name: '', category: cat, unit, description: '', price: '', old_price: '', cost: '', stock: '10', mode: 'CHEKSIZ', popular: false, is_active: true, photos: [], prep: '', prepOther: false });
 
-export function ProductsAdmin({ store, plan }: { store: Store; plan?: Plan }) {
+
+export function ProductsAdmin({ store, plan, onStore }: { store: Store; plan?: Plan; onStore: () => void }) {
   const { toast, ask } = useApp();
   const [items, setItems] = useState<Product[] | null>(null);
   const [costs, setCosts] = useState<Record<string, number>>({});
@@ -360,10 +359,8 @@ export function ProductsAdmin({ store, plan }: { store: Store; plan?: Plan }) {
   const [busy, setBusy] = useState(false);
   const [q, setQ] = useState('');
   const [quick, setQuick] = useState(false);
+  const [adding, setAdding] = useState(() => !!takeDraft(addKey(store.id)));
   const [moreOpen, setMoreOpen] = useState(!!back?.form?.variants?.length); // “Yana” ochiqmi
-  const [pairs, setPairs] = useState(store.pairs || null);
-  const [pairOpen, setPairOpen] = useState(false);
-  useEffect(() => { setPairs(store.pairs || null); }, [store.pairs]);
   const [pending, setPending] = useState<string | null>(null);
   const [bad, setBad] = useState('');
   // Oynada yuklangan, lekin saqlanmagan rasmlar — bekor qilinsa ombordan o'chiriladi (ortiqcha fayl qolmaydi)
@@ -396,7 +393,7 @@ export function ProductsAdmin({ store, plan }: { store: Store; plan?: Plan }) {
   }, [store.id]);
   useEffect(() => { load(); }, [load]);
   // Ro'yxat ochiq turganda sotilgani ko'rinib borsin: 30 soniyada va panelga qaytganda
-  const editing = !!form || quick;
+  const editing = !!form || quick || adding;
   useEffect(() => {
     if (editing) return;
     const f = () => { if (!document.hidden) load(); };
@@ -434,6 +431,7 @@ export function ProductsAdmin({ store, plan }: { store: Store; plan?: Plan }) {
       store_id: store.id, name: form.name.trim(), category: !form.id && !form.catSet ? guessSection(form.name, base) : form.category, unit: form.unit.trim() || '1 dona',
       description: form.description.trim(), price, old_price: old, popular: form.popular, is_active: form.is_active,
       image_url: form.photos[0] || null, extra_images: form.photos.slice(1), prep_minutes: prep.value, variants: vs.list, extras: es.list,
+      ...(store.sale_pct ? { full_price: price, full_old: old, full_variants: vs.list } : {}), // chegirma yoniq: yozilgani asl narx
     };
     // Son o'zgarmagan bo'lsa yuborilmaydi: oyna ochiq turganda sotilgani "qaytib" qolmasin
     const same = !!form.was && form.was.mode === form.mode && form.was.stock === form.stock;
@@ -493,19 +491,16 @@ export function ProductsAdmin({ store, plan }: { store: Store; plan?: Plan }) {
   const list = items.filter((p) => fold(p.name).includes(fold(q)));
   const gone = items.filter((p) => p.sold_out || p.stock <= 0).length, bare = items.filter((p) => !p.image_url).length;
   const low = items.filter((p) => p.stock <= 5 && p.stock > 0 && !p.sold_out).length;
-  const timeOf = (p: Product) => prepLabel(prepOf(p.prep_minutes, store.prep_minutes));
+  const timeOf = (p: Product) => prepLabel(prepOf(p.prep_minutes, null));
 
   return (
     <div className="col g-4">
       <div className="mn-top">
-        <button type="button" className="btn btn-primary" onClick={() => openForm(emptyForm(base[0], shop ? '1 dona' : '1 porsiya'))}>+ Mahsulot qo‘shish</button>
-        <div className="mn-two">
-          <button type="button" className="btn btn-outline btn-sm" onClick={() => setQuick(true)}>Tez menyu</button>
-          <button type="button" className="btn btn-outline btn-sm" onClick={() => setPairOpen(true)}>Yoniga taklif</button>
-        </div>
+        <button type="button" className="btn btn-primary" onClick={() => setAdding(true)}>+ Mahsulot joylash</button>
         <p className="hint tabular">{[tf('{0}{1} ta mahsulot', items.length, plan ? ' / ' + planLimits(store, plan).products : ''), low ? tf('kam qolgan {0} ta', low) : '', gone ? tf('tugagan {0} ta', gone) : '', bare ? tf('rasmsiz {0} ta', bare) : ''].filter(Boolean).join(' • ')}</p>
       </div>
-      <input className="input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Mahsulot qidirish..." style={{ maxWidth: 320 }} />
+      <SaleCard store={store} onSaved={() => { onStore(); load(); }} />
+      {(items.length > 8 || q) && <input className="input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Mahsulot qidirish..." />}
       {!list.length ? items.length ? <Empty>Bunday taom topilmadi.</Empty> : (
         <div className="card qm-empty"><strong>Menyuni 2 daqiqada to‘ldiring</strong><p>Tayyor ro‘yxatdan o‘zingizda bor taomlarga narx yozasiz — hammasi birdan qo‘shiladi. Keyin rasm qo‘yasiz.</p>
           <button type="button" className="btn btn-primary" onClick={() => setQuick(true)}>Tez menyu</button></div>
@@ -537,12 +532,12 @@ export function ProductsAdmin({ store, plan }: { store: Store; plan?: Plan }) {
                   </div>
                   <div className="row g-2 pr-acts">
                     <button type="button" className="btn btn-outline btn-xs" onClick={() => openForm({
-                      id: p.id, name: p.name, category: p.category, unit: p.unit, description: p.description, price: String(p.price),
-                      old_price: p.old_price ? String(p.old_price) : '', cost: String(costs[p.id] || ''), ...((m, n) => ({ mode: m, stock: n, was: { mode: m, stock: n } }))(p.stock_mode || 'QOLDIQ', p.stock_mode === 'CHEKSIZ' ? '' : String(p.stock_mode === 'KUNLIK' ? p.daily_stock ?? p.stock : p.stock)),
+                      id: p.id, name: p.name, category: p.category, unit: p.unit, description: p.description, price: String(p.full_price ?? p.price),
+                      old_price: (p.full_price ? p.full_old : p.old_price) ? String(p.full_price ? p.full_old : p.old_price) : '', cost: String(costs[p.id] || ''), ...((m, n) => ({ mode: m, stock: n, was: { mode: m, stock: n } }))(p.stock_mode || 'QOLDIQ', p.stock_mode === 'CHEKSIZ' ? '' : String(p.stock_mode === 'KUNLIK' ? p.daily_stock ?? p.stock : p.stock)),
                       popular: p.popular, is_active: p.is_active, photos: photosOf(p),
                       prep: p.prep_minutes === null || p.prep_minutes === undefined ? '' : String(p.prep_minutes),
                       prepOther: p.prep_minutes !== null && p.prep_minutes !== undefined && !PREP_CHOICES.includes(p.prep_minutes),
-                      variants: toRows(p.variants), extras: toRows(p.extras),
+                      variants: toRows(p.full_variants?.length ? p.full_variants : p.variants), extras: toRows(p.extras),
                     })}>Tahrir</button>
                   </div>
                 </div>
@@ -551,7 +546,7 @@ export function ProductsAdmin({ store, plan }: { store: Store; plan?: Plan }) {
           }} />
       )}
 
-      {pairOpen && <PairsEditor pairs={pairs} items={items} base={base} onClose={() => setPairOpen(false)} onSaved={(p) => { setPairs(p); setPairOpen(false); }} onAdd={() => { setPairOpen(false); setQuick(true); }} />}
+      {adding && <AddProduct store={store} base={base} shop={shop} onClose={() => setAdding(false)} onSaved={load} />}
       {quick && <QuickMenu storeId={store.id} storePrep={store.prep_minutes} have={items.map((p) => p.name)} onClose={() => setQuick(false)} onDone={() => { setQuick(false); load(); }} />}
       <Modal open={!!form} onClose={closeForm}>
         {form && (
@@ -579,7 +574,7 @@ export function ProductsAdmin({ store, plan }: { store: Store; plan?: Plan }) {
             <div>
               <span className="field-label">Tayyor bo‘lish vaqti (ixtiyoriy)</span>
               <PrepPick id="pf-prep" value={form.prep} other={form.prepOther} onChange={(prep, prepOther) => setForm({ ...form, prep, prepOther })}
-                hint={form.prep || form.prepOther ? undefined : store.prep_minutes ? tf('Tanlamasangiz umumiy vaqt ko‘rinadi: ~{0} daq', store.prep_minutes) : 'Tanlamasangiz vaqt ko‘rsatilmaydi'} />
+                hint={form.prep || form.prepOther ? undefined : 'Tanlamasangiz vaqt ko‘rsatilmaydi'} />
             </div>
                 <div className="grid-2 pf-2">
                   <div><label className="field-label" htmlFor="pf-cost">Tannarx (mijozga ko‘rinmaydi)</label><MoneyInput id="pf-cost" label="Tannarx (mijozga ko‘rinmaydi)" value={form.cost === '' ? null : Number(form.cost)} onChange={(v) => setForm({ ...form, cost: v === null ? '' : String(v) })} /></div>
@@ -593,7 +588,7 @@ export function ProductsAdmin({ store, plan }: { store: Store; plan?: Plan }) {
             <div className="pf-view">
               <span className="field-label">Mijozga shunday ko‘rinadi</span>
               <div className={layout === 'A' ? 'pf-view-a' : 'pf-view-b'}>
-                <ProductCard demo storeName={store.name} layout={layout} storePrep={store.prep_minutes} p={{
+                <ProductCard demo storeName={store.name} layout={layout} p={{
                   id: 'namuna', store_id: store.id, category: form.category, name: form.name.trim() || 'Taom nomi', unit: form.unit.trim() || '1 dona', description: '',
                   variants: form.variants?.length ? readRows(form.variants, 'Porsiya').list.filter((x) => x.price > 0) : [], extras: readRows(form.extras || [], 'Qo‘shimcha').list.filter((x) => x.price >= 0),
                   price: form.variants?.length ? Math.min(...[...readRows(form.variants, 'Porsiya').list.map((x) => x.price).filter((x) => x > 0), 1e9]) % 1e9 : Math.max(0, Math.round(Number(form.price) || 0)), old_price: !form.variants?.length && Number(form.old_price) > Number(form.price) ? Math.round(Number(form.old_price)) : null,
@@ -621,7 +616,7 @@ export function ProductsAdmin({ store, plan }: { store: Store; plan?: Plan }) {
 /* ------------------------------------------------------------------ */
 interface Invite { id: number; role: 'manager' | 'courier'; name: string; code: string; expires_at: string }
 const TEAM = {
-  manager: { title: 'Menejer', hint: 'Buyurtma va menyu', icon: 'list-check' },
+  manager: { title: 'Menejer', hint: 'Mahsulot joylaydi', icon: 'list-check' },
   courier: { title: 'Kuryer', hint: 'Faqat do‘koningiz buyurtmalari', icon: 'motorbike' },
 } as const;
 
@@ -633,7 +628,7 @@ export function StaffAdmin({ store, onChange }: { store: Store; onChange?: () =>
   const [apps, setApps] = useState<CourierApplication[]>([]);
   const [deciding, setDeciding] = useState(0);
   const [bad, setBad] = useState('');
-  const [role, setRole] = useState<'manager' | 'courier'>('courier');
+  const role = 'courier'; // 067: 3 ta panel yetadi, qo'shiladigani faqat kuryer
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
@@ -698,13 +693,7 @@ export function StaffAdmin({ store, onChange }: { store: Store; onChange?: () =>
       )}
 
       <form className="card col g-3" style={{ padding: 14 }} onSubmit={create} noValidate>
-        <div className="kind-grid" role="radiogroup" aria-label="Kimni qo‘shasiz?">
-          {(['courier', 'manager'] as const).map((r) => (
-            <button key={r} type="button" role="radio" aria-checked={role === r} className={'kind' + (role === r ? ' on' : '')} onClick={() => setRole(r)}>
-              <TIcon name={TEAM[r].icon} size={19} sw={1.9} /><span><strong>{TEAM[r].title}</strong><small>{TEAM[r].hint}</small></span>
-            </button>
-          ))}
-        </div>
+        <strong>Yangi kuryer</strong>
         <div><label className="field-label" htmlFor="tm-name">Ismi</label><input id="tm-name" className="input" value={name} maxLength={80} onChange={(e) => { setName(e.target.value); setErr(''); }} placeholder="Masalan: Botir Aliyev" /></div>
         {err && <div className="notice red" role="alert">{err}</div>}
         <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? 'Yaratilmoqda...' : 'Taklif kodi yaratish'}</button>
@@ -886,12 +875,12 @@ export function StoreSettings({ store, part, onSaved }: { store: Store; part: Se
 
       {part === 'vaqt' && <section className="card col g-3 set-sec">
         <ScheduleEditor value={f.schedule} onChange={(schedule) => setF((x) => ({ ...x, schedule }))} />
-          <div><label className="field-label">O‘rtacha tayyorlash, daqiqa</label><input aria-label="O‘rtacha tayyorlash, daqiqa" className="input tabular" type="number" min={5} max={180} value={f.prep} onChange={(e) => setF({ ...f, prep: e.target.value })} placeholder="Masalan: 20" /></div>
+          <p className="hint">{store.real_minutes ? tf('Mijozga ko‘rinadigan vaqt: ~{0} daqiqa. Yetkazilgan zakazlaringizdan o‘zi hisoblanadi.', store.real_minutes) : 'Yetkazish vaqti 3 ta zakaz yetkazilgach o‘zi hisoblanib chiqadi. Taxminiy vaqt yozilmaydi.'}</p>
       </section>}
 
       {part === 'yetkaz' && <section className="card col g-3 set-sec">
         <p className="hint">Narxni faqat siz belgilaysiz — u faqat sizning do‘koningiz buyurtmalariga qo‘shiladi.</p>
-        <DeliveryEditor value={f.dl} onChange={(dl) => setF((x) => ({ ...x, dl }))} homeRegion={f.loc.regionId} />
+        <DeliveryEditor value={f.dl} onChange={(dl) => setF((x) => ({ ...x, dl }))} homeRegion={f.loc.regionId} homeDistrict={f.loc.district} />
         <div className="grid-2">
           <div><label className="field-label">Eng kam buyurtma, so‘m</label><MoneyInput value={f.minOrder === '' ? null : Number(f.minOrder)} onChange={(v) => setF((x) => ({ ...x, minOrder: v === null ? '' : String(v) }))} placeholder="0 — cheklovsiz" label="Eng kam buyurtma" /></div>
           <div />
@@ -950,7 +939,7 @@ export function StoreSettings({ store, part, onSaved }: { store: Store; part: Se
             </div>
           )}
           <div className="between wrap g-2">
-            <p className="hint">Faqat do‘koningiz sahifasida banner bo‘lib chiqadi. Muddat tugasa o‘zi yo‘qoladi. Narxni “Menyu”da o‘zgartirasiz.</p>
+            <p className="hint">Faqat do‘koningiz sahifasida banner bo‘lib chiqadi. Muddat tugasa o‘zi yo‘qoladi. Narxni arzonlashtirish uchun “Chegirma”ni yoqing.</p>
             {f.promo && <button type="button" className="btn btn-danger-soft btn-sm" onClick={() => setF({ ...f, promo: '', promoDays: 'none' })}>Aksiyani o‘chirish</button>}
           </div>
         </section>
@@ -983,7 +972,7 @@ export function StoreSettings({ store, part, onSaved }: { store: Store; part: Se
 /* ------------------------------------------------------------------ */
 /* Do‘kon kartasi — mijoz "Do‘kon kartasiga o'tkazma" tanlasa, buyurtmadan keyin shu karta ko'rsatiladi */
 /* ------------------------------------------------------------------ */
-/** “Pul” bo'limida: kartani do'kon egasigina ko'radi va o'zgartiradi */
+/** “Tushum” bo'limida: kartani do'kon egasigina ko'radi va o'zgartiradi */
 export function PayoutSettings({ storeId }: { storeId: string }) {
   const { toast, ask } = useApp();
   const [card, setCard] = useState('');

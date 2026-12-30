@@ -47,7 +47,7 @@ export function StoreCard({ s, eager }: { s: Store; eager?: boolean }) {
           <div className="sc-row">
             <span className="rating-pill tabular"><TIcon name="star" size={13} sw={2.2} />{s.rating_count ? (s.rating_sum / s.rating_count).toFixed(1) : 'Yangi'}</span>
             <span className="truncate">{s.category}</span>
-            {open && s.prep_minutes ? <span className="tabular nowrap">{tj('~{0} daq', s.prep_minutes)}</span> : null}
+            {open && s.real_minutes ? <span className="tabular nowrap">{tj('~{0} daq', s.real_minutes)}</span> : null}
           </div>
           <div className="sc-foot">
             {!open ? <span className="sc-off">{nextOpenLabel(s)}</span>
@@ -111,21 +111,21 @@ export function ProductCard({ p, storeName, storePrep, layout, demo }: { p: Prod
   const plus = () => { if (demo) return; if (opts) setOpen(true); else add(p, storeName); };
 
   return (
-    <article className={'card pc' + (big ? ' pc-big' : '')} style={{ opacity: out ? 0.6 : 1 }}>
+    <article className={'card pc' + (big ? ' pc-big' : layout ? ' pc-b' : '')} style={{ opacity: out ? 0.6 : 1 }}>
       <Gallery small urls={urls} alt={p.name} fallback={fb} onOpen={show}>
         {pct > 0 && <span className="badge badge-red" style={{ position: 'absolute', top: 8, left: 8 }}>-{pct}%</span>}
         {!out && p.stock <= 5 && <span className="badge badge-amber tabular" style={{ position: 'absolute', bottom: 8, left: 8, fontSize: 10.5 }}>{tj('{0} ta qoldi', p.stock)}</span>}
         {out && <span className="badge badge-ink" style={{ position: 'absolute', bottom: 8, left: 8 }}>Tugadi</span>}
       </Gallery>
-      {!big && !inC && !out && (
+      {!layout && !inC && !out && (
         <button type="button" className="pc-add" onClick={plus} aria-label={tf('{0} savatga qo‘shish', p.name)}>{picked || '+'}</button>
       )}
       <div className="pc-body">
         <div className="tabular"><span className="pc-price">{priceText(p)}</span>{p.old_price ? <span className="pc-old">{fmt(p.old_price)}</span> : null}</div>
         <button type="button" className="pc-name" onClick={show}>{p.name}</button>
-        <div className="pc-meta truncate">{p.unit}{storeName && !layout ? ' • ' + storeName : ''}</div>
+        {(!layout || (p.unit && !/^1 (dona|porsiya)$/.test(p.unit))) && <div className="pc-meta truncate">{p.unit}{storeName && !layout ? ' • ' + storeName : ''}</div>}
         {time && <div className="pc-time tabular"><TIcon name="clock" size={14} sw={2.2} />{time}</div>}
-        {big && !inC && <button type="button" className="btn btn-primary pc-buy" disabled={out} onClick={plus} aria-label={tf('{0} savatga qo‘shish', p.name)}>{out ? 'Tugadi' : opts ? (picked ? tf('Yana tanlash ({0})', picked) : 'Tanlash') : 'Qo‘shish'}</button>}
+        {layout && !inC && <button type="button" className="btn btn-primary pc-buy" disabled={out} onClick={plus} aria-label={tf('{0} savatga qo‘shish', p.name)}>{out ? 'Tugadi' : opts ? (picked ? tf('Yana tanlash ({0})', picked) : 'Tanlash') : '+ Savatga'}</button>}
         {inC && (
           <div className="pc-step"><Stepper qty={inC.qty} onMinus={() => setQty(p.id, inC.qty - 1)} onPlus={() => add(p, storeName)} /></div>
         )}

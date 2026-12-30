@@ -17,7 +17,6 @@ import { useSoundTest } from './SoundTest';
 interface Row { id: number; customer_name: string; store_name: string; total: number; created_at?: string; order_items: OrderItem[] }
 const AGAIN = 3 * 60000;    // 057: 10 soniya jiringlaydi, qabul qilinmasa har 3 daqiqada yana 10 soniya (egasi tanlagan)
 const STOP = 30 * 60000;    // 30 daqiqada javobsiz buyurtma o'zi yopiladi (035)
-const STOP_COURIER = 10 * 60000;
 export const NEW_COUNT = 'yetkaz:yangi-soni';
 export const OPEN_ORDERS = 'yetkaz:buyurtmalar';
 /** Zakaz shu telefonda qabul qilindi: ovoz va qizil belgi darrov to'xtaydi */
@@ -51,7 +50,7 @@ export function OrderBell() {
     if (!me) return;
     if (store || courier) {
       const base = supabase.from('orders').select('id,customer_name,store_name,total,created_at,order_items(*)');
-      const { data, error } = await (courier ? base.eq('status', 'TAYYOR').is('courier_id', null) : base.eq('store_id', store as string).eq('status', 'YANGI')).order('created_at', { ascending: false }).limit(50);
+      const { data, error } = await (courier ? base.in('status', ['YANGI', 'TASDIQLANDI', 'TAYYORLANMOQDA', 'TAYYOR']).eq('pickup', false).is('courier_id', null) : base.eq('store_id', store as string).eq('status', 'YANGI')).order('created_at', { ascending: false }).limit(50);
       if (!error) {
         const rows = (data as unknown as Row[]) || [];
         window.dispatchEvent(new CustomEvent(NEW_COUNT, { detail: rows.length }));
@@ -61,9 +60,9 @@ export function OrderBell() {
         setShow((s) => (fresh[0] || (s && rows.find((r) => r.id === s.id)) || null));
         if (fresh.length) {
           ringing.current = Date.now(); quiet.current = Date.now() + AGAIN;
-          if (live.current.sound) playTune(courier ? 'ready' : 'order');
+          if (live.current.sound) playTune('order');
           const what = (fresh[0].order_items || []).map((i) => i.name + ' × ' + i.qty).join(', ');
-          if (document.hidden) showNotify(courier ? tf('🛵 Tayyor buyurtma {0}', orderNo(fresh[0].id)) : tf('🔔 Yangi buyurtma {0}', orderNo(fresh[0].id)), what + ' • ' + fmt(fresh[0].total), home);
+          if (document.hidden) showNotify(tf('🔔 Yangi buyurtma {0}', orderNo(fresh[0].id)), what + ' • ' + fmt(fresh[0].total), home);
         }
       }
     }
@@ -90,9 +89,9 @@ export function OrderBell() {
       .subscribe((s) => { on = s === 'SUBSCRIBED'; });
     const t = setInterval(() => { if (Date.now() - last > (on ? 29000 : 9000)) pull(); }, 10000);
     const again = setInterval(() => {
-      if (!ringing.current || Date.now() < quiet.current || Date.now() - ringing.current > (live.current.courier ? STOP_COURIER : STOP)) return;
+      if (!ringing.current || Date.now() < quiet.current || Date.now() - ringing.current > STOP) return;
       quiet.current = Date.now() + AGAIN;
-      if (live.current.sound) playTune(live.current.courier ? 'ready' : 'order');
+      if (live.current.sound) playTune('order');
     }, 5000);
     const back = () => { if (!document.hidden) pull(); };
     document.addEventListener('visibilitychange', back);
@@ -102,9 +101,9 @@ export function OrderBell() {
     return () => { supabase.removeChannel(ch); clearInterval(t); clearInterval(again); document.removeEventListener('visibilitychange', back); window.removeEventListener('pointerup', saw); window.removeEventListener(ORDER_DONE, pull); stopTune(); };
   }, [me, store, load]);
 
-  // Sotuvchi va Adminning buyurtmalar sahifasi ochiq tursa ekran o'chib qolmaydi: o'chsa brauzer ovozni ham to'xtatadi
+  // Sotuvchi, egasi va kuryerning buyurtmalar sahifasi ochiq tursa ekran o'chib qolmaydi: o'chsa brauzer ovozni ham to'xtatadi
   useEffect(() => {
-    if (!store || !onBoard || !sound) return;
+    if (!(store || courier) || !onBoard || !sound) return;
     type Lock = { release: () => Promise<void> };
     const wl = (navigator as unknown as { wakeLock?: { request: (t: 'screen') => Promise<Lock> } }).wakeLock;
     if (!wl) return;
@@ -112,7 +111,7 @@ export function OrderBell() {
     const take = () => { if (!document.hidden) wl.request('screen').then((l) => { if (off) l.release().catch(() => undefined); else lock = l; }).catch(() => undefined); };
     take(); document.addEventListener('visibilitychange', take);
     return () => { off = true; document.removeEventListener('visibilitychange', take); lock?.release().catch(() => undefined); };
-  }, [store, onBoard, sound]);
+  }, [store, courier, onBoard, sound]);
 
   const go = () => {
     stopTune(); setShow(null);
@@ -123,7 +122,7 @@ export function OrderBell() {
     <div className="bell" role="alert">
       <OrderThumbs items={(show.order_items || []).slice(0, 1)} />
       <button type="button" className="bell-t" onClick={go}>
-        <strong>{courier ? 'Tayyor buyurtma' : 'Yangi buyurtma'} {orderNo(show.id)}</strong>
+        <strong>{'Yangi buyurtma'} {orderNo(show.id)}</strong>
         <span>{show.created_at ? dateTimeLabel(show.created_at) + ' • ' : ''}{(show.order_items || []).map((i) => i.name + ' × ' + i.qty).join(', ')} • <b className="tabular">{fmt(show.total)}</b></span>
       </button>
       <button type="button" className="btn btn-primary btn-sm" onClick={go}>Ochish</button>

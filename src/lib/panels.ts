@@ -1,12 +1,12 @@
 import type { Profile, Store } from './types';
 
-/** Har do'konda 3 ta panel (062): Egasi — raqami va paroli bilan, hammasini qiladi; Sotuvchi va Kuryer — faqat parol bilan.
+/** Har do'konda 3 ta panel (062): Egasi — do'kon ma'lumoti va tushum; Sotuvchi — mahsulot joylaydi; Kuryer — zakazni qabul qiladi va yetkazadi (067).
  *  'admin' — eski Admin paroli: yangi do'konda yo'q, bor do'konda Egasi paneliga (pulsiz) kiraveradi */
 export type PanelKey = 'pro' | 'admin' | 'sotuvchi' | 'kuryer';
 export const PANELS: { key: PanelKey; title: string; text: string; icon: string }[] = [
-  { key: 'pro', title: 'Egasi', text: 'Hammasi: buyurtma, menyu, pul, sozlama', icon: 'shield-check' },
-  { key: 'sotuvchi', title: 'Sotuvchi', text: 'Buyurtma va menyu', icon: 'building-store' },
-  { key: 'kuryer', title: 'Kuryer', text: 'Yetkaziladigan buyurtmalar', icon: 'motorbike' },
+  { key: 'pro', title: 'Egasi', text: 'Do‘kon ma’lumoti va tushum', icon: 'shield-check' },
+  { key: 'sotuvchi', title: 'Sotuvchi', text: 'Mahsulot joylaydi', icon: 'building-store' },
+  { key: 'kuryer', title: 'Kuryer', text: 'Zakazni qabul qiladi, yetkazadi', icon: 'motorbike' },
   { key: 'admin', title: 'Admin', text: 'Eski Admin paroli: puldan boshqa hammasi', icon: 'shield-check' },
 ];
 /** Eshikda ko'rinadiganlari */

@@ -66,7 +66,7 @@ function newOrderText(o: Payload): string {
     (o.items ? `${esc(o.items.slice(0, 2500))}\n` : '') +
     `Jami: <b>${som(o.total)}</b> • ${PAY[o.payment_method] || o.payment_method}\n` +
     (o.pickup ? `🏪 <b>Olib ketish</b> — mijoz o‘zi keladi\n` : `Manzil: ${esc([o.district, o.mfy, o.address].filter(Boolean).join(', ') || '—')}\n`) +
-    `\nTasdiqlang — mijoz kutyapti.`;
+    `\nMijoz kutyapti.`;
 }
 
 function readyText(o: Payload): string {
@@ -78,8 +78,6 @@ function readyText(o: Payload): string {
     `\nBirinchi qabul qilgan oladi.`;
 }
 
-/** 057: do'konning o'z kuryeri zakaz tushganini oldindan biladi; olib ketish vaqti kelganda alohida jiringlaydi */
-const soonMsg = (o: Payload): Msg => ({ title: `📦 Yangi zakaz ${no(o.id)} tushdi`, body: `${when(o)}${o.store_name} → ${place(o)}\nTayyor bo‘lganda “Olib keting” xabari keladi.`, url: '/courier/', tag: 'yk-' + o.id });
 /** Mijoz xaritada belgilagan aniq nuqta; belgilamagan bo'lsa null */
 async function pinOf(order: number): Promise<string | null> {
   const p = (await db.rpc('order_pin', { p_order: order })).data as { lat: number; lng: number } | null;
@@ -121,8 +119,8 @@ const place = (o: Payload) => o.pickup ? 'Olib ketish — mijoz o‘zi keladi' :
 
 /** 038: zakaz bir holatda turib qoldi — sotuvchi nima qilishi kerak */
 const STUCK: Record<string, (o: Payload) => string> = {
-  TASDIQLANDI: () => 'Qabul qilingan, lekin tayyorlash boshlanmagan. Mijoz kutyapti.',
-  TAYYORLANMOQDA: () => 'Tayyor bo‘lish vaqti o‘tdi. Tayyor bo‘lsa “Tayyor”ni bosing.',
+  TASDIQLANDI: (o) => o.pickup ? 'Qabul qilingan, lekin tayyorlash boshlanmagan. Mijoz kutyapti.' : 'Mijoz kutyapti. Mahsulotni olib, “Oldim — yo‘ldaman”ni bosing.',
+  TAYYORLANMOQDA: (o) => o.pickup ? 'Tayyor bo‘lish vaqti o‘tdi. Tayyor bo‘lsa “Tayyor”ni bosing.' : 'Mijoz kutyapti. Mahsulotni olib, “Oldim — yo‘ldaman”ni bosing.',
   TAYYOR: (o) => o.pickup ? 'Taom tayyor, mijoz hali kelmadi. Olib ketgan bo‘lsa belgilang.' : o.courier_id ? 'Taom tayyor, kuryer hali olib ketmadi. Unga qo‘ng‘iroq qiling.' : 'Taom tayyor, kuryer yo‘q. O‘zingiz yetkazishingiz mumkin.',
   ON_THE_WAY: () => 'Yetkazilgan bo‘lsa “Yetkazildi”ni bosing.',
 };
@@ -132,13 +130,13 @@ function pushMsg(event: string, o: Payload, status: string): Msg | null {
   const n = no(o.id), tag = 'yk-' + o.id;
   const cash = o.payment_method === 'CASH' && o.payment_status !== 'PAID';
   switch (event) {
-    case 'new': return { title: `🔔 Yangi buyurtma ${n} — ${som(o.total)}`, body: `${when(o)}${items(o)}\n${place(o)}\nTasdiqlang — mijoz kutyapti.`, url: '/seller/', tag, urgent: true };
-    case 'waiting': return { title: `⏰ Buyurtma ${n} kutyapti`, body: `${items(o)}\nHali qabul qilinmadi. Tasdiqlang yoki rad eting.`, url: '/seller/', tag, urgent: true };
+    case 'new': return { title: `🔔 Yangi buyurtma ${n} — ${som(o.total)}`, body: `${when(o)}${items(o)}\n${place(o)}\nMijoz kutyapti.`, url: '/panel/', tag, urgent: true };
+    case 'waiting': return { title: `⏰ Buyurtma ${n} kutyapti`, body: `${items(o)}\nHali qabul qilinmadi.`, url: '/panel/', tag, urgent: true };
     case 'late': return { title: `⚠️ ${o.store_name}: buyurtma ${n} qabul qilinmadi`, body: `10 daqiqadan beri javob yo‘q. Do‘konga qo‘ng‘iroq qiling${o.phone ? ': ' + o.phone : '.'}`, url: '/admin/', tag, urgent: true };
     case 'slow': return { title: `⏳ ${n}: do‘kon hali qabul qilmadi`, body: `${o.store_name}\n5 daqiqadan beri javob yo‘q.${o.phone ? ` Qo‘ng‘iroq qiling: ${o.phone}` : ''}`, url: o.token ? '/track/?t=' + o.token : '/orders/', tag, urgent: true };
     case 'ready': return { title: `🛵 Yangi buyurtma ${n}`, body: `${when(o)}${o.store_name} → ${place(o)}\n${cash ? 'Naqd olinadi: ' + som(o.total) : waitCard(o) ? 'Kartaga o‘tkazma: chekini so‘rang' : 'To‘langan'}. Birinchi qabul qilgan oladi.`, url: '/courier/', tag, urgent: true };
-    case 'nocourier': return { title: `🛵 ${n}: kuryer hali olmadi`, body: 'Taom tayyor. Kuryeringizga qo‘ng‘iroq qiling.', url: '/seller/', tag, urgent: true };
-    case 'stuck': return { title: `⏰ Zakaz ${n} unutildimi?`, body: STUCK[o.status]?.(o) || 'Holatini belgilang.', url: '/seller/', tag, urgent: true };
+    case 'nocourier': return { title: `🛵 ${n}: kuryer hali olmadi`, body: 'Kuryerga qo‘ng‘iroq qiling.', url: '/panel/', tag, urgent: true };
+    case 'stuck': return { title: `⏰ Zakaz ${n} unutildimi?`, body: STUCK[o.status]?.(o) || 'Holatini belgilang.', url: '/panel/', tag, urgent: true };
     case 'paid': return { title: `💳 ${n}: mijoz ${som(o.total)} o‘tkazdim dedi`, body: 'Kartangizni tekshiring va “Pul tushdi”ni bosing.', url: '/seller/', tag, urgent: true };
     case 'refund': return { title: `💳 ${n}: pulni qaytaring — ${som(o.total)}`, body: 'Buyurtma yopildi, mijoz esa pul o‘tkazgan. Qaytargach “Pulni qaytardim”ni bosing.', url: '/seller/', tag, urgent: true };
     case 'stopped': return { title: `⚠️ Buyurtma ${n} bekor bo‘ldi`, body: `${o.store_name}\nYetkazmang. Taom sizda bo‘lsa, do‘konga qaytaring.`, url: '/courier/', tag, urgent: true };
@@ -244,7 +242,7 @@ async function ringOne(r: Ring): Promise<number> {
   const min = Math.floor((Date.now() - new Date(r.since).getTime()) / 60000);
   const more = r.cnt > 1 ? ` va yana ${r.cnt - 1} ta` : '';
   const m: Msg = r.kind === 'new'
-    ? { title: `🔔 QABUL QILING: ${no(o.id)}${more} — ${som(o.total)}`, body: `${min ? min + ' daqiqadan beri' : 'Mijoz'} kutyapti.\n${when(o)}${items(o)}`, url: '/seller/', tag: 'yk-' + o.id, urgent: true }
+    ? { title: `🔔 QABUL QILING: ${no(o.id)}${more} — ${som(o.total)}`, body: `${min ? min + ' daqiqadan beri' : 'Mijoz'} kutyapti.\n${when(o)}${items(o)}`, url: '/panel/', tag: 'yk-' + o.id, urgent: true }
     : { title: `🛵 OLIB KETING: ${no(o.id)}${more}`, body: `${when(o)}${o.store_name} → ${place(o)}\n${min ? min + ' daqiqadan beri' : 'Taom tayyor,'} kuryer kutyapti.`, url: '/courier/', tag: 'yk-' + o.id, urgent: true };
   const map = await pinOf(o.id);
   const tg = (o.chats || []).map(async (c) => {
@@ -401,14 +399,9 @@ Deno.serve(async (req) => {
   if (!m) return json({ sent: 0, skipped: true });
   // Yangi raqam: do‘kon avval mijoz bilan gaplashishi kerak (019)
   const call = (event === 'new' || event === 'waiting') && (await db.rpc('order_new_phone', { p_order: orderId })).data === true;
-  if (call) m.body = m.body.replace(/Tasdiqlang.*$/, 'Yangi raqam: avval qo‘ng‘iroq qiling.');
-  const text = event === 'new' ? (call ? newOrderText(o).replace('Tasdiqlang — mijoz kutyapti.', '📞 Yangi raqam: avval qo‘ng‘iroq qiling.') : newOrderText(o)) : event === 'ready' ? readyText(o) : event === 'customer' ? customerText(o, status || o.status) : plain(m);
+  if (call) m.body = m.body.replace(/(Mijoz kutyapti|Hali qabul qilinmadi)\.$/, 'Yangi raqam: avval qo‘ng‘iroq qiling.');
+  const text = event === 'new' ? (call ? newOrderText(o).replace('Mijoz kutyapti.', '📞 Yangi raqam: avval qo‘ng‘iroq qiling.') : newOrderText(o)) : event === 'ready' ? readyText(o) : event === 'customer' ? customerText(o, status || o.status) : plain(m);
   const [push, telegram] = await Promise.all([sendPush(event === 'slow' ? 'customer' : event, m, orderId), sendTelegram(o.chats, text, m.url, event === 'new' || event === 'ready' ? await pinOf(orderId) : null)]);
   if (event === 'new' || event === 'ready') await mark(orderId, event, push + telegram);
-  if (event === 'new' && !o.pickup) {
-    const k = (((await db.rpc('order_notify_payload', { p_order: orderId, p_event: 'soon' })).data as Payload[]) || [])[0];
-    const s = soonMsg(o);
-    await Promise.all([sendPush('soon', s, orderId), sendTelegram(k?.chats || null, plain(s), s.url)]);
-  }
   return json({ sent: push + telegram, push, telegram });
 });

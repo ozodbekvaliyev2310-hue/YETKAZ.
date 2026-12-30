@@ -23,6 +23,7 @@ import { FavButton, ProductCard, QrModal } from '@/components/Catalog';
 import { takeDraft, useDeadEnd, writeDraft } from '@/lib/resume';
 import { Empty, Img, Loader, Modal, ModalHead, SkProds } from '@/components/ui';
 import { LoyaltyNote, useLoyalty } from '@/components/Loyalty';
+import { groupOf, groupsIn, spans } from '@/lib/groups';
 import { activePromo, promoUntilLabel } from '@/lib/promo';
 
 const NO_CATS: Record<string, number> = {};
@@ -124,13 +125,16 @@ function StoreInner() {
 
   useEffect(() => { if (slug) writeDraft('dokon', { slug, cat, q }); }, [slug, cat, q]);
   const storeId = bundle?.store?.id;
+  // 067: kataklar (Taomlar, Suvlar, ...) — har birida menyuning bir nechta bo'limi bo'lishi mumkin
+  const groups = useMemo(() => groupsIn(catCounts), [catCounts]);
+  const catsKey = (groups.find((g) => g.key === cat)?.cats || []).join('|');
   const loadPage = useCallback(async (reset: boolean) => {
     if (!storeId) return;
     const my = reset ? ++gen.current : gen.current;
     const from = reset ? 0 : products.length;
     setBusy(true); setErr(null);
     let query = supabase.from('products').select('*').eq('store_id', storeId).eq('is_active', true);
-    if (cat !== 'Barchasi') query = query.eq('category', cat);
+    if (catsKey) query = query.in('category', catsKey.split('|'));
     if (qd) query = query.ilike('name_key', '%' + fold(qd).replace(/[%_\\]/g, '') + '%'); // 045: tutuq belgisi farq qilmaydi
     const { data, error } = await query.order('popular', { ascending: false }).order('name').order('id').range(from, from + PAGE - 1);
     if (my !== gen.current) return;
@@ -139,15 +143,16 @@ function StoreInner() {
     const rows = (data as Product[]) || [];
     setProducts((prev) => (reset ? rows : [...prev, ...rows.filter((r) => !prev.some((p) => p.id === r.id))]));
     setDone(rows.length < PAGE);
-  }, [storeId, cat, qd, products.length]);
+  }, [storeId, catsKey, qd, products.length]);
 
   // do'kon, bo'lim yoki qidiruv o'zgarsa — boshidan 20 ta
-  useEffect(() => { setShown(PAGE); if (storeId && !whole) { setProducts([]); setDone(false); loadPage(true); } }, [storeId, whole, cat, qd]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setShown(PAGE); if (storeId && !whole) { setProducts([]); setDone(false); loadPage(true); } }, [storeId, whole, catsKey, qd]); // eslint-disable-line react-hooks/exhaustive-deps
   const local = useMemo(() => {
     if (!whole || !bundle) return NO_PRODUCTS;
     const t = fold(q);
-    return bundle.products.filter((p) => (cat === 'Barchasi' || p.category === cat) && (!t || fold(p.name).includes(t)));
-  }, [whole, bundle, cat, q]);
+    const rank = (p: Product) => groups.findIndex((g) => g.key === groupOf(p.category).key);
+    return bundle.products.filter((p) => (cat === 'Barchasi' || groupOf(p.category).key === cat) && (!t || fold(p.name).includes(t))).map((p, i) => ({ p, i, r: rank(p) })).sort((a, b) => a.r - b.r || a.i - b.i).map((x) => x.p);
+  }, [whole, bundle, cat, q, groups]);
   useEffect(() => { setShown(PAGE); }, [q]);
   const list = whole ? local.slice(0, shown) : products;
   const waiting = !bundle || (!whole && busy);
@@ -155,13 +160,12 @@ function StoreInner() {
 
   const total = useMemo(() => Object.values(catCounts).reduce((a, b) => a + b, 0), [catCounts]);
   const layout = store?.layout || null;
-  const gridCls = layout === 'A' ? 'grid-a' : layout === 'B' ? 'grid-b' : 'grid-prod';
-  // A ko'rinishda bo'lim yo'q: eski tanlov qolib ketmasin
-  useEffect(() => { if (layout === 'A') setCat('Barchasi'); }, [layout]);
+  const gridCls = layout === 'A' ? 'grid-a' : 'grid-b';
   // Eslab qolingan bo'lim menyudan olib tashlangan bo'lsa — hammasi ko'rsatiladi
-  useEffect(() => { if (bundle?.store && cat !== 'Barchasi' && !catCounts[cat]) setCat('Barchasi'); }, [bundle, cat, catCounts]);
+  useEffect(() => { if (bundle?.store && cat !== 'Barchasi' && !groups.some((g) => g.key === cat)) setCat('Barchasi'); }, [bundle, cat, groups]);
   const loyalty = useLoyalty(store);
-  const cats = useMemo(() => ['Barchasi', ...Object.keys(catCounts).sort((a, b) => catCounts[b] - catCounts[a])], [catCounts]);
+  const pick = (k: string) => { setCat(cat === k ? 'Barchasi' : k); document.getElementById('menyu')?.scrollIntoView({ block: 'start', behavior: 'smooth' }); };
+  const after = cat === 'Barchasi' || groups.length < 2 ? null : groups[(groups.findIndex((g) => g.key === cat) + 1) % groups.length];
 
   if (loadErr) {
     return (
@@ -197,7 +201,7 @@ function StoreInner() {
 
   // Bitta qator: yetkazish narxi va tayyorlanish vaqti
   const shipFee = !approx && quote.status === 'ok' ? quote.fee : oneFee;
-  const shipLine = [shipFee === null || shipFee === undefined || quote.status === 'off' ? '' : shipFee ? tf('Yetkazish {0}', fmt(shipFee)) : tr('Bepul yetkazish'), store.prep_minutes ? tf('~{0} daq', store.prep_minutes) : ''].filter(Boolean).join(' • ');
+  const shipLine = [shipFee === null || shipFee === undefined || quote.status === 'off' ? '' : shipFee ? tf('Yetkazish {0}', fmt(shipFee)) : tr('Bepul yetkazish'), store.real_minutes ? tf('~{0} daq', store.real_minutes) : ''].filter(Boolean).join(' • ');
 
   const areaNames = (store.delivery_areas || []).map((a) => districts.find((d) => d.id === a.district_id)?.name).filter(Boolean).join(', ');
 
@@ -270,22 +274,21 @@ function StoreInner() {
       )}
 
       <h2 className="sr-only">{tj('Menyu{0}', total > 0 ? <span className="tabular">{tj('{0} ta', total)}</span> : null)}</h2>
-      {!(bundle && total === 0) && (
-      <div className={layout ? 'lay-cats-bar' : 'sticky-cats'}>
-        <div className="between wrap g-2">
-          {layout !== 'A' && <div className="row g-2 no-scrollbar" style={{ overflowX: 'auto', flexWrap: 'nowrap', maxWidth: '100%' }}>
-            {cats.map((c) => (
-              <button key={c} type="button" className={'chip' + (cat === c ? ' active' : '')} onClick={() => setCat(c)}>
-                {c === 'Barchasi' ? 'Hammasi' : c} {total > 0 && <span className="chip-count tabular">{c === 'Barchasi' ? total : catCounts[c]}</span>}
-              </button>
-            ))}
-          </div>}
-          {(total > 8 || q) && <input className="input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Menyudan qidirish..." aria-label="Menyudan qidirish" style={{ height: 44 }} />}
+      {groups.length > 1 && !q.trim() && (
+        <div id="menyu" className="jts" role="group" aria-label="Bo‘limlar">
+          {groups.map((g, k) => (
+            <button key={g.key} type="button" className={'jt' + (cat === g.key ? ' on' : '')} style={{ gridColumn: 'span ' + spans(groups.length)[k] }} aria-pressed={cat === g.key} onClick={() => pick(g.key)}><TIcon name={g.icon} size={30} sw={1.7} /><span>{g.key}</span></button>
+          ))}
         </div>
-      </div>
       )}
+      {(total > 8 || q) && <input className="input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Nima qidiryapsiz?" aria-label="Menyudan qidirish" style={{ height: 48 }} />}
       {list.length === 0 && waiting ? <SkProds grid={gridCls} /> : (
-        <WindowList items={list} chunk={12} className={gridCls} render={(p) => <ProductCard key={p.id} p={p} storeName={store.name} storePrep={store.prep_minutes} layout={layout} />} />
+        (whole && total > 6 && cat === 'Barchasi' && !q.trim() ? groups.map((g) => ({ g, l: list.filter((p) => groupOf(p.category).key === g.key) })).filter((x) => x.l.length) : [{ g: null, l: list }]).map(({ g, l }) => (
+          <section key={g?.key || 'hammasi'} className="jt-sec">
+            {g && groups.length > 1 && <h3>{g.key}</h3>}
+            <WindowList items={l} chunk={12} className={gridCls} render={(p) => <ProductCard key={p.id} p={p} storeName={store.name} layout={layout || 'B'} />} />
+          </section>
+        ))
       )}
       {!waiting && !err && end && total === 0 && !q.trim() && (
         <div className="card rs-empty">
@@ -297,6 +300,7 @@ function StoreInner() {
       )}
       {!waiting && !err && end && list.length === 0 && (total > 0 || q.trim()) && <Empty>{q.trim() ? tf('“{0}” bo‘yicha taom topilmadi.', q.trim()) : 'Ushbu bo‘limda taom yo‘q.'}</Empty>}
       {bundle && <LoadMore onMore={() => (whole ? setShown((n) => n + PAGE) : loadPage(products.length === 0))} busy={!whole && busy} done={end} error={whole ? null : err} label="Yana taomlar" />}
+      {after && end && !waiting && !q.trim() && <button type="button" className="card jt-next" onClick={() => pick(after.key)}><TIcon name={after.icon} size={28} sw={1.7} /><span><small>Yana olasizmi?</small><strong>{after.key}</strong></span><TIcon name="chevron-right" size={22} sw={2.2} /></button>}
       {store.pickup_enabled && <div className="co-ready" role="note"><TIcon name="building-store" size={18} sw={2} /><span><strong>{quote.status === 'off' ? 'Bu do‘kondan o‘zingiz olib ketasiz' : 'O‘zingiz olib ketsangiz ham bo‘ladi'}</strong><small>Yetkazish puli yo‘q. Savatda tanlaysiz</small></span></div>}
       {store.description && <p style={{ fontSize: 13.5, color: 'var(--muted)' }}>{store.description}</p>}
       <QrModal kit={!!here} store={store} open={qr} onClose={() => setQr(false)} />

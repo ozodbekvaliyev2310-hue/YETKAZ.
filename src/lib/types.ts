@@ -125,6 +125,10 @@ export interface Store {
   approved_at?: string | null;
   custom_price?: number | null;
   launch_price?: number | null;
+  /** 067: hamma mahsulotga chegirma, % (yo'q — null) */
+  sale_pct?: number | null;
+  /** 067: buyurtmadan eshikkacha haqiqiy o'rtacha vaqt; 3 ta yetkazilgandan keyin chiqadi */
+  real_minutes?: number | null;
   custom_max_products?: number | null;
   custom_max_staff?: number | null;
   banner_url: string | null;
@@ -148,6 +152,10 @@ export interface Product {
   description: string;
   price: number;
   old_price: number | null;
+  /** 067: chegirma yoniq paytdagi asl narxlar */
+  full_price?: number | null;
+  full_old?: number | null;
+  full_variants?: Option[] | null;
   stock: number;
   popular: boolean;
   is_active: boolean;

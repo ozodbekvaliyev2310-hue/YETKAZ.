@@ -364,7 +364,7 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
       p_region: f.loc.regionId, p_district: f.loc.district, p_mfy: f.loc.mfy.trim(), p_address: f.loc.address.trim(), p_landmark: f.loc.landmark.trim(),
       p_phone: normalizePhone(f.phone) || f.phone, p_lat: (f.loc.accuracy ? null : home?.lat) ?? f.loc.lat, p_lng: (f.loc.accuracy ? null : home?.lng) ?? f.loc.lng,
       p_schedule: schedule, p_delivery_fee: dl.fee, p_free_from: f.dl.freeFrom || 0, p_areas: dl.areas,
-      p_min_order: 0, p_prep: 25,
+      p_min_order: 0, p_prep: null,
       p_logo: f.logo, p_banner: f.banner, p_storefront: f.storefront, p_license: null,
       p_card_agreed: card, p_need_courier: f.needCourier,
     });
@@ -439,7 +439,7 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
 
   else if (step === 4) body = (
     <div className="col g-4">
-      <DeliveryEditor simple value={f.dl} onChange={(dl) => set({ dl })} homeRegion={f.loc.regionId} />
+      <DeliveryEditor simple value={f.dl} onChange={(dl) => set({ dl })} homeRegion={f.loc.regionId} homeDistrict={f.loc.district} />
       <div role="group" aria-label="Kuryer">
         <span className="field-label">Kuryeringiz bormi?</span>
         <div className="cj-pick">
