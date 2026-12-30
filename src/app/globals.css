@@ -1748,6 +1748,10 @@ body { overflow: visible; }
 
 /* v32: savatda yetkazish joyi */
 .dp { display: flex; flex-direction: column; gap: 8px; }
+.ao { display: flex; flex-direction: column; gap: 10px; } .ao > h2 { font-size: 18px; font-weight: 800; } .ao > .grid-b { margin: 0; max-width: none; }
+.ao-sub { font-size: 14px; color: var(--muted); text-align: center; margin-top: -8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (min-width: 700px) { .ao > .grid-b { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.pe-row { display: flex; flex-direction: column; gap: 8px; } .pe-row strong { font-size: 15px; } .pe-chips { display: flex; flex-wrap: wrap; gap: 8px; } .pe-chips .chip { min-height: 40px; } .pe-none:not(.active) { opacity: 0.6; }
 .dp-old .dp-name { display: flex; flex-direction: column; min-width: 0; } .dp-old small { font-size: 12.5px; color: var(--muted); font-weight: 500; }
 .dp-reg { display: block; font-size: 12.5px; font-weight: 700; color: var(--muted); padding: 8px 2px 6px; }
 .dp-row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 8px 12px; margin-bottom: 6px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); text-align: left; font-size: 14.5px; }

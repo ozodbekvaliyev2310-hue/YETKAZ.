@@ -21,6 +21,7 @@ import { ErrorBox, Img, Loader, Stepper } from '@/components/ui';
 import { AddressFields } from '@/components/AddressFields';
 import { SaveAs, SavedPick } from '@/components/AddressBook';
 import { recallPlace } from '@/lib/old-places';
+import { AddOns, useOffers, type Offer } from '@/components/AddOns';
 import { DeliveryPick } from '@/components/DeliveryPick';
 import { findPending, placeOrderOnce, type Placed } from '@/lib/place';
 import { clearDraft, takeDraft, writeDraft } from '@/lib/resume';
@@ -115,8 +116,8 @@ export default function CartPage() {
       if (qty <= 0) { changed = true; continue; }
       used.set(p.id, (used.get(p.id) || 0) + qty);
       if (qty !== i.qty || is.price !== i.price || is.name !== i.name) changed = true;
-      if (p.stock !== i.stock || (p.prep_minutes ?? null) !== (i.prep_minutes ?? null) || p.image_url !== i.image_url) quiet = true;
-      next.push({ ...i, qty, price: is.price, stock: p.stock, name: is.name, ...(is.note ? { base: p.name, note: is.note } : {}), image_url: p.image_url, prep_minutes: p.prep_minutes ?? null });
+      if (p.stock !== i.stock || (p.prep_minutes ?? null) !== (i.prep_minutes ?? null) || p.image_url !== i.image_url || p.category !== i.category) quiet = true;
+      next.push({ ...i, category: p.category, qty, price: is.price, stock: p.stock, name: is.name, ...(is.note ? { base: p.name, note: is.note } : {}), image_url: p.image_url, prep_minutes: p.prep_minutes ?? null });
     }
     if (gone) { replaceCart(next); toast(tf('“{0}” tanlovi o‘zgargan. Menyudan qayta tanlang', gone), 'info'); }
     else if (changed) { replaceCart(next); toast('Savat yangilandi: narx yoki zaxira o‘zgargan', 'info'); } else if (quiet) replaceCart(next);
@@ -211,13 +212,18 @@ export default function CartPage() {
       : tf('Bu do‘kon {0}ga yetkazib bermaydi — boshqa tumanni tanlang', location.city);
     return '';
   };
+  // 061: "Yoniga nima olasiz?" — bosilgan paytdagi ro'yxat saqlanadi, qo'shilgan narsa ko'zdan yo'qolmaydi
+  const offers = useOffers(store, cart);
+  const [side, setSide] = useState<Offer[] | null>(null);
+  const [sideFrom, setSideFrom] = useState(0);
   const go = (n: 1 | 2 | 3) => { setErr(''); setStep(n); window.scrollTo({ top: 0 }); };
-  useBack(step > 1 && cart.length > 0 && !busy, () => go(step === 3 ? 2 : 1)); // telefonning “Orqaga”si oldingi bosqichga qaytaradi
+  useBack((step > 1 || !!side) && cart.length > 0 && !busy, () => { if (step === 1) { setSide(null); go(1); } else go(step === 3 ? 2 : 1); }); // telefonning “Orqaga”si oldingi bosqichga qaytaradi
   const toAddress = () => {
     if (cartBlock) { setErr(cartBlock); return; }
     const m = quote.status === 'outside' && !quote.mfyMiss ? 'Yetkazish joyini tanlang' : quote.mfyMiss || quote.partial ? 'Mahallangizni tanlang' : '';
     setPlaceErr(m);
     if (m) { document.getElementById('joy')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
+    if (!side && offers.length) { setSide(offers); setSideFrom(cart.reduce((n, i) => n + i.qty, 0)); go(1); return; }
     go(2);
   };
   const toConfirm = () => {
@@ -342,7 +348,19 @@ export default function CartPage() {
 
   return (
     <div className="checkout col g-4">
-      {step === 1 && (
+      {step === 1 && side && (
+        <>
+          <Head title="Yoniga nima olasiz?" onBack={() => { setSide(null); go(1); }} />
+          <p className="ao-sub">{tj('Savatda: {0}', cart.map((i) => i.name + ' × ' + i.qty).join(', '))}</p>
+          <AddOns offers={side} store={store} />
+          <div className="co-bar">
+            <div className="co-sum"><span>{sumLabel}</span><strong className="tabular">{fmt(total)}</strong></div>
+            <button type="button" className="btn btn-primary co-bar-btn" disabled={!!cartBlock} onClick={toAddress}>{cartBlock || (cart.reduce((n, i) => n + i.qty, 0) > sideFrom ? 'Davom etish' : 'Kerak emas')}</button>
+          </div>
+        </>
+      )}
+
+      {step === 1 && !side && (
         <>
           <Head title="Savat" onBack={() => router.back()} right={<button type="button" className="co-clear" onClick={clearCart}>Tozalash</button>} />
 

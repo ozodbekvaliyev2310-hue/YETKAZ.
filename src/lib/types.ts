@@ -78,6 +78,8 @@ export interface Store {
   phone: string;
   /** 059: yetkazishga mas'ul raqam; bo'sh — do'kon telefoni */
   delivery_phone?: string | null;
+  /** 061: bo'lim → yoniga taklif qilinadigan bo'limlar; null — sayt o'zi tanlaydi (lib/pairs.ts) */
+  pairs?: Record<string, string[]> | null;
   lat: number;
   lng: number;
   schedule: DaySchedule[];

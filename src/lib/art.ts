@@ -21,7 +21,7 @@ const DEFAULT: [string, string, string] = ['#FCEEDC', '#C8641A', '#7A3A0C'];
 const CATEGORY_ICON: Record<string, string> = {
   'Milliy taomlar': 'bowl-chopsticks', 'Fast food': 'burger', Kafe: 'coffee', Pitsa: 'pizza', Choyxona: 'cup', Qandolat: 'cake',
   'Birinchi taomlar': 'soup', 'Ikkinchi taomlar': 'bowl', Kaboblar: 'grill', Salatlar: 'salad',
-  'Non va somsa': 'bread', Ichimliklar: 'glass-full', Shirinliklar: 'cake',
+  'Non va somsa': 'bread', Ichimliklar: 'bottle', Shirinliklar: 'cake',
 };
 
 // Taom nomidagi so'z → ikonka
@@ -29,7 +29,7 @@ const KEYWORDS: [RegExp, string][] = [
   [/sho[‘'ʻ]rva|mastava|chuchvara|lag[‘'ʻ]mon|suyuq/i, 'soup'], [/osh\b|palov|norin|manti|dimlama|qozon/i, 'bowl-chopsticks'],
   [/shashlik|kabob|kabab|jiz|grill/i, 'grill'], [/somsa|non\b|patir|lepyoshka|baget/i, 'bread'], [/lavash|shaurma|hot-?dog|sosiska/i, 'sausage'],
   [/burger|kombo|combo/i, 'burger'], [/pitsa|pizza/i, 'pizza'], [/salat/i, 'salad'], [/tuxum|qaygana|omlet/i, 'egg-fried'],
-  [/choy\b|choy /i, 'cup'], [/qahva|kofe|kapuchino|latte|espresso/i, 'coffee'], [/kompot|sharbat|limonad|kola|cola|suv\b|ayron|ichimlik/i, 'glass-full'],
+  [/choy\b|choy /i, 'cup'], [/qahva|kofe|kapuchino|latte|espresso/i, 'coffee'], [/suv\b|suvi\b|kola\b|cola|fanta|pepsi|sprite|mineral|gazli|chortoq|energetik/i, 'bottle'], [/kompot|sharbat|limonad|ayron|ichimlik|sok\b|moxito/i, 'glass-full'],
   [/kokteyl|milkshake|smuzi/i, 'milkshake'], [/tort|napoleon|medovik|cheesecake|chizkeyk|keks/i, 'cake'], [/muzqaymoq|plombir/i, 'ice-cream'],
   [/pechen|kurabye|cookie/i, 'cookie'], [/go[‘'ʻ]sht|tovuq|qanot|steyk/i, 'meat'], [/baliq/i, 'fish'], [/pishloq|sir\b/i, 'cheese'],
   [/limon/i, 'lemon'], [/achchiq|qalampir/i, 'pepper'],
@@ -111,10 +111,11 @@ export function catTheme(category: string): { bg: string; main: string; dark: st
 
 const ICON_SECTION: Record<string, string> = {
   soup: 'Birinchi taomlar', grill: 'Kaboblar', sausage: 'Fast food', burger: 'Fast food', pizza: 'Pitsa', salad: 'Salatlar', bread: 'Non va somsa',
-  cup: 'Ichimliklar', coffee: 'Ichimliklar', 'glass-full': 'Ichimliklar', milkshake: 'Ichimliklar', cake: 'Shirinliklar', 'ice-cream': 'Shirinliklar', cookie: 'Shirinliklar',
+  cup: 'Ichimliklar', coffee: 'Ichimliklar', 'glass-full': 'Ichimliklar', bottle: 'Ichimliklar', milkshake: 'Ichimliklar', cake: 'Shirinliklar', 'ice-cream': 'Shirinliklar', cookie: 'Shirinliklar',
 };
 /** Bo'lim so'ralmaydigan (A) ko'rinishda yangi taomning bo'limi nomidan topiladi — keyin B ga o'tilsa bo'limlar tayyor turadi */
 export function guessSection(name: string, sections: string[]): string {
   const s = ICON_SECTION[iconFor(name, '')] || 'Ikkinchi taomlar';
+  if (s === 'Non va somsa' && sections.includes('Non mahsulotlari')) return 'Non mahsulotlari';
   return sections.includes(s) ? s : sections[sections.length - 1];
 }

@@ -869,3 +869,10 @@ Ariza yuborilgach (`/pricing/` va `/panel/`) “Ilovani o‘rnating: yopiq bo‘
 - **Shart:** bot kanalda administrator bo‘lishi kerak. Bo‘lmasa tekshiruv o‘chiq turadi va hech kim to‘silmaydi. Holati: Super Admin botga `/holat` yozadi.
 - Ulangan sotuvchi, egasi va kuryerga zakaz xabari obunaga bog‘liq emas. `/stop` ham doim ishlaydi.
 - **iPhone ovozi:** sahifani surish ovoz ochish urinishi hisoblanmaydi (oldin 8 marta surilsa ovoz o‘chib qolardi); osilib qolgan urinish qaytadan ochiladi; `blob:` ochilmasa `data:` beriladi; umuman ochilmasa sababi xatolar jurnaliga yoziladi (`src/lib/sound.ts`).
+
+## 81. Yoniga taklif va ovoz tugmasi (061)
+
+- Savat → **“Yoniga nima olasiz?”** → Manzil (`src/components/AddOns.tsx`). Savatdagi taom bo‘limiga qarab suv, non, salat chiqadi; “Kerak emas” bosilsa manzilga o‘tadi. Savatda allaqachon bor bo‘lim so‘ralmaydi, taklif bo‘lmasa qadamning o‘zi chiqmaydi.
+- Sotuvchi → Mahsulotlar → **Yoniga taklif** (`PairsEditor.tsx`, `store_set_pairs`, `stores.pairs`). Belgilanmaguncha tayyor moslik ishlaydi (`src/lib/pairs.ts`).
+- Suv va non — oddiy mahsulot, 100 talik limit ichida. Yangi mahsulot bo‘limi nomidan o‘zi topiladi.
+- Paneldagi ovoz tugmasi endi ovozni o‘chirmaydi: namunasini chaladi va chiqqan-chiqmaganini aytadi (`yetkaz_sound_v2`).

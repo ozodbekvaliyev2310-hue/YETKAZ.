@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
 import { useApp } from '@/lib/app';
 import { supabase } from '@/lib/supabase';
 import { dateTimeLabel, fmt, orderNo } from '@/lib/format';
-import { armSound, onSound, playTune, soundReady, stopTune } from '@/lib/sound';
+import { armSound, onSound, playTune, soundProof, soundReady, stopTune } from '@/lib/sound';
 import { showNotify } from '@/lib/notify';
 import { writeDraft } from '@/lib/resume';
 import type { OrderItem } from '@/lib/types';
@@ -138,14 +138,18 @@ export function OrderBell() {
   return null;
 }
 
-/** Paneldagi bitta ovoz tugmasi: yoqiq/o'chiq; bosganda namunasi eshitiladi */
+/** Paneldagi ovoz tugmasi: bosilganda namunasi chalinadi va chiqqan-chiqmagani aytiladi. Ovoz bu yerdan o'chmaydi: bilmasdan o'chirib, zakaz o'tib ketardi */
 export function SoundButton({ tune }: { tune: 'order' | 'ready' }) {
-  const { sound, setSound } = useApp();
+  const { sound, setSound, toast } = useApp();
   const ready = useSyncExternalStore(onSound, soundReady, () => true);
+  const test = () => {
+    if (!sound) setSound(true);
+    playTune(tune, true);
+    setTimeout(() => { const r = soundProof(); if (r.ok) toast('Ovoz chalinyapti. Eshitilmasa, telefon ovozini balandlating', 'info'); else toast(tf('Ovoz chiqmadi: {0}. Shu ekranni rasmga oling', r.why), 'error'); }, 1100);
+  };
   return (
-    <button type="button" className={'btn btn-sm ' + (sound ? 'btn-soft' : 'btn-outline')} aria-pressed={sound}
-      onClick={() => { const on = !sound; setSound(on); if (on) playTune(tune, true); else stopTune(); }}>
-      <TIcon name={sound ? 'volume' : 'volume-off'} size={17} sw={2} />{!sound ? 'Ovoz o‘chiq' : ready ? 'Ovoz yoniq' : 'Ovoz: ekranga bosing'}
+    <button type="button" className="btn btn-sm btn-soft" onClick={test}>
+      <TIcon name="volume" size={17} sw={2} />{ready ? 'Ovozni eshitish' : 'Ovozni yoqish'}
     </button>
   );
 }

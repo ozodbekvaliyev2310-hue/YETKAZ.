@@ -17,7 +17,7 @@ import type { CartItem, District, GuestInfo, Plan, Product, Profile, Region, Sav
 
 const LOC_KEY = 'yetkaz_location_v1';
 const CART_KEY = 'yetkaz_cart_v1';
-const SOUND_KEY = 'yetkaz_sound_v1';
+const SOUND_KEY = 'yetkaz_sound_v2'; // v1 da bilmasdan o'chirib qo'yilgan ovoz hammada qayta yonadi
 const SAVED_KEY = 'yetkaz_my_orders_v1';
 const GUEST_KEY = 'yetkaz_guest_v1';
 const BOOT_KEY = 'yetkaz_asos_v1';

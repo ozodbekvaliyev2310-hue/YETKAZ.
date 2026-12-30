@@ -28,6 +28,7 @@ import { PrepPick } from '../PrepPick';
 import { StockPick } from '../StockPick';
 import { spentParts, stuckMinutes } from '@/lib/stuck';
 import { PREP_CHOICES, PREP_ERR, photosOf, prepLabel, prepOf, readPrep } from '@/lib/prep';
+import { PairsEditor } from './PairsEditor';
 import { OptionRows } from '../OptionRows';
 import { priceText, readRows, toRows, type OptRow } from '@/lib/options';
 import { guessSection, productArt, storeArt } from '@/lib/art';
@@ -309,7 +310,7 @@ export function OrdersBoard({ store, onNewCount, view = false }: { store: Store;
 /* Mahsulotlar                                                         */
 /* ------------------------------------------------------------------ */
 interface PForm { id?: string; name: string; category: string; unit: string; description: string; price: string; old_price: string; cost: string; stock: string; mode: StockMode; was?: { mode: StockMode; stock: string }; popular: boolean; is_active: boolean; photos: string[]; prep: string; prepOther: boolean; variants?: OptRow[]; extras?: OptRow[];
-  /** yangi taomning raqami telefonda beriladi: internet uzilib qayta bosilsa ikki marta qo'shilmaydi */ newId?: string; costWas?: string }
+  /** yangi taomning raqami telefonda beriladi: internet uzilib qayta bosilsa ikki marta qo'shilmaydi */ newId?: string; /** bo'limni o'zi tanlagan: nomidan topilgani ustiga yozilmaydi */ catSet?: boolean; costWas?: string }
 const emptyForm = (cat: string, unit: string, shop = false): PForm => ({ name: '', category: cat, unit, description: '', price: '', old_price: '', cost: '', stock: '10', mode: shop ? 'QOLDIQ' : 'KUNLIK', popular: false, is_active: true, photos: [], prep: '', prepOther: false });
 
 export function ProductsAdmin({ store, plan }: { store: Store; plan?: Plan }) {
@@ -322,6 +323,9 @@ export function ProductsAdmin({ store, plan }: { store: Store; plan?: Plan }) {
   const [busy, setBusy] = useState(false);
   const [q, setQ] = useState('');
   const [quick, setQuick] = useState(false);
+  const [pairs, setPairs] = useState(store.pairs || null);
+  const [pairOpen, setPairOpen] = useState(false);
+  useEffect(() => { setPairs(store.pairs || null); }, [store.pairs]);
   const [pending, setPending] = useState<string | null>(null);
   const [bad, setBad] = useState('');
   // Oynada yuklangan, lekin saqlanmagan rasmlar — bekor qilinsa ombordan o'chiriladi (ortiqcha fayl qolmaydi)
@@ -389,7 +393,7 @@ export function ProductsAdmin({ store, plan }: { store: Store; plan?: Plan }) {
     setBusy(true); saving.current = true;
     const mine = [...uploads.current]; // sahifadan chiqilsa ro'yxat bo'shatiladi, tozalash esa shu nusxa bo'yicha
     const row = {
-      store_id: store.id, name: form.name.trim(), category: layout === 'A' && !form.id ? guessSection(form.name, base) : form.category, unit: form.unit.trim() || '1 dona',
+      store_id: store.id, name: form.name.trim(), category: !form.id && !form.catSet ? guessSection(form.name, base) : form.category, unit: form.unit.trim() || '1 dona',
       description: form.description.trim(), price, old_price: old, popular: form.popular, is_active: form.is_active,
       image_url: form.photos[0] || null, extra_images: form.photos.slice(1), prep_minutes: prep.value, variants: vs.list, extras: es.list,
     };
@@ -458,6 +462,7 @@ export function ProductsAdmin({ store, plan }: { store: Store; plan?: Plan }) {
         <h2 style={{ fontSize: 20, fontWeight: 800 }}>Mahsulotlar</h2>
         <div className="row g-2 wrap">
           <button type="button" className="btn btn-soft btn-sm" onClick={() => setQuick(true)}>Tez menyu</button>
+          <button type="button" className="btn btn-soft btn-sm" onClick={() => setPairOpen(true)}>Yoniga taklif</button>
           <button type="button" className="btn btn-primary btn-sm" onClick={() => openForm(emptyForm(base[0], shop ? '1 dona' : '1 porsiya', shop))}>+ Yangi mahsulot</button>
         </div>
       </div>
@@ -518,6 +523,7 @@ export function ProductsAdmin({ store, plan }: { store: Store; plan?: Plan }) {
           }} />
       )}
 
+      {pairOpen && <PairsEditor pairs={pairs} items={items} base={base} onClose={() => setPairOpen(false)} onSaved={(p) => { setPairs(p); setPairOpen(false); }} onAdd={() => { setPairOpen(false); setQuick(true); }} />}
       {quick && <QuickMenu storeId={store.id} storePrep={store.prep_minutes} have={items.map((p) => p.name)} onClose={() => setQuick(false)} onDone={() => { setQuick(false); load(); }} />}
       <Modal open={!!form} onClose={closeForm}>
         {form && (
@@ -534,13 +540,13 @@ export function ProductsAdmin({ store, plan }: { store: Store; plan?: Plan }) {
             <OptionRows id="pf-extras" plus title="Qo‘shimchalar (ixtiyoriy)" add="Qo‘shimcha qo‘shish" sample="Masalan: Pishloq" max={15} rows={form.extras || []} onChange={(extras) => setForm({ ...form, extras })}
               hint="Pishloq, sous kabi. Narxi taom narxiga qo‘shiladi, 0 — bepul. 15 tagacha" />
             <StockPick id="pf-stock" mode={form.mode || 'KUNLIK'} value={form.stock} shop={shop} onChange={(mode, stock) => setForm({ ...form, mode, stock })} />
-            {layout !== 'A' && (
+            {
               <div><label className="field-label" htmlFor="pf-cat">Bo‘lim</label>
-                <select id="pf-cat" className="select" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>
+                <select id="pf-cat" className="select" value={!form.id && !form.catSet ? guessSection(form.name, base) : form.category} onChange={(e) => setForm({ ...form, category: e.target.value, catSet: true })}>
                   {Array.from(new Set([...base, ...items.map((p) => p.category), form.category])).map((c) => <option key={c}>{c}</option>)}
                 </select>
               </div>
-            )}
+            }
             <div>
               <span className="field-label">Tayyor bo‘lish vaqti (ixtiyoriy)</span>
               <PrepPick id="pf-prep" value={form.prep} other={form.prepOther} onChange={(prep, prepOther) => setForm({ ...form, prep, prepOther })}

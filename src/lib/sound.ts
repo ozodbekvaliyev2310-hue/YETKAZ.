@@ -87,7 +87,7 @@ function tagOpen() {
   }).catch((e) => {
     if (tagBusy !== my) return;
     tagBusy = 0; held = null; pending = pending || p;
-    const n = errName(e);
+    const n = errName(e); lastErr = n;
     if (n === 'NotAllowedError' || n === 'AbortError') return; // ruxsat bo'lmagan: keyingi bosishda yana urinadi, xato hisoblanmaydi
     broken(n + ' ' + ((e as { message?: string })?.message || ''));
     if (inline && tagFail === 1) tagOpen(); else if (ctx?.state === 'running') flush();
@@ -96,10 +96,14 @@ function tagOpen() {
 let held: Wait = null;
 /** Brauzer bu yo'lni ochmadi: fayl boshqacha beriladi; bo'lmasa eski yo'l (Web Audio). Sababi xatolar jurnaliga yoziladi */
 function broken(why: string) {
+  lastErr = why;
   tagFail++; inline = true;
   if (tagFail === 3) report('ovoz chiqmadi', why);
 }
 
+/** Sinov tugmasi uchun: ovoz haqiqatan chalinyaptimi, bo'lmasa sababi */
+let lastErr = '';
+export const soundProof = (): { ok: boolean; why: string } => ({ ok: tagOk ? !!tag && !tag.paused && tag.currentTime > 0 : ctx?.state === 'running', why: lastErr || (tagOk ? 'jim' : ctx?.state || 'ochilmadi') });
 export const soundReady = () => tagOk || ctx?.state === 'running';
 export const onSound = (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; };
 
