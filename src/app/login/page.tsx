@@ -207,12 +207,12 @@ function LoginInner() {
           <button type="button" className="auth-link" aria-expanded={forgot} onClick={() => setForgot(!forgot)}>Parolni unutdim</button>
           {forgot && (
             <div className="card col g-2" style={{ padding: 14, boxShadow: 'none' }}>
-              <p style={{ fontSize: 13, lineHeight: 1.5 }}>{tj('{0} do‘kon adminiga ayting — Jamoa bo‘limida yangi parol beradi.', <strong>Kuryer yoki menejer:</strong>)}</p>
+              <p style={{ fontSize: 13, lineHeight: 1.5 }}>{tj('{0} do‘kon egasiga ayting: “Jamoa” yoki “Parollar” bo‘limida yangi parol beradi.', <strong>Kuryer yoki menejer:</strong>)}</p>
               <p style={{ fontSize: 13, lineHeight: 1.5 }}>{tj('{0} Yordam sahifasidagi “Do‘kon egasiga” bo‘limidan bizga yozing, tekshirib vaqtinchalik parol beramiz.', <strong>Do‘kon egasi:</strong>)}</p>
               <Link className="btn btn-soft" href="/yordam/#kafe">Yordam: do‘kon egasiga</Link>
             </div>
           )}
-          <p className="auth-note">Raqami bilan ro‘yxatdan o‘tganlar shu yerdan kiradi. Admin, sotuvchi va kuryer paneli do‘kon sahifasidagi “Panel” tugmasida ochiladi.</p>
+          <p className="auth-note">Raqami bilan ro‘yxatdan o‘tganlar shu yerdan kiradi. Sotuvchi va kuryer paneli do‘kon sahifasidagi “Panel” tugmasida ochiladi.</p>
         </form>
       ) : (
         <form className="col g-3" onSubmit={signUp} noValidate>

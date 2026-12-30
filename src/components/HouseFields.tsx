@@ -39,7 +39,7 @@ export function HouseFields({ id, address, landmark, onChange, shop = false }: {
         {!shop && <div>
           <label className="field-label" htmlFor={id + '-flat'}>{tj('Xonadon {0}', <span className="co-opt">(bo‘lsa)</span>)}</label>
           <input id={id + '-flat'} className="input" value={h.flat} maxLength={5} inputMode="numeric" autoComplete="off"
-            onChange={(e) => put({ flat: e.target.value.replace(/[^0-9A-Za-z]/g, '') })} placeholder="5" />
+            onChange={(e) => put({ flat: e.target.value.replace(/[^0-9A-Za-z]/g, '') })} placeholder="Masalan: 24" />
         </div>}
       </div>
       <label className="house-none"><input type="checkbox" checked={h.noHouse} onChange={(e) => put({ noHouse: e.target.checked, house: '' })} />{shop ? 'Binoning raqami yo‘q' : 'Uyimning raqami yo‘q'}</label>

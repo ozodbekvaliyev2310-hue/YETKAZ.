@@ -2306,3 +2306,5 @@ html:not([lang="uz"]) .panel-ttl { white-space: normal; line-height: 1.2; }
 .plan-old { display: flex; align-items: center; gap: 10px; margin-bottom: -10px; } .plan-old s { font-size: 18px; color: var(--muted); } .plan-card .plan-old + .plan-price { color: var(--green-text); font-size: 32px; }
 .inv-n { display: flex; align-items: center; gap: 8px; } .inv-n i { flex: 1; height: 10px; border-radius: 5px; background: var(--line); } .inv-n i.on { background: var(--green); } .inv-n b { font-size: 15px; }
 @media (max-width: 340px) { .mnav-item { font-size: 10px; } }
+/* Telefonda asosiy tugma birinchi turadi */
+@media (max-width: 640px) { .wz-acts { display: flex; flex-direction: column-reverse; } }

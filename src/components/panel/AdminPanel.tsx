@@ -284,7 +284,7 @@ export function CourierApplications({ onChange }: { onChange: () => void }) {
   );
 }
 
-export function StoreApplications() {
+export function StoreApplications({ onChange }: { onChange?: () => void }) {
   const { toast, plans, regions, districts, ask } = useApp();
   const [rows, setRows] = useState<StoreRow[] | null>(null);
   const [act, setAct] = useState<StoreRow | null>(null);
@@ -310,9 +310,9 @@ export function StoreApplications() {
   }, [load]);
 
   const reject = async (s: StoreRow) => {
-    if (!(await ask(tf('{0} arizasi rad etilsinmi? Do‘kon “Bloklangan” bo‘limiga o‘tadi.', s.name), 'Rad etish'))) return;
+    if (!(await ask(tf('{0} arizasi rad etilsinmi? U “Do‘konlar”da, “Muzlagan” ichida turadi.', s.name), 'Rad etish'))) return;
     const { error } = await supabase.rpc('admin_set_store_status', { p_store: s.id, p_status: 'BLOCKED', p_months: 0 });
-    if (error) toast(errText(error), 'error'); else { toast(tf('{0} — ariza rad etildi', s.name)); load(); }
+    if (error) toast(errText(error), 'error'); else { toast(tf('{0} — ariza rad etildi', s.name)); load(); onChange?.(); }
   };
 
   if (!rows) return bad ? <ErrorBox text={bad} onRetry={load} /> : <Loader kind="list" />;
@@ -328,7 +328,7 @@ export function StoreApplications() {
       </div>
       <TelegramReminders hideWhenLinked kind="super" />
       {left !== null && <div className={'notice ' + (left ? 'green' : 'red')}>{left ? tj('Bepul sinov: {0} ta joy qoldi. Joy do‘konni ochganingizda band bo‘ladi.', <strong className="tabular">{left}</strong>) : 'Bepul joylar tugadi. Yangi do‘konlar 15 kunlik sinov yoki oylik tarif bilan ochiladi. Joylar soni: Profil → Sayt sozlamalari → Tarif narxlari.'}</div>}
-      {rows.length > 0 && <div className="notice">{tj('Bepul sinovda to‘lov so‘ralmaydi, lekin joylashuv, taomlar, yetkazish, rasm va video Telegramda kelishi shart: ko‘rib, tasdiqlang. To‘lovli arizada (15 kunlik sinov yoki oylik) chek Telegramda ariza raqami bilan keladi (masalan {0}). Raqamni qidirib, oching. Do‘kon egasining paneli o‘zi ochiladi.', <span className="app-code">#7676</span>)}</div>}
+      {rows.length > 0 && <div className="notice">{tj('Bepul ariza: Telegramdagi rasm va videoni ko‘rib, tasdiqlang. To‘lovli ariza: chekdagi raqamni (masalan {0}) qidirib, tasdiqlang.', <span className="app-code">#7676</span>)}</div>}
       {rows.length > 0 && (
         <input className="input" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Ariza raqami, do‘kon nomi yoki telefon — masalan 7676" aria-label="Arizani qidirish" />
       )}
@@ -372,7 +372,7 @@ export function StoreApplications() {
         );
       })}
       {view && <StoreReview s={view} canEdit regionName={regions.find((r) => r.id === view.region_id)?.name || ''} onClose={() => setView(null)} onApprove={() => { setAct(view); setView(null); }} />}
-      {act && <ApproveModal s={act} onClose={() => setAct(null)} onDone={() => { setAct(null); load(); }} />}
+      {act && <ApproveModal s={act} onClose={() => setAct(null)} onDone={() => { setAct(null); load(); onChange?.(); }} />}
     </div>
   );
 }

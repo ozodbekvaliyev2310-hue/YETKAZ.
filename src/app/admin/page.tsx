@@ -70,7 +70,7 @@ function AdminInner() {
       {section === 'shops' && sup && <AdminShops />}
       {section === 'help' && sup && <HelpDesk onChange={() => setBump((n) => n + 1)} />}
       {section === 'more' && sup && <PanelHub groups={[{ title: 'Kam kerak bo‘ladi', rows: all.map((n) => ({ ...n, text: MORE[n.key] })) }]} onPick={(k) => { setSection(k); window.scrollTo({ top: 0 }); }} />}
-      {section === 'apps' && sup && <StoreApplications />}
+      {section === 'apps' && sup && <StoreApplications onChange={() => setBump((n) => n + 1)} />}
       {section === 'couriers' && sup && <CourierApplications onChange={() => setBump((n) => n + 1)} />}
       {section === 'stats' && <AdminStats />}
       {section === 'stores' && !sup && <AdminStores canEdit={false} />}

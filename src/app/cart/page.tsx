@@ -424,14 +424,14 @@ export default function CartPage() {
 
           <div className="co-bar">
             <div className="co-sum"><span>{sumLabel}</span><strong className="tabular">{fmt(total)}</strong></div>
-            <button type="button" className="btn btn-primary co-bar-btn" disabled={!!cartBlock} onClick={toAddress}>{cartBlock || 'Buyurtma berish'}</button>
+            <button type="button" className="btn btn-primary co-bar-btn" disabled={!!cartBlock} onClick={toAddress}>{cartBlock || 'Davom etish'}</button>
           </div>
         </>
       )}
 
       {step === 2 && (
         <>
-          <Head title="Buyurtma berish" onBack={() => go(1)} />
+          <Head title="Ma’lumotlaringiz" onBack={() => go(1)} />
           <StepBar />
           <div className="card co-card col g-3">
             <strong className="co-title">Qabul qiluvchi</strong>
@@ -478,9 +478,9 @@ export default function CartPage() {
             <strong className="co-title">To‘lov usuli</strong>
             <div className="col g-2" role="radiogroup" aria-label="To‘lov usuli">
               <PayOption icon="cash" title="Naqd pul" sub={pickup ? 'Olib ketayotganda to‘laysiz' : 'Kuryerga to‘laysiz'} on={pay === 'CASH'} onClick={() => setPay('CASH')} />
-              <PayOption icon="arrows-exchange" title="Do‘kon kartasiga o‘tkazma"
-                sub={acceptsTransfer ? 'Karta raqami do‘kon qabul qilgach chiqadi' : acceptsTransfer === null ? 'Tekshirilmoqda...' : 'Bu do‘kon hali yoqmagan'}
-                on={pay === 'TRANSFER'} disabled={!acceptsTransfer} onClick={() => setPay('TRANSFER')} />
+              {acceptsTransfer !== false && <PayOption icon="arrows-exchange" title="Do‘kon kartasiga o‘tkazma"
+                sub={acceptsTransfer ? 'Karta raqami do‘kon qabul qilgach chiqadi' : 'Tekshirilmoqda...'}
+                on={pay === 'TRANSFER'} disabled={!acceptsTransfer} onClick={() => setPay('TRANSFER')} />}
               {PAYME_ON && <PayOption icon="credit-card" title="Payme" sub="Uzcard / Humo — hozir onlayn to‘laysiz" on={pay === 'PAYME'} onClick={() => setPay('PAYME')} />}
               {CLICK_ON && <PayOption icon="credit-card" title="Click" sub="Uzcard / Humo — hozir onlayn to‘laysiz" on={pay === 'CLICK'} onClick={() => setPay('CLICK')} />}
             </div>

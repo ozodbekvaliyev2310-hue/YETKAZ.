@@ -900,3 +900,8 @@ Ariza yuborilgach (`/pricing/` va `/panel/`) “Ilovani o‘rnating: yopiq bo‘
 ## 85. Ochilish narxi va 1 oy bonus (065)
 - Birinchi `settings.launch_slots` (50) ta tasdiqlangan do‘konga oylik 199 000 (`stores.launch_price`), keyin `plans.START.price` o‘zi `settings.full_price` (299 000) bo‘ladi. Joylar tugaguncha ariza yuborganlarga ham 199 000 qoladi. Tarif kartasidagi chizilgan narx faqat chegirma haqiqatan ishlab turganda ko‘rinadi (`launch_left()`).
 - **1 oy bepul olish** (Do‘kon → Bonus): olib kelingan 2 ta do‘kon oylikni to‘lasa, olib kelganga 1 oy (`pay_referral`, `store_referrals.rewarded_at`). 064 dagi 7 kunlik bonus o‘rniga. Tasdiqlangan do‘konga bot ham aytadi.
+
+## 86. Chalkash joylar soddalashtirildi
+- Savatda “Davom etish”; “Buyurtma berish” faqat oxirgi bosqichda. Do‘kon yoqmagan to‘lov usuli ko‘rinmaydi.
+- Tariflar sahifasi va arizada faqat hozir ochiq tariflar turadi. Telefonda ariza oynasining asosiy tugmasi birinchi.
+- Kirish sahifasidan yo‘q bo‘lgan Admin paneli matni olindi. “7”da tasdiqlangach belgi darrov yangilanadi.

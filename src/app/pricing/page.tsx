@@ -176,7 +176,7 @@ function PricingInner() {
         {plans.length === 0 && (ready
           ? <ErrorBox text="Tariflar yuklanmadi. Internetni tekshirib, qayta urinib ko‘ring." onRetry={() => window.location.reload()} />
           : <Loader kind="cards" />)}
-        {plans.map((pl) => {
+        {plans.filter((pl) => !planShut(pl, seats, plans) || myStore?.plan_id === pl.id).map((pl) => {
           const featured = !pl.is_trial && !pl.is_custom;
           const pr = planPrice(pl);
           const shut = planShut(pl, seats, plans); const gratis = pl.is_trial && !pl.price;
@@ -398,7 +398,7 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
   if (step === 1) body = (
     <div className="col g-3">
       <div className="plan-pick">
-        {plans.filter((p) => !p.is_custom).map((p) => (
+        {plans.filter((p) => !p.is_custom && !planShut(p, seats, plans)).map((p) => (
           <button key={p.id} type="button" className={'plan-opt' + (f.plan === p.id ? ' active' : '')} onClick={() => set({ plan: p.id })} aria-pressed={f.plan === p.id} disabled={planShut(p, seats, plans)}>
             <strong>{p.name}</strong><span className="tabular">{planShut(p, seats, plans) ? (p.price ? 'Bepul joy tugagach' : 'Joylar tugadi') : <>{planPrice(p).amount} {planPrice(p).per}</>}</span>
           </button>
@@ -472,7 +472,7 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
         <form className="col g-4" onSubmit={(e) => { e.preventDefault(); if (step < STEPS.length) next(); else submit(); }}>
           {body}
           {err && <div className="notice red" role="alert">{err}</div>}
-          <div className="grid-2">
+          <div className="grid-2 wz-acts">
             {step > 1 ? <button type="button" className="btn btn-outline" onClick={prev}>Orqaga</button> : <button type="button" className="btn btn-outline" onClick={cancel}>Keyinroq</button>}
             <button type="submit" className="btn btn-primary" disabled={busy}>{step < STEPS.length ? (busy ? 'Tekshirilmoqda...' : 'Davom etish') : busy ? 'Yuborilmoqda...' : 'Arizani yuborish'}</button>
           </div>
