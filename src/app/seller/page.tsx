@@ -12,6 +12,8 @@ import { AccessDenied, PanelHub, PanelLoading, PanelShell, usePanelAccess, type 
 import { QrModal } from '@/components/Catalog';
 import { dateLabel, planDue, planPrice, SUPPORT_TG, SUPPORT_TG_URL, expiryWhen, fmt, hoursLabel, nextOpenShort, prettyPhone, storeOpenNow } from '@/lib/format';
 import { PanelPasswords } from '@/components/panel/PanelPasswords';
+import { CashBoard } from '@/components/panel/CashBoard';
+import { InviteShop } from '@/components/panel/InviteShop';
 import { AlertSetup, OwnerAlerts } from '@/components/panel/AlertSetup';
 import { ProBoard, ProMonth, Reviews } from '@/components/panel/ProBoard';
 import { panelInfo } from '@/lib/panels';
@@ -185,7 +187,7 @@ export default function SellerPage() {
     { title: 'Boshqa', rows: [
       row('xabar', 'bell', 'Zakaz ovozi, xabar, chek qog‘ozi'),
       row('inventory', 'list-check', 'Mahsulot kirim-chiqimi'),
-      ...(isOwner ? [row('tarif', 'credit-card', paid ? tf('{0} gacha', dateLabel(paid)) : 'To‘lanmagan')] : []),
+      ...(isOwner ? [row('tarif', 'credit-card', paid ? tf('{0} gacha • bepul kun olish', dateLabel(paid)) : 'To‘lanmagan')] : []),
       ...site,
     ] },
   ] : [{ title: 'Yana', rows: [
@@ -207,8 +209,8 @@ export default function SellerPage() {
       {section === 'orders' && <OrdersBoard store={store} onNewCount={setNewCount} />}
       {section === 'orders' && boss && store.status === 'APPROVED' && <FirstSteps store={store} onGo={(k) => { setSection(k); window.scrollTo({ top: 0 }); }} />}
       {section === 'products' && <ProductsAdmin store={store} plan={plan} />}
-      {section === 'delivery' && <DeliveryBoard store={store} />}
-      {section === 'stats' && <div className="col g-4"><ProBoard /><ProMonth /><PayoutSettings storeId={store.id} /></div>}
+      {section === 'delivery' && <><DeliveryBoard store={store} />{!isOwner && <CashBoard />}</>}
+      {section === 'stats' && <div className="col g-4"><CashBoard /><ProBoard /><ProMonth /><PayoutSettings storeId={store.id} /></div>}
       {section === 'store' && <PanelHub groups={groups} onPick={(k) => { setSection(k); window.scrollTo({ top: 0 }); }} />}
 
       {part && <div className="col g-4">
@@ -220,7 +222,7 @@ export default function SellerPage() {
       {section === 'staff' && <StaffAdmin store={store} onChange={() => setBump((n) => n + 1)} />}
       {section === 'panels' && <PanelPasswords store={store} onChange={() => setBump((n) => n + 1)} />}
       {section === 'promos' && <PromosAdmin store={store} />}
-      {section === 'customers' && <div className="col g-5"><CustomersList /><Reviews /></div>}
+      {section === 'customers' && <div className="col g-5"><CustomersList store={store} /><Reviews /></div>}
       {section === 'inventory' && <InventoryLog store={store} />}
       {section === 'tarif' && <div className="col g-4">
         <div className="card col g-1" style={{ padding: 15, fontSize: 14 }}>
@@ -228,6 +230,7 @@ export default function SellerPage() {
           <div>{tj('To‘langan muddat: {0}', <strong>{paid ? dateLabel(paid) : 'to‘lanmagan'}</strong>)}</div>
         </div>
         {payNow && <PlatformPay amount={due.amount} planName={due.plan?.name} storeName={store.name} app={store} phone={store.phone} renew />}
+        <InviteShop store={store} />
         <TelegramReminders kind="plan" />
       </div>}
     </PanelShell>

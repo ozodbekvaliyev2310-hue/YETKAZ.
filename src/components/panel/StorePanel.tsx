@@ -40,6 +40,7 @@ import { QuickMenu } from './QuickMenu';
 import { fetchAll } from '@/lib/all';
 import { copyText } from '@/lib/copy';
 import { alreadySaved, uuid } from '@/lib/sure';
+import { WinBack } from './WinBack';
 import { Blacklist } from './Blacklist';
 import { CourierCard } from './CourierCard';
 import { WindowList } from '../WindowList';
@@ -1139,10 +1140,11 @@ export function InventoryLog({ store }: { store: Store }) {
 /* ------------------------------------------------------------------ */
 interface CustomerRow { phone: string; name: string; orders: number; total: number; last_at: string }
 
-export function CustomersList() {
+export function CustomersList({ store }: { store: Store }) {
   const [list, setList] = useState<CustomerRow[] | null>(null);
   const [all, setAll] = useState(false);
   const [black, setBlack] = useState(false);
+  const [lost, setLost] = useState(false); // 064: kelmay qolganlar
   const [q, setQ] = useState('');
   const [bad, setBad] = useState('');
   const load = useCallback(() => {
@@ -1159,12 +1161,13 @@ export function CustomersList() {
   return (
     <div className="col g-3">
       <div className="row g-2 wrap">
-        <button type="button" className={'chip' + (!all && !black ? ' active' : '')} aria-pressed={!all && !black} onClick={() => { setAll(false); setBlack(false); }}>{tj('Doimiy {0}', <span className="chip-count tabular">{loyal}</span>)}</button>
-        <button type="button" className={'chip' + (all && !black ? ' active' : '')} aria-pressed={all && !black} onClick={() => { setAll(true); setBlack(false); }}>{tj('Hammasi {0}', <span className="chip-count tabular">{list.length}{list.length >= 200 ? '+' : ''}</span>)}</button>
-        <button type="button" className={'chip' + (black ? ' active' : '')} aria-pressed={black} onClick={() => setBlack(true)}>Qora ro‘yxat</button>
-        {!black && <input className="input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ism yoki telefon" aria-label="Mijoz qidirish" style={{ maxWidth: 240, height: 38 }} />}
+        <button type="button" className={'chip' + (!all && !black && !lost ? ' active' : '')} aria-pressed={!all && !black && !lost} onClick={() => { setAll(false); setBlack(false); setLost(false); }}>{tj('Doimiy {0}', <span className="chip-count tabular">{loyal}</span>)}</button>
+        <button type="button" className={'chip' + (all && !black && !lost ? ' active' : '')} aria-pressed={all && !black && !lost} onClick={() => { setAll(true); setBlack(false); setLost(false); }}>{tj('Hammasi {0}', <span className="chip-count tabular">{list.length}{list.length >= 200 ? '+' : ''}</span>)}</button>
+        <button type="button" className={'chip' + (lost ? ' active' : '')} aria-pressed={lost} onClick={() => { setLost(true); setBlack(false); }}>Kelmay qolgan</button>
+        <button type="button" className={'chip' + (black ? ' active' : '')} aria-pressed={black} onClick={() => { setBlack(true); setLost(false); }}>Qora ro‘yxat</button>
+        {!black && !lost && <input className="input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ism yoki telefon" aria-label="Mijoz qidirish" style={{ maxWidth: 240, height: 38 }} />}
       </div>
-      {black ? <Blacklist /> : <>
+      {lost ? <WinBack store={store} /> : black ? <Blacklist /> : <>
       {!rows.length ? <Empty>{q ? 'Mijoz topilmadi.' : all ? 'Hali yetkazilgan buyurtma yo‘q.' : 'Kamida 2 marta buyurtma olgan mijoz hali yo‘q.'}</Empty> : (
         <div className="card cu-list">
           {rows.map((c) => (

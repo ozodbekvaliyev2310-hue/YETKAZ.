@@ -2294,3 +2294,10 @@ html:not([lang="uz"]) .panel-ttl { white-space: normal; line-height: 1.2; }
 .hd-row > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; } .hd-row strong { font-size: 15.5px; } .hd-row span { font-size: 14px; color: var(--ink-2); overflow-wrap: anywhere; } .hd-row small { font-size: 12.5px; color: var(--muted); }
 .hd-top { display: flex; gap: 10px; align-items: center; } .hd-top > div { flex: 1; min-width: 0; } .hd-top strong { display: block; font-size: 16.5px; overflow-wrap: anywhere; } .hd-top span { font-size: 13.5px; color: var(--muted); }
 .hc textarea.input, .hc-send textarea.input { height: auto; padding: 12px 14px; line-height: 1.4; } #hc-text { min-height: 112px; }
+
+/* 064: kuryer naqdi, kelmay qolganlar */
+.cb-row { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); } .cb-row > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; } .cb-row span { font-size: 13px; color: var(--muted); } .cb-row strong { overflow-wrap: anywhere; } .cb-row b { font-size: 16px; white-space: nowrap; } .cb-row .btn { min-height: 44px; }
+.cb-past { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; padding: 6px 0; } .cb-past small { display: block; color: var(--muted); }
+.cb-mine { padding: 14px 16px; display: flex; flex-direction: column; gap: 2px; border: 1.5px solid var(--green); } .cb-mine strong { font-size: 24px; } .cb-mine span { font-weight: 700; } .cb-mine small { font-size: 13px; color: var(--muted); line-height: 1.4; }
+.wb { display: flex; align-items: center; gap: 10px; padding: 11px 14px; border-top: 1px solid var(--line); } .wb:first-child { border-top: 0; } .wb .cu-main { flex: 1; min-width: 0; } .wb .btn { flex: none; min-height: 44px; } .wb small { white-space: normal; }
+.wb small.tabular { white-space: nowrap; } @media (max-width: 420px) { .wb { flex-wrap: wrap; } .wb .cu-main { flex: 1 0 100%; } .wb .btn { flex: 1; } .wb .badge { flex: 1; justify-content: center; padding: 10px; } }

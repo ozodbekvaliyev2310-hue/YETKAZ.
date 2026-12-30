@@ -890,3 +890,9 @@ Ariza yuborilgach (`/pricing/` va `/panel/`) “Ilovani o‘rnating: yopiq bo‘
 - Cheklov: 10 daqiqada 10 ta xabar, bitta internetdan kuniga 5 ta yangi suhbat.
 - **Butunlay o‘chirish** muzlatilgan do‘konni zakazlari tarixi bilan o‘chiradi. Super Adminning o‘z hisobi qoladi.
 - **Ovoz tekshiruvi** (`SoundTest.tsx`): qo‘ng‘iroq chalinadi, odam eshitgan-eshitmaganini aytadi, jim bo‘lsa 3 xil usul sinaladi va eshitilgani shu telefonda eslab qolinadi (`yetkaz_ovoz_yoli`). Natija: `sound_checks`.
+
+## 84. Kuryer naqdi, mijozni qaytarish, do‘kon bonusi (064)
+- **Kuryerdagi naqd pul** (`CashBoard.tsx`, `cash_taken`, `courier_cash`, `courier_cash_take`): kuryer yetkazgan naqd zakazlar summasi egasining “Pul”ida, sotuvchining “Yetkazish”ida turadi. “Oldim” faqat ekranda ko‘ringan zakazlarni yopadi. Kuryer o‘z summasini “Menda” va “Tarix”da ko‘radi (`my_cash`).
+- **Kelmay qolgan** (`WinBack.tsx`, `store_lapsed`, `winbacks`): 14, 30, 60 kundan beri olmaganlar. SMS egasining telefonidan ketadi; yozilgani 30 kun belgilanib turadi. Faqat egasi.
+- **Do‘kon olib kelsa** (`InviteShop.tsx`, `store_referrals`): `/pricing/?dost=<slug>`. Yangisi oylik (sinov emas) tarifni to‘lab tasdiqlangach ikkalasiga 7 kun, bitta yangi do‘kon uchun bir marta.
+- Yopilgan yoki o‘chirilgan do‘kon sahifasida eski savat osilib qolmaydi. Kuryerda zakaz bo‘lsa, ulash oynasi pastda turadi.

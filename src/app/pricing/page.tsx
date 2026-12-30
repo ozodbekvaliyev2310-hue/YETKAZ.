@@ -55,7 +55,14 @@ function PricingInner() {
   // Panel yoki xodim hisobidan do'kon ochilmaydi (server ham to'xtatadi)
   const worker = profile?.role === 'manager' || profile?.role === 'courier';
   // /pricing/?ulanish=TRIAL — ariza oynasi darhol ochiladi (tarif tanlangan holda)
-  const wanted = useSearchParams().get('ulanish');
+  const params = useSearchParams();
+  const wanted = params.get('ulanish'), dost = params.get('dost');
+  const [by, setBy] = useState(''); // taklif qilgan do'kon nomi
+  useEffect(() => {
+    if (dost && /^[a-z0-9-]{2,80}$/.test(dost)) writeDraft(DOST, dost);
+    const slug = readDraft<string>(DOST, 720);
+    if (slug) supabase.rpc('referrer_name', { p_slug: slug }).then(({ data }) => setBy((data as string | null) || ''));
+  }, [dost]);
   useEffect(() => {
     if (!wanted || !ready || !session || !profile || myStore !== null || !plans.length || worker) return;
     let p = plans.find((x) => x.id === wanted && !x.is_custom);
@@ -114,6 +121,7 @@ function PricingInner() {
     <div className="col g-6">
       <div style={{ textAlign: 'center', maxWidth: 580, margin: '0 auto' }} className="col g-2">
         <span className="badge badge-green" style={{ width: 'fit-content', margin: '0 auto' }}>Biznes hamkorlik</span>
+        {by && <p className="notice green">{tj('{0} sizni taklif qildi: oylikni to‘lagach, tarifingizga 7 kun bepul qo‘shiladi.', <strong>{by}</strong>)}</p>}
         <h1 style={{ fontSize: 30, fontWeight: 800 }}>Do‘kon va oshxonalar uchun tariflar</h1>
         <p style={{ fontSize: 14.5, color: 'var(--muted)' }}>Menyu, buyurtmalar, kuryer va hisobot — bitta panelda. Ariza yuborasiz, parollarni sayt yaratib beradi, tasdiqlangach panel ochiladi.</p>
         <p style={{ fontSize: 14, color: 'var(--muted)' }}>{tj('Savolingiz bormi? Telegramda yozing: {0}', <a href={SUPPORT_TG_URL} target="_blank" rel="noopener noreferrer" className="warn-link">{SUPPORT_TG}</a>)}</p>
@@ -365,6 +373,8 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
       if (!maybe || !id) { if (!isLost(error)) passPack.clear(); setBusy(false); setErr(errText(error)); return; }
     }
     done.current = true; clearDraft(draftKey(uid));
+    const by = readDraft<string>(DOST, 720); // boshqa do'kon taklifi bilan kelgan (064)
+    if (by) supabase.rpc('set_referrer', { p_slug: by }).then(({ error: x }) => { if (!x) clearDraft(DOST); });
     let { error: ep } = await supabase.rpc('set_panel_passwords', pws);
     for (let i = 0; ep && isLost(ep) && i < 3; i++) {
       await new Promise((r) => setTimeout(r, 1500 * (i + 1)));
@@ -469,6 +479,7 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
   );
 }
 
+const DOST = 'dost'; // taklif qilgan do'kon havolasi (064)
 export default function PricingPage() {
   return <Suspense fallback={<Loader kind="cards" />}><PricingInner /></Suspense>;
 }

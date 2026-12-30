@@ -15,12 +15,13 @@ export function OwnerNotice({ storeId }: { storeId: string }) {
   }, [storeId]);
   useEffect(() => { load(); const t = setInterval(() => { if (!document.hidden) load(); }, 60000); return () => clearInterval(t); }, [load]);
   if (!n) return null;
+  const gift = n.body.includes('7 kun bepul'); // 064: do'kon do'kon olib keldi
   const ok = async () => { const id = n.id; setN(null); await supabase.rpc('seen_store_notice', { p_id: id }); };
   return (
     <div className="card own-note" role="alert">
-      <div><TIcon name="bell" size={20} sw={2} /><p><strong>Admindan eslatma</strong>{tm(uz(n.body))}</p></div>
+      <div><TIcon name="bell" size={20} sw={2} /><p><strong>{gift ? 'Sizga bonus' : 'Admindan eslatma'}</strong>{tm(uz(n.body))}</p></div>
       <div className="own-note-acts">
-        <a className="btn btn-telegram" href={SUPPORT_TG_URL} target="_blank" rel="noopener noreferrer">To‘lov uchun yozish</a>
+        {!gift && <a className="btn btn-telegram" href={SUPPORT_TG_URL} target="_blank" rel="noopener noreferrer">To‘lov uchun yozish</a>}
         <button type="button" className="btn btn-outline" onClick={ok}>Tushunarli</button>
       </div>
     </div>

@@ -24,6 +24,7 @@ export function CourierPanel({ me, tab, setTab, onCounts }: { me: Profile; tab: 
   const [bad, setBad] = useState('');
   const [mine, setMine] = useState<Order[]>([]);
   const [history, setHistory] = useState<Order[]>([]);
+  const [cash, setCash] = useState<{ orders: number; amount: number } | null>(null); // 064: topshirilmagan naqd
   const [stores, setStores] = useState<Record<string, StoreInfo>>({});
 
   const load = useCallback(async (quiet = false) => {
@@ -34,6 +35,7 @@ export function CourierPanel({ me, tab, setTab, onCounts }: { me: Profile; tab: 
     ]);
     if (a.error || b.error) { setBad(errText(a.error || b.error)); if (!quiet) toast(errText(a.error || b.error), 'error'); return; } // uzilganda ochiq ro'yxat o'chib ketmaydi
     setBad('');
+    supabase.rpc('my_cash').then(({ data, error }) => { if (!error) setCash(data as { orders: number; amount: number }); });
     const f = (a.data as Order[]) || [], m = (b.data as Order[]) || [];
     setFree(f); setMine(m); if (!c.error) setHistory((c.data as Order[]) || []);
     const ids = Array.from(new Set([...f, ...m].map((o) => o.store_id)));
@@ -154,7 +156,8 @@ export function CourierPanel({ me, tab, setTab, onCounts }: { me: Profile; tab: 
 
   return (
     <div className="col g-3">
-      <AlertSetup place="top" courier />
+      {tab !== 'free' && cash && cash.amount > 0 && <div className="card cb-mine"><span>Do‘konga topshirasiz (naqd)</span><strong className="tabular">{fmt(cash.amount)}</strong><small>{tj('{0} ta zakaz. Pulni bergach, do‘kon “Oldim”ni bosadi va bu summa nolga tushadi.', cash.orders)}</small></div>}
+      {tab === 'free' && !free.length && <AlertSetup place="top" courier />}
 
       {tab === 'free' && (free.length ? free.map((o) => card(o, <button type="button" className="btn btn-primary kr-main" disabled={busyId === o.id} onClick={() => claim(o)}>Qabul qilish</button>)) : <Empty>{tj('Hozir {0} tayyor buyurtma yo‘q. Yangisi chiqsa signal beriladi.', me.store_id ? 'do‘koningizda' : 'hududingizda')}</Empty>)}
       {tab === 'mine' && (mine.length ? mine.map((o) => card(o, <>{o.status === 'TAYYOR'
@@ -177,6 +180,8 @@ export function CourierPanel({ me, tab, setTab, onCounts }: { me: Profile; tab: 
           ))}
         </div>
       ) : <Empty>Tarix bo‘sh.</Empty>)}
+      {/* Zakaz bor bo'lsa avval zakaz ko'rinadi, ulash oynasi pastda */}
+      {((tab === 'free' && free.length > 0) || tab === 'mine') && <AlertSetup place="top" courier />}
       <div className="kr-top">
         <span className="badge badge-green"><TIcon name="map-pin" size={13} sw={2.2} />{(myRegion || '').replace(/ viloyati$/, '')}</span>
         <SoundButton tune="ready" />

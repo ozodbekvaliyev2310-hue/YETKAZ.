@@ -41,7 +41,8 @@ function StoreInner() {
   const slug = param || takeGoing();
   // Kartadan bosilganda sahifa darhol ochiladi, manzil shu yerda to'g'rilanadi (yangilash va ulashish uchun)
   useEffect(() => { if (param) clearGoing(); else if (slug) window.history.replaceState(null, '', '/store/?slug=' + encodeURIComponent(slug)); }, [param, slug]);
-  const { profile, location, locSaved, adoptArea, districts, regions, setLocOpen } = useApp();
+  const { profile, location, locSaved, adoptArea, districts, regions, setLocOpen, cartStoreId, clearCart } = useApp();
+  const cartOf = useRef({ id: cartStoreId, clear: clearCart }); cartOf.current = { id: cartStoreId, clear: clearCart };
   const [loadErr, setLoadErr] = useState<string | null>(null);
   const [tryNo, setTryNo] = useState(0);
   const [bundle, setBundle] = useState<StoreBundle | null | undefined>(undefined);
@@ -71,6 +72,7 @@ function StoreInner() {
       // tarmoq xatosi "topilmadi" emas — qayta urinish taklif qilinadi (eskisi ko'rinib tursa — turaveradi)
       if (error || !data) { if (!old) setLoadErr(errText(error)); return; }
       setBundle(data.store ? data : null);
+      if (!data.store && old?.store && old.store.id === cartOf.current.id) cartOf.current.clear(); // o'chirilgan yoki yopilgan do'kon savati osilib qolmasin
       if (data.store) keepStore(slug, data);
     }).catch((e) => { if (on && !old) setLoadErr(errText(e)); });
     return () => { on = false; };

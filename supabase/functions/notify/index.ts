@@ -352,7 +352,7 @@ async function onApp(event: string, b: Record<string, unknown>) {
     const { data: nt } = await db.from('store_notices').select('body').eq('store_id', id).order('created_at', { ascending: false }).limit(1).maybeSingle();
     const body = (nt as { body?: string } | null)?.body;
     if (!body) return json({ sent: 0, skipped: true });
-    const p: Msg = { title: '⏰ Tarif eslatmasi', body, url: '/panel/', tag: 'yk-tarif-' + id, urgent: true };
+    const p: Msg = { title: body.includes('7 kun bepul') ? '🎁 Sizga bonus' : '⏰ Tarif eslatmasi', body, url: '/panel/', tag: 'yk-tarif-' + id, urgent: true };
     const [push, telegram] = await Promise.all([sendPush(event, p, undefined, id), sendTelegram(await storeChats(id, 'egasi'), plain(p), p.url)]);
     return json({ sent: push + telegram, push, telegram });
   }
