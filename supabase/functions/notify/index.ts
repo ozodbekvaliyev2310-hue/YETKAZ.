@@ -160,7 +160,7 @@ function pushMsg(event: string, o: Payload, status: string): Msg | null {
 /** Yangi hodisalar uchun Telegram matni — push matnining o'zi */
 const plain = (m: Msg) => `<b>${esc(m.title)}</b>\n\n${esc(m.body)}`;
 /** Xabar ostidagi tugma: qaysi sahifa ochilishini aytadi */
-const btnText = (url: string) => url.startsWith('/track') || url.startsWith('/orders') ? 'Buyurtmani ko‘rish' : url.startsWith('/courier') ? 'Kuryer paneli' : url.startsWith('/admin') ? 'Admin panel' : 'Panelni ochish';
+const btnText = (url: string) => url.startsWith('/track') || url.startsWith('/orders') ? 'Buyurtmani ko‘rish' : url.startsWith('/yordam') ? 'Suhbatni ochish' : url.startsWith('/courier') ? 'Kuryer paneli' : url.startsWith('/admin') ? 'Admin panel' : 'Panelni ochish';
 
 async function vapid(): Promise<{ publicKey: string; privateKey: string } | null> {
   const read = async () => (await db.from('notify_config').select('vapid_public,vapid_private').eq('id', 1).maybeSingle()).data as { vapid_public: string | null; vapid_private: string | null } | null;
@@ -311,6 +311,18 @@ async function onReleased(order: number, user: string) {
   return json({ sent: push + telegram, push, telegram });
 }
 
+/** 063: YETKAZ murojaatga javob berdi → yozgan odamning telefoni va Telegrami */
+async function onHelpReply(id: string) {
+  if (!/^[0-9a-f-]{36}$/.test(id)) return json({ error: 'thread kerak' }, 400);
+  const [{ data: h }, { data: t }] = await Promise.all([db.rpc('bot_help', { p_id: id }), db.from('help_threads').select('user_id').eq('id', id).maybeSingle()]);
+  const a = h as { answer: string | null; chats: number[] | null } | null, user = (t as { user_id: string | null } | null)?.user_id;
+  if (!a?.answer || !user) return json({ sent: 0, skipped: true }); // hisobsiz odam javobni saytda ko'radi
+  const { data: devs } = await db.from('push_devices').select('endpoint,p256dh,auth').eq('user_id', user);
+  const m: Msg = { title: '💬 YETKAZ javob berdi', body: a.answer.slice(0, 300), url: '/yordam/', tag: 'yk-yordam', urgent: true };
+  const [push, telegram] = await Promise.all([pushTo((devs as Dev[]) || [], m), sendTelegram(a.chats, plain({ ...m, body: a.answer }), m.url)]);
+  return json({ sent: push + telegram, push, telegram });
+}
+
 /** Push kaliti. Telegram botni admin-bot o'zi ulaydi (034) */
 async function setup() {
   return json({ push: !!(await vapid()) });
@@ -363,6 +375,7 @@ Deno.serve(async (req) => {
   if (event === 'setup') return setup();
   if (event === 'ring') return onRing();
   if (event === 'test') return onTest(String(b.user_id || ''));
+  if (event === 'help_reply') return onHelpReply(String(b.thread || ''));
   if (event === 'released') return onReleased(orderId, String(b.user_id || ''));
   if (['app_new', 'app_ok', 'app_no', 'courier_new', 'courier_app', 'plan'].includes(event)) return onApp(event, b);
   if (!['new', 'waiting', 'late', 'ready', 'nocourier', 'cancelled', 'stopped', 'customer', 'stuck', 'paid', 'refund', 'slow'].includes(event)) return json({ error: 'Noma’lum event' }, 400);

@@ -2282,3 +2282,15 @@ html:not([lang="uz"]) .panel-ttl { white-space: normal; line-height: 1.2; }
 .al-bar b { flex: none; padding: 10px 14px; border-radius: 10px; background: var(--red); color: #fff; font-size: 13.5px; }
 .panel-body > .al-box { margin-top: 14px; }
 .panel-shell .kr-top { margin-top: 6px; }
+
+/* 063: ovoz tekshiruvi va suhbat (egasi tanlagan A ko'rinish) */
+.snd-q { font-size: 16px; line-height: 1.5; } .snd-b { min-height: 52px; font-size: 16px; }
+.hc { padding: 16px; display: flex; flex-direction: column; gap: 12px; scroll-margin-top: 90px; } .hc h2 { font-size: 18px; font-weight: 800; } .hc-sub { font-size: 14.5px; line-height: 1.5; color: var(--ink-2); }
+.hc-list { display: flex; flex-direction: column; gap: 8px; max-height: min(56vh, 460px); overflow-y: auto; overscroll-behavior: contain; padding: 2px; }
+.hc-m { max-width: 86%; padding: 10px 13px; border-radius: 16px; font-size: 15.5px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; } .hc-m small { display: block; margin-top: 4px; font-size: 12px; opacity: 0.8; }
+.hc-m.in { align-self: flex-start; background: var(--surface-alt); border: 1px solid var(--line); border-bottom-left-radius: 5px; } .hc-m.out { align-self: flex-end; background: var(--green-text); color: #fff; border-bottom-right-radius: 5px; }
+.hc-send { display: flex; gap: 8px; align-items: flex-end; } .hc-send textarea { flex: 1; min-width: 0; min-height: 48px; max-height: 140px; resize: none; font-size: 16px; } .hc-send .btn { flex: none; min-height: 48px; }
+.hd-row { display: flex; gap: 12px; align-items: flex-start; width: 100%; text-align: left; padding: 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); cursor: pointer; color: inherit; font: inherit; } .hd-row.wait { border-color: var(--green); }
+.hd-row > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; } .hd-row strong { font-size: 15.5px; } .hd-row span { font-size: 14px; color: var(--ink-2); overflow-wrap: anywhere; } .hd-row small { font-size: 12.5px; color: var(--muted); }
+.hd-top { display: flex; gap: 10px; align-items: center; } .hd-top > div { flex: 1; min-width: 0; } .hd-top strong { display: block; font-size: 16.5px; overflow-wrap: anywhere; } .hd-top span { font-size: 13.5px; color: var(--muted); }
+.hc textarea.input, .hc-send textarea.input { height: auto; padding: 12px 14px; line-height: 1.4; } #hc-text { min-height: 112px; }

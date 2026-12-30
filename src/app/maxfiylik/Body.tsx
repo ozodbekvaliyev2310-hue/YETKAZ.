@@ -13,6 +13,7 @@ export function Body() {
         <li>{tj('{0} ism, telefon, yetkazish manzili va buyurtma tarkibi. Buyurtma uchun hisob ochish kerak emas.', <strong>Mijoz:</strong>)}</li>
         <li>{tj('{0} ism, telefon, do‘kon nomi, manzili, suratlari, menyusi, ish vaqti va yetkazish narxlari. Do‘kon xohlasa, pul o‘tkaziladigan karta raqami.', <strong>Do‘kon egasi va menejer:</strong>)}</li>
         <li>{tj('{0} ism, telefon, yosh, hudud, transport turi va bo‘sh vaqti. Arizani faqat siz tanlagan do‘konning administratori va YETKAZ administratori ko‘radi.', <strong>Kuryer:</strong>)}</li>
+        <li>{tj('{0} ism, xabar matni va xohlasangiz telefon. Faqat siz va YETKAZ administratori ko‘radi.', <strong>YETKAZ’ga yozganlar:</strong>)}</li>
         <li>{tj('{0} faqat o‘zingiz ulasangiz — bildirishnoma yuborish uchun Telegram raqamli belgisi (ID).', <strong>Telegram:</strong>)}</li>
       </ul>
       <p>Joylashuvingiz (GPS) faqat “Turgan joyimni aniqlash”ni bosganingizda bir marta olinadi. Bu nuqtani buyurtma bergan do‘koningiz, kuryer va YETKAZ administratori ko‘radi. Xarita va ko‘cha nomi uchun nuqta OpenStreetMap xizmatiga ismsiz yuboriladi. Email so‘ramaymiz, reklama kuzatuvchilari ishlatmaymiz.</p>

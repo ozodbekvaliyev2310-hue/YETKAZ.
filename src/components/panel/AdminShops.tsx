@@ -23,7 +23,7 @@ const isFrozen = (s: Store) => s.status === 'BLOCKED' || leftMs(s) <= 0;
 
 /** Super Admin uchun bitta ro'yxat: ishlayotganlar tepada (muddati yaqini birinchi), muzlaganlar pastda */
 export function AdminShops() {
-  const { toast, plans, ask } = useApp();
+  const { toast, plans, ask, profile } = useApp();
   const [rows, setRows] = useState<Row[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [sent, setSent] = useState<Record<string, string>>({}); // do'kon → oxirgi eslatma vaqti
@@ -60,7 +60,8 @@ export function AdminShops() {
   };
 
   const wipe = async (s: Row) => {
-    if (!(await ask(tf('{0} butunlay o‘chirilsinmi? Mahsulotlari, panellari va egasining hisobi o‘chadi. Buni qaytarib bo‘lmaydi. Egasining raqami bo‘shaydi — yangi do‘kon ochsa bo‘ladi.', s.name), 'Butunlay o‘chirish'))) return;
+    const mine = s.owner_id === profile?.id; // o'z do'koni: hisobi qoladi
+    if (!(await ask(mine ? tf('{0} butunlay o‘chirilsinmi? Mahsulotlari, zakazlari tarixi va panellari o‘chadi, sizning hisobingiz qoladi. Buni qaytarib bo‘lmaydi.', s.name) : tf('{0} butunlay o‘chirilsinmi? Mahsulotlari, zakazlari tarixi, panellari va egasining hisobi o‘chadi. Buni qaytarib bo‘lmaydi. Egasining raqami bo‘shaydi — yangi do‘kon ochsa bo‘ladi.', s.name), 'Butunlay o‘chirish'))) return;
     setBusy(s.id);
     const error = await wipeStore(s);
     setBusy('');

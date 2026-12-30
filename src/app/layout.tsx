@@ -5,6 +5,7 @@ import { FloatCart, Footer, Header, LocationModal, MobileNav } from '@/component
 import { LangGate } from '@/components/Lang';
 import { LANG_SCRIPT } from '@/lib/lang-script';
 import { OrderBell } from '@/components/OrderBell';
+import { HelpNotice } from '@/components/HelpChat';
 import { Resume } from '@/components/Resume';
 import { earlyScript } from '@/lib/early';
 import { DOMAIN_SCRIPT } from '@/lib/domain-script';
@@ -63,6 +64,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <Resume />
           <Toasts />
           <OrderBell />
+          <HelpNotice />
           <Header />
           <main className="main">
             <div className="container"><RouteFade>{children}</RouteFade></div>

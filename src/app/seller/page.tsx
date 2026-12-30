@@ -159,6 +159,7 @@ export default function SellerPage() {
   const areas = store.delivery_areas || [];
   const row = (key: string, icon: string, text = '', badge = 0): HubRow => ({ key, label: SECTIONS[key], icon, text, badge });
   const site: HubRow[] = [
+    ...(profile.role === 'super_admin' ? [] : [{ key: 'yordam', label: 'YETKAZ’ga yozish', icon: 'message-circle', text: 'Muammo yoki taklif', href: '/yordam/' }]),
     { key: 'sayt', label: 'Do‘konni mijozdek ko‘rish', icon: 'search', href: '/store/?slug=' + encodeURIComponent(store.slug) },
     { key: 'profil', label: isOwner ? 'Profil, parol va chiqish' : 'Profil va chiqish', icon: 'user', href: '/profile/' },
   ];

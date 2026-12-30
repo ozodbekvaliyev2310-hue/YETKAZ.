@@ -169,6 +169,29 @@ async function onSiteError(msg: string, page: string, device: string) {
   return json({ sent });
 }
 
+/* ---------------- 063: murojaatlar (YETKAZ bilan suhbat) ---------------- */
+type Help = { no: number; name: string; phone: string; store: string; kind: string; ask: string | null; admins: (number | string)[] | null };
+const WHO: Record<string, string> = { mijoz: 'Mijoz', dokon: 'Do‘kon', kuryer: 'Kuryer' };
+/** Yangi murojaat → Super Admin'ga. Javob: shu xabarga “Javob berish” (reply) yoki tugma */
+async function onHelp(id: string) {
+  const h = (await db.rpc('bot_help', { p_id: id })).data as Help | null;
+  if (!h?.ask) return json({ sent: 0, skipped: true });
+  const text = `💬 <b>Murojaat #${h.no}</b>\n${WHO[h.kind] || 'Mijoz'}: <b>${esc(h.name)}</b>${h.store ? ' • ' + esc(h.store) : ''}${h.phone ? '\n' + esc(phone(h.phone)) : ''}\n\n${esc(h.ask)}\n\n<i>Shu xabarga javob (reply) yozsangiz, o‘sha odamga boradi.</i>`;
+  let sent = 0;
+  for (const chat of h.admins || []) if (await say(chat, text, [[{ text: '✍️ Javob yozish', callback_data: 'hr:' + id }, { text: '✅ Hal bo‘ldi', callback_data: 'hd:' + id }], [{ text: 'Suhbatni ochish', url: SITE_URL + '/admin/?b=help' }]])) sent++;
+  return json({ sent });
+}
+/** Admin murojaat xabariga javob yozdi. true — bu shunday xabar edi */
+async function helpReply(m: NonNullable<Update['message']>, text: string): Promise<boolean> {
+  const to = m.reply_to_message;
+  const no = to?.from?.is_bot ? /^(?:💬|✍️) Murojaat #(\d{1,12})\b/u.exec(to.text || '')?.[1] : undefined;
+  if (!no || text.startsWith('/')) return false;
+  if (!text) { await say(m.chat.id, 'Faqat matn yuboriladi. Javobni yozib yuboring.'); return true; }
+  const { data, error } = await db.rpc('bot_help_act', { p_chat: m.chat.id, p_no: Number(no), p_id: null, p_body: text });
+  await say(m.chat.id, error ? '⚠️ Yuborilmadi: ' + esc(error.message || 'xato') : data === 'sent' ? `✅ Javob #${no} ga yuborildi.` : data === 'forbidden' ? 'Ruxsat yo‘q.' : 'Bu suhbat topilmadi (o‘chirilgan).');
+  return true;
+}
+
 /* ---------------- 060: avval kanalga obuna ---------------- */
 const seen = new Map<number, number>(); // obuna bo'lganlar (10 daqiqa qayta so'ralmaydi)
 const IN = ['creator', 'administrator', 'member'];
@@ -247,7 +270,7 @@ async function setup() {
 
 type Update = {
   callback_query?: { id: string; from: { id: number }; data?: string; message?: { chat: { id: number }; message_id: number; text?: string } };
-  message?: { chat: { id: number; type: string }; text?: string };
+  message?: { chat: { id: number; type: string }; text?: string; reply_to_message?: { text?: string; from?: { is_bot?: boolean } } };
   chat_member?: { chat: { username?: string }; old_chat_member?: Member; new_chat_member?: Member };
   my_chat_member?: { chat: { username?: string }; new_chat_member?: Member };
 };
@@ -281,6 +304,7 @@ async function onTelegram(u: Update) {
   }
   const text = (u.message?.text || '').trim();
   if (u.message && u.message.chat.type !== 'private') return json({ ok: true }); // guruhda jim turadi
+  if (u.message && await helpReply(u.message, text)) return json({ ok: true }); // 063
   // 060: avval kanal. /stop doim ishlaydi; allaqachon ulanganlarga zakaz xabari obunasiz ham boraveradi
   if (u.message && !/^\/stop\b/.test(text) && (await subscribed(u.message.chat.id)) === false && await askJoin(u.message.chat.id, /^\/(start|holat|ovoz|yordam)\b/.test(text) ? text : '')) return json({ ok: true });
   // Panel: "Telegramni ulash" → /start u<bir martalik kod>
@@ -334,6 +358,22 @@ async function onTelegram(u: Update) {
   if (!UUID.test(id || '')) { await tg('answerCallbackQuery', { callback_query_id: q.id, text: 'Noto‘g‘ri tugma' }); return json({ ok: true }); }
   const chat = q.message.chat.id, mid = q.message.message_id;
   const original = esc(q.message.text || '');
+
+  // 063: murojaat tugmalari
+  if (act === 'hr' || act === 'hd') {
+    const ok = (await admins()).map(Number).includes(q.from.id);
+    const h = ok ? (await db.rpc('bot_help', { p_id: id })).data as Help | null : null;
+    if (!h) { await tg('answerCallbackQuery', { callback_query_id: q.id, text: ok ? 'Suhbat topilmadi' : 'Ruxsat yo‘q', show_alert: true }); return json({ ok: true }); }
+    if (act === 'hd') {
+      const { data } = await db.rpc('bot_help_act', { p_chat: q.from.id, p_no: null, p_id: id, p_body: null });
+      if (data === 'done') await tg('editMessageReplyMarkup', { chat_id: chat, message_id: mid, reply_markup: { inline_keyboard: [[{ text: '✅ Hal bo‘ldi', callback_data: 'hr:' + id }]] } });
+      await tg('answerCallbackQuery', { callback_query_id: q.id, text: data === 'done' ? 'Hal bo‘ldi deb belgilandi' : 'Bajarilmadi' });
+    } else {
+      await tg('sendMessage', { chat_id: chat, text: `✍️ Murojaat #${h.no}\n${h.name} ga javobingizni yozing:`, reply_markup: { force_reply: true, input_field_placeholder: 'Javobingiz' } });
+      await tg('answerCallbackQuery', { callback_query_id: q.id });
+    }
+    return json({ ok: true });
+  }
 
   // Rad etish ikki bosqichli — tasodifan bosilmasin
   if (act === 'no') {
@@ -420,6 +460,7 @@ Deno.serve(async (req) => {
   if (event === 'setup') return setup();
   if (event === 'site_error') return onSiteError(String(body.msg || ''), String(body.page || ''), String(body.device || ''));
   if (event === 'limit') return items.length ? onLimit(items.slice(0, 5)) : json({ sent: 0 });
+  if (event === 'help_new') return UUID.test(String(body.thread || '')) ? onHelp(String(body.thread)) : json({ error: 'thread kerak' }, 400);
   if (!UUID.test(storeId)) return json({ error: 'store_id kerak' }, 400);
   if (event === 'new_app') return onNewApp(storeId);
   if (event === 'approved') return onApproved(storeId);

@@ -883,3 +883,10 @@ Ariza yuborilgach (`/pricing/` va `/panel/`) “Ilovani o‘rnating: yopiq bo‘
 - Sozlamalar 7 bo‘lak (`StoreSettings part=`): bittasi ochiladi, faqat o‘sha tekshiriladi va saqlanadi.
 - Baza: `my_own_store()`; `my_boss_store`, `my_store_ids`, `is_store_seller` egasini ham taniydi. Sotuvchining telefoni ulanmagan bo‘lsa, kutayotgan zakaz xabarlari egasiga boradi (`store_seller_reached`).
 - **“7” paneli aralashmaydi:** faqat Arizalar va Do‘konlar. Kuryer arizalari, savdo, foydalanuvchilar, tarif narxlari — Profil → “Sayt sozlamalari” (`/admin/?b=more`). Super Admin o‘z do‘koniga Profil → “O‘z do‘konim paneli”dan kiradi. “7”da do‘kon zakazi, do‘kon panelida ariza jiringlamaydi (`OrderBell.tsx`).
+
+## 83. YETKAZ’ga yozish, butunlay o‘chirish, ovoz tekshiruvi (063)
+- **Suhbat:** Yordam sahifasi tepasida hamma muammosini yozadi (hisobsiz ham). `help_threads`, `help_msgs`; faqat `help_*` funksiyalari orqali. Hisobsiz odamning kaliti telefonida (`yetkaz_yordam`): suhbatni faqat o‘zi ko‘radi, keyin kirsa hisobiga o‘tadi.
+- **Javob:** “7” → **Murojaatlar** yoki Telegram: `admin-bot` xabariga reply yoki “Javob yozish”. Faqat ulangan Super Admin. Javob saytda chiqadi; hisobi borga telefon xabari va Telegram ham boradi (`notify`, `help_reply`).
+- Cheklov: 10 daqiqada 10 ta xabar, bitta internetdan kuniga 5 ta yangi suhbat.
+- **Butunlay o‘chirish** muzlatilgan do‘konni zakazlari tarixi bilan o‘chiradi. Super Adminning o‘z hisobi qoladi.
+- **Ovoz tekshiruvi** (`SoundTest.tsx`): qo‘ng‘iroq chalinadi, odam eshitgan-eshitmaganini aytadi, jim bo‘lsa 3 xil usul sinaladi va eshitilgani shu telefonda eslab qolinadi (`yetkaz_ovoz_yoli`). Natija: `sound_checks`.

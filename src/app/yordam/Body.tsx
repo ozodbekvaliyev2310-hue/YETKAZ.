@@ -2,6 +2,7 @@
 
 import { tj } from '@/lib/i18n';
 import Link from 'next/link';
+import { HelpChat } from '@/components/HelpChat';
 import { FeeNote } from '@/components/FeeNote';
 import { TIcon } from '@/components/Icons';
 import { SUPPORT_TG, SUPPORT_TG_URL } from '@/lib/format';
@@ -12,8 +13,9 @@ export function Body() {
   return (
     <div className="col g-4 help">
       <h1>Yordam va aloqa</h1>
+      <HelpChat />
       <section className="card help-tg">
-        <div><strong>Savolingiz bormi?</strong><span>Savolingiz bo‘lsa, zakaz bergan do‘koningizga qo‘ng‘iroq qiling, raqami buyurtma sahifasida.</span></div>
+        <div><strong>Zakaz bo‘yicha savolmi?</strong><span>Zakaz bergan do‘koningizga qo‘ng‘iroq qiling, raqami buyurtma sahifasida.</span></div>
         <Link className="btn btn-primary" href="/orders/">{tj('{0}Buyurtmalarim', <TIcon name="phone" size={18} />)}</Link>
       </section>
 

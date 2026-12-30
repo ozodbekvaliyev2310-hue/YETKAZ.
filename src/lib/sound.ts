@@ -70,6 +70,42 @@ function tagPlay(tune: Tune | 'jim', short = false): Promise<void> {
 }
 /** Brauzer shu damda ovozga ruxsat beradimi. Surish (scroll) ham "touchend" beradi, lekin ruxsat bermaydi */
 const mayPlay = () => (navigator as unknown as { userActivation?: { isActive: boolean } }).userActivation?.isActive !== false;
+/**
+ * 063: ovoz yo'li. Telefon "chalyapti" deb aytib, aslida jim turishi mumkin — buni faqat odam biladi. Tekshiruvda eshitilgan yo'l shu telefonda eslab qolinadi.
+ * tag — <audio> fayl, data — <audio> ichki matn, web — Web Audio
+ */
+export type Road = 'tag' | 'data' | 'web';
+const ROAD_KEY = 'yetkaz_ovoz_yoli';
+let road: Road | '' = '';
+export const soundRoads = (): Road[] => { const all: Road[] = isIos() ? ['tag', 'web', 'data'] : ['web', 'tag', 'data']; return road ? [road, ...all.filter((r) => r !== road)] : all; };
+const viaTag = () => (road ? road !== 'web' : isIos());
+export function saveRoad(r: Road) { road = r; inline = r === 'data'; try { localStorage.setItem(ROAD_KEY, r); } catch { /* */ } }
+const readRoad = () => { try { const r = localStorage.getItem(ROAD_KEY); if (r === 'tag' || r === 'data' || r === 'web') { road = r; if (r === 'data') inline = true; } } catch { /* */ } };
+const nap = (ms: number) => new Promise<void>((z) => setTimeout(z, ms));
+/** Tugma bosilgan zahoti shu yo'lda qo'ng'iroqni chaladi va ovoz vaqti yurayotganini tekshiradi */
+export async function tryRoad(tune: Tune, r: Road): Promise<{ ok: boolean; why: string }> {
+  armSound(); stopTune();
+  pending = null; held = null; tagBusy = 0; tagFail = 0; lastErr = ''; road = r; inline = r === 'data';
+  try {
+    if (r === 'web') {
+      tag?.pause(); tagTune = ''; tagOk = false;
+      const c = open(); if (!c) return { ok: false, why: 'no-webaudio' };
+      oldPhone(); session(12);
+      if (c.state !== 'running') await Promise.race([c.resume(), nap(1500)]);
+      if (c.state !== 'running') return { ok: false, why: c.state };
+      const at = c.currentTime; ring(tune); tell(); await nap(700);
+      return { ok: c.currentTime > at, why: c.state };
+    }
+    tagOk = false;
+    const go = await Promise.race([tagPlay(tune).then(() => ''), nap(2500).then(() => 'kutildi')]);
+    if (go) return { ok: false, why: go };
+    const at = tag?.currentTime || 0; tagOk = true; tell(); await nap(700);
+    if (tagTune !== tune) return { ok: true, why: 'stopped' };
+    const ok = !!tag && !tag.paused && tag.currentTime > at;
+    if (!ok) { tagOk = false; tell(); }
+    return { ok, why: ok ? 'yurdi' : 'jim qoldi' };
+  } catch (e) { tagOk = false; tell(); return { ok: false, why: errName(e) || String(e).slice(0, 60) }; }
+}
 const errName = (e: unknown) => (e as { name?: string } | null)?.name || '';
 let tagBusy = 0, tagFail = 0; // tagBusy — urinish boshlangan vaqt; osilib qolsa keyingi bosishda qaytadan ochiladi
 /** Ekranga bosilgan paytda: kutib turgan ohang shu bosishning o'zida chalinadi */
@@ -246,7 +282,7 @@ export function welcome(on: () => boolean) {
 /** Ekranga tegilganda: audioni ochadi (yoki telefon to'xtatib qo'ygan bo'lsa — qayta yoqadi) */
 function unlock() {
   try {
-    if (isIos() && tagFail < 8) { tagOpen(); return; } // ikki ovoz birga ochilmaydi: eski iPhone bittasini o'chirib qo'yadi
+    if (viaTag() && tagFail < 8) { tagOpen(); return; } // ikki ovoz birga ochilmaydi: eski iPhone bittasini o'chirib qo'yadi
     oldPhone();
     const c = open();
     if (!c) return;
@@ -278,6 +314,7 @@ function alive(c: AC) {
 /** Ovoz kerak bo'ladigan sahifalarda bir marta chaqiriladi. staff — ovozsiz rejimda ham eshitilsin */
 export function armSound(staff = false) {
   if (typeof window === 'undefined') return;
+  if (!armed) readRoad();
   if (staff && !loud) { loud = true; if (ctx) session(); }
   if (armed) return;
   armed = true;

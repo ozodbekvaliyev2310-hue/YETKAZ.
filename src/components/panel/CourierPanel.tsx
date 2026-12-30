@@ -12,6 +12,7 @@ import { TIcon } from '../Icons';
 import { RouteLink } from '../RouteLink';
 import { AlertSetup } from './AlertSetup';
 import { NotifyToggle } from './NotifyToggle';
+import Link from 'next/link';
 import { SoundButton } from '../OrderBell';
 
 export type CourierTab = 'free' | 'mine' | 'history';
@@ -179,6 +180,7 @@ export function CourierPanel({ me, tab, setTab, onCounts }: { me: Profile; tab: 
       <div className="kr-top">
         <span className="badge badge-green"><TIcon name="map-pin" size={13} sw={2.2} />{(myRegion || '').replace(/ viloyati$/, '')}</span>
         <SoundButton tune="ready" />
+        <Link className="btn btn-sm btn-soft" href="/yordam/"><TIcon name="message-circle" size={17} sw={2} />YETKAZ’ga yozish</Link>
         <NotifyToggle testTitle="🛵 YETKAZ kuryer" testUrl="/courier/" />
       </div>
     </div>

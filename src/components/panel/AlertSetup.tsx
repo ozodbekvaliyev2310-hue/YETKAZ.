@@ -7,10 +7,11 @@ import Link from 'next/link';
 import { useApp } from '@/lib/app';
 import { errText, supabase } from '@/lib/supabase';
 import { notifyState, pushOn, type NotifyState } from '@/lib/notify';
-import { onSound, playTune, soundReady } from '@/lib/sound';
+import { onSound, soundReady } from '@/lib/sound';
 import { doorPath } from '@/lib/panels';
 import { telegramLinkUrl } from '@/lib/telegram';
 import { InstallButton, useInstall } from '../Install';
+import { SoundButton } from '../OrderBell';
 import { TIcon } from '../Icons';
 import { TelegramReminders } from './TelegramReminders';
 import { Modal, ModalHead } from '../ui';
@@ -122,7 +123,7 @@ export function AlertSetup({ place, courier = false, onOpen }: { place: 'top' | 
         </div>
       )}
       <ul>
-        {row(sound && ready, 'Sayt ochiq turganda', sound && ready ? 'Baland ovoz tayyor' : sound ? 'Ovoz ochilishi uchun ekranga bir marta bosing' : 'Ovoz o‘chirilgan', sound ? <button type="button" className="btn btn-outline btn-sm" onClick={() => playTune(courier ? 'ready' : 'order', true)}>Eshitish</button> : <button type="button" className="btn btn-outline btn-sm" onClick={() => setSound(true)}>Yoqish</button>)}
+        {row(sound && ready, 'Sayt ochiq turganda', sound && ready ? 'Baland ovoz tayyor' : sound ? 'Ovoz ochilishi uchun ekranga bir marta bosing' : 'Ovoz o‘chirilgan', sound ? <SoundButton tune={courier ? 'ready' : 'order'} label="Eshitish" className="btn btn-outline btn-sm" /> : <button type="button" className="btn btn-outline btn-sm" onClick={() => setSound(true)}>Yoqish</button>)}
         {reach && row(st.tg > 0, 'Telegram: eng baland va ishonchli', st.tg > 0 ? tf('{0} ta telefon ulangan', st.tg) : tg ? 'Bosing, Telegramda Start ni bosing' : 'Bot hozir javob bermayapti', tg && <a className="btn btn-telegram btn-sm" href={tg} target="_blank" rel="noopener noreferrer">Ulash</a>)}
       </ul>
       {reach && <div className="al-act">

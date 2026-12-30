@@ -6,12 +6,13 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
 import { useApp } from '@/lib/app';
 import { supabase } from '@/lib/supabase';
 import { dateTimeLabel, fmt, orderNo } from '@/lib/format';
-import { armSound, onSound, playTune, soundProof, soundReady, stopTune } from '@/lib/sound';
+import { armSound, onSound, playTune, soundReady, stopTune } from '@/lib/sound';
 import { showNotify } from '@/lib/notify';
 import { writeDraft } from '@/lib/resume';
 import type { OrderItem } from '@/lib/types';
 import { TIcon } from './Icons';
 import { OrderThumbs } from './OrderItems';
+import { useSoundTest } from './SoundTest';
 
 interface Row { id: number; customer_name: string; store_name: string; total: number; created_at?: string; order_items: OrderItem[] }
 const AGAIN = 3 * 60000;    // 057: 10 soniya jiringlaydi, qabul qilinmasa har 3 daqiqada yana 10 soniya (egasi tanlagan)
@@ -140,18 +141,12 @@ export function OrderBell() {
   return null;
 }
 
-/** Paneldagi ovoz tugmasi: bosilganda namunasi chalinadi va chiqqan-chiqmagani aytiladi. Ovoz bu yerdan o'chmaydi: bilmasdan o'chirib, zakaz o'tib ketardi */
-export function SoundButton({ tune }: { tune: 'order' | 'ready' }) {
-  const { sound, setSound, toast } = useApp();
+/** Paneldagi ovoz tugmasi: qo'ng'iroq chalinadi va eshitilgan-eshitilmagani so'raladi (063). Ovoz bu yerdan o'chmaydi: bilmasdan o'chirib, zakaz o'tib ketardi */
+export function SoundButton({ tune, label, className = 'btn btn-sm btn-soft' }: { tune: 'order' | 'ready'; label?: string; className?: string }) {
   const ready = useSyncExternalStore(onSound, soundReady, () => true);
-  const test = () => {
-    if (!sound) setSound(true);
-    playTune(tune, true);
-    setTimeout(() => { const r = soundProof(); if (r.ok) toast('Ovoz chalinyapti. Eshitilmasa, telefon ovozini balandlating', 'info'); else toast(tf('Ovoz chiqmadi: {0}. Shu ekranni rasmga oling', r.why), 'error'); }, 1100);
-  };
-  return (
-    <button type="button" className="btn btn-sm btn-soft" onClick={test}>
-      <TIcon name="volume" size={17} sw={2} />{ready ? 'Ovozni eshitish' : 'Ovozni yoqish'}
-    </button>
-  );
+  const { check, box } = useSoundTest(tune);
+  return <>
+    <button type="button" className={className} onClick={check}>{!label && <TIcon name="volume" size={17} sw={2} />}{label || (ready ? 'Ovozni eshitish' : 'Ovozni yoqish')}</button>
+    {box}
+  </>;
 }
