@@ -44,12 +44,13 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: 'cover',
   themeColor: '#119B55',
+  colorScheme: 'only light', // telefon qora rejimda bo'lsa ham brauzer saytni o'zicha qoraytirmaydi
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="uz" suppressHydrationWarning>
-      <head>{SB && <link rel="preconnect" href={SB} crossOrigin="anonymous" />}</head>
+      <head><meta name="darkreader-lock" />{SB && <link rel="preconnect" href={SB} crossOrigin="anonymous" />}</head>
       <body>
         {/* Chizilishdan oldin: oxirgi sahifaga qaytarish */}
         {DOMAIN_SCRIPT && <script dangerouslySetInnerHTML={{ __html: DOMAIN_SCRIPT }} />}

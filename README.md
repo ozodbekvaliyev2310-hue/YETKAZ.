@@ -925,3 +925,4 @@ Ariza yuborilgach (`/pricing/` va `/panel/`) “Ilovani o‘rnating: yopiq bo‘
 - Logotip vektorda: `src/lib/brand.ts` (yo‘llar, `drawMark`, `drawWord` — QR, vizitka va varaq shundan chiziladi), `src/components/Brand.tsx` (`BrandMark`, `BrandWord`). Rasmlari `public/belgi*.png|svg`, ulashish rasmi `public/ulashish.png`. Rasm almashsa fayl nomini ham almashtiring, telefonlar eskisini saqlab qoladi.
 - Hamma ko‘rinadigan joyda nom YETKAZGO; zakaz raqami `yetkaz1234`, xotira kalitlari `yetkaz_…` va GitHub nomi eskicha.
 - Video qo‘llanma yangi 3 panel bilan qayta olindi (`dokon-ochish-6.mp4`, 3:55).
+- Sayt doim oq: `color-scheme: only light` (`globals.css`, `layout.tsx`, `sw.js`). iOS va Android brauzerlari qora rejimda saytni o‘zicha qoraytirmaydi. Olib tashlanmasin.

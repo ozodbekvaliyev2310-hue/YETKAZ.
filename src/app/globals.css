@@ -1,4 +1,5 @@
 :root {
+  color-scheme: only light; /* iOS 27.3 va Android Chrome oq saytni majburan qoraytirmasin (logotip rangi buzilardi) */
   --green: #119B55;
   --green-text: #0C7A41; --green-hover: #0E8447;
   --green-soft: #EBF7F0;
