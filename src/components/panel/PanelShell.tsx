@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, type ReactNode } from 'react';
 import { useApp } from '@/lib/app';
+import { useBack } from '@/lib/back';
+import { unsaved } from '@/lib/unsaved';
 import type { Profile, Role } from '@/lib/types';
 import { Loader } from '../ui';
 import { IconUser, TIcon } from '../Icons';
@@ -89,8 +91,15 @@ export function PanelShell({ role, title, icon, subtitle, nav, section, onSectio
   role: Role; title?: string; icon?: string; subtitle?: string; nav: NavItem[]; section: string; onSection: (k: string) => void; parent?: string; sectionTitle?: string; warn?: ReactNode; status?: ReactNode; children: ReactNode;
 }) {
   const th = ROLE_THEME[role];
-  const { profile } = useApp();
-  const go = (k: string) => { onSection(k); window.scrollTo({ top: 0 }); };
+  const { profile, ask } = useApp();
+  const go = async (k: string) => {
+    if (k === section) { window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+    if (unsaved.on && !(await ask('O‘zgarishlar saqlanmagan. Saqlamasdan chiqilsinmi?', 'Saqlamasdan chiqish'))) return;
+    unsaved.on = false; onSection(k); window.scrollTo({ top: 0 });
+  };
+  // Telefonning “Orqaga”si: ichki bo'limdan ro'yxatga, ro'yxatdan birinchi bo'limga; paneldan chiqarib yubormaydi
+  const first = nav[0]?.key;
+  useBack(section !== first && !!first, () => { go(parent || first); });
   const at = parent || section;
   const up = parent ? nav.find((n) => n.key === parent) : undefined;
   const cell = (n: NavItem) => <>

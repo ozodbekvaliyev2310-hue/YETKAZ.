@@ -976,6 +976,8 @@ const d: Record<string, string> = {
  "Eski Admin paroli: puldan boshqa hammasi": "Эски Админ пароли: пулдан бошқа ҳаммаси",
  "Parollar qo‘yilgan. Ularni Egasi panelida o‘zgartirasiz": "Пароллар қўйилган. Уларни Эгаси панелида ўзгартирасиз",
  "{0} paroli o‘zingizning parolingiz bilan bir xil bo‘lmasin": "{0} пароли ўзингизнинг паролингиз билан бир хил бўлмасин",
+ "O‘zgarishlar saqlanmagan. Saqlamasdan chiqilsinmi?": "Ўзгаришлар сақланмаган. Сақламасдан чиқилсинми?",
+ "Saqlamasdan chiqish": "Сақламасдан чиқиш",
  "Hozir xizmat haqi olinmaydi: taom va yetkazish narxini to‘laysiz.": "Ҳозир хизмат ҳақи олинмайди: таом ва етказиш нархини тўлайсиз.",
  "{0}, {1}-rasm": "{0}, {1}-расм",
  "Oldingi rasm": "Олдинги расм",

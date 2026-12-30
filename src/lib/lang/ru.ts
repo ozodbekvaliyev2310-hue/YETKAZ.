@@ -976,6 +976,8 @@ const d: Record<string, string> = {
   "Eski Admin paroli: puldan boshqa hammasi": "Старый пароль администратора: всё, кроме денег",
   "Parollar qo‘yilgan. Ularni Egasi panelida o‘zgartirasiz": "Пароли уже заданы. Меняйте их в панели владельца",
   "{0} paroli o‘zingizning parolingiz bilan bir xil bo‘lmasin": "Пароль панели «{0}» не должен совпадать с вашим паролем",
+  "O‘zgarishlar saqlanmagan. Saqlamasdan chiqilsinmi?": "Изменения не сохранены. Выйти без сохранения?",
+  "Saqlamasdan chiqish": "Выйти без сохранения",
  "Hozir xizmat haqi olinmaydi: taom va yetkazish narxini to‘laysiz.": "Сейчас сервисного сбора нет: вы платите только за блюда и доставку.",
  "{0}, {1}-rasm": "{0}, фото {1}",
  "Oldingi rasm": "Предыдущее фото",

@@ -9,6 +9,7 @@ import { clearDraft, takeDraft, writeDraft } from '@/lib/resume';
 import { cardOk, orderNo, orderNoText, uz } from '@/lib/format';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useApp } from '@/lib/app';
+import { unsaved } from '@/lib/unsaved';
 import { supabase, errText } from '@/lib/supabase';
 import {
   MENU_SECTIONS, SHOP_SECTIONS, STORE_TYPES, PAY_LABEL, PAY_STATUS_LABEL, STATUS_LABEL, statusOf, dateTimeLabel, fmt, normalizePhone, prettyPhone, scheduleError, cleanDelivery, deliveryMode, deliveryProblem,
@@ -759,7 +760,8 @@ export function StoreSettings({ store, part, onSaved }: { store: Store; part: Se
   const until = useRef(store.promo_until); // aksiya tugashi: “7 kun” bir marta sanaladi, keyingi saqlashlarda uzayib ketmaydi
   useEffect(() => { until.current = store.promo_until; }, [store.promo_until]);
   const started = useRef(false);
-  useEffect(() => { if (!started.current) { started.current = true; return; } if (uploads.current.length || !eq(f, base.current)) writeDraft(dk, { f, uploads: uploads.current, base: base.current }); else clearDraft(dk); }, [f, dk]);
+  useEffect(() => { if (!started.current) { started.current = true; return; } const changed = uploads.current.length > 0 || !eq(f, base.current); unsaved.on = changed; if (changed) writeDraft(dk, { f, uploads: uploads.current, base: base.current }); else clearDraft(dk); }, [f, dk]);
+  useEffect(() => { if (back) unsaved.on = true; return () => { unsaved.on = false; }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [busy, setBusy] = useState(false);
   const track = async (p: Promise<string>) => { const u = await p; uploads.current.push(u); return u; };
 
@@ -808,7 +810,7 @@ export function StoreSettings({ store, part, onSaved }: { store: Store; part: Se
     if (error) { toast(errText(error), 'error'); return; }
     const keep = [f.banner_url, f.logo_url, f.storefront_url];
     removeImages([...mine, ...(['banner_url', 'logo_url', 'storefront_url'] as const).filter((k) => k in patch).map((k) => store[k])].filter((u) => u && !keep.includes(u)));
-    uploads.current = []; clearDraft(dk);
+    uploads.current = []; clearDraft(dk); unsaved.on = false;
     until.current = promo.promo_until;
     started.current = false; setF((x) => ({ ...x, promoDays: promo.promo_until ? 'keep' : 'none' })); // qoralama qayta yozilmaydi
     toast('Saqlandi'); onSaved();
