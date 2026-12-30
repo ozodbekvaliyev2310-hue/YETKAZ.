@@ -10,6 +10,7 @@
 //        { event: 'limit', items } — rasm yoki baza joyi 80% dan oshdi → Super Admin'ga (047)
 //        { event: 'site_error', msg, page, device } — mijozda sahifa buzildi → Super Admin'ga (053, kuniga ko'pi bilan 5 ta)
 //   2) Bir martalik sozlash (sarlavha x-cron-secret): { event: 'setup' } — botni shu funksiyaga ulaydi, menyusi va tavsifini yozadi (034: baza o'zi chaqiradi)
+//   Botdan foydalanish uchun avval @yetkazgoo kanaliga obuna bo'linadi (060). Bot kanalda admin bo'lmasa tekshiruv o'chiq turadi — hech kim to'silmaydi.
 //   3) Telegram'dan (webhook, sarlavha X-Telegram-Bot-Api-Secret-Token): tugma bosilishi, /start, /holat, /stop
 //
 // Xavfsizlik: tugmani faqat Telegram'i profilga ulangan Super Admin bosa oladi (bazada tekshiriladi);
@@ -17,9 +18,12 @@
 // =====================================================================
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { createHash, timingSafeEqual } from 'node:crypto';
+import { no as orderNo } from '../_shared/raqam.ts';
 
 const BOT_TOKEN = Deno.env.get('TELEGRAM_BOT_TOKEN') ?? '';
 const SITE_URL = (Deno.env.get('SITE_URL') || 'https://yetkazgo.com').replace(/\/$/, '');
+const CHANNEL = Deno.env.get('CHANNEL') || 'yetkazgoo'; // kanal nomi, @ siz
+const CHANNEL_URL = 'https://t.me/' + CHANNEL;
 const SUPABASE_URL = (Deno.env.get('SUPABASE_URL') ?? '').replace(/\/$/, '');
 const db = createClient(SUPABASE_URL, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
   auth: { persistSession: false, autoRefreshToken: false },
@@ -165,6 +169,58 @@ async function onSiteError(msg: string, page: string, device: string) {
   return json({ sent });
 }
 
+/* ---------------- 060: avval kanalga obuna ---------------- */
+const seen = new Map<number, number>(); // obuna bo'lganlar (10 daqiqa qayta so'ralmaydi)
+const IN = ['creator', 'administrator', 'member'];
+type Member = { status: string; is_member?: boolean; user: { id: number } };
+const joined = (m?: Member | null) => !!m && (IN.includes(m.status) || (m.status === 'restricted' && !!m.is_member));
+/** true — obuna, false — obuna emas, null — tekshirib bo'lmadi (bot kanalda admin emas yoki Telegram javob bermadi): odam to'silmaydi */
+async function subscribed(user: number): Promise<boolean | null> {
+  if ((seen.get(user) || 0) > Date.now()) return true;
+  const r = await tg('getChatMember', { chat_id: '@' + CHANNEL, user_id: user });
+  const d = await r?.json().catch(() => null) as { ok: boolean; result?: Member; description?: string } | null;
+  if (!d) return null;
+  if (!d.ok) return /user not found|participant_id_invalid|user_id_invalid/i.test(d.description || '') ? false : null;
+  const yes = joined(d.result);
+  if (yes) seen.set(user, Date.now() + 10 * 60000); else seen.delete(user);
+  return yes;
+}
+/** Obuna so'raladi. Nima uchun kelgani saqlanadi: obuna bo'lgach qaytadan tugma bosmaydi */
+async function askJoin(chat: number, payload: string): Promise<boolean> {
+  const { data: old } = await db.from('tg_gate').select('message_id').eq('chat_id', chat).maybeSingle();
+  const { error } = await db.from('tg_gate').upsert({ chat_id: chat, payload: payload.slice(0, 64), message_id: null, created_at: new Date().toISOString() });
+  if (error) return false;
+  const r = await tg('sendMessage', { chat_id: chat, parse_mode: 'HTML', disable_web_page_preview: true,
+    text: '📢 <b>Avval kanalimizga obuna bo‘ling</b>\n\nPastdagi tugmani bosib qo‘shiling. Obuna bo‘lishingiz bilan bot o‘zi davom etadi.',
+    reply_markup: { inline_keyboard: [[{ text: '📢 Kanalga obuna bo‘lish', url: CHANNEL_URL }], [{ text: '✅ Obuna bo‘ldim', callback_data: 'sub' }]] } });
+  const id = (await r?.json().catch(() => null))?.result?.message_id;
+  if (!id) return false;
+  await db.from('tg_gate').update({ message_id: id }).eq('chat_id', chat);
+  const before = (old as { message_id: number | null } | null)?.message_id;
+  if (before) await tg('deleteMessage', { chat_id: chat, message_id: before });
+  return true;
+}
+/** Obuna bo'ldi: kutib turgan ishi davom etadi. Yozuv bir marta olinadi — tugma va Telegram xabari birga kelsa ham ikki marta bajarilmaydi */
+async function passJoin(chat: number): Promise<boolean> {
+  const { data } = await db.from('tg_gate').delete().eq('chat_id', chat).select('payload,message_id');
+  const g = ((data as { payload: string; message_id: number | null }[] | null) || [])[0];
+  if (!g) return false;
+  if (g.message_id) await tg('deleteMessage', { chat_id: chat, message_id: g.message_id });
+  await onTelegram({ message: { chat: { id: chat, type: 'private' }, text: g.payload || '/start' } });
+  return true;
+}
+/** Kanal holati: setup javobida va Super Admin /holat yozganda ko'rinadi */
+async function channelState(): Promise<{ title: string | null; type: string | null; admin: boolean; error?: string }> {
+  const get = async (r: Response | null) => r ? await r.json().catch(() => null) : null;
+  const c = await get(await tg('getChat', { chat_id: '@' + CHANNEL }));
+  const me = await get(await tg('getMe', {}));
+  const m = await get(await tg('getChatMember', { chat_id: '@' + CHANNEL, user_id: me?.result?.id }));
+  return { title: c?.result?.title ?? null, type: c?.result?.type ?? null, admin: m?.result?.status === 'administrator', ...(m?.ok ? {} : { error: String(m?.description || c?.description || '').slice(0, 120) }) };
+}
+const channelLine = (admin: boolean) => admin ? `📢 Kanal obunasi: <b>yoqiq</b> (@${CHANNEL})`
+  : `⚠️ Kanal obunasi hali <b>ishlamayapti</b>. @${CHANNEL} kanalida: Administratorlar → Admin qo‘shish → shu botni tanlang → Saqlash. Keyin o‘zi yoqiladi.`;
+const admins = async () => ((await db.rpc('admin_telegram_chats')).data as (number | string)[] | null) || [];
+
 /** Botni ishga tushirish: webhook, menyu, tavsif. Hammasi joyida bo'lgandagina bot nomi bazaga yoziladi va saytda tugma chiqadi */
 async function setup() {
   const get = async (r: Response | null) => r ? await r.json().catch(() => null) : null;
@@ -173,7 +229,7 @@ async function setup() {
   if (!name) return json({ ok: false, error: 'Bot kaliti noto‘g‘ri yoki Telegram javob bermadi' }, 502);
   const hook = await get(await tg('setWebhook', {
     url: SUPABASE_URL + '/functions/v1/admin-bot', secret_token: tgSecretOf(await dbSecret(true)),
-    allowed_updates: ['callback_query', 'message'], max_connections: 40,
+    allowed_updates: ['callback_query', 'message', 'chat_member', 'my_chat_member'], max_connections: 40,
   }));
   if (!hook?.ok) return json({ ok: false, error: 'Webhook ulanmadi', telegram: hook?.description }, 502);
   await tg('setMyCommands', { commands: [
@@ -182,15 +238,18 @@ async function setup() {
     { command: 'yordam', description: 'Bot nima qiladi' },
     { command: 'stop', description: 'Xabarlarni to‘xtatish' },
   ] });
-  await tg('setMyDescription', { description: 'YETKAZ xabarlari: yangi buyurtma, tayyor taom, ariza va tarif eslatmasi.\n\nUlash: YETKAZ panelingizda “Telegramni ulash”ni bosing.' });
+  await tg('setMyDescription', { description: 'YETKAZ xabarlari: yangi buyurtma, tayyor taom, ariza va tarif eslatmasi.\n\nUlash: YETKAZ panelingizda “Telegramni ulash”ni bosing. Kanalimiz: @' + CHANNEL });
   await tg('setMyShortDescription', { short_description: 'YETKAZ — buyurtma va do‘kon xabarlari' });
   const { error } = await db.from('notify_config').update({ bot: name }).eq('id', 1);
-  return json({ ok: !error, bot: name }, error ? 500 : 200);
+  await db.from('tg_gate').delete().lt('created_at', new Date(Date.now() - 7 * 864e5).toISOString());
+  return json({ ok: !error, bot: name, channel: await channelState() }, error ? 500 : 200);
 }
 
 type Update = {
   callback_query?: { id: string; from: { id: number }; data?: string; message?: { chat: { id: number }; message_id: number; text?: string } };
   message?: { chat: { id: number; type: string }; text?: string };
+  chat_member?: { chat: { username?: string }; old_chat_member?: Member; new_chat_member?: Member };
+  my_chat_member?: { chat: { username?: string }; new_chat_member?: Member };
 };
 
 type Account = { kind: string; store: string | null };
@@ -210,8 +269,20 @@ const HELP = 'Bu <b>YETKAZ</b> boti. Yangi buyurtma, tayyor taom, ariza va tarif
 const uuidOf = (hex: string) => hex.replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5');
 
 async function onTelegram(u: Update) {
+  // Kanalga kimdir qo'shildi yoki chiqdi (bot kanalda admin bo'lsa keladi)
+  const cm = u.chat_member || u.my_chat_member;
+  if (cm) {
+    if (cm.chat.username?.toLowerCase() !== CHANNEL.toLowerCase()) return json({ ok: true });
+    if (u.my_chat_member) { const on = cm.new_chat_member?.status === 'administrator'; for (const c of await admins()) await say(c, channelLine(on)); return json({ ok: true }); }
+    const id = cm.new_chat_member?.user.id;
+    if (!id) return json({ ok: true });
+    if (joined(cm.new_chat_member)) { seen.set(id, Date.now() + 10 * 60000); await passJoin(id); } else seen.delete(id);
+    return json({ ok: true });
+  }
   const text = (u.message?.text || '').trim();
   if (u.message && u.message.chat.type !== 'private') return json({ ok: true }); // guruhda jim turadi
+  // 060: avval kanal. /stop doim ishlaydi; allaqachon ulanganlarga zakaz xabari obunasiz ham boraveradi
+  if (u.message && !/^\/stop\b/.test(text) && (await subscribed(u.message.chat.id)) === false && await askJoin(u.message.chat.id, /^\/(start|holat|ovoz|yordam)\b/.test(text) ? text : '')) return json({ ok: true });
   // Panel: "Telegramni ulash" → /start u<bir martalik kod>
   const link = /^\/start u([0-9a-f]{32})$/.exec(text)?.[1];
   if (u.message && link) {
@@ -235,6 +306,7 @@ async function onTelegram(u: Update) {
     const list = (data as Account[] | null) || [];
     await say(u.message.chat.id, list.length && /^\/(holat|start)\b/.test(text) ? '<b>Ulangan:</b>\n\n' + list.map(accLine).join('\n\n') : /^\/holat\b/.test(text) ? 'Hali ulanmagansiz. Saytda o‘z panelingizga kiring va “Telegramni ulash”ni bosing.' : HELP,
       [[{ text: 'YETKAZ’ni ochish', url: SITE_URL + '/' }]]);
+    if (/^\/holat\b/.test(text) && (await admins()).map(Number).includes(u.message.chat.id)) await say(u.message.chat.id, channelLine((await channelState()).admin));
     return json({ ok: true });
   }
   // Mijoz: buyurtma sahifasidagi "Telegramda" → /start <buyurtma kaliti>
@@ -242,7 +314,7 @@ async function onTelegram(u: Update) {
     const { data } = await db.rpc('bot_link_order', { p_token: uuidOf(text.slice(7)), p_chat: u.message.chat.id });
     const o = data as { id: number; store: string; status: string; token: string } | null;
     const over = !!o && ['YETKAZILDI', 'BEKOR', 'RAD_ETILDI'].includes(o.status);
-    const no = o ? `<b>#${String(o.id).replace(/(\d{3})$/, ' $1')}</b>` : '';
+    const no = o ? `<b>${orderNo(o.id)}</b>` : '';
     await say(u.message.chat.id, !o ? 'Buyurtma topilmadi. Saytdagi tugmani qayta bosing.'
       : over ? `Buyurtma ${no} allaqachon yakunlangan.`
       : `✅ Buyurtma ${no} • ${esc(o.store)}\n\nHolati o‘zgarsa shu yerga xabar keladi: qabul qilinganda, tayyor bo‘lib yo‘lga chiqqanda va yakunlanganda.`,
@@ -252,6 +324,12 @@ async function onTelegram(u: Update) {
 
   const q = u.callback_query;
   if (!q?.data || !q.message) return json({ ok: true });
+  if (q.data === 'sub') {
+    const yes = await subscribed(q.from.id);
+    await tg('answerCallbackQuery', { callback_query_id: q.id, ...(yes === false ? { text: 'Hali obuna bo‘lmagansiz. Avval “Kanalga obuna bo‘lish”ni bosing.', show_alert: true } : { text: 'Rahmat! Davom etamiz' }) });
+    if (yes !== false) await passJoin(q.message.chat.id);
+    return json({ ok: true });
+  }
   const [act, id] = q.data.split(':');
   if (!UUID.test(id || '')) { await tg('answerCallbackQuery', { callback_query_id: q.id, text: 'Noto‘g‘ri tugma' }); return json({ ok: true }); }
   const chat = q.message.chat.id, mid = q.message.message_id;

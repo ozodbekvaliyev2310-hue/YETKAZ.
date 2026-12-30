@@ -7,6 +7,7 @@
 // =====================================================================
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { timingSafeEqual } from 'node:crypto';
+import { no } from '../_shared/raqam.ts';
 import * as webpush from 'npm:web-push@4.0.0';
 
 const BOT_TOKEN = Deno.env.get('TELEGRAM_BOT_TOKEN') ?? '';
@@ -48,19 +49,6 @@ async function allowed(given: string): Promise<boolean> {
   return same(given, kept);
 }
 
-/** Zakaz raqami: yetkaz2023. Saytdagi src/lib/format.ts → orderCode bilan bir xil qoida: birini o'zgartirsangiz, ikkinchisini ham */
-const CODE_FROM = 100001, CODE_MUL = [3671, 37717, 377173, 3771731, 37717313], CODE_ADD = 1023;
-function orderCode(id: number): number | null {
-  let k = id - CODE_FROM;
-  if (!Number.isInteger(k) || k < 0) return null;
-  for (let t = 0; t < CODE_MUL.length; t++) {
-    const size = 9000 * 10 ** t;
-    if (k < size) return size / 9 + ((k * CODE_MUL[t] + CODE_ADD) % size);
-    k -= size;
-  }
-  return null;
-}
-const no = (id: number) => { const c = orderCode(Number(id)); return c === null ? '#' + id : 'yetkaz' + c; };
 /** Buyurtma berilgan aniq vaqt (Toshkent): 29.12.2026, 20:42 */
 const clock = (iso: string) => { const d = new Date(new Date(iso).getTime() + 5 * 36e5).toISOString(); return `${d.slice(8, 10)}.${d.slice(5, 7)}.${d.slice(0, 4)}, ${d.slice(11, 16)}`; };
 const when = (o: Payload) => o.at ? `🕒 Buyurtma vaqti: ${clock(o.at)}\n` : '';

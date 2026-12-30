@@ -3,6 +3,8 @@
  * iPhone va Chrome faqat ekranga bir marta tegilgandan keyin ovoz chiqarishga ruxsat beradi: birinchi tegishda
  * bitta audio ochiladi va keyin hamma signal o'shanda chalinadi. Ungacha kelgan signal navbatda turadi va birinchi tegishda chalinadi.
  */
+import { report } from './report';
+
 export type Tune = 'order' | 'ready' | 'ok' | 'soft' | 'welcome';
 type AC = AudioContext;
 /** [boshlanishi (s), nota (Hz), balandligi, davomi] — marimba tovushi */
@@ -21,7 +23,8 @@ let ctx: AC | null = null;
 let out: AudioNode | null = null;
 let horn: AudioNode | null = null; // qo'ng'iroq yo'li: baland, aks-sadosiz
 let ringing: OscillatorNode[] = [];
-let pending: { tune: Tune; at: number } | null = null;
+type Wait = { tune: Tune; at: number } | null;
+let pending: Wait = null;
 let armed = false, loud = false;
 const subs = new Set<() => void>();
 const tell = () => subs.forEach((f) => f());
@@ -33,9 +36,10 @@ const tell = () => subs.forEach((f) => f());
 let tag: HTMLAudioElement | null = null;
 let tagOk = false, tagTune = '';
 const wavs: Record<string, string> = {};
+let inline = false; // ba'zi ilova ichidagi brauzer blob: faylni chalmaydi — ovoz matn (data:) qilib beriladi
 const isIos = () => /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 function wav(tune: Tune | 'jim', short = false): string {
-  const key = tune + (short ? '-q' : '');
+  const key = tune + (short ? '-q' : '') + (inline ? '-d' : '');
   if (wavs[key]) return wavs[key];
   const rate = 22050, notes = tune === 'jim' ? [] : SCORE[tune].filter((n) => !short || n[0] <= 2.4), bell = tune === 'order' || tune === 'ready';
   const n = Math.ceil(rate * (Math.max(1, ...notes.map((x) => x[0] + x[3])) + 0.05)), mix = new Float32Array(n);
@@ -48,6 +52,11 @@ function wav(tune: Tune | 'jim', short = false): string {
   put(0, 'RIFF'); b.setUint32(4, 36 + n * 2, true); put(8, 'WAVE'); put(12, 'fmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true);
   b.setUint32(24, rate, true); b.setUint32(28, rate * 2, true); b.setUint16(32, 2, true); b.setUint16(34, 16, true); put(36, 'data'); b.setUint32(40, n * 2, true);
   for (let i = 0; i < n; i++) b.setInt16(44 + i * 2, Math.round(32000 * (bell ? Math.tanh(mix[i] * 1.6) : Math.max(-1, Math.min(1, mix[i] * 0.95)))), true);
+  if (inline) {
+    const u = new Uint8Array(b.buffer); let t = '';
+    for (let i = 0; i < u.length; i += 8192) t += String.fromCharCode(...u.subarray(i, i + 8192));
+    return (wavs[key] = 'data:audio/wav;base64,' + btoa(t));
+  }
   return (wavs[key] = URL.createObjectURL(new Blob([b.buffer], { type: 'audio/wav' })));
 }
 function tagPlay(tune: Tune | 'jim', short = false): Promise<void> {
@@ -59,14 +68,36 @@ function tagPlay(tune: Tune | 'jim', short = false): Promise<void> {
   session(); tagTune = tune; tag.loop = tune === 'jim' && loud; tag.src = wav(tune, short);
   return tag.play();
 }
-/** Ekranga tegilgan paytda: kutib turgan ohang shu tegishning o'zida chalinadi */
-let tagBusy = false, tagFail = 0;
+/** Brauzer shu damda ovozga ruxsat beradimi. Surish (scroll) ham "touchend" beradi, lekin ruxsat bermaydi */
+const mayPlay = () => (navigator as unknown as { userActivation?: { isActive: boolean } }).userActivation?.isActive !== false;
+const errName = (e: unknown) => (e as { name?: string } | null)?.name || '';
+let tagBusy = 0, tagFail = 0; // tagBusy — urinish boshlangan vaqt; osilib qolsa keyingi bosishda qaytadan ochiladi
+/** Ekranga bosilgan paytda: kutib turgan ohang shu bosishning o'zida chalinadi */
 function tagOpen() {
-  if (tagOk || tagBusy) return;
-  const p = pending && (pending.tune === 'welcome' || Date.now() - pending.at < 10 * 60000) ? pending : null;
-  pending = null; tagBusy = true;
-  tagPlay(p ? p.tune : 'jim').then(() => { tagOk = true; tagBusy = false; tagFail = 0; tell(); if (pending) flush(); })
-    .catch(() => { tagBusy = false; tagFail++; pending = pending || p; if (ctx?.state === 'running') flush(); });
+  if (tagOk || !mayPlay() || (tagBusy && Date.now() - tagBusy < 1200)) return;
+  const p = pending && (pending.tune === 'welcome' || Date.now() - pending.at < 10 * 60000) ? pending : tagBusy ? held : null;
+  const my = Date.now();
+  pending = null; held = p; tagBusy = my;
+  tagPlay(p ? p.tune : 'jim').then(() => {
+    if (tagBusy !== my) return;
+    tagOk = true; tagBusy = 0; tagFail = 0; held = null; tell(); if (pending) flush();
+    // "chalyapti" deydi-yu, vaqti yurmaydi: keyingi bosishda boshqa yo'l bilan ochiladi
+    const at = tag?.currentTime || 0;
+    setTimeout(() => { if (tag && tagOk && !tag.paused && !document.hidden && (tag.currentTime || 0) === 0 && at === 0) { tagOk = false; broken('jim qoldi'); pending = pending || p; tell(); } }, 1500);
+  }).catch((e) => {
+    if (tagBusy !== my) return;
+    tagBusy = 0; held = null; pending = pending || p;
+    const n = errName(e);
+    if (n === 'NotAllowedError' || n === 'AbortError') return; // ruxsat bo'lmagan: keyingi bosishda yana urinadi, xato hisoblanmaydi
+    broken(n + ' ' + ((e as { message?: string })?.message || ''));
+    if (inline && tagFail === 1) tagOpen(); else if (ctx?.state === 'running') flush();
+  });
+}
+let held: Wait = null;
+/** Brauzer bu yo'lni ochmadi: fayl boshqacha beriladi; bo'lmasa eski yo'l (Web Audio). Sababi xatolar jurnaliga yoziladi */
+function broken(why: string) {
+  tagFail++; inline = true;
+  if (tagFail === 3) report('ovoz chiqmadi', why);
 }
 
 export const soundReady = () => tagOk || ctx?.state === 'running';
@@ -137,7 +168,8 @@ export function stopTune() {
 
 function ring(tune: Tune, short = false) {
   if (tagOk) {
-    tagPlay(tune, short).catch(() => { tagOk = false; if (ctx?.state === 'running') ring(tune, short); else { pending = { tune, at: Date.now() }; tell(); } });
+    tagPlay(tune, short).catch((e) => { if (errName(e) === 'AbortError') return; tagOk = false; // boshqa ohang boshlandi yoki to'xtatildi — xato emas
+      if (ctx?.state === 'running') ring(tune, short); else { pending = { tune, at: Date.now() }; tell(); } });
     return;
   }
   const c = ctx, o = out, h = horn;
@@ -210,7 +242,7 @@ export function welcome(on: () => boolean) {
 /** Ekranga tegilganda: audioni ochadi (yoki telefon to'xtatib qo'ygan bo'lsa — qayta yoqadi) */
 function unlock() {
   try {
-    if (isIos() && tagFail < 8) { tagOpen(); if (tagOk || tagBusy) return; } // ikki ovoz birga ochilmaydi: eski iPhone bittasini o'chirib qo'yadi
+    if (isIos() && tagFail < 8) { tagOpen(); return; } // ikki ovoz birga ochilmaydi: eski iPhone bittasini o'chirib qo'yadi
     oldPhone();
     const c = open();
     if (!c) return;

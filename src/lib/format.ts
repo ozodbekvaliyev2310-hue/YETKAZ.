@@ -362,7 +362,7 @@ export const appCode = (s: { id: string; app_no?: number | null }) => '#' + (s.a
 /**
  * Zakaz raqami: yetkaz2023, yetkaz1010 — har zakazniki boshqa va ketma-ket emas. Bazadagi tartib raqamidan hisoblanadi, joy egallamaydi.
  * Birinchi 9 000 zakaz 4 xonali, keyingi 90 000 tasi 5 xonali va hokazo; hech qachon takrorlanmaydi (ko'paytuvchi hajm bilan o'zaro tub).
- * Xuddi shu qoida supabase/functions/notify/index.ts da ham bor: birini o'zgartirsangiz, ikkinchisini ham.
+ * Xuddi shu qoida supabase/functions/_shared/raqam.ts da ham bor: birini o'zgartirsangiz, ikkinchisini ham.
  */
 const CODE_FROM = 100001, CODE_MUL = [3671, 37717, 377173, 3771731, 37717313], CODE_ADD = 1023;
 export function orderCode(id: number): number | null {
