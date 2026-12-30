@@ -1072,7 +1072,6 @@ const d: Record<string, string> = {
  "Bu pul allaqachon olingan": "Бу пул аллақачон олинган",
  "{0} sizni YETKAZGO’ga taklif qildi.": "{0} сизни YETKAZGO’га таклиф қилди.",
  "keyin {0} — {1} tagacha taom": "кейин {0} — {1} тагача таом",
- "Ochilish narxi birinchi {0} ta do‘konga. Hozir ochsangiz, sizda shu narx qoladi.": "Очилиш нархи биринчи {0} та дўконга. Ҳозир очсангиз, сизда шу нарх қолади.",
  "1 oy bepul olish": "1 ой бепул олиш",
  "2 ta do‘kon olib keling": "2 та дўкон олиб келинг",
  "2 ta do‘kon olib keling: 1 oy bepul": "2 та дўкон олиб келинг: 1 ой бепул",

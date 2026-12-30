@@ -703,7 +703,7 @@ Arizada va Do‘kon sozlamalarida har tuman qatorida “Mahallani tanlash” bor
 
 ## 60. Video qo‘llanma
 - “Do‘kon ochish” (Tariflar) va “Do‘kon ochish” sahifalarida karta turadi (`components/GuideVideo.tsx`). Ixtiyoriy: bosilmaguncha video yuklanmaydi. Ichida 12 ta bo‘limga o‘tish tugmasi bor.
-- Fayl: `public/qollanma/dokon-ochish-6.mp4`. Almashtirilsa raqami oshiriladi (`-4`), `GuideVideo.tsx` da nom, uzunlik va bo‘lim soniyalari yangilanadi. Tarif narxi, sinov kuni yoki joylar soni o‘zgarsa, video ham eskiradi.
+- Fayl: `public/qollanma/dokon-ochish-7.mp4`. Almashtirilsa raqami oshiriladi (`-4`), `GuideVideo.tsx` da nom, uzunlik va bo‘lim soniyalari yangilanadi. Tarif narxi, sinov kuni yoki joylar soni o‘zgarsa, video ham eskiradi.
 - Ariza oynasida har bosqich endi tepasidan ochiladi.
 
 ## 61. Jonli sayt tekshiruvi (045)
@@ -924,5 +924,8 @@ Ariza yuborilgach (`/pricing/` va `/panel/`) “Ilovani o‘rnating: yopiq bo‘
 ## 89. YETKAZGO nomi va yangi logotip (30-dekabr)
 - Logotip vektorda: `src/lib/brand.ts` (yo‘llar, `drawMark`, `drawWord` — QR, vizitka va varaq shundan chiziladi), `src/components/Brand.tsx` (`BrandMark`, `BrandWord`). Rasmlari `public/belgi*.png|svg`, ulashish rasmi `public/ulashish.png`. Rasm almashsa fayl nomini ham almashtiring, telefonlar eskisini saqlab qoladi.
 - Hamma ko‘rinadigan joyda nom YETKAZGO; zakaz raqami `yetkaz1234`, xotira kalitlari `yetkaz_…` va GitHub nomi eskicha.
-- Video qo‘llanma yangi 3 panel bilan qayta olindi (`dokon-ochish-6.mp4`, 3:55).
+- Video qo‘llanma yangi 3 panel bilan qayta olindi (`dokon-ochish-7.mp4`, 3:55).
 - Sayt doim oq: `color-scheme: only light` (`globals.css`, `layout.tsx`, `sw.js`). iOS va Android brauzerlari qora rejimda saytni o‘zicha qoraytirmaydi. Olib tashlanmasin.
+
+## 90. Oylik narx doim 199 000 (068, 31-dekabr)
+- 299 000, chizilgan narx va “birinchi 50 ta do‘kon” qoidasi olib tashlandi (`settings.launch_closed_at` to‘ldirildi, §85 dagi narx almashishi ishlamaydi). Narx faqat “7” → tarif narxlaridan o‘zgaradi. 2 ta do‘kon olib kelsa 1 oy bepul — qoldi.

@@ -29,8 +29,6 @@ import { DeliveryEditor, LocationPicker, type DeliveryValue, type LocValue } fro
 
 function PricingInner() {
   const { plans, settings, session, profile, ready, ask, toast } = useApp();
-  // 065: ochilish narxi. Joylar tugagach narx rostdan 299 000 bo'ladi va chizilgan narx yo'qoladi
-  const full = settings.full_price || 0, deal = !!settings.launch_left && full > (monthlyPlan(plans)?.price || Infinity);
   const seats = settings.trial_left; // qolgan bepul joylar; undefined — hali noma'lum
   const router = useRouter();
   const [myStore, setMyStore] = useState<Store | null | undefined>(undefined);
@@ -188,9 +186,8 @@ function PricingInner() {
                 {pl.is_trial && !gratis && <span className={'badge ' + (shut ? 'badge-amber' : 'badge-green')}>{shut ? 'Keyingi navbat' : 'Hozir ochiq'}</span>}
                 {featured && <span className="badge badge-solid">Sinovdan keyin</span>}
               </div>
-              {featured && deal && <div className="plan-old"><s className="tabular">{fmt(full)}</s><span className="badge badge-green tabular">−{fmt(full - pl.price)}</span></div>}
               <div className="tabular plan-price">{pr.amount}{pr.per && <small> {pr.per}</small>}</div>
-              <p style={{ fontSize: 13, color: 'var(--muted)' }}>{gratis && settings.trial_slots ? tf('Faqat birinchi {0} ta do‘konga: 7 kun to‘liq ishlab ko‘ring, to‘lovsiz. Bitta raqamga 1 marta.', settings.trial_slots) : pl.description}{featured && deal && <><br />{tf('Ochilish narxi birinchi {0} ta do‘konga. Hozir ochsangiz, sizda shu narx qoladi.', settings.launch_slots)}</>}</p>
+              <p style={{ fontSize: 13, color: 'var(--muted)' }}>{gratis && settings.trial_slots ? tf('Faqat birinchi {0} ta do‘konga: 7 kun to‘liq ishlab ko‘ring, to‘lovsiz. Bitta raqamga 1 marta.', settings.trial_slots) : pl.description}</p>
               <div className="plan-feats col g-2">
                 {pl.is_custom ? (
                   <>
