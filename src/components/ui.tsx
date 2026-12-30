@@ -51,10 +51,7 @@ export function Loader({ kind = 'page' }: { kind?: LoaderKind }) {
     <div className="skel" role="status" aria-busy="true" aria-label="Yuklanmoqda">
       {kind === 'store' && (
         <div className="col g-4">
-          <div className="sk sk-line w20" />
-          <div className="sk sk-hero" />
-          <div className="sk sk-line w80" />
-          <div className="sk-info">{[0, 1, 2, 3].map((i) => <div key={i} className="sk sk-box" />)}</div>
+          <div className="sk sk-title" />
           <div className="row g-2">{[0, 1, 2].map((i) => <div key={i} className="sk sk-chip" />)}</div>
           <SkProds n={4} />
         </div>

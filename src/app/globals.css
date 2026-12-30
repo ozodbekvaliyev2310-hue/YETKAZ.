@@ -2308,3 +2308,42 @@ html:not([lang="uz"]) .panel-ttl { white-space: normal; line-height: 1.2; }
 @media (max-width: 340px) { .mnav-item { font-size: 10px; } }
 /* Telefonda asosiy tugma birinchi turadi */
 @media (max-width: 640px) { .wz-acts { display: flex; flex-direction: column-reverse; } }
+
+/* 066 (egasi tanlagan A ko'rinishlar): bitta katta zakaz */
+.oc.one { padding: 18px 16px; gap: 14px; } .oc.one .oi-t strong { font-size: 19px; line-height: 1.3; } .oc.one .oi-t span, .oc.one .oi-sum { font-size: 16px; }
+.oc-one { display: flex; flex-direction: column; gap: 4px; } .oc-one strong { font-size: 30px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; } .oc-one span { font-size: 16px; line-height: 1.4; color: var(--ink-2); overflow-wrap: anywhere; }
+.panel-shell .oc.one .oc-main { flex-direction: column-reverse; } .panel-shell .oc.one .oc-main .btn { width: 100%; flex: none; min-height: 54px; font-size: 17px; } .panel-shell .oc.one .oc-main .btn-primary { min-height: 64px; font-size: 20px; order: 1; }
+.oc.one > .oc-more { border-top: 0; justify-content: center; padding-top: 0; } .oc.one .oc-more button { font-size: 16px; min-height: 48px; }
+.oc-det { border-top: 1px solid var(--line); } .oc-det summary { min-height: 48px; display: flex; align-items: center; font-size: 16px; font-weight: 700; color: var(--ink-2); cursor: pointer; } .oc-det[open] { display: flex; flex-direction: column; gap: 12px; }
+.oc-queue { display: flex; flex-direction: column; gap: 8px; } .oc-queue h3 { font-size: 16px; font-weight: 750; color: var(--ink-2); }
+.oc-q { display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px; text-align: left; } .oc-q span { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; } .oc-q strong { font-size: 16px; overflow-wrap: anywhere; } .oc-q small { font-size: 13.5px; color: var(--muted); } .oc-q b { white-space: nowrap; font-size: 15px; }
+.oc-ring { width: 100%; display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 10px 14px; border-radius: 14px; background: var(--green-hover); color: #fff; text-align: left; } .oc-ring span { flex: 1; font-size: 17px; font-weight: 750; } .oc-ring b { padding: 9px 14px; border-radius: 10px; background: #fff; color: var(--green-text); font-size: 15px; }
+/* Panelda yozuv va tugmalar kattaroq */
+@media (max-width: 860px) {
+  .panel-shell .panel-body { font-size: 16px; } .panel-shell .panel-lbl > span { font-size: 13px; }
+  .panel-shell .btn { font-size: 16px; min-height: 48px; } .panel-shell .btn-sm { font-size: 15px; min-height: 44px; height: auto; } .panel-shell .btn-xs { font-size: 15px; min-height: 44px; height: auto; min-width: 44px; padding: 0 12px; }
+  .panel-shell .field-label { font-size: 15px; } .panel-shell .hint, .panel-shell .notice { font-size: 15px !important; line-height: 1.5; } .panel-shell .chip { font-size: 15px; min-height: 44px; }
+  .panel-shell .kpi span { font-size: 14px; } .panel-shell .kpi strong { font-size: 26px; } .panel-shell .input, .panel-shell .select { font-size: 17px; min-height: 48px; }
+  .panel-shell .hub strong { font-size: 17px; } .panel-shell .hub small, .panel-shell .hub span { font-size: 14.5px; }
+  .panel-shell .pr-main strong { font-size: 17px; } .panel-shell .pr-main small { font-size: 14px; } .panel-shell .pr-main b { font-size: 16.5px; } .panel-shell .so-btn span { font-size: 15.5px; } .panel-shell .so-btn small { font-size: 13.5px; }
+  .panel-shell .oc-who strong, .panel-shell .oc-who a, .panel-shell .kr-body strong { font-size: 16.5px; } .panel-shell .oc-who small, .panel-shell .oc-head div span, .panel-shell .oc-tip, .panel-shell .kr-body span, .panel-shell .kr-meta { font-size: 15px; } .panel-shell .oc-sum { font-size: 16px; }
+  .panel-shell .kr-main { min-height: 60px; font-size: 19px; }
+}
+.panel-shell .pf-more { border: 1px solid var(--line); border-radius: 14px; padding: 0 14px; } .panel-shell .pf-more > summary { min-height: 52px; display: flex; align-items: center; font-weight: 700; cursor: pointer; } .panel-shell .pf-more[open] { padding-bottom: 14px; }
+/* Birinchi marta yo'l ko'rsatish */
+.tour { padding: 16px; border: 2px solid var(--role, var(--green)); display: flex; flex-direction: column; gap: 4px; margin-bottom: 14px; } .tour small { font-size: 14px; color: var(--muted); font-weight: 700; } .tour strong { font-size: 20px; font-weight: 800; } .tour p { font-size: 16.5px; line-height: 1.45; } .tour-b { display: flex; align-items: center; gap: 14px; margin-top: 10px; } .tour-b .btn { flex: 1; }
+.panel-btn.tour-on { outline: 3px solid var(--role, var(--green)); outline-offset: -3px; border-radius: 12px; animation: tour-p 1.4s ease-in-out infinite; } @keyframes tour-p { 50% { outline-color: transparent; } } @media (prefers-reduced-motion: reduce) { .panel-btn.tour-on { animation: none; } }
+/* Do'kon sahifasi: ixcham bosh qism, menyu birinchi ekranda */
+.rs-top .rs-id { flex-direction: row; align-items: center; text-align: left; gap: 10px; padding: 12px; margin-top: 0; }
+.rs-top .cover-back { position: static; flex: none; width: 40px; height: 44px; box-shadow: none; background: none; display: inline-flex; align-items: center; justify-content: center; margin-left: -6px; }
+.rs-top .rs-logo { flex: none; width: 52px; height: 52px; border-radius: 14px; border: 0; font-size: 18px; box-shadow: none; }
+.rs-name { flex: 1; min-width: 0; } .rs-top .rs-id h1 { font-size: 19px; margin-top: 0; } .rs-top .rs-state { display: flex; justify-content: flex-start; flex-wrap: wrap; gap: 2px 10px; margin-top: 2px; font-size: 14px; } .rs-state .on { color: var(--green-text); } .rs-state .off { color: var(--red); } .rs-star { display: inline-flex; align-items: center; gap: 3px; color: #8A4B04; font-weight: 700; } .rs-top .rs-ship { font-size: 14px; color: var(--ink-2); margin-top: 1px; }
+.rs-top .rs-fav { position: static; flex: none; }
+.rs-top .rs-acts { grid-template-columns: repeat(4, auto); gap: 6px; padding: 8px 10px; } .rs-top .rs-acts .btn, .rs-top .door-mini { position: static; min-height: 44px; font-size: 13px; padding: 0 4px; gap: 4px; justify-content: center; border-radius: 12px; font-weight: 700; }
+.rs-where { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 8px 8px 14px; } .rs-where .btn { flex: none; min-height: 44px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.rs-top .rs-id { gap: 8px; } .rs-top .cover-back { width: 34px; } .rs-top .rs-state { font-size: 13.5px; } .rs-top .rs-state b, .rs-top .rs-star { white-space: nowrap; } .rs-top .rs-ship { font-size: 13.5px; }
+@media (max-width: 380px) { .rs-top .rs-logo { width: 46px; height: 46px; } .rs-top .rs-state, .rs-top .rs-ship { font-size: 12.5px; } }
+.oc-det > summary, .pf-more > summary { list-style: none; justify-content: space-between; gap: 10px; } .oc-det > summary::-webkit-details-marker, .pf-more > summary::-webkit-details-marker { display: none; }
+.oc-det > summary::after, .pf-more > summary::after { content: ''; flex: none; width: 9px; height: 9px; margin-right: 4px; border: solid currentColor; border-width: 0 2.2px 2.2px 0; transform: translateY(-2px) rotate(45deg); transition: transform .15s; } .oc-det[open] > summary::after, .pf-more[open] > summary::after { transform: translateY(2px) rotate(225deg); }
+.rs-top .rs-fav { margin-right: -8px; } .rs-top .rs-ship { text-wrap: balance; } @media (min-width: 381px) and (max-width: 480px) { .rs-top .rs-ship { font-size: 13px; } }

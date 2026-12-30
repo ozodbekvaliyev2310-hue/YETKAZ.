@@ -1,7 +1,7 @@
 'use client';
 
 import { fold, lotin } from '@/lib/search';
-import { tf, tj } from '@/lib/i18n';
+import { tf, tj, tr } from '@/lib/i18n';
 import { mapAddress } from '@/lib/address';
 import Link from 'next/link';
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -195,6 +195,10 @@ function StoreInner() {
   const mapLink = isPinned(store.lat, store.lng, districts.find((d) => d.region_id === store.region_id && d.name === store.district)) ? pointOn(store.lat, store.lng) : 'https://yandex.uz/maps/?text=' + encodeURIComponent([regionName, store.district, store.mfy, mapAddress(store.address)].filter(Boolean).join(', '));
   const approx = locSaved === false; // manzil hali belgilanmagan (masalan QR orqali birinchi kirish)
 
+  // Bitta qator: yetkazish narxi va tayyorlanish vaqti
+  const shipFee = !approx && quote.status === 'ok' ? quote.fee : oneFee;
+  const shipLine = [shipFee === null || shipFee === undefined || quote.status === 'off' ? '' : shipFee ? tf('Yetkazish {0}', fmt(shipFee)) : tr('Bepul yetkazish'), store.prep_minutes ? tf('~{0} daq', store.prep_minutes) : ''].filter(Boolean).join(' • ');
+
   const areaNames = (store.delivery_areas || []).map((a) => districts.find((d) => d.id === a.district_id)?.name).filter(Boolean).join(', ');
 
   const here = panelHere(profile, store);
@@ -202,29 +206,26 @@ function StoreInner() {
 
   return (
     <div className="col g-5">
+      {/* Egasi tanlagan A ko'rinish (30-dekabr): do'kon ma'lumoti ixcham, menyu birinchi ekranda */}
       <section className="card rs-top">
-        <div className="media-cover rs-cover">
-          <Link href="/" className="cover-back" aria-label="Orqaga"><TIcon name="chevron-left" size={22} sw={2.2} /></Link>
-          <FavButton s={store} className="cover-fav" />
-          <Img eager src={store.banner_url} alt={store.name} fallback={storeCover(store.name, store.category)} />
-        </div>
         <div className="rs-id">
-          <StoreDoor mini store={store} />
+          <Link href="/" className="cover-back" aria-label="Orqaga"><TIcon name="chevron-left" size={22} sw={2.2} /></Link>
           {store.logo_url
             ? <Img src={store.logo_url} alt="" fallback={storeArt(store.name, store.category)} className="rs-logo" />
             : <span className="rs-logo">{monogram(store.name)}</span>}
-          <h1>{store.name}</h1>
-          <p>{[store.category, store.district].filter(Boolean).join(' • ')}</p>
-          {store.phone && <a className="rs-tel tabular" href={'tel:' + store.phone}><TIcon name="phone" size={15} sw={2.2} />{prettyPhone(store.phone)}</a>}
-          <div className="rs-state">
-            <span className={'badge ' + (open ? 'badge-green' : 'badge-red')}>{open ? tf('Ochiq • {0}', todayHours(store)) : nextOpenLabel(store)}</span>
-            {store.rating_count ? <span className="badge badge-amber tabular"><TIcon name="star" size={13} sw={2.2} />{ratingLabel(store)}</span> : null}
+          <div className="rs-name">
+            <h1>{store.name}</h1>
+            <p className="rs-state"><b className={open ? 'on' : 'off'}>{open ? tf('Ochiq • {0}', todayHours(store)) : nextOpenLabel(store)}</b>
+              {store.rating_count ? <span className="rs-star tabular"><TIcon name="star" size={13} sw={2.2} />{ratingLabel(store)}</span> : null}</p>
+            {shipLine && <p className="rs-ship">{shipLine}</p>}
           </div>
+          <FavButton s={store} className="rs-fav" />
         </div>
         <div className="rs-acts">
           <a className="btn btn-outline" href={'tel:' + store.phone} aria-label={tf('Qo‘ng‘iroq: {0}', prettyPhone(store.phone))}>{tj('{0}Qo‘ng‘iroq', <TIcon name="phone" size={18} sw={2} />)}</a>
           <button type="button" className="btn btn-outline" onClick={() => setFront(true)}>{tj('{0}Manzil', <TIcon name="map-pin" size={18} sw={2} />)}</button>
-          <button type="button" className="btn btn-outline" onClick={() => setQr(true)}>{tj('{0}QR kod', <TIcon name="qrcode" size={18} sw={2} />)}</button>
+          <button type="button" className="btn btn-outline" onClick={() => setQr(true)}>{tj('{0}QR', <TIcon name="qrcode" size={18} sw={2} />)}</button>
+          <StoreDoor mini store={store} />
         </div>
       </section>
 
@@ -247,15 +248,13 @@ function StoreInner() {
         </div>
       )}
 
-      {store.description && <p style={{ fontSize: 13.5, color: 'var(--muted)' }}>{store.description}</p>}
       {!open && total > 0 && <div className="notice">Hozir yopiq. Taomlarni savatga solib qo‘yishingiz mumkin.</div>}
       <LoyaltyNote info={loyalty} />
-      {store.pickup_enabled && <div className="co-ready" role="note"><TIcon name="building-store" size={18} sw={2} /><span><strong>{quote.status === 'off' ? 'Bu do‘kondan o‘zingiz olib ketasiz' : 'O‘zingiz olib ketsangiz ham bo‘ladi'}</strong><small>Yetkazish puli yo‘q. Savatda tanlaysiz</small></span></div>}
       {total > 0 && quote.status === 'off' && !store.pickup_enabled && <div className="notice red">Bu do‘kon hozir yetkazib bermayapti. Hozircha buyurtma berib bo‘lmaydi.</div>}
       {total > 0 && approx && quote.status !== 'off' && (
-        <div className="notice between wrap g-2">
-          <span>{oneFee === null ? 'Yetkazish narxi manzilingizga qarab hisoblanadi.' : oneFee ? tf('Yetkazish {0}. Aniq manzilingizni belgilang.', fmt(oneFee)) : 'Bepul yetkazish. Aniq manzilingizni belgilang.'}</span>
-          <button type="button" className="btn btn-primary btn-sm" onClick={() => setLocOpen(true)}>Manzilimni belgilash</button>
+        <div className="notice rs-where">
+          <span>{oneFee === null ? 'Yetkazish narxi manzilga qarab.' : 'Aniq manzilingizni belgilang.'}</span>
+          <button type="button" className="btn btn-primary btn-sm" onClick={() => setLocOpen(true)}>Belgilash</button>
         </div>
       )}
       {total > 0 && !approx && quote.status === 'ok' && quote.partial && (
@@ -270,18 +269,18 @@ function StoreInner() {
         </div>
       )}
 
-      <h2 className="rs-menu">{tj('Menyu{0}', total > 0 ? <span className="tabular">{tj('{0} ta', total)}</span> : null)}</h2>
+      <h2 className="sr-only">{tj('Menyu{0}', total > 0 ? <span className="tabular">{tj('{0} ta', total)}</span> : null)}</h2>
       {!(bundle && total === 0) && (
       <div className={layout ? 'lay-cats-bar' : 'sticky-cats'}>
         <div className="between wrap g-2">
-          {layout !== 'A' && <div className="row g-2 no-scrollbar" style={layout === 'B' ? { flexWrap: 'wrap' } : { overflowX: 'auto', flexWrap: 'nowrap', maxWidth: '100%' }}>
+          {layout !== 'A' && <div className="row g-2 no-scrollbar" style={{ overflowX: 'auto', flexWrap: 'nowrap', maxWidth: '100%' }}>
             {cats.map((c) => (
               <button key={c} type="button" className={'chip' + (cat === c ? ' active' : '')} onClick={() => setCat(c)}>
                 {c === 'Barchasi' ? 'Hammasi' : c} {total > 0 && <span className="chip-count tabular">{c === 'Barchasi' ? total : catCounts[c]}</span>}
               </button>
             ))}
           </div>}
-          <input className="input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Menyudan qidirish..." aria-label="Menyudan qidirish" style={{ height: 44 }} />
+          {(total > 8 || q) && <input className="input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Menyudan qidirish..." aria-label="Menyudan qidirish" style={{ height: 44 }} />}
         </div>
       </div>
       )}
@@ -298,6 +297,8 @@ function StoreInner() {
       )}
       {!waiting && !err && end && list.length === 0 && (total > 0 || q.trim()) && <Empty>{q.trim() ? tf('“{0}” bo‘yicha taom topilmadi.', q.trim()) : 'Ushbu bo‘limda taom yo‘q.'}</Empty>}
       {bundle && <LoadMore onMore={() => (whole ? setShown((n) => n + PAGE) : loadPage(products.length === 0))} busy={!whole && busy} done={end} error={whole ? null : err} label="Yana taomlar" />}
+      {store.pickup_enabled && <div className="co-ready" role="note"><TIcon name="building-store" size={18} sw={2} /><span><strong>{quote.status === 'off' ? 'Bu do‘kondan o‘zingiz olib ketasiz' : 'O‘zingiz olib ketsangiz ham bo‘ladi'}</strong><small>Yetkazish puli yo‘q. Savatda tanlaysiz</small></span></div>}
+      {store.description && <p style={{ fontSize: 13.5, color: 'var(--muted)' }}>{store.description}</p>}
       <QrModal kit={!!here} store={store} open={qr} onClose={() => setQr(false)} />
     </div>
   );

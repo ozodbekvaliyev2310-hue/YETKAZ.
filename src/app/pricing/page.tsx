@@ -301,7 +301,7 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
       const se = scheduleError(schedule); if (se) return se;
     }
     if (step === 3) {
-      if (!f.banner) return 'Muqova suratini yuklang — mijozlar birinchi shuni ko‘radi';
+      if (!f.banner) return 'Muqova suratini yuklang — bosh sahifada do‘koningiz rasmi bo‘ladi';
       if (!f.storefront) return 'Do‘kon kirish suratini yuklang — mijozlar va kuryer do‘konni shu bilan topadi';
     }
     if (step === 4) { const de = deliveryProblem(f.dl, districts, true); if (de) return de; }
@@ -428,7 +428,7 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
   else if (step === 3) body = (
     <div className="col g-4">
       <p className="hint">Rasmni tanlaganda joylash oynasi ochiladi: suring, kattalashtiring, “Tayyor”ni bosing. Ramkada ko‘ringani saytda chiqadi.</p>
-      <ImagePicker label="Muqova surati *" hint="Eng chiroyli taomingiz yoki zal — sahifa tepasida turadi" tip="Pastki o‘rtasida logo turadi — muhim narsa tepada qolsin." ratio="16 / 7" value={f.banner} fallback={svgFallback('Muqova')}
+      <ImagePicker label="Muqova surati *" hint="Eng chiroyli taomingiz yoki zal. Bosh sahifada ko‘rinadi" ratio="16 / 7" value={f.banner} fallback={svgFallback('Muqova')}
         upload={(file) => track(uploadToImages(appFolder, file, 'banner'))} onChange={(banner) => set({ banner })} />
       <ImagePicker label="Do‘kon kirish surati *" hint="Kirish eshigi va peshlavha. Kuryer va mijoz shu bilan topadi." ratio="4 / 3" value={f.storefront} fallback={svgFallback('Kirish surati')}
         upload={(file) => track(uploadToImages(appFolder, file, 'storefront'))} onChange={(storefront) => set({ storefront })} />

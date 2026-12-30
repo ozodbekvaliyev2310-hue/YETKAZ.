@@ -38,7 +38,7 @@ export function FirstSteps({ store, onGo }: { store: Store; onGo: (section: stri
     { k: 'taom', ok: menu >= DISHES, title: tf('Kamida {0} ta taom qo‘shing', DISHES), text: menu ? tj('Hozir {0} ta bor', menu) : 'Nomi, narxi va rasmi', action: go('products') },
     { k: 'narx', ok: store.delivery_fee !== null || (store.delivery_areas || []).some((a) => a.fee !== null && a.fee !== undefined), title: 'Yetkazish narxini yozing', text: 'Busiz mijoz buyurtma bera olmaydi', action: go('yetkaz') },
     { k: 'qr', ok: took || !!store.qr_done?.length, title: 'QR kodni yuklab oling', text: 'Eshik, kassa va stollarga qo‘yasiz', action: <button type="button" className="btn btn-outline btn-sm" onClick={() => setQr(true)}>Ochish</button> },
-    { k: 'muqova', ok: !!store.banner_url, title: 'Muqova rasmini qo‘ying', text: 'Mijozlar birinchi shuni ko‘radi', action: go('rasm') },
+    { k: 'muqova', ok: !!store.banner_url, title: 'Muqova rasmini qo‘ying', text: 'Bosh sahifada do‘koningiz rasmi bo‘ladi', action: go('rasm') },
     { k: 'logo', ok: !!store.logo_url, title: 'Logo qo‘ying', text: 'Do‘kon sahifangizda nom ustida turadi', action: go('rasm') },
     { k: 'ovoz', ok: sound, title: 'Zakaz ovozini ulang', text: 'Yangi zakazda telefon jiringlaydi', action: go('xabar') },
   ];

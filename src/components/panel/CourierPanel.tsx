@@ -11,6 +11,7 @@ import { Empty, ErrorBox, Loader } from '../ui';
 import { TIcon } from '../Icons';
 import { RouteLink } from '../RouteLink';
 import { AlertSetup } from './AlertSetup';
+import { PanelTour } from './PanelTour';
 import { NotifyToggle } from './NotifyToggle';
 import Link from 'next/link';
 import { SoundButton } from '../OrderBell';
@@ -156,6 +157,7 @@ export function CourierPanel({ me, tab, setTab, onCounts }: { me: Profile; tab: 
 
   return (
     <div className="col g-3">
+      {tab === 'free' && <PanelTour who="kuryer" />}
       {tab !== 'free' && cash && cash.amount > 0 && <div className="card cb-mine"><span>Do‘konga topshirasiz (naqd)</span><strong className="tabular">{fmt(cash.amount)}</strong><small>{tj('{0} ta zakaz. Pulni bergach, do‘kon “Oldim”ni bosadi va bu summa nolga tushadi.', cash.orders)}</small></div>}
       {tab === 'free' && !free.length && <AlertSetup place="top" courier />}
 

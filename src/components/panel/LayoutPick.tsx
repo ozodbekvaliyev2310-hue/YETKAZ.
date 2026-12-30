@@ -7,8 +7,8 @@ import { suggestLayout } from '@/lib/prep';
 import type { Store, StoreLayout } from '@/lib/types';
 
 const KINDS: { k: StoreLayout; title: string; sub: string; n: number }[] = [
-  { k: 'A', title: 'Katta rasm, qatorda 1 ta', sub: 'Do‘kon va oshxonaga', n: 2 },
-  { k: 'B', title: 'Qatorda 2 ta', sub: 'Do‘konga, bo‘limlari bilan', n: 4 },
+  { k: 'A', title: 'Katta rasm, qatorda 1 ta', sub: 'Rasm katta, taom kam bo‘lsa', n: 2 },
+  { k: 'B', title: 'Qatorda 2 ta', sub: 'Ko‘p taom birdan ko‘rinadi', n: 4 },
 ];
 
 /** Ikki rasmli tugma: mijoz do'kon sahifasida nimani ko'rishi chizib qo'yilgan */
@@ -47,7 +47,7 @@ export function LayoutCard({ store, onSaved }: { store: Store; onSaved: () => vo
   return (
     <section className="card col g-3 lay-box">
       <strong>Mahsulotlar mijozga qanday ko‘rinsin?</strong>
-      <LayoutPick value={v} suggest={suggestLayout(store.category)} onChange={setV} />
+      <LayoutPick value={v} suggest={suggestLayout()} onChange={setV} />
       <p className="hint">Mahsulotlar, rasmlar va bo‘limlar o‘chmaydi. Istalgan payt qaytarasiz.</p>
       {v !== (store.layout || null) && <button type="button" className="btn btn-primary" disabled={busy} onClick={go}>{busy ? 'Saqlanmoqda...' : 'Saqlash'}</button>}
     </section>

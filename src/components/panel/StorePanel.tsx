@@ -77,7 +77,11 @@ export function OrdersBoard({ store, onNewCount }: { store: Store; onNewCount?: 
   const [reason, setReason] = useState('');
   const [busyId, setBusyId] = useState<number | null>(null);
   const [bad, setBad] = useState('');
+  const [focus, setFocus] = useState<number | null>(null); // navbatdan tanlangan zakaz
+  const [rest, setRest] = useState(false); // ikki marta tez bosilsa keyingi bosqich bexosdan bosilmasin
+  const picked = useRef(false); // bo'limni odam o'zi tanladi
 
+  const gen = useRef(0); // sekin internetda eski bo'lim javobi yangisining ustiga tushmasin
   // Sonlar serverda hisoblanadi — buyurtma ko'p bo'lsa ham hammasi yuklanmaydi
   const loadCounts = useCallback(async () => {
     const { data } = await supabase.rpc('order_counts', { p_store: store.id });
@@ -85,9 +89,10 @@ export function OrdersBoard({ store, onNewCount }: { store: Store; onNewCount?: 
     const c = data as Counts;
     setCounts(c);
     onNewCount?.(c.new);
+    // Yangisi yo'q, lekin ishdagisi bor: panel ochilganda darrov o'sha ko'rinadi
+    if (!picked.current) { picked.current = true; if (!c.new && c.work) { gen.current++; setOrders(null); setFilter('work'); } }
   }, [store.id, onNewCount]);
 
-  const gen = useRef(0); // sekin internetda eski bo'lim javobi yangisining ustiga tushmasin
   const load = useCallback(async (quiet = false) => {
     const my = ++gen.current;
     const t = q.trim();
@@ -122,11 +127,18 @@ export function OrdersBoard({ store, onNewCount }: { store: Store; onNewCount?: 
     return () => { supabase.removeChannel(ch); clearInterval(t); };
   }, [store.id, refresh]);
 
+  /** Qabul qilingan zakaz ko'zdan yo'qolmaydi: boshqa yangisi bo'lmasa, keyingi tugmasi shu joyda chiqadi */
+  const follow = (o: Order, s: OrderStatus) => {
+    setRest(true); setTimeout(() => setRest(false), 900);
+    if (o.status !== 'YANGI') return;
+    if (s === 'TASDIQLANDI' && filter === 'new' && !q && (orders || []).every((x) => x.id === o.id)) { setFocus(o.id); goto('work'); } else setFocus(null);
+  };
   const setStatus = async (o: Order, s: OrderStatus, r?: string) => {
     setBusyId(o.id);
     const { error } = await supabase.rpc('set_order_status', { p_order_id: o.id, p_status: s, p_reason: r ?? null });
     setBusyId(null);
     if (error) { toast(errText(error), 'error'); refresh(); return false; }
+    follow(o, s);
     toast(orderNo(o.id) + ' → ' + tr(s === 'RAD_ETILDI' && o.pickup && o.status === 'TAYYOR' ? 'Kelmadi' : s === 'RAD_ETILDI' && o.status === 'ON_THE_WAY' ? 'Mijoz olmadi' : statusOf(o, s)));
     refresh(); window.dispatchEvent(new Event(ORDER_DONE));
     return true;
@@ -136,7 +148,7 @@ export function OrdersBoard({ store, onNewCount }: { store: Store; onNewCount?: 
     setBusyId(o.id);
     const { error } = await supabase.rpc('confirm_call', { p_order_id: o.id });
     setBusyId(null);
-    if (error) toast(errText(error), 'error'); else toast(orderNo(o.id) + ' → ' + STATUS_LABEL.TASDIQLANDI);
+    if (error) toast(errText(error), 'error'); else { follow(o, 'TASDIQLANDI'); toast(orderNo(o.id) + ' → ' + STATUS_LABEL.TASDIQLANDI); }
     refresh(); window.dispatchEvent(new Event(ORDER_DONE));
   };
   const release = async (o: Order) => {
@@ -176,42 +188,14 @@ export function OrdersBoard({ store, onNewCount }: { store: Store; onNewCount?: 
     else toast(tf('Buyurtma yopildi. {0}', (where === 'all' ? 'Raqam hamma do‘konda bloklandi' : where === 'store' ? 'Raqam do‘koningizda bloklandi' : 'Raqam belgilandi')));
     refresh();
   };
+  // Bitta katta zakaz (egasi tanlagan A ko'rinish): yangi va ishdagi zakazlar bittadan, qolgani navbatda
+  const one = (filter === 'new' || filter === 'work') && !q.trim();
+  const now = one ? orders?.find((o) => o.id === focus) || orders?.[0] : undefined;
+  const queue = one ? (orders || []).filter((o) => o.id !== now?.id) : [];
   const isNew = (o: Order) => o.status === 'YANGI' && needCall.includes(o.id);
 
-  const tabs: [OFilter, string, number][] = [['new', 'Yangilar', counts.new], ['work', 'Jarayonda', counts.work], ['done', 'Tugagan', counts.done]];
-
-  return (
-    <div className="col g-3">
-      <div className="kpi-row">
-        {tabs.map(([k, l, n]) => (
-          <button key={k} type="button" className={'kpi' + (filter === k ? ' active' : '')} onClick={() => goto(k)} aria-pressed={filter === k}>
-            <span>{l}</span><strong className="tabular" style={{ color: k === 'new' && n ? 'var(--green)' : undefined }}>{n}</strong>
-          </button>
-        ))}
-      </div>
-      {(q || filter === 'done' || counts.new + counts.work > 5) && <input className="input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Qidirish: yetkaz2023, telefon yoki ism" aria-label="Buyurtma qidirish" />}
-      {!!counts.refund && filter !== 'refund' && (
-        <div className="notice red oc-call"><span>{tj('{0} ta yopilgan zakazda pulni mijozga qaytarish kerak.', counts.refund)}</span><button type="button" className="btn btn-outline btn-sm" onClick={() => goto('refund')}>Ko‘rish</button></div>
-      )}
-      {!!counts.stuck && filter !== 'work' && (
-        <div className="notice oc-call"><span>{tj('{0} ta zakaz joyida turib qoldi. Holatini belgilang.', counts.stuck)}</span><button type="button" className="btn btn-outline btn-sm" onClick={() => goto('work')}>Ko‘rish</button></div>
-      )}
-      {!!counts.owed && filter !== 'owed' && (
-        <div className="notice oc-call"><span>{tj('{0} ta yetkazilgan zakazda karta o‘tkazmasi tasdiqlanmagan. Pul tushganini tekshiring.', counts.owed)}</span><button type="button" className="btn btn-outline btn-sm" onClick={() => goto('owed')}>Ko‘rish</button></div>
-      )}
-      {filter === 'refund' && <h3 className="oc-h">Pulni qaytarish kerak</h3>}
-      {filter === 'owed' && <h3 className="oc-h">Pul tushganini tekshiring</h3>}
-      {orders === null ? (bad ? <ErrorBox text={bad} onRetry={() => load()} /> : <Loader kind="list" />) : !orders.length ? <Empty>{q ? 'Qidiruv bo‘yicha buyurtma topilmadi.' : filter === 'new' ? 'Yangi buyurtma yo‘q. Kelsa, shu yerda chiqadi va telefon jiringlaydi.' : 'Bu bo‘limda buyurtma yo‘q.'}</Empty> : orders.map((o) => (
-        <article key={o.id} className={'card oc' + (o.status === 'YANGI' ? ' new' : '')} style={busyId === o.id ? { opacity: 0.6 } : undefined}>
-          <header className="oc-head">
-            <div><strong>{orderNo(o.id)}</strong><span>{tj('Buyurtma vaqti: {0}', dateTimeLabel(o.created_at))}</span></div>
-            <span className={'badge ' + (o.status === 'BEKOR' || o.status === 'RAD_ETILDI' ? 'badge-red' : 'badge-green')}>{statusOf(o)}</span>
-          </header>
-          {o.pickup && <span className="badge badge-ink" style={{ alignSelf: 'flex-start' }}>{tj('{0}Olib ketish — mijoz o‘zi keladi', <TIcon name="building-store" size={14} sw={2.2} />)}</span>}
-
-          <OrderItems items={o.order_items} />
-          {o.comment && <div className="notice">{tj('Izoh: {0}', <strong>{o.comment}</strong>)}</div>}
-
+  /** Kimga, qayerga va hisob: katta kartada “Batafsil” ichida, ro'yxatda ochiq */
+  const info = (o: Order) => <>
           <div className="oc-who">
             <div><TIcon name="users" size={18} sw={2} /><span><strong>{o.customer_name}</strong><a className="tabular" href={'tel:' + o.customer_phone}>{prettyPhone(o.customer_phone)}</a></span></div>
             {!o.pickup && <div><TIcon name="map-pin" size={18} sw={2} /><span><strong>{[o.district, o.mfy, o.address].filter(Boolean).join(', ')}</strong>{o.landmark ? <small>{tj('Mo‘ljal: {0}', o.landmark)}</small> : null}<RouteLink onlyExact lat={o.cust_lat} lng={o.cust_lng} region={o.region_id} district={o.district} /></span></div>}
@@ -226,6 +210,44 @@ export function OrdersBoard({ store, onNewCount }: { store: Store; onNewCount?: 
             <span className="oc-total">{tj('Jami{0}', <b className="tabular">{fmt(o.total)}</b>)}</span>
             <em className={o.payment_status === 'PAID' ? 'ok' : ''}>{PAY_LABEL[o.payment_method]} • {PAY_STATUS_LABEL[o.payment_status]}</em>
           </div>
+  </>;
+
+  const tabs: [OFilter, string, number][] = [['new', 'Yangilar', counts.new], ['work', 'Jarayonda', counts.work], ['done', 'Tugagan', counts.done]];
+
+  return (
+    <div className="col g-3">
+      <div className="kpi-row">
+        {tabs.map(([k, l, n]) => (
+          <button key={k} type="button" className={'kpi' + (filter === k ? ' active' : '')} onClick={() => { picked.current = true; setFocus(null); goto(k); }} aria-pressed={filter === k}>
+            <span>{l}</span><strong className="tabular" style={{ color: k === 'new' && n ? 'var(--green)' : undefined }}>{n}</strong>
+          </button>
+        ))}
+      </div>
+      {(q || filter === 'done' || counts.new + counts.work > 5) && <input className="input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Qidirish: yetkaz2023, telefon yoki ism" aria-label="Buyurtma qidirish" />}
+      {filter !== 'new' && counts.new > 0 && <button type="button" className="oc-ring" onClick={() => { setFocus(null); goto('new'); }}><TIcon name="bell" size={22} sw={2.2} /><span>{tj('{0} ta yangi zakaz kutyapti', counts.new)}</span><b>Ko‘rish</b></button>}
+      {!!counts.refund && filter !== 'refund' && (
+        <div className="notice red oc-call"><span>{tj('{0} ta yopilgan zakazda pulni mijozga qaytarish kerak.', counts.refund)}</span><button type="button" className="btn btn-outline btn-sm" onClick={() => goto('refund')}>Ko‘rish</button></div>
+      )}
+      {!!counts.stuck && filter !== 'work' && (
+        <div className="notice oc-call"><span>{tj('{0} ta zakaz joyida turib qoldi. Holatini belgilang.', counts.stuck)}</span><button type="button" className="btn btn-outline btn-sm" onClick={() => goto('work')}>Ko‘rish</button></div>
+      )}
+      {!!counts.owed && filter !== 'owed' && (
+        <div className="notice oc-call"><span>{tj('{0} ta yetkazilgan zakazda karta o‘tkazmasi tasdiqlanmagan. Pul tushganini tekshiring.', counts.owed)}</span><button type="button" className="btn btn-outline btn-sm" onClick={() => goto('owed')}>Ko‘rish</button></div>
+      )}
+      {filter === 'refund' && <h3 className="oc-h">Pulni qaytarish kerak</h3>}
+      {filter === 'owed' && <h3 className="oc-h">Pul tushganini tekshiring</h3>}
+      {orders === null ? (bad ? <ErrorBox text={bad} onRetry={() => load()} /> : <Loader kind="list" />) : !orders.length ? <Empty>{q ? 'Qidiruv bo‘yicha buyurtma topilmadi.' : filter === 'new' ? 'Yangi buyurtma yo‘q. Kelsa, shu yerda chiqadi va telefon jiringlaydi.' : 'Bu bo‘limda buyurtma yo‘q.'}</Empty> : (now ? [now] : orders).map((o) => (
+        <article key={o.id} className={'card oc' + (now ? ' one' : '') + (o.status === 'YANGI' ? ' new' : '')} style={busyId === o.id ? { opacity: 0.6 } : undefined}>
+          <header className="oc-head">
+            <div><strong>{orderNo(o.id)}</strong><span>{tj('Buyurtma vaqti: {0}', dateTimeLabel(o.created_at))}</span></div>
+            <span className={'badge ' + (o.status === 'BEKOR' || o.status === 'RAD_ETILDI' ? 'badge-red' : 'badge-green')}>{statusOf(o)}</span>
+          </header>
+          {o.pickup && <span className="badge badge-ink" style={{ alignSelf: 'flex-start' }}>{tj('{0}Olib ketish — mijoz o‘zi keladi', <TIcon name="building-store" size={14} sw={2.2} />)}</span>}
+
+          <OrderItems items={o.order_items} />
+          {o.comment && <div className="notice">{tj('Izoh: {0}', <strong>{o.comment}</strong>)}</div>}
+
+          {now ? <div className="oc-one"><strong className="tabular">{fmt(o.total)}</strong><span>{[tr(PAY_LABEL[o.payment_method]) + (o.payment_status === 'PAID' ? ' • ' + tr(PAY_STATUS_LABEL.PAID) : ''), o.pickup ? '' : [o.mfy || o.district, o.address].filter(Boolean).join(', ')].filter(Boolean).join(' • ')}</span></div> : info(o)}
           {stuckMinutes(o) > 0 && (() => { const [n, u] = spentParts(stuckMinutes(o)); return <p className="oc-tip oc-late"><TIcon name="clock" size={16} sw={2.2} /> {u === 'soat' ? tf('{0} soatdan beri “{1}” holatida. Unutilmadimi?', n, statusOf(o)) : tf('{0} daqiqadan beri “{1}” holatida. Unutilmadimi?', n, statusOf(o))}</p>; })()}
           {o.payment_method === 'TRANSFER' && o.payment_status === 'PENDING' && (GROUPS.work.includes(o.status) || o.status === 'YETKAZILDI') && (
             <div className={'notice oc-pay' + (o.transfer_at && !o.transfer_no_at ? ' green' : '')}>
@@ -255,24 +277,36 @@ export function OrdersBoard({ store, onNewCount }: { store: Store; onNewCount?: 
 
           <div className="oc-main">
             <a className="btn btn-soft" href={'tel:' + o.customer_phone}>{tj('{0}Qo‘ng‘iroq', <TIcon name="phone" size={18} sw={2} />)}</a>
-            {isNew(o) && <button type="button" className="btn btn-primary" disabled={busyId === o.id} onClick={() => confirmCall(o)}>Gaplashdim, tasdiqlash</button>}
-            {o.status === 'YANGI' && !isNew(o) && <button type="button" className="btn btn-primary" disabled={busyId === o.id} onClick={() => setStatus(o, 'TASDIQLANDI')}>Qabul qilish</button>}
-            {o.status === 'TASDIQLANDI' && <button type="button" className="btn btn-primary" disabled={busyId === o.id} onClick={() => setStatus(o, 'TAYYORLANMOQDA')}>Tayyorlashni boshlash</button>}
-            {o.status === 'TAYYORLANMOQDA' && <button type="button" className="btn btn-primary" disabled={busyId === o.id} onClick={() => setStatus(o, 'TAYYOR')}>{o.pickup ? 'Tayyor — mijozga xabar' : 'Tayyor — kuryerga'}</button>}
-            {!o.pickup && o.status === 'TAYYOR' && !o.courier_id && <button type="button" className="btn btn-outline" disabled={busyId === o.id} onClick={() => setStatus(o, 'ON_THE_WAY')}>O‘zimiz yetkazamiz</button>}
+            {isNew(o) && <button type="button" className="btn btn-primary" disabled={busyId === o.id || rest} onClick={() => confirmCall(o)}>Gaplashdim, tasdiqlash</button>}
+            {o.status === 'YANGI' && !isNew(o) && <button type="button" className="btn btn-primary" disabled={busyId === o.id || rest} onClick={() => setStatus(o, 'TASDIQLANDI')}>Qabul qilish</button>}
+            {o.status === 'TASDIQLANDI' && <button type="button" className="btn btn-primary" disabled={busyId === o.id || rest} onClick={() => setStatus(o, 'TAYYORLANMOQDA')}>Tayyorlashni boshlash</button>}
+            {o.status === 'TAYYORLANMOQDA' && <button type="button" className="btn btn-primary" disabled={busyId === o.id || rest} onClick={() => setStatus(o, 'TAYYOR')}>{o.pickup ? 'Tayyor — mijozga xabar' : 'Tayyor — kuryerga'}</button>}
+            {!o.pickup && o.status === 'TAYYOR' && !o.courier_id && <button type="button" className="btn btn-outline" disabled={busyId === o.id || rest} onClick={() => setStatus(o, 'ON_THE_WAY')}>O‘zimiz yetkazamiz</button>}
             {!o.pickup && o.status === 'ON_THE_WAY' && <button type="button" className={'btn ' + (o.courier_id ? 'btn-outline' : 'btn-primary')} disabled={busyId === o.id} onClick={async () => { if (await ask(tf('{0} mijozga yetkazildimi?', orderNo(o.id)), 'Ha, yetkazildi')) setStatus(o, 'YETKAZILDI'); }}>Yetkazildi</button>}
             {o.pickup && o.status === 'TAYYOR' && <button type="button" className="btn btn-primary" disabled={busyId === o.id} onClick={() => setStatus(o, 'YETKAZILDI')}>Mijoz olib ketdi</button>}
             {o.pickup && o.status === 'TAYYOR' && <button type="button" className="btn btn-danger-soft" disabled={busyId === o.id} onClick={async () => { if (await ask(tf('{0}: mijoz kelmadimi? Buyurtma yopiladi, zaxira qaytmaydi.', orderNo(o.id)), 'Ha, kelmadi')) setStatus(o, 'RAD_ETILDI'); }}>Kelmadi</button>}
           </div>
           <div className="oc-more">
-            <button type="button" onClick={() => printTicket(o, getPaper())}>Chek</button>
+            {!now && <button type="button" onClick={() => printTicket(o, getPaper())}>Chek</button>}
             {!o.pickup && (o.status === 'ON_THE_WAY' || (o.status === 'TAYYOR' && o.courier_id)) && <button type="button" disabled={busyId === o.id} onClick={() => release(o)}>{o.courier_id ? 'Kuryerni almashtirish' : 'Kuryerga berish'}</button>}
             {!o.pickup && o.status === 'ON_THE_WAY' && <button type="button" className="red" disabled={busyId === o.id} onClick={async () => { if (await ask(tf('{0}: mijoz olmadimi? Buyurtma yopiladi, zaxira qaytmaydi.', orderNo(o.id)), 'Ha, olmadi')) setStatus(o, 'RAD_ETILDI'); }}>Mijoz olmadi</button>}
             {['YANGI', 'TASDIQLANDI', 'TAYYORLANMOQDA'].includes(o.status) && <button type="button" className="red" onClick={() => { setReason(''); setRejectFor(o); }}>Rad etish</button>}
-            {GROUPS.done.includes(o.status) || o.status === 'AWAITING_PAYMENT' || o.payment_status !== 'PENDING' ? null : <button type="button" className="red" disabled={busyId === o.id} onClick={() => markFake(o)}>Soxta buyurtma</button>}
+            {now || GROUPS.done.includes(o.status) || o.status === 'AWAITING_PAYMENT' || o.payment_status !== 'PENDING' ? null : <button type="button" className="red" disabled={busyId === o.id} onClick={() => markFake(o)}>Soxta buyurtma</button>}
           </div>
+          {now && <details className="oc-det" open={o.status === 'ON_THE_WAY' || undefined}><summary>Batafsil: mijoz, manzil, chek</summary>
+            {info(o)}
+            <div className="oc-more"><button type="button" onClick={() => printTicket(o, getPaper())}>Chek</button>
+            {o.status === 'AWAITING_PAYMENT' || o.payment_status !== 'PENDING' ? null : <button type="button" className="red" disabled={busyId === o.id} onClick={() => markFake(o)}>Soxta buyurtma</button>}
+            </div>
+          </details>}
         </article>
       ))}
+      {queue.length > 0 && <div className="oc-queue"><h3>{tj('Navbatda yana {0} ta', queue.length)}</h3>
+        {queue.map((o) => (
+          <button key={o.id} type="button" className="card oc-q" onClick={() => { setFocus(o.id); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>
+            <span><strong>{(o.order_items || []).map((i) => i.name + ' × ' + i.qty).join(', ')}</strong><small>{orderNo(o.id)} • {statusOf(o)} • {dateTimeLabel(o.created_at)}</small></span><b className="tabular">{fmt(o.total)}</b>
+          </button>
+        ))}</div>}
       {orders && orders.length >= limit && (
         <div className="load-more"><button type="button" className="btn btn-outline" onClick={() => setLimit((l) => l + PAGE)}>{tj('Yana {0} ta ko‘rsatish', PAGE)}</button></div>
       )}
@@ -313,7 +347,8 @@ export function PaperPick() {
 /* ------------------------------------------------------------------ */
 interface PForm { id?: string; name: string; category: string; unit: string; description: string; price: string; old_price: string; cost: string; stock: string; mode: StockMode; was?: { mode: StockMode; stock: string }; popular: boolean; is_active: boolean; photos: string[]; prep: string; prepOther: boolean; variants?: OptRow[]; extras?: OptRow[];
   /** yangi taomning raqami telefonda beriladi: internet uzilib qayta bosilsa ikki marta qo'shilmaydi */ newId?: string; /** bo'limni o'zi tanlagan: nomidan topilgani ustiga yozilmaydi */ catSet?: boolean; costWas?: string }
-const emptyForm = (cat: string, unit: string, shop = false): PForm => ({ name: '', category: cat, unit, description: '', price: '', old_price: '', cost: '', stock: '10', mode: shop ? 'QOLDIQ' : 'KUNLIK', popular: false, is_active: true, photos: [], prep: '', prepOther: false });
+/** Yangi taom: soni cheksiz (ko'rinmas chegara bo'lmasin), tugasa ro'yxatda “Tugadi” bosiladi */
+const emptyForm = (cat: string, unit: string): PForm => ({ name: '', category: cat, unit, description: '', price: '', old_price: '', cost: '', stock: '10', mode: 'CHEKSIZ', popular: false, is_active: true, photos: [], prep: '', prepOther: false });
 
 export function ProductsAdmin({ store, plan }: { store: Store; plan?: Plan }) {
   const { toast, ask } = useApp();
@@ -325,6 +360,7 @@ export function ProductsAdmin({ store, plan }: { store: Store; plan?: Plan }) {
   const [busy, setBusy] = useState(false);
   const [q, setQ] = useState('');
   const [quick, setQuick] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(!!back?.form?.variants?.length); // “Yana” ochiqmi
   const [pairs, setPairs] = useState(store.pairs || null);
   const [pairOpen, setPairOpen] = useState(false);
   useEffect(() => { setPairs(store.pairs || null); }, [store.pairs]);
@@ -341,7 +377,7 @@ export function ProductsAdmin({ store, plan }: { store: Store; plan?: Plan }) {
   useEffect(() => { if (form) writeDraft(dk, { form, uploads: uploads.current, orig: origImages.current }); else clearDraft(dk); }, [form, dk]);
   // Panelning boshqa bo'limiga o'tilsa ham saqlanmagan rasmlar omborda qolmaydi
   useEffect(() => () => { turn.current++; if (!saving.current) removeImages(uploads.current); uploads.current = []; clearDraft(dk); }, [dk]);
-  const openForm = (f: PForm) => { turn.current++; uploads.current = []; origImages.current = f.photos; setPhotoBusy(false); setForm({ ...f, costWas: f.cost, ...(f.id ? {} : { newId: uuid() }) }); };
+  const openForm = (f: PForm) => { setMoreOpen(!!f.variants?.length); turn.current++; uploads.current = []; origImages.current = f.photos; setPhotoBusy(false); setForm({ ...f, costWas: f.cost, ...(f.id ? {} : { newId: uuid() }) }); };
   const closeForm = () => { if (saving.current) return; turn.current++; removeImages(uploads.current); uploads.current = []; setForm(null); };
 
   const load = useCallback(async () => {
@@ -381,17 +417,17 @@ export function ProductsAdmin({ store, plan }: { store: Store; plan?: Plan }) {
   const saveNow = async () => {
     if (!form || photoBusy || saving.current) return;
     const vs = readRows(form.variants || [], 'Porsiya'), es = readRows(form.extras || [], 'Qo‘shimcha');
-    if (vs.err || es.err) { toast(vs.err || es.err, 'error'); return; }
+    if (vs.err || es.err) { setMoreOpen(true); toast(vs.err || es.err, 'error'); return; }
     const price = vs.list.length ? Math.min(...vs.list.map((x) => x.price)) : Math.round(Number(form.price)), stock = Math.round(Number(form.stock)), cost = Math.round(Number(form.cost || 0));
     const old = form.old_price && !vs.list.length ? Math.round(Number(form.old_price)) : null;
     if (form.name.trim().length < 2) { toast('Nomini kiriting', 'error'); return; }
     if (!(price > 0)) { toast('Narx 0 dan katta bo‘lsin', 'error'); return; }
-    if (form.mode === 'KUNLIK' && !(stock >= 1)) { toast('Har kuni nechta bo‘lishini yozing', 'error'); return; }
-    if (form.mode === 'QOLDIQ' && (form.stock === '' || !(stock >= 0))) { toast('Zaxira 0 yoki ko‘p', 'error'); return; }
-    if (old !== null && !(old > price)) { toast('Eski narx joriy narxdan katta bo‘lsin (yoki bo‘sh qoldiring)', 'error'); return; }
-    if (!(cost >= 0)) { toast('Tannarx 0 yoki ko‘p bo‘lsin', 'error'); return; }
+    if (form.mode === 'KUNLIK' && !(stock >= 1)) { setMoreOpen(true); toast('Har kuni nechta bo‘lishini yozing', 'error'); return; }
+    if (form.mode === 'QOLDIQ' && (form.stock === '' || !(stock >= 0))) { setMoreOpen(true); toast('Zaxira 0 yoki ko‘p', 'error'); return; }
+    if (old !== null && !(old > price)) { setMoreOpen(true); toast('Eski narx joriy narxdan katta bo‘lsin (yoki bo‘sh qoldiring)', 'error'); return; }
+    if (!(cost >= 0)) { setMoreOpen(true); toast('Tannarx 0 yoki ko‘p bo‘lsin', 'error'); return; }
     const prep = readPrep(form.prep, form.prepOther);
-    if (!prep.ok) { toast(PREP_ERR, 'error'); return; }
+    if (!prep.ok) { setMoreOpen(true); toast(PREP_ERR, 'error'); return; }
     setBusy(true); saving.current = true;
     const mine = [...uploads.current]; // sahifadan chiqilsa ro'yxat bo'shatiladi, tozalash esa shu nusxa bo'yicha
     const row = {
@@ -462,7 +498,7 @@ export function ProductsAdmin({ store, plan }: { store: Store; plan?: Plan }) {
   return (
     <div className="col g-4">
       <div className="mn-top">
-        <button type="button" className="btn btn-primary" onClick={() => openForm(emptyForm(base[0], shop ? '1 dona' : '1 porsiya', shop))}>+ Mahsulot qo‘shish</button>
+        <button type="button" className="btn btn-primary" onClick={() => openForm(emptyForm(base[0], shop ? '1 dona' : '1 porsiya'))}>+ Mahsulot qo‘shish</button>
         <div className="mn-two">
           <button type="button" className="btn btn-outline btn-sm" onClick={() => setQuick(true)}>Tez menyu</button>
           <button type="button" className="btn btn-outline btn-sm" onClick={() => setPairOpen(true)}>Yoniga taklif</button>
@@ -523,10 +559,11 @@ export function ProductsAdmin({ store, plan }: { store: Store; plan?: Plan }) {
             <ModalHead title={form.id ? 'Mahsulotni tahrirlash' : 'Yangi mahsulot'} onClose={closeForm} />
             <PhotoSlots wide={layout === 'A'} value={form.photos} upload={upload} onBusy={setPhotoBusy} onChange={(fn) => setForm((x) => (x ? { ...x, photos: fn(x.photos) } : x))} />
             <div><label className="field-label" htmlFor="pf-name">Nomi</label><input id="pf-name" className="input" maxLength={120} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></div>
-            {!form.variants?.length && <div className="grid-2 pf-2">
-              <div><label className="field-label" htmlFor="pf-old">Eski narx (ixtiyoriy)</label><MoneyInput id="pf-old" label="Eski narx (ixtiyoriy)" value={form.old_price === '' ? null : Number(form.old_price)} onChange={(v) => setForm({ ...form, old_price: v === null ? '' : String(v) })} /></div>
-              <div><label className="field-label" htmlFor="pf-price">Yangi narx (so‘m)</label><MoneyInput id="pf-price" label="Yangi narx (so‘m)" value={form.price === '' ? null : Number(form.price)} onChange={(v) => setForm({ ...form, price: v === null ? '' : String(v) })} /></div>
-            </div>}
+            {form.variants?.length ? <p className="hint">Narxi porsiyalar bo‘yicha: pastda, “Yana” ichida.</p> : <div><label className="field-label" htmlFor="pf-price">Narxi, so‘m</label><MoneyInput id="pf-price" label="Narxi, so‘m" value={form.price === '' ? null : Number(form.price)} onChange={(v) => setForm({ ...form, price: v === null ? '' : String(v) })} /></div>}
+            <details className="pf-more" open={moreOpen} onToggle={(e) => setMoreOpen((e.target as HTMLDetailsElement).open)}>
+              <summary>Yana: eski narx, porsiya, soni, bo‘lim, vaqt</summary>
+              <div className="col g-3">
+            {!form.variants?.length && <div><label className="field-label" htmlFor="pf-old">Eski narx (ixtiyoriy)</label><MoneyInput id="pf-old" label="Eski narx (ixtiyoriy)" value={form.old_price === '' ? null : Number(form.old_price)} onChange={(v) => setForm({ ...form, old_price: v === null ? '' : String(v) })} /></div>}
             <OptionRows id="pf-variants" title="Porsiyalar (ixtiyoriy)" add="Porsiya qo‘shish" sample="Masalan: Kichik" max={6} rows={form.variants || []} onChange={(variants) => setForm({ ...form, variants })}
               hint={form.variants?.length ? 'Mijoz bittasini tanlaydi. Menyuda eng arzoni ko‘rinadi. Zaxira hammasiga umumiy' : 'Kichik, katta kabi har xil narx bo‘lsa yozing: 2–6 ta'} />
             <OptionRows id="pf-extras" plus title="Qo‘shimchalar (ixtiyoriy)" add="Qo‘shimcha qo‘shish" sample="Masalan: Pishloq" max={15} rows={form.extras || []} onChange={(extras) => setForm({ ...form, extras })}
@@ -544,9 +581,6 @@ export function ProductsAdmin({ store, plan }: { store: Store; plan?: Plan }) {
               <PrepPick id="pf-prep" value={form.prep} other={form.prepOther} onChange={(prep, prepOther) => setForm({ ...form, prep, prepOther })}
                 hint={form.prep || form.prepOther ? undefined : store.prep_minutes ? tf('Tanlamasangiz umumiy vaqt ko‘rinadi: ~{0} daq', store.prep_minutes) : 'Tanlamasangiz vaqt ko‘rsatilmaydi'} />
             </div>
-            <details className="pf-more">
-              <summary>Qo‘shimcha: tavsif, o‘lchov, tannarx, yashirish</summary>
-              <div className="col g-3">
                 <div className="grid-2 pf-2">
                   <div><label className="field-label" htmlFor="pf-cost">Tannarx (mijozga ko‘rinmaydi)</label><MoneyInput id="pf-cost" label="Tannarx (mijozga ko‘rinmaydi)" value={form.cost === '' ? null : Number(form.cost)} onChange={(v) => setForm({ ...form, cost: v === null ? '' : String(v) })} /></div>
                   <div><label className="field-label" htmlFor="pf-unit">O‘lchov</label><input id="pf-unit" className="input" value={form.unit} onChange={(e) => setForm({ ...form, unit: e.target.value })} placeholder="1 porsiya / 0.5 L / 1 dona" /></div>
@@ -556,8 +590,6 @@ export function ProductsAdmin({ store, plan }: { store: Store; plan?: Plan }) {
                   <label className="check-row">{tj('{0} Mijozga ko‘rinsin', <input type="checkbox" checked={form.is_active} onChange={(e) => setForm({ ...form, is_active: e.target.checked })} />)}</label>
                   <label className="check-row">{tj('{0} Ommabop', <input type="checkbox" checked={form.popular} onChange={(e) => setForm({ ...form, popular: e.target.checked })} />)}</label>
                 </div>
-              </div>
-            </details>
             <div className="pf-view">
               <span className="field-label">Mijozga shunday ko‘rinadi</span>
               <div className={layout === 'A' ? 'pf-view-a' : 'pf-view-b'}>
@@ -570,6 +602,8 @@ export function ProductsAdmin({ store, plan }: { store: Store; plan?: Plan }) {
                 }} />
               </div>
             </div>
+              </div>
+            </details>
             <div className="grid-2 pf-2">
               <button type="button" className="btn btn-outline" onClick={closeForm}>Bekor</button>
               <button type="submit" className="btn btn-primary" disabled={busy || photoBusy}>{busy ? 'Saqlanmoqda...' : photoBusy ? 'Rasm yuklanmoqda...' : 'Saqlash'}</button>
@@ -836,7 +870,7 @@ export function StoreSettings({ store, part, onSaved }: { store: Store; part: Se
       </section>}
 
       {part === 'rasm' && <section className="card col g-3 set-sec">
-        <ImagePicker label="Muqova (16:7)" hint="Mijozlar birinchi shuni ko‘radi" ratio="16 / 7" value={f.banner_url} fallback={storeArt(f.name, f.category)}
+        <ImagePicker label="Muqova (16:7)" hint="Bosh sahifada do‘koningiz rasmi" ratio="16 / 7" value={f.banner_url} fallback={storeArt(f.name, f.category)}
           upload={(file) => track(uploadToImages(store.id, file, 'banner'))} onChange={(url) => setF((x) => ({ ...x, banner_url: url }))} />
         <div className="grid-2">
           <div className="logo-pick"><ImagePicker label="Logo (1:1)" hint="Ixtiyoriy" ratio="1 / 1" value={f.logo_url} fallback={storeArt(f.name, f.category)}

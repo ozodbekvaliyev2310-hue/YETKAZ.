@@ -905,3 +905,9 @@ Ariza yuborilgach (`/pricing/` va `/panel/`) “Ilovani o‘rnating: yopiq bo‘
 - Savatda “Davom etish”; “Buyurtma berish” faqat oxirgi bosqichda. Do‘kon yoqmagan to‘lov usuli ko‘rinmaydi.
 - Tariflar sahifasi va arizada faqat hozir ochiq tariflar turadi. Telefonda ariza oynasining asosiy tugmasi birinchi.
 - Kirish sahifasidan yo‘q bo‘lgan Admin paneli matni olindi. “7”da tasdiqlangach belgi darrov yangilanadi.
+
+## 87. Soddaroq panel va do‘kon sahifasi (066, 30-dekabr)
+- Buyurtma bo‘limida **bitta katta zakaz va bitta katta tugma**. Qabul qilingach shu zakazning keyingi tugmasi o‘sha joyda chiqadi (`OrdersBoard`: `one`, `queue`, `follow`). Qolganlari pastda navbatda, mijoz va chek “Batafsil” ichida. Yangi zakaz qolmasa “Jarayonda” o‘zi ochiladi.
+- `PanelTour.tsx`: birinchi kirganda 3 qadam, shu telefonda bir marta (`yetkaz_yol_<kim>`).
+- Taom qo‘shish: rasm, nom, narx. Qolgani “Yana” ichida, yangi taom soni cheksiz.
+- Do‘kon sahifasi: ma’lumot ixcham, muqova faqat bosh sahifada, taomlar birinchi ekranda qatorda 2 tadan, bo‘limlar bitta qatorda suriladi. 066: yangi do‘kon `layout = 'B'` bilan ochiladi.

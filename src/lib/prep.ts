@@ -25,5 +25,5 @@ export const MAX_PHOTOS = 3;
 /** Taomning hamma rasmi: birinchisi asosiy */
 export const photosOf = (p: Pick<Product, 'image_url' | 'extra_images'>): string[] => (p.image_url ? [p.image_url, ...(p.extra_images || [])].slice(0, MAX_PHOTOS) : []);
 
-/** Ariza tasdiqlanayotganda belgilanib turadigan ko'rinish: do'konga B, do‘kon va oshxonaga A */
-export const suggestLayout = (category: string): StoreLayout => (category === 'Do‘kon' ? 'B' : 'A');
+/** Yangi do'konga tavsiya (066): qatorda 2 ta — taomlar birinchi ekranda ko'rinadi. Egasi istalgan payt almashtiradi */
+export const suggestLayout = (): StoreLayout => 'B';

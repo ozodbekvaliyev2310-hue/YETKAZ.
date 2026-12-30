@@ -13,6 +13,7 @@ import { QrModal } from '@/components/Catalog';
 import { dateLabel, planDue, planPrice, SUPPORT_TG, SUPPORT_TG_URL, expiryWhen, fmt, hoursLabel, nextOpenShort, prettyPhone, storeOpenNow } from '@/lib/format';
 import { PanelPasswords } from '@/components/panel/PanelPasswords';
 import { CashBoard } from '@/components/panel/CashBoard';
+import { PanelTour } from '@/components/panel/PanelTour';
 import { InviteShop } from '@/components/panel/InviteShop';
 import { AlertSetup, OwnerAlerts } from '@/components/panel/AlertSetup';
 import { ProBoard, ProMonth, Reviews } from '@/components/panel/ProBoard';
@@ -204,6 +205,7 @@ export default function SellerPage() {
       warn={section === 'orders' || section === 'tarif' ? warn && <>{warn}{payNow && section === 'orders' && <button type="button" className="btn btn-primary btn-sm" style={{ marginTop: 10, width: '100%' }} onClick={() => { setSection('tarif'); window.scrollTo({ top: 0 }); }}>To‘lash</button>}</> : null}
       status={<OpenPill store={store} boss={boss} onChanged={loadStore} />}>
       {store.status === 'PENDING' && section === 'orders' && <div className="notice" style={{ marginBottom: 12 }}>Do‘kon hali tasdiqlanmagan. Tasdiqlangach buyurtmalar shu yerga tushadi.</div>}
+      {section === 'orders' && store.status === 'APPROVED' && <PanelTour who={boss ? 'egasi' : 'sotuvchi'} />}
       {section === 'orders' && isOwner && <OwnerNotice storeId={store.id} />}
       {section === 'orders' && !boss && <FirstDish store={store} onGo={() => setSection('products')} />}
       {section === 'orders' && <AlertSetup place="bar" onOpen={() => { setSection('xabar'); window.scrollTo({ top: 0 }); }} />}
