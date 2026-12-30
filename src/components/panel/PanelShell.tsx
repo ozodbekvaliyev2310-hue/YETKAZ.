@@ -17,7 +17,7 @@ export const ROLE_THEME: Record<Role, { color: string; icon: string; title: stri
   manager: { color: '#0F8C82', icon: 'list-check', title: 'Sotuvchi paneli', path: '/seller/' },
   courier: { color: '#2563C9', icon: 'motorbike', title: 'Kuryer paneli', path: '/courier/' },
   pro_admin: { color: '#B07A0A', icon: 'chart-bar', title: 'Hudud boshqaruvi', path: '/admin/' },
-  super_admin: { color: '#17211C', icon: 'shield-check', title: 'Sayt boshqaruvi', path: '/admin/' },
+  super_admin: { color: '#17211C', icon: 'shield-check', title: 'Do‘kon qo‘shish', path: '/admin/' },
 };
 
 export function panelPath(role: Role | undefined | null): string {
@@ -57,8 +57,6 @@ export function AccessDenied({ profile, need }: { profile: Profile; need: string
 
 export function PanelLoading() { return <Loader />; }
 
-/** O'z do'koni ham bor Super Admin: bitta bosishda admin paneli va do'kon paneli orasida o'tadi */
-export const adminWithStore = (p: Profile | null | undefined) => p?.role === 'super_admin' && !!p.store_id;
 
 export interface NavItem { key: string; label: string; icon: string; badge?: number; /** sahifa bo'lsa — bosilganda o'sha ochiladi */ href?: string }
 /** “Do‘kon”, “Yana” ichidagi qatorlar: nomi va hozirgi holati */
@@ -87,8 +85,8 @@ export function PanelHub({ groups, onPick }: { groups: { title: string; rows: Hu
  * Panel qobig'i (062, egasi tanlagan A ko'rinish): telefonda pastda ko'pi bilan 4 ta tugma, tepada faqat nom va holat.
  * Kam kerak bo'limlar oxirgi tugma ichida: ochilganda tepada "orqaga" (parent) turadi.
  */
-export function PanelShell({ role, title, icon, subtitle, nav, section, onSection, parent, sectionTitle, warn, status, children }: {
-  role: Role; title?: string; icon?: string; subtitle?: string; nav: NavItem[]; section: string; onSection: (k: string) => void; parent?: string; sectionTitle?: string; warn?: ReactNode; status?: ReactNode; children: ReactNode;
+export function PanelShell({ role, title, icon, subtitle, nav, section, onSection, parent, parentLabel, sectionTitle, warn, status, children }: {
+  role: Role; title?: string; icon?: string; subtitle?: string; nav: NavItem[]; section: string; onSection: (k: string) => void; parent?: string; /** ro'yxati pastki tugmalarda bo'lmasa */ parentLabel?: string; sectionTitle?: string; warn?: ReactNode; status?: ReactNode; children: ReactNode;
 }) {
   const th = ROLE_THEME[role];
   const { profile, ask } = useApp();
@@ -101,7 +99,7 @@ export function PanelShell({ role, title, icon, subtitle, nav, section, onSectio
   const first = nav[0]?.key;
   useBack(section !== first && !!first, () => { go(parent || first); });
   const at = parent || section;
-  const up = parent ? nav.find((n) => n.key === parent) : undefined;
+  const up = parent ? nav.find((n) => n.key === parent) || (parentLabel ? { key: parent, label: parentLabel } : undefined) : undefined;
   const cell = (n: NavItem) => <>
     <span className="panel-lbl"><TIcon name={n.icon} size={22} sw={at === n.key ? 2.1 : 1.8} /><span>{n.label}</span></span>
     {n.badge ? <span className="panel-pill tabular">{n.badge}</span> : null}
@@ -117,13 +115,6 @@ export function PanelShell({ role, title, icon, subtitle, nav, section, onSectio
           </div>
           {status || <Link href="/profile/" className="panel-me" aria-label="Profil: parol va chiqish">{tj('{0}Profil', <IconUser size={15} sw={2} />)}</Link>}
         </div>
-        {adminWithStore(profile) && (
-          <div className="panel-switch" aria-label="Panelni almashtirish">
-            {([['super_admin', '/admin/', 'shield-check', 'Sayt boshqaruvi'], ['seller', '/seller/', 'building-store', 'Do‘konim']] as const).map(([r, href, ic, t]) => (
-              <Link key={r} href={href} className={role === r ? 'on' : ''} aria-current={role === r ? 'page' : undefined}><TIcon name={ic} size={17} sw={2} />{t}</Link>
-            ))}
-          </div>
-        )}
         <nav className="panel-nav" aria-label={th.title} style={{ ['--n' as string]: nav.length } as React.CSSProperties}>
           {nav.map((n) => n.href
             ? <Link key={n.key} href={n.href} className="panel-btn">{cell(n)}</Link>

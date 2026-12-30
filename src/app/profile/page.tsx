@@ -113,6 +113,13 @@ function ProfileInner() {
       </div>
       )}
       {profile.role === 'customer' && !taklif && <InviteBox />}
+      {profile.role === 'super_admin' && (
+        <div className="col g-2" style={{ borderTop: '1px solid var(--line)', paddingTop: 14 }}>
+          <Link href="/admin/?b=apps" className="btn btn-primary">Do‘kon qo‘shish paneli (7)</Link>
+          {profile.store_id && <Link href="/seller/" className="btn btn-soft">O‘z do‘konim paneli</Link>}
+          <Link href="/admin/?b=more" className="btn btn-outline">Sayt sozlamalari</Link>
+        </div>
+      )}
       <div className="grid-2">
         <Link href="/orders/" className="btn btn-soft">Buyurtmalarim</Link>
         <button type="button" className="btn btn-danger-soft" onClick={async () => { leaving.current = true; await signOut(); router.replace('/'); }}>Chiqish</button>

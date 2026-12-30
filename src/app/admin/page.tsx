@@ -5,13 +5,13 @@ import { useSearchParams } from 'next/navigation';
 import { useSection } from '@/lib/resume';
 import { supabase } from '@/lib/supabase';
 import { AccessDenied, PanelHub, PanelLoading, PanelShell, usePanelAccess, type NavItem } from '@/components/panel/PanelShell';
-import { AdminApplications, AdminMahallas, AdminOrders, AdminSettings, AdminStats, AdminStores, AdminUsers, AuditLog } from '@/components/panel/AdminPanel';
+import { CourierApplications, StoreApplications, AdminMahallas, AdminOrders, AdminSettings, AdminStats, AdminStores, AdminUsers, AuditLog } from '@/components/panel/AdminPanel';
 import { AdminShops } from '@/components/panel/AdminShops';
 import { Blacklist } from '@/components/panel/Blacklist';
 
 const MORE: Record<string, string> = {
   stats: 'Hamma do‘konlar savdosi', orders: 'Hamma buyurtmalar, qaytariladigan pul', blacklist: 'Soxta buyurtma bergan raqamlar', users: 'Kimga qaysi panel ochiladi',
-  geo: 'Mahalla qo‘shish va o‘chirish', settings: 'Tarif narxi va xizmat haqi', audit: 'Kim, qachon, nima qilgani',
+  couriers: 'Kuryerni do‘kon o‘zi tanlaydi, siz kuzatasiz', geo: 'Mahalla qo‘shish va o‘chirish', settings: 'Tarif narxi va xizmat haqi', audit: 'Kim, qachon, nima qilgani',
 };
 
 function AdminInner() {
@@ -19,7 +19,7 @@ function AdminInner() {
   const want = useSearchParams().get('b');
   const [picked, setSection] = useSection('admin', 'apps');
   // Belgi manzildan olib tashlanadi: aks holda qayta kirganda tanlangan bo'lim o'rniga doim Arizalar ochilardi
-  useEffect(() => { if (want !== 'apps') return; setSection('apps'); if (window.location.pathname === '/admin/') window.history.replaceState(null, '', '/admin/'); }, [want]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (want !== 'apps' && want !== 'more' && want !== 'couriers') return; setSection(want); if (window.location.pathname === '/admin/') window.history.replaceState(null, '', '/admin/'); }, [want]); // eslint-disable-line react-hooks/exhaustive-deps
   const [pending, setPending] = useState(0);
   const [couriers, setCouriers] = useState(0);
   const [refunds, setRefunds] = useState(0);
@@ -50,21 +50,23 @@ function AdminInner() {
       { key: 'geo', label: 'Mahallalar (MFY)', icon: 'map-2' },
       { key: 'settings', label: 'Tarif narxlari', icon: 'settings' },
     ] : []),
+    ...(sup ? [{ key: 'couriers', label: 'Kuryer arizalari', icon: 'motorbike', badge: couriers }] : []),
     { key: 'audit', label: 'Kim nima qildi', icon: 'list-check' },
   ];
-  // Super Admin: kundalik ish 2 ta bo'limda — Arizalar va Do'konlar. Kamdan-kam kerak bo'ladiganlari "Yana" ichida
+  // "7" paneli: faqat do'kon qo'shish — Arizalar va Do'konlar. Do'kon ishlari shu do'konning o'z panelida,
+  // saytning kam kerak sozlamalari Profil → "Sayt sozlamalari"da (?b=more)
   const known = all.some((n) => n.key === picked);
   const section = sup ? (known || picked === 'shops' || picked === 'more' ? picked : 'apps') : known ? picked : 'stats';
   const nav: NavItem[] = !sup ? all : [
-    { key: 'apps', label: 'Arizalar', icon: 'file-text', badge: pending + couriers },
+    { key: 'apps', label: 'Arizalar', icon: 'file-text', badge: pending },
     { key: 'shops', label: 'Do‘konlar', icon: 'building-store', badge: ending },
-    { key: 'more', label: 'Yana', icon: 'layout-grid', badge: refunds },
   ];
   return (
-    <PanelShell role={profile.role} nav={nav} section={section} parent={sup && known ? 'more' : undefined} sectionTitle={all.find((n) => n.key === section)?.label} onSection={setSection}>
+    <PanelShell role={profile.role} nav={nav} section={section} parent={!sup ? undefined : known ? 'more' : section === 'more' ? 'apps' : undefined} parentLabel="Sayt sozlamalari" sectionTitle={section === 'more' ? 'Sayt sozlamalari' : all.find((n) => n.key === section)?.label} onSection={setSection}>
       {section === 'shops' && sup && <AdminShops />}
-      {section === 'more' && sup && <PanelHub groups={[{ title: 'Yana', rows: all.map((n) => ({ ...n, text: MORE[n.key] })) }]} onPick={(k) => { setSection(k); window.scrollTo({ top: 0 }); }} />}
-      {section === 'apps' && sup && <AdminApplications key={couriers && !pending ? 'k' : 's'} stores={pending} couriers={couriers} onChange={() => setBump((n) => n + 1)} />}
+      {section === 'more' && sup && <PanelHub groups={[{ title: 'Kam kerak bo‘ladi', rows: all.map((n) => ({ ...n, text: MORE[n.key] })) }]} onPick={(k) => { setSection(k); window.scrollTo({ top: 0 }); }} />}
+      {section === 'apps' && sup && <StoreApplications />}
+      {section === 'couriers' && sup && <CourierApplications onChange={() => setBump((n) => n + 1)} />}
       {section === 'stats' && <AdminStats />}
       {section === 'stores' && !sup && <AdminStores canEdit={false} />}
       {section === 'orders' && <AdminOrders canEdit={sup} />}

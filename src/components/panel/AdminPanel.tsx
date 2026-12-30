@@ -223,22 +223,8 @@ export function ApproveModal({ s, onClose, onDone }: { s: StoreRow; onClose: () 
 }
 
 /** Arizalar: do‘kon ochish uchun yuborilgan arizalar, yangisi tepada; ariza raqami (#7676) bo'yicha qidiruv */
-/** Arizalar: do‘konlar va kuryerlar alohida */
-export function AdminApplications({ stores, couriers, onChange }: { stores: number; couriers: number; onChange: () => void }) {
-  const [tab, setTab] = useState<'stores' | 'couriers'>(couriers && !stores ? 'couriers' : 'stores');
-  return (
-    <div className="col g-4">
-      <div className="row g-2" role="tablist" aria-label="Ariza turi">
-        <button type="button" role="tab" aria-selected={tab === 'stores'} className={'chip' + (tab === 'stores' ? ' active' : '')} onClick={() => setTab('stores')}>{tj('Do‘konlar {0}', <span className="chip-count tabular">{stores}</span>)}</button>
-        <button type="button" role="tab" aria-selected={tab === 'couriers'} className={'chip' + (tab === 'couriers' ? ' active' : '')} onClick={() => setTab('couriers')}>{tj('Kuryerlar {0}', <span className="chip-count tabular">{couriers}</span>)}</button>
-      </div>
-      {tab === 'stores' ? <StoreApplications /> : <CourierApplications onChange={onChange} />}
-    </div>
-  );
-}
-
 const CA_PAGE = 20;
-function CourierApplications({ onChange }: { onChange: () => void }) {
+export function CourierApplications({ onChange }: { onChange: () => void }) {
   const { toast, regions, ask } = useApp();
   const [st, setSt] = useState<CourierApplication['status']>('NEW');
   const [region, setRegion] = useState('');
@@ -298,7 +284,7 @@ function CourierApplications({ onChange }: { onChange: () => void }) {
   );
 }
 
-function StoreApplications() {
+export function StoreApplications() {
   const { toast, plans, regions, districts, ask } = useApp();
   const [rows, setRows] = useState<StoreRow[] | null>(null);
   const [act, setAct] = useState<StoreRow | null>(null);
@@ -341,8 +327,8 @@ function StoreApplications() {
         <div className="row g-2"><NotifyToggle testTitle="YETKAZ admin" testUrl="/admin/?b=apps" /><button type="button" className="btn btn-outline btn-sm" onClick={load}>Yangilash</button></div>
       </div>
       <TelegramReminders hideWhenLinked kind="super" />
-      {left !== null && <div className={'notice ' + (left ? 'green' : 'red')}>{left ? tj('Bepul sinov: {0} ta joy qoldi. Joy do‘konni ochganingizda band bo‘ladi.', <strong className="tabular">{left}</strong>) : 'Bepul joylar tugadi. Yangi do‘konlar 15 kunlik sinov yoki oylik tarif bilan ochiladi. Joylar sonini Sozlamalarda o‘zgartirasiz.'}</div>}
-      <div className="notice">{tj('Bepul sinovda to‘lov so‘ralmaydi, lekin joylashuv, taomlar, yetkazish, rasm va video Telegramda kelishi shart: ko‘rib, tasdiqlang. To‘lovli arizada (15 kunlik sinov yoki oylik) chek Telegramda ariza raqami bilan keladi (masalan {0}). Raqamni qidirib, oching. Do‘kon egasining paneli o‘zi ochiladi.', <span className="app-code">#7676</span>)}</div>
+      {left !== null && <div className={'notice ' + (left ? 'green' : 'red')}>{left ? tj('Bepul sinov: {0} ta joy qoldi. Joy do‘konni ochganingizda band bo‘ladi.', <strong className="tabular">{left}</strong>) : 'Bepul joylar tugadi. Yangi do‘konlar 15 kunlik sinov yoki oylik tarif bilan ochiladi. Joylar soni: Profil → Sayt sozlamalari → Tarif narxlari.'}</div>}
+      {rows.length > 0 && <div className="notice">{tj('Bepul sinovda to‘lov so‘ralmaydi, lekin joylashuv, taomlar, yetkazish, rasm va video Telegramda kelishi shart: ko‘rib, tasdiqlang. To‘lovli arizada (15 kunlik sinov yoki oylik) chek Telegramda ariza raqami bilan keladi (masalan {0}). Raqamni qidirib, oching. Do‘kon egasining paneli o‘zi ochiladi.', <span className="app-code">#7676</span>)}</div>}
       {rows.length > 0 && (
         <input className="input" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Ariza raqami, do‘kon nomi yoki telefon — masalan 7676" aria-label="Arizani qidirish" />
       )}

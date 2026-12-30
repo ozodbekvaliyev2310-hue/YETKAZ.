@@ -31,8 +31,10 @@ export function OrderBell() {
   const path = usePathname();
   const router = useRouter();
   const courier = profile?.role === 'courier';
-  const store = profile && ['manager', 'seller', 'super_admin'].includes(profile.role) ? profile.store_id || null : null; // Sotuvchi va egasi (062)
-  const boss = profile?.role === 'super_admin';
+  // Panellar aralashmaydi: "7" da faqat yangi ariza, do'kon panelida faqat shu do'kon zakazi jiringlaydi
+  const sup = profile?.role === 'super_admin';
+  const store = profile && (['manager', 'seller'].includes(profile.role) || (sup && !path.startsWith('/admin'))) ? profile.store_id || null : null; // Sotuvchi va egasi (062)
+  const boss = sup && !path.startsWith('/seller');
   const me = courier || store || boss ? profile?.id : undefined;
   const [show, setShow] = useState<Row | null>(null);
   const [app, setApp] = useState<string | null>(null); // yangi ariza: do'kon nomi

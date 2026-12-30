@@ -882,3 +882,4 @@ Ariza yuborilgach (`/pricing/` va `/panel/`) “Ilovani o‘rnating: yopiq bo‘
 - Telefonda pastda ko‘pi bilan 4 ta tugma: Buyurtma, Menyu, Pul, Do‘kon. Panelda mijoz menyusi va sayt osti ko‘rinmaydi. Kam kerak bo‘limlar “Do‘kon” (sotuvchida “Yana”) ichida.
 - Sozlamalar 7 bo‘lak (`StoreSettings part=`): bittasi ochiladi, faqat o‘sha tekshiriladi va saqlanadi.
 - Baza: `my_own_store()`; `my_boss_store`, `my_store_ids`, `is_store_seller` egasini ham taniydi. Sotuvchining telefoni ulanmagan bo‘lsa, kutayotgan zakaz xabarlari egasiga boradi (`store_seller_reached`).
+- **“7” paneli aralashmaydi:** faqat Arizalar va Do‘konlar. Kuryer arizalari, savdo, foydalanuvchilar, tarif narxlari — Profil → “Sayt sozlamalari” (`/admin/?b=more`). Super Admin o‘z do‘koniga Profil → “O‘z do‘konim paneli”dan kiradi. “7”da do‘kon zakazi, do‘kon panelida ariza jiringlamaydi (`OrderBell.tsx`).

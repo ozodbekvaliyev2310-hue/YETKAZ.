@@ -319,7 +319,7 @@ async function setup() {
 /** Ariza hodisalari: admin va do‘kon egasi */
 async function onApp(event: string, b: Record<string, unknown>) {
   if (event === 'courier_new') {
-    const m: Msg = { title: '🛵 Yangi kuryer arizasi', body: [b.name, b.district].filter(Boolean).join(' • ').slice(0, 160), url: '/admin/?b=apps', tag: 'yk-kuryer', urgent: true };
+    const m: Msg = { title: '🛵 Yangi kuryer arizasi', body: [b.name, b.district].filter(Boolean).join(' • ').slice(0, 160), url: '/admin/?b=couriers', tag: 'yk-kuryer', urgent: true };
     const { data } = await db.rpc('admin_telegram_chats');
     const [push, telegram] = await Promise.all([sendPush(event, m), sendTelegram(data as number[] | null, plain(m), m.url)]);
     return json({ sent: push + telegram, push, telegram });
