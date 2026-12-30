@@ -10,7 +10,7 @@ import { Modal, ModalHead } from './ui';
 const VIDEO = '/qollanma/dokon-ochish-5.mp4', POSTER = '/qollanma/dokon-ochish-5.jpg', LENGTH = '3:47';
 const PARTS: [number, string][] = [
   [12, 'Tarif tanlash'], [29.9, 'Ro‘yxatdan o‘tish'], [37.4, 'Do‘kon ma’lumotlari'], [58.9, 'Rasm yuklash'], [67.4, 'Yetkazish narxi'], [80.3, 'Do‘kon shartlari'],
-  [91.4, '4 ta parol'], [101.8, 'Telegramga yuborish'], [127.7, 'Taom qo‘shish'], [153.1, 'Zakaz qabul qilish'], [170, 'Kuryer ishi'], [183.2, 'QR kodlar'], [200.1, 'Admin panel va tushum'],
+  [91.4, 'Parollar'], [101.8, 'Telegramga yuborish'], [127.7, 'Taom qo‘shish'], [153.1, 'Zakaz qabul qilish'], [170, 'Kuryer ishi'], [183.2, 'QR kodlar'], [200.1, 'Sozlama va tushum'],
 ];
 const clock = (s: number) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 

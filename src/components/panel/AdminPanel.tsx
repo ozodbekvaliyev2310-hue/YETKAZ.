@@ -288,7 +288,7 @@ function CourierApplications({ onChange }: { onChange: () => void }) {
         <select className="select" value={region} onChange={(e) => setRegion(e.target.value)} aria-label="Hudud"><option value="">Hamma hudud</option>{regions.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select>
         <select className="select" value={transport} onChange={(e) => setTransport(e.target.value)} aria-label="Transport"><option value="">Hamma transport</option>{Object.entries(COURIER_TRANSPORT).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
       </div>
-      <p className="hint">Kuryerni har bir do‘kon o‘zi tanlaydi (Admin paneli, Jamoa bo‘limi). Bu yerda siz kuzatasiz.</p>
+      <p className="hint">Kuryerni har bir do‘kon o‘zi tanlaydi (o‘z paneli, Jamoa bo‘limi). Bu yerda siz kuzatasiz.</p>
       {shownNeed.length > 0 && <div className="notice">{tj('Kuryer kerak: {0}', shownNeed.map((s) => s.name + ' (' + s.district + ')').join(', '))}</div>}
       {!rows ? (bad ? <ErrorBox text={bad} onRetry={load} /> : <Loader kind="list" />) : !rows.length ? <Empty>{st === 'NEW' ? 'Yangi kuryer arizasi yo‘q.' : 'Bu bo‘limda ariza yo‘q.'}</Empty> : rows.map((a) => (
         <CourierCard key={a.id} a={a} store={a.store_id ? names[a.store_id] || 'Do‘kon' : undefined} busy={busy === a.id} onDecide={a.store_id ? undefined : (ok) => decide(a, ok)} />
@@ -728,7 +728,7 @@ export function AdminSettings() {
         ))}
       </div>
 
-      <div className="notice">Promokodlarni har bir do‘kon o‘zi (Admin paneli → Promokodlar) yaratadi — ular faqat o‘sha do‘konga amal qiladi.</div>
+      <div className="notice">Promokodlarni har bir do‘kon o‘zi (o‘z paneli → Promokodlar) yaratadi — ular faqat o‘sha do‘konga amal qiladi.</div>
     </div>
   );
 }

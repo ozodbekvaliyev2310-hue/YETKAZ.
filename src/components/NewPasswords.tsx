@@ -13,7 +13,7 @@ import { TIcon } from './Icons';
 import { ownerKey } from './OwnerFlow';
 import { Modal, ModalHead } from './ui';
 
-/** Ariza yuborilgach: 4 ta parol bitta oynada. "Saqlab oldim" deyilguncha har kirganda yana chiqadi */
+/** Ariza yuborilgach: parollar bitta oynada. "Saqlab oldim" deyilguncha har kirganda yana chiqadi */
 export function NewPasswords() {
   const { session, ask, toast } = useApp();
   const uid = session?.user.id;
@@ -31,9 +31,9 @@ export function NewPasswords() {
     try {
       const { data, error } = await supabase.from('stores').select('id').eq('owner_id', v.uid).maybeSingle();
       if (error || !data) { tries.current++; return; } // ariza hali yuborilmagan
-      const r = await supabase.rpc('set_panel_passwords', { p_admin: v.admin, p_sotuvchi: v.sotuvchi, p_kuryer: v.kuryer });
+      const r = await supabase.rpc('set_panel_passwords', { p_admin: v.admin || null, p_sotuvchi: v.sotuvchi, p_kuryer: v.kuryer });
       if (!r.error || /Parollar qo.yilgan/.test(r.error.message || '')) passPack.set({ ...v, ready: true });
-      else if (!isLost(r.error)) { passPack.clear(); toast(tf('Panel parollari saqlanmadi: {0}. Profil sahifasida Admin parolini qo‘ying, qolganini Admin panelda', errText(r.error)), 'error'); }
+      else if (!isLost(r.error)) { passPack.clear(); toast(tf('Panel parollari saqlanmadi: {0}. Panel ochilgach “Do‘kon” → “Parollar”da qo‘yasiz', errText(r.error)), 'error'); }
     } finally { busy.current = false; }
   }, [uid, toast]);
   useEffect(() => {
@@ -44,7 +44,7 @@ export function NewPasswords() {
   }, [waiting, finish]);
 
   if (!p?.ready) return null;
-  const rows = (['pro', 'admin', 'sotuvchi', 'kuryer'] as const).map((k) => ({ k, info: PANELS.find((x) => x.key === k)!, pass: p[k] }));
+  const rows = (['pro', 'admin', 'sotuvchi', 'kuryer'] as const).filter((k) => k !== 'admin' || p.admin).map((k) => ({ k, info: PANELS.find((x) => x.key === k)!, pass: p[k] ?? null }));
   const copy = async (id: string, text: string) => {
     if (await copyText(text)) { setCopied(id); setTimeout(() => setCopied((c) => (c === id ? '' : c)), 1800); } else toast('Nusxalab bo‘lmadi. Skrinshot oling', 'error');
   };
@@ -56,7 +56,7 @@ export function NewPasswords() {
   return (
     <Modal open onClose={close}>
       <div className="col g-3 np">
-        <ModalHead title="4 ta parolingiz tayyor" sub={p.name} onClose={close} />
+        <ModalHead title="Parollaringiz tayyor" sub={p.name} onClose={close} />
         <div className="notice red"><strong>Parollarni saqlab oling, ular qayta ko‘rsatilmaydi.</strong></div>
         {rows.map((r) => (
           <div key={r.k} className="np-row">
@@ -67,7 +67,7 @@ export function NewPasswords() {
           </div>
         ))}
         <button type="button" className="btn btn-soft" onClick={() => copy('all', all)}>{copied === 'all' ? 'Nusxalandi ✓' : 'Hammasini nusxalash'}</button>
-        <p className="hint">Sotuvchi va kuryer parolini ishchilaringizga o‘zingiz aytasiz. Keyin istalgan payt almashtirsa bo‘ladi: PRO parolini Profilda, qolganini Admin panelda.</p>
+        <p className="hint">Sotuvchi va kuryer parolini ishchilaringizga o‘zingiz aytasiz. Keyin istalgan payt almashtirasiz: “Do‘kon” → “Parollar”.</p>
         <button type="button" className="btn btn-primary" onClick={close}>Saqlab oldim</button>
       </div>
     </Modal>

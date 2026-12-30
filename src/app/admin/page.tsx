@@ -1,16 +1,18 @@
 'use client';
 
-import { tj } from '@/lib/i18n';
 import { Suspense, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useSection } from '@/lib/resume';
-import { TIcon } from '@/components/Icons';
 import { supabase } from '@/lib/supabase';
-import { AccessDenied, PanelLoading, PanelShell, usePanelAccess, type NavItem } from '@/components/panel/PanelShell';
+import { AccessDenied, PanelHub, PanelLoading, PanelShell, usePanelAccess, type NavItem } from '@/components/panel/PanelShell';
 import { AdminApplications, AdminMahallas, AdminOrders, AdminSettings, AdminStats, AdminStores, AdminUsers, AuditLog } from '@/components/panel/AdminPanel';
 import { AdminShops } from '@/components/panel/AdminShops';
-import { PanelGuide } from '@/components/panel/PanelGuide';
 import { Blacklist } from '@/components/panel/Blacklist';
+
+const MORE: Record<string, string> = {
+  stats: 'Hamma do‘konlar savdosi', orders: 'Hamma buyurtmalar, qaytariladigan pul', blacklist: 'Soxta buyurtma bergan raqamlar', users: 'Kimga qaysi panel ochiladi',
+  geo: 'Mahalla qo‘shish va o‘chirish', settings: 'Tarif narxi va xizmat haqi', audit: 'Kim, qachon, nima qilgani',
+};
 
 function AdminInner() {
   const { status, profile } = usePanelAccess(['pro_admin', 'super_admin'], '/admin/');
@@ -39,16 +41,16 @@ function AdminInner() {
   if (status === 'denied' || !profile) return <AccessDenied profile={profile!} need="administratorlar" />;
   const sup = profile.role === 'super_admin';
   const all: NavItem[] = [
-    { key: 'stats', label: 'Moliyaviy tahlil', icon: 'chart-bar' },
+    { key: 'stats', label: 'Pul va savdo', icon: 'chart-bar' },
     ...(sup ? [] : [{ key: 'stores', label: 'Do‘konlar', icon: 'building-store', badge: pending }]), // Super Adminda hammasi "Do'konlar" bo'limida
     { key: 'orders', label: 'Buyurtmalar', icon: 'receipt', badge: refunds },
     ...(sup ? [
       { key: 'blacklist', label: 'Qora ro‘yxat', icon: 'ban' },
-      { key: 'users', label: 'Foydala\u00ADnuvchilar', icon: 'users' },
-      { key: 'geo', label: 'MFY ro‘yxati', icon: 'map-2' },
-      { key: 'settings', label: 'Sozlamalar', icon: 'settings' },
+      { key: 'users', label: 'Foydalanuvchilar', icon: 'users' },
+      { key: 'geo', label: 'Mahallalar (MFY)', icon: 'map-2' },
+      { key: 'settings', label: 'Tarif narxlari', icon: 'settings' },
     ] : []),
-    { key: 'audit', label: 'Audit jurnal', icon: 'list-check' },
+    { key: 'audit', label: 'Kim nima qildi', icon: 'list-check' },
   ];
   // Super Admin: kundalik ish 2 ta bo'limda — Arizalar va Do'konlar. Kamdan-kam kerak bo'ladiganlari "Yana" ichida
   const known = all.some((n) => n.key === picked);
@@ -56,18 +58,17 @@ function AdminInner() {
   const nav: NavItem[] = !sup ? all : [
     { key: 'apps', label: 'Arizalar', icon: 'file-text', badge: pending + couriers },
     { key: 'shops', label: 'Do‘konlar', icon: 'building-store', badge: ending },
-    { key: 'more', label: 'Yana', icon: 'settings', badge: refunds },
+    { key: 'more', label: 'Yana', icon: 'layout-grid', badge: refunds },
   ];
   return (
-    <PanelShell role={profile.role} nav={nav} section={sup && known ? 'more' : section} onSection={setSection} noGuide={sup}>
-      {sup && known && <button type="button" className="btn btn-outline btn-sm" style={{ marginBottom: 14 }} onClick={() => setSection('more')}>{tj('{0}Yana', <TIcon name="chevron-left" size={16} sw={2.2} />)}</button>}
+    <PanelShell role={profile.role} nav={nav} section={section} parent={sup && known ? 'more' : undefined} sectionTitle={all.find((n) => n.key === section)?.label} onSection={setSection}>
       {section === 'shops' && sup && <AdminShops />}
-      {section === 'more' && sup && <PanelGuide role="super_admin" title="Qo‘shimcha" keys={all.map((n) => n.key)} onPick={setSection} />}
+      {section === 'more' && sup && <PanelHub groups={[{ title: 'Yana', rows: all.map((n) => ({ ...n, text: MORE[n.key] })) }]} onPick={(k) => { setSection(k); window.scrollTo({ top: 0 }); }} />}
       {section === 'apps' && sup && <AdminApplications key={couriers && !pending ? 'k' : 's'} stores={pending} couriers={couriers} onChange={() => setBump((n) => n + 1)} />}
       {section === 'stats' && <AdminStats />}
       {section === 'stores' && !sup && <AdminStores canEdit={false} />}
       {section === 'orders' && <AdminOrders canEdit={sup} />}
-      {section === 'blacklist' && sup && <div className="col g-3"><h2 style={{ fontSize: 20, fontWeight: 800 }}>Qora ro‘yxat</h2><Blacklist all /></div>}
+      {section === 'blacklist' && sup && <Blacklist all />}
       {section === 'users' && sup && <AdminUsers />}
       {section === 'geo' && sup && <AdminMahallas />}
       {section === 'settings' && sup && <AdminSettings />}

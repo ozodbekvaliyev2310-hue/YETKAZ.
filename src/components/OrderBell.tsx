@@ -31,7 +31,7 @@ export function OrderBell() {
   const path = usePathname();
   const router = useRouter();
   const courier = profile?.role === 'courier';
-  const store = profile?.role === 'manager' ? profile.store_id : null; // Sotuvchi va do'konning Admin paneli (043)
+  const store = profile && ['manager', 'seller', 'super_admin'].includes(profile.role) ? profile.store_id || null : null; // Sotuvchi va egasi (062)
   const boss = profile?.role === 'super_admin';
   const me = courier || store || boss ? profile?.id : undefined;
   const [show, setShow] = useState<Row | null>(null);

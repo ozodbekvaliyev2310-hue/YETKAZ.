@@ -35,7 +35,7 @@ function Step({ n, ok, title, text, action }: { n: number; ok: boolean; title: s
  * Sotuvchi va kuryer: zakaz kelganda telefon jiringlaydimi? 3 qadam: ilova, ruxsat, sinov (egasi tanlagan B ko'rinish). Yonida Telegram va ochiq turgandagi ovoz.
  * Yopiq turganda ishlaydigan yo'l (xabar yoki Telegram) ulanmaguncha panel tepasida turadi, keyin pastga tushib qoladi.
  */
-export function AlertSetup({ place, courier = false }: { place: 'top' | 'bottom'; courier?: boolean }) {
+export function AlertSetup({ place, courier = false, onOpen }: { place: 'top' | 'bottom' | 'bar'; courier?: boolean; onOpen?: () => void }) {
   const { profile, sound, setSound, refreshProfile, toast } = useApp();
   const [st, setSt] = useState<State | null>(null);
   const [old, setOld] = useState(false); // baza hali 035 ga yangilanmagan
@@ -70,6 +70,9 @@ export function AlertSetup({ place, courier = false }: { place: 'top' | 'bottom'
   // Telegram'da Start bosib qaytganda
   useEffect(() => { if (st?.tg && !linked) refreshProfile().catch(() => undefined); }, [st, linked, refreshProfile]);
 
+  if (place === 'bar') return st && !(st.push > 0 || st.tg > 0) ? (
+    <button type="button" className="al-bar" onClick={onOpen}><TIcon name="bell" size={20} sw={2} /><span><strong>Zakaz ovozi yoqilmagan</strong><small>Sayt yopiq bo‘lsa, zakaz kelganini bilmaysiz</small></span><b>Yoqish</b></button>
+  ) : null;
   if (old) return (place === 'top') === courier ? <TelegramReminders hideWhenLinked kind={courier ? 'courier' : 'orders'} /> : null;
   if (!st) return null;
   const reach = st.push > 0 || st.tg > 0; // sayt yopiq bo'lsa ham eshitiladi
@@ -150,11 +153,10 @@ export function AlertSetup({ place, courier = false }: { place: 'top' | 'bottom'
 }
 
 /**
- * PRO panel (do'kon egasi): zakaz ovozi Sotuvchi paneli ochilgan telefonga keladi — shuni aytadi va ulanganini ko'rsatadi.
+ * Egasi: sotuvchi va kuryer telefoni ham zakazni eshitadimi (062).
  * Sotuvchi va kuryer ulangach o'zi yo'qoladi.
  */
 export function OwnerAlerts({ slug }: { slug: string }) {
-  const kind = useInstall();
   const [s, setS] = useState<{ seller: number; courier: number } | null>(null);
   useEffect(() => {
     const f = () => { if (!document.hidden) supabase.rpc('store_alerts').then(({ data, error }) => { if (!error) setS(data as { seller: number; courier: number }); }); };
@@ -163,15 +165,14 @@ export function OwnerAlerts({ slug }: { slug: string }) {
   }, []);
   if (!s || (s.seller && s.courier)) return null;
   return (
-    <section className={'card al-box' + (s.seller ? '' : ' warn')}>
+    <section className={'card al-box'}>
       <div className="al-head">
-        <strong>Ilovani o‘rnating: yopiq bo‘lsa ham ovoz keladi</strong>
-        <span>Yangi zakaz ovozi Sotuvchi paneli ochilgan telefonga boradi. Zakaz qabul qilinmaguncha qayta-qayta jiringlaydi.</span>
+        <strong>Ishchilar telefoni</strong>
+        <span>Sotuvchi yoki kuryeringiz bo‘lsa, ularning telefonida ham yoqing.</span>
       </div>
       <div className="al-app"><ol>
-        <Step n={1} ok={kind === 'installed'} title="Ilovani o‘rnating" text={kind === 'installed' ? 'Bu telefonda o‘rnatilgan' : 'Zakaz oladigan telefonga. Bepul, App Store yoki Play Market kerak emas'} action={<InstallButton className="btn btn-outline btn-sm" label="O‘rnatish" staff />} />
-        <Step n={2} ok={s.seller > 0} title="Sotuvchi ovozini yoqing" text={s.seller ? tf('{0} ta telefon ulangan', s.seller) : 'Sotuvchi panelida “Yoqish”ni bosing'} action={<Link className="btn btn-outline btn-sm" href={doorPath(slug, 'sotuvchi')}>Ochish</Link>} />
-        <Step n={3} ok={s.courier > 0} title="Kuryer ovozini yoqing" text={s.courier ? tf('{0} ta telefon ulangan', s.courier) : 'Kuryer o‘z telefonida shu ishni qiladi'} action={<Link className="btn btn-outline btn-sm" href={doorPath(slug, 'kuryer')}>Ochish</Link>} />
+        <Step n={1} ok={s.seller > 0} title="Sotuvchi ovozini yoqing" text={s.seller ? tf('{0} ta telefon ulangan', s.seller) : 'Sotuvchi panelida “Yoqish”ni bosing'} action={<Link className="btn btn-outline btn-sm" href={doorPath(slug, 'sotuvchi')}>Ochish</Link>} />
+        <Step n={2} ok={s.courier > 0} title="Kuryer ovozini yoqing" text={s.courier ? tf('{0} ta telefon ulangan', s.courier) : 'Kuryer o‘z telefonida shu ishni qiladi'} action={<Link className="btn btn-outline btn-sm" href={doorPath(slug, 'kuryer')}>Ochish</Link>} />
       </ol></div>
     </section>
   );
@@ -185,19 +186,8 @@ export function WaitInstall() {
     <section className="card al-box">
       <div className="al-app"><strong>Ilovani o‘rnating: yopiq bo‘lsa ham ovoz keladi</strong><ol>
         <Step n={1} ok={has} title="Ilovani o‘rnating" text={has ? 'Bu telefonda o‘rnatilgan' : 'Zakaz oladigan telefonga. Bepul, App Store yoki Play Market kerak emas'} action={<InstallButton className="btn btn-outline btn-sm" label="O‘rnatish" staff />} />
-        <Step n={2} ok={false} title="Tasdiqlangach ovozni yoqing" text="Ilovadan Sotuvchi paneliga kirib “Yoqish”ni bosasiz. Shundan keyin har yangi zakazda telefon jiringlaydi" />
+        <Step n={2} ok={false} title="Tasdiqlangach ovozni yoqing" text="Ilovadan panelga kirib “Yoqish”ni bosasiz. Shundan keyin har yangi zakazda telefon jiringlaydi" />
       </ol></div>
     </section>
-  );
-}
-
-/** Admin paneli: sotuvchining bironta telefoni ulanmagan bo'lsa — zakazni hech kim eshitmaydi */
-export function StoreAlertWarn() {
-  const [s, setS] = useState<{ seller: number; courier: number } | null>(null);
-  useEffect(() => { supabase.rpc('store_alerts').then(({ data, error }) => { if (!error) setS(data as { seller: number; courier: number }); }); }, []);
-  if (!s || (s.seller && s.courier)) return null;
-  return (
-    <div className="notice red">{!s.seller ? <>{tj('{0} Sayt yopiq bo‘lsa, yangi zakazni hech kim eshitmaydi. Sotuvchi panelida “Telegram: Ulash”ni bosing.', <strong>Sotuvchining telefoni ulanmagan.</strong>)}</>
-      : <>{tj('{0} Kuryer panelida “Telegram: Ulash”ni bosing, aks holda tayyor zakaz kechikadi.', <strong>Kuryerning telefoni ulanmagan.</strong>)}</>}</div>
   );
 }

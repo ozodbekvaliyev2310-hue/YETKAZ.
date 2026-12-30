@@ -28,6 +28,8 @@ import { NewPassword, PasswordInput, passwordError } from './Password';
 
 const isStaff = (r?: string | null) => !!r && r !== 'customer';
 
+/** Panel ochiqligida mijoz menyusi, sayt osti va hudud tanlash ko'rinmaydi: faqat ish (062) */
+const inPanel = (p?: string | null) => /^\/(seller|courier|admin)(\/|$)/.test(p || '');
 function routeKey(path: string): string {
   if (path === '/' || path === '') return 'home';
   const k = path.replace(/^\//, '').split('/')[0];
@@ -64,7 +66,7 @@ export function Header() {
   ];
 
   return (
-    <header className="header">
+    <header className={'header' + (inPanel(path) ? ' at-panel' : '')}>
       <NetBanner />
       <div className="container header-inner">
         <div className="row g-3" style={{ minWidth: 0 }}>
@@ -234,7 +236,7 @@ export function Footer() {
   useEffect(() => { const f = () => setGate(true); window.addEventListener(GATE, f); return () => window.removeEventListener(GATE, f); }, []);
   // Buyurtma berish bosqichlarida pastki qism chalg'itmasin (pastda to'lov tugmasi turadi)
   const path = usePathname();
-  if (path?.startsWith('/cart')) return null;
+  if (path?.startsWith('/cart') || inPanel(path)) return null;
   return (
     <footer className="footer">
       <AdminGate open={gate} onClose={() => setGate(false)} />
@@ -263,7 +265,7 @@ export function Footer() {
 
 export function MobileNav() {
   const { cart, profile, session } = useApp();
-  const key = routeKey(usePathname());
+  const path = usePathname(), key = routeKey(path);
   const qty = cart.reduce((s, i) => s + i.qty, 0);
   // Kuryerga faqat ishi kerak: Yetkazishlar va Profil
   const items: [string, string, string, React.ReactNode][] = profile?.role === 'courier' ? [
@@ -277,6 +279,7 @@ export function MobileNav() {
       ? ['panel', panelPath(profile?.role), 'Panel', <IconGrid key="p" />]
       : ['profile', session ? '/profile/' : '/login/', session ? 'Profil' : 'Do‘kon uchun', session ? <IconUser key="u" size={20} sw={1.9} /> : <TIcon key="u" name="building-store" size={21} sw={1.8} />],
   ];
+  if (inPanel(path)) return null;
   return (
     <nav className="mobile-nav" aria-label="Mobil menyu" style={{ gridTemplateColumns: 'repeat(' + items.length + ', 1fr)' }}>
       {items.map(([k, href, label, icon]) => (

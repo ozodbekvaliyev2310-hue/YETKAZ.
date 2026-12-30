@@ -70,7 +70,7 @@ export const roleName = (p: { role: keyof typeof ROLE_LABEL; panel?: string | nu
   p.panel ? ({ admin: 'Admin paneli', sotuvchi: 'Sotuvchi paneli', kuryer: 'Kuryer paneli' }[p.panel] || ROLE_LABEL[p.role]) : ROLE_LABEL[p.role];
 
 export const ROLE_LABEL = {
-  customer: 'Mijoz', seller: 'Do‘kon egasi (PRO)', manager: 'Menejer', courier: 'Kuryer',
+  customer: 'Mijoz', seller: 'Do‘kon egasi', manager: 'Menejer', courier: 'Kuryer',
   pro_admin: 'Pro Admin', super_admin: 'Super Admin',
 } as const;
 

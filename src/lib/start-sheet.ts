@@ -39,25 +39,24 @@ async function draw(k: number, store: { name: string }, link: string, font: stri
   set(500, 42); let ty = y + 150;
   for (const ln of wrap(tf('QR ni skanerlang → sahifadagi “Panel” tugmasi → o‘z panelingiz → parol. Parolni do‘kon egasidan oling, varaqqa yozmang.'), R - L - 100)) { x.fillText(ln, L + 50, ty); ty += 58; }
 
-  // To'rtta panel, ikki ustun
+  // Uchta panel: sotuvchi va kuryer yonma-yon, egasi pastda enli
   const parts: [string, string[]][] = [
     [tf('Sotuvchi'), [tf('Taomga nom, narx va tiniq rasm qo‘ying'), tf('Panel ochiq tursin: zakaz kelsa 10 soniya ovoz chaladi'), tf('Yangi mijozga avval qo‘ng‘iroq qiling, keyin tasdiqlang'), tf('Tasdiqlash → Tayyorlashni boshlash → Tayyor'), tf('Taom tugasa, “Tugadi” deb belgilang')]],
     [tf('Kuryer'), [tf('Tayyor zakazni panelda oling'), tf('Manzil va telefon shu yerda chiqadi'), tf('Yo‘lga chiqqanda va topshirganda tugmani bosing'), tf('Naqd pulni mijozdan oling')]],
-    [tf('Admin'), [tf('Ish vaqti va yetkazish narxini to‘g‘ri qo‘ying'), tf('QR kodlarni eshik, kassa va stollarga qo‘ying'), tf('Har zakazga 1 ta vizitka soling'), tf('Ishchi ketsa, parolni darhol almashtiring')]],
-    [tf('PRO (egasi)'), [tf('Kunlik tushumni kuzating'), tf('Pul tushadigan kartani kiriting'), tf('Mijoz bahosi va izohlari Admin panelida')]],
+    [tf('Egasi'), [tf('Ish vaqti va yetkazish narxini to‘g‘ri qo‘ying'), tf('QR kodlarni eshik, kassa va stollarga qo‘ying'), tf('Har zakazga 1 ta vizitka soling'), tf('Ishchi ketsa, parolni darhol almashtiring'), tf('Kunlik tushumni kuzating'), tf('Pul tushadigan kartani kiriting')]],
   ];
   const cw = (R - L - 60) / 2, rows = [0, 0];
-  const height = (list: string[]) => { set(500, 40); return 130 + list.reduce((n, t) => n + wrap(t, cw - 150).length * 54 + 22, 0) + 30; };
-  rows[0] = Math.max(height(parts[0][1]), height(parts[1][1])); rows[1] = Math.max(height(parts[2][1]), height(parts[3][1]));
+  const height = (list: string[], cw: number) => { set(500, 40); return 130 + list.reduce((n, t) => n + wrap(t, cw - 150).length * 54 + 22, 0) + 30; };
+  rows[0] = Math.max(height(parts[0][1], cw), height(parts[1][1], cw)); rows[1] = height(parts[2][1], R - L);
   const top = 1070;
   parts.forEach(([title, list], i) => {
-    const l = L + (i % 2) * (cw + 60), t = top + (i > 1 ? rows[0] + 50 : 0);
-    x.strokeStyle = '#BFD9CB'; x.lineWidth = 5; box(l, t, cw, rows[i > 1 ? 1 : 0], 36); x.stroke();
+    const cwi = i > 1 ? R - L : cw, l = L + (i % 2) * (cw + 60), t = top + (i > 1 ? rows[0] + 50 : 0);
+    x.strokeStyle = '#BFD9CB'; x.lineWidth = 5; box(l, t, cwi, rows[i > 1 ? 1 : 0], 36); x.stroke();
     set(800, 56, GREEN); x.fillText(title, l + 50, t + 88);
     let ly = t + 168;
     list.forEach((line, n) => {
       set(800, 40, GREEN); x.fillText(String(n + 1), l + 50, ly); set(500, 40);
-      for (const ln of wrap(line, cw - 150)) { x.fillText(ln, l + 100, ly); ly += 54; }
+      for (const ln of wrap(line, cwi - 150)) { x.fillText(ln, l + 100, ly); ly += 54; }
       ly += 22;
     });
   });

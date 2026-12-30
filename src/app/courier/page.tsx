@@ -6,11 +6,13 @@ import { supabase } from '@/lib/supabase';
 import type { Store } from '@/lib/types';
 import { AccessDenied, PanelLoading, PanelShell, usePanelAccess } from '@/components/panel/PanelShell';
 import { OwnerPassword, needsPassword } from '@/components/panel/OwnerPassword';
-import { CourierPanel } from '@/components/panel/CourierPanel';
+import { CourierPanel, type CourierTab } from '@/components/panel/CourierPanel';
 
 export default function CourierPage() {
   const { status, profile } = usePanelAccess(['courier'], '/courier/');
-  const [section, setSection] = useState('deliveries');
+  const [section, setSection] = useState<CourierTab>('free');
+  const [n, setN] = useState({ free: 0, mine: 0 });
+  const counts = useCallback((free: number, mine: number) => setN((x) => (x.free === free && x.mine === mine ? x : { free, mine })), []);
   const shop = profile?.store_id;
   const [store, setStore] = useState<Store | null>(null);
   const load = useCallback(() => { if (shop && !document.hidden) supabase.from('stores').select('*').eq('id', shop).maybeSingle().then(({ data }) => { if (data) setStore(data as Store); }); }, [shop]);
@@ -21,8 +23,13 @@ export default function CourierPage() {
   if (needsPassword(profile)) return <OwnerPassword />;
   if (frozen && store) return <FrozenScreen store={store} />;
   return (
-    <PanelShell role="courier" title={profile.panel ? 'Kuryer paneli' : undefined} nav={[{ key: 'deliveries', label: 'Yetkazishlar', icon: 'motorbike' }]} section={section} onSection={setSection}>
-      <CourierPanel me={profile} />
+    <PanelShell role="courier" title={store?.name || 'Kuryer paneli'} subtitle={store ? 'Kuryer paneli' : undefined} section={section} onSection={(k) => setSection(k as CourierTab)} nav={[
+      { key: 'free', label: 'Yangi', icon: 'package', badge: n.free },
+      { key: 'mine', label: 'Menda', icon: 'motorbike', badge: n.mine },
+      { key: 'history', label: 'Tarix', icon: 'list-check' },
+      { key: 'profil', label: 'Profil', icon: 'user', href: '/profile/' },
+    ]} status={<span />}>
+      <CourierPanel me={profile} tab={section} setTab={setSection} onCounts={counts} />
     </PanelShell>
   );
 }

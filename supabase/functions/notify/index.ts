@@ -331,7 +331,7 @@ async function onApp(event: string, b: Record<string, unknown>) {
   if (!s) return json({ sent: 0, skipped: true });
   if (event === 'courier_app') {
     const c: Msg = { title: '🛵 Kuryer bo‘lmoqchi', body: `${[b.name, b.district].filter(Boolean).join(' • ').slice(0, 160)}\nJamoa bo‘limida ko‘rib, o‘zingiz tanlang.`, url: '/seller/?b=staff', tag: 'yk-kuryer-' + id, urgent: true };
-    // 033: jamoani Admin paneli boshqaradi
+    // 062: jamoani egasi boshqaradi (eski Admin paroli ham)
     const [push, telegram] = await Promise.all([sendPush(event, c, undefined, id), sendTelegram(await storeChats(id, 'admin'), plain(c), c.url)]);
     return json({ sent: push + telegram, push, telegram });
   }

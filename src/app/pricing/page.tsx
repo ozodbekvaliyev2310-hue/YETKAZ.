@@ -190,7 +190,7 @@ function PricingInner() {
                 ) : (
                   <>
                     <div><TIcon name="check" size={16} sw={2.4} /><span>{tj('Menyu: {0} tagacha taom', <strong>{pl.max_products}</strong>)}</span></div>
-                    <div><TIcon name="check" size={16} sw={2.4} /><span>4 ta panel: PRO, admin, sotuvchi, kuryer</span></div>
+                    <div><TIcon name="check" size={16} sw={2.4} /><span>3 ta panel: egasi, sotuvchi, kuryer</span></div>
                     <div><TIcon name="check" size={16} sw={2.4} /><span>QR kod, promokod, o‘z yetkazish narxi</span></div>
                     <div><TIcon name="check" size={16} sw={2.4} /><span>Tugashidan 1 kun oldin eslatma</span></div>
                   </>
@@ -337,9 +337,9 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
     // Parollar oldin shu telefonga yoziladi, keyin bazaga: aloqa uzilsa ham egasi ularni ko'radi (NewPasswords)
     const mine = ownerKey.get(), phone = profile?.phone || '';
     const had = passPack.get(uid); // oldingi urinishdan qolgan: bazaga tushgan bo'lishi mumkin, shuning uchun o'shalar qoladi
-    const pw = had ? { admin: had.admin, sotuvchi: had.sotuvchi, kuryer: had.kuryer } : { admin: makePassword(), sotuvchi: makePassword(), kuryer: makePassword() };
+    const pw: { admin?: string; sotuvchi: string; kuryer: string } = had ? { ...(had.admin ? { admin: had.admin } : {}), sotuvchi: had.sotuvchi, kuryer: had.kuryer } : { sotuvchi: makePassword(), kuryer: makePassword() };
     const pack = { uid, name: f.name.trim(), phone, pro: mine && mine.phone === phone ? mine.key : null, ...pw };
-    const pws = { p_admin: pw.admin, p_sotuvchi: pw.sotuvchi, p_kuryer: pw.kuryer };
+    const pws = { p_admin: pw.admin || null, p_sotuvchi: pw.sotuvchi, p_kuryer: pw.kuryer };
     const { error: ec } = await supabase.rpc('check_panel_passwords', pws);
     if (ec) { setBusy(false); setErr(errText(ec)); return; }
     if (profile && f.owner.trim() !== profile.full_name) {
@@ -376,7 +376,7 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
     const { data: s } = await supabase.from('stores').select('*').eq('id', id as string).maybeSingle();
     setBusy(false);
     if (other) passPack.clear(); else if (!ep) passPack.set({ ...pack, ready: true }); // aks holda NewPasswords o'zi tugatadi
-    if (ep) toast('Ariza yuborildi. Internet tiklangach 4 ta parol chiqadi, sahifani yopmang', 'info');
+    if (ep) toast('Ariza yuborildi. Internet tiklangach parollar chiqadi, sahifani yopmang', 'info');
     else toast(free ? 'Ariza yuborildi! Endi rasm, video va joylashuvni Telegramga yuboring.' : 'Ariza yuborildi! Endi to‘lov chekini Telegramda yuboring.');
     onDone((s as Store) || null);
   };
@@ -399,7 +399,7 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
         <div><label className="field-label" htmlFor="wz-owner">Egasining ismi va familiyasi</label><input id="wz-owner" className="input" value={f.owner} onChange={(e) => set({ owner: e.target.value })} placeholder="Ism Familiya" autoComplete="name" /></div>
         <div><label className="field-label" htmlFor="wz-phone">Do‘kon telefoni</label><PhoneInput id="wz-phone" value={f.phone} onChange={(phone) => set({ phone })} /><p className="hint">Mijozlar shu raqamga qo‘ng‘iroq qiladi</p></div>
       </div>
-      {keep && <p className="hint">{tj('Arizani boshqa telefon yoki brauzerda davom ettirsangiz, PRO parolingiz: {0}', <strong className="tabular" data-raw="" style={{ userSelect: 'all' }}>{keep}</strong>)}</p>}
+      {keep && <p className="hint">{tj('Arizani boshqa telefon yoki brauzerda davom ettirsangiz, parolingiz: {0}', <strong className="tabular" data-raw="" style={{ userSelect: 'all' }}>{keep}</strong>)}</p>}
     </div>
   );
   else if (step === 2) body = (
@@ -438,11 +438,11 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
   );
   else body = (
     <div className="col g-4">
-      <div className="notice green">Parollarni sayt o‘zi yaratadi. Ariza yuborilgach 4 ta parol chiqadi: PRO, Admin, Sotuvchi va Kuryer. Ularni saqlab olasiz.</div>
+      <div className="notice green">Parollarni sayt o‘zi yaratadi. Ariza yuborilgach 3 ta parol chiqadi: Egasi, Sotuvchi va Kuryer. Ularni saqlab olasiz.</div>
       <div className="col g-2"><strong style={{ fontSize: 15 }}>Do‘kon ochish shartlari</strong><StoreRules trial={free} /></div>
         <label className="row g-2" style={{ fontSize: 13.5, alignItems: 'flex-start' }}>
           <input id="wz-card" type="checkbox" checked={card} onChange={(e) => { setErr(''); setCard(e.target.checked); }} style={{ marginTop: 3 }} />
-          <span>{tj('Yuqoridagi shartlarning hammasini bajaraman. {0}', <span style={{ color: 'var(--muted)' }}>Tayyor QR fayllarni Admin paneldan bepul yuklab olasiz, chop etish do‘kon hisobidan.</span>)}</span>
+          <span>{tj('Yuqoridagi shartlarning hammasini bajaraman. {0}', <span style={{ color: 'var(--muted)' }}>Tayyor QR fayllarni panelingizdan bepul yuklab olasiz, chop etish do‘kon hisobidan.</span>)}</span>
         </label>
       <label className="row g-2" style={{ fontSize: 13.5, alignItems: 'flex-start' }}>
         <input id="wz-agree" type="checkbox" checked={agree} onChange={(e) => { setErr(''); setAgree(e.target.checked); }} style={{ marginTop: 3 }} />

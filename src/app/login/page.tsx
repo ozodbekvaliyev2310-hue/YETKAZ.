@@ -226,7 +226,7 @@ function LoginInner() {
           <>
           <div><label className="field-label" htmlFor="au-name">Ism va familiya</label><input id="au-name" className={cls('name')} value={name} maxLength={80} onChange={(e) => { setName(e.target.value); ok('name'); }} autoComplete="name" placeholder="Masalan: Botir Aliyev" />{note1('name')}</div>
           <div><label className="field-label" htmlFor="au-phone">Telefon raqami</label><PhoneInput id="au-phone" login value={phone} bad={bad?.f === 'phone'} onChange={(v) => { setPhone(v); ok('phone'); }} />{note1('phone')}</div>
-          {kind === 'owner' && <p className="notice green">Parol o‘ylab topmaysiz: ariza oxirida sayt 4 ta parol yaratib beradi.</p>}
+          {kind === 'owner' && <p className="notice green">Parol o‘ylab topmaysiz: ariza oxirida sayt parollarni yaratib beradi.</p>}
           {kind !== 'owner' && <NewPassword id="au-new" p1={p1} p2={p2} onP1={(v) => { setP1(v); ok('p1'); }} onP2={(v) => { setP2(v); ok('p2'); }} e1={bad?.f === 'p1' ? bad.m : ''} e2={bad?.f === 'p2' ? bad.m : ''} />}
           {err && <div className="notice red" role="alert">{err}</div>}
           <button type="submit" className="btn btn-primary btn-lg" disabled={busy}>{busy ? 'Yaratilmoqda...' : kind === 'owner' ? 'Davom etish — do‘konni to‘ldirish' : 'Panelni ochish'}</button>

@@ -9,7 +9,6 @@ import type { Profile } from '@/lib/types';
 import { TIcon } from '../Icons';
 import { NewPassword, passwordError } from '../Password';
 import { ownerKey } from '../OwnerFlow';
-import { PanelGuide } from './PanelGuide';
 
 /** Parol hali qo'yilmagan. Telegram orqali ochilgan hisobga va adminga (paroli Supabase'da qo'yilgan) kerak emas */
 export const needsPassword = (p: Profile) => !p.password_set_at && p.role !== 'super_admin' && p.role !== 'pro_admin' && !/^tg\d+@telegram\.yetkaz\.app$/.test(p.email || '');
@@ -56,7 +55,6 @@ export function OwnerPassword({ storeName }: { storeName?: string }) {
           <button type="submit" className="btn btn-primary btn-lg" disabled={busy}>{busy ? 'Saqlanmoqda...' : 'Parolni saqlash va panelni ochish'}</button>
         </form>
       </div>
-      <PanelGuide role={profile.role} keys={profile.role === 'seller' ? ['stats'] : profile.role === 'manager' ? ['orders', 'products', 'inventory'] : undefined} />
     </div>
   );
 }

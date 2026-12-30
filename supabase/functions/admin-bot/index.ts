@@ -258,7 +258,7 @@ const GETS: Record<string, string> = {
   pro: 'har yangi buyurtma, tarif eslatmasi va kunlik hisobot', admin: 'har yangi buyurtma va kuryer bo‘lmoqchi bo‘lganlar arizasi', sotuvchi: 'har yangi buyurtma',
   kuryer: 'yangi zakaz tushgani va yetkazishga tayyor buyurtmalar', ariza: 'arizangiz natijasi, keyin har yangi buyurtma va tarif eslatmasi', mijoz: 'buyurtmangiz holati',
 };
-const TITLE: Record<string, string> = { super: 'YETKAZ boshqaruvi', pro: 'PRO', admin: 'Admin', sotuvchi: 'Sotuvchi', kuryer: 'Kuryer', ariza: 'Do‘kon egasi', mijoz: 'Mijoz' };
+const TITLE: Record<string, string> = { super: 'YETKAZ boshqaruvi', pro: 'Egasi', admin: 'Egasi (Admin paroli)', sotuvchi: 'Sotuvchi', kuryer: 'Kuryer', ariza: 'Do‘kon egasi', mijoz: 'Mijoz' };
 const accLine = (a: Account) => `<b>${TITLE[a.kind] || 'YETKAZ'}</b>${a.store && a.kind !== 'super' ? ' • ' + esc(a.store) : ''}\nKeladi: ${GETS[a.kind] || 'xabarlar'}`;
 /** Baland qo'ng'iroq: Telegram shu chatga 5 soniyagacha o'z ovozini qo'yishga ruxsat beradi */
 async function sendTone(chat: number) {

@@ -14,9 +14,9 @@ import { ErrorBox, Loader } from '../ui';
 
 type Key = Exclude<PanelKey, 'pro'>;
 
-/** Panel parollari (Admin paneli): o'ziniki, sotuvchi va kuryerniki. PRO paroli bu yerda yo'q. Eski parol bilan ochiq turgan panel chiqib ketadi */
+/** Sotuvchi va kuryer parollari (062: egasi qo'yadi). Eski Admin paroli faqat bor bo'lsa ko'rinadi. Eski parol bilan ochiq turgan panel chiqib ketadi */
 export function PanelPasswords({ store, onChange }: { store: Store; onChange?: () => void }) {
-  const { toast, signOut } = useApp();
+  const { toast, signOut, profile } = useApp();
   const [set, setSet] = useState<string[] | null>(null);
   const [edit, setEdit] = useState<Key | null>(null);
   const [pass, setPass] = useState('');
@@ -38,7 +38,7 @@ export function PanelPasswords({ store, onChange }: { store: Store; onChange?: (
     const { error } = await supabase.rpc('set_panel_password', { p_panel: edit, p_password: pass });
     setBusy(false);
     if (error) { setErr(errText(error)); return; }
-    if (edit === 'admin') {
+    if (edit === 'admin' && profile?.panel === 'admin') {
       // baza hamma eski kirishni yopadi: shu telefon ham yangi parol bilan qayta kiradi
       toast('Admin paroli almashdi. Yangi parol bilan qayta kiring');
       try { await signOut(); } catch { /* kirish bazada allaqachon yopilgan */ }
@@ -54,13 +54,10 @@ export function PanelPasswords({ store, onChange }: { store: Store; onChange?: (
   };
 
   if (!set) return bad ? <ErrorBox text={bad} onRetry={load} /> : <Loader kind="list" />;
-  const rows = PANELS.filter((p) => p.key !== 'pro') as { key: Key; title: string; text: string; icon: string }[];
+  const rows = PANELS.filter((p) => p.key !== 'pro' && (p.key !== 'admin' || set.includes('admin'))) as { key: Key; title: string; text: string; icon: string }[];
   return (
     <div className="col g-3">
-      <div className="col g-1">
-        <h2 style={{ fontSize: 20, fontWeight: 800 }}>Parollar</h2>
-        <p className="hint">Har panelning o‘z paroli bor. Parol almashtirilsa, eski telefon darhol yopiladi va unga buyurtma xabari bormaydi. Yangi parol bilan kirib, Telegram va telefon xabarini qayta ulang.</p>
-      </div>
+      <p className="hint">Parol almashsa, eski telefon darhol panelidan chiqadi va unga zakaz xabari bormaydi.</p>
       {rows.map((p) => {
         const has = set.includes(p.key);
         return (
@@ -72,7 +69,7 @@ export function PanelPasswords({ store, onChange }: { store: Store; onChange?: (
             </div>
             {edit === p.key ? (
               <form className="col g-2" onSubmit={save} noValidate>
-                {p.key === 'admin' && <div className="notice">Bu — siz turgan panel. Saqlasangiz, undan chiqasiz va yangi parol bilan qayta kirasiz. Avval yozib oling.</div>}
+                {p.key === 'admin' && profile?.panel === 'admin' && <div className="notice">Bu — siz turgan panel. Saqlasangiz, undan chiqasiz va yangi parol bilan qayta kirasiz. Avval yozib oling.</div>}
                 <PasswordInput id={'pw-' + p.key} label={tf('{0} uchun yangi parol', p.title)} value={pass} onChange={(v) => { setPass(v); setErr(''); }} error={err} fresh hint="Kamida 8 belgi: harf va raqam" />
                 <div className="grid-2"><button type="button" className="btn btn-outline" onClick={() => setEdit(null)}>Bekor</button><button type="submit" className="btn btn-primary" disabled={busy}>{busy ? 'Saqlanmoqda...' : 'Saqlash'}</button></div>
               </form>
@@ -87,7 +84,7 @@ export function PanelPasswords({ store, onChange }: { store: Store; onChange?: (
           </div>
         );
       })}
-      <p className="hint">PRO parolini faqat do‘kon egasi o‘z profilida almashtiradi.</p>
+      <p className="hint">O‘zingizning parolingiz: Profilda.</p>
     </div>
   );
 }

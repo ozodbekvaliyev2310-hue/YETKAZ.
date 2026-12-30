@@ -10,7 +10,7 @@ import { useApp } from '@/lib/app';
 import { errText, supabase } from '@/lib/supabase';
 import { normalizePhone, phoneEmail, prettyPhone } from '@/lib/format';
 import { isWrong, signInPass } from '@/lib/sign-in';
-import { PANELS, isPanel, lastPanel, panelEmail, panelHere, panelInfo, type PanelKey } from '@/lib/panels';
+import { DOORS, isPanel, lastPanel, panelEmail, panelHere, panelInfo, type PanelKey } from '@/lib/panels';
 import { TIcon } from './Icons';
 import { Modal, ModalHead } from './ui';
 import { PhoneInput } from './PhoneInput';
@@ -18,7 +18,7 @@ import { PasswordInput } from './Password';
 import { panelPath } from './panel/PanelShell';
 
 /**
- * Har do'kon sahifasidagi "Do'kon paneli" eshigi: 4 ta paneldan biri tanlanadi va paroli yoziladi.
+ * Har do'kon sahifasidagi "Do'kon paneli" eshigi: 3 ta paneldan biri tanlanadi va paroli yoziladi.
  * Telefonda boshqa hisob (masalan admin) ochiq bo'lsa ham kirsa bo'ladi. Havolada ?panel=kuryer bo'lsa — o'sha panel darhol so'raladi.
  */
 export function StoreDoor({ store, mini }: { mini?: boolean; store: { id: string; slug: string; name: string; phone?: string; owner_id?: string } }) {
@@ -27,6 +27,7 @@ export function StoreDoor({ store, mini }: { mini?: boolean; store: { id: string
   const path = usePathname();
   const want = useSearchParams().get('panel');
   const here = panelHere(profile, store);
+  const at = here === 'admin' ? 'pro' : here; // eski Admin paroli ham Egasi panelini ochadi
   const [open, setOpen] = useState(false);
   const [pick, setPick] = useState<PanelKey | null>(null);
   const [phone, setPhone] = useState('+998 ');
@@ -45,7 +46,7 @@ export function StoreDoor({ store, mini }: { mini?: boolean; store: { id: string
   }, [going, path]);
 
   const go = (to: string) => { setGoing(to); router.push(to); };
-  const choose = (k: PanelKey) => { if (k === here) { lastPanel.set({ slug: store.slug, name: store.name, panel: k }); go(k === 'kuryer' ? '/courier/' : '/seller/'); } else show(k); };
+  const choose = (k: PanelKey) => { if (k === at) { lastPanel.set({ slug: store.slug, name: store.name, panel: here || k }); go(k === 'kuryer' ? '/courier/' : '/seller/'); } else show(k); };
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault(); setErr('');
@@ -57,7 +58,7 @@ export function StoreDoor({ store, mini }: { mini?: boolean; store: { id: string
     const { data, error, note } = await signInPass(email, pass);
     if (error || !data.session) {
       setBusy(false);
-      setErr(note ? note : !isWrong(error) ? errText(error) : pick === 'pro' ? 'Raqam yoki parol noto‘g‘ri' : tf('Parol noto‘g‘ri yoki hali qo‘yilmagan. {0}', (pick === 'admin' ? 'Uni do‘kon egasi o‘z profilida qo‘yadi.' : 'Uni Admin paneli “Parollar”da qo‘yadi.')));
+      setErr(note ? note : !isWrong(error) ? errText(error) : pick === 'pro' ? 'Raqam yoki parol noto‘g‘ri' : tf('Parol noto‘g‘ri yoki hali qo‘yilmagan. {0}', 'Uni do‘kon egasi o‘z panelida, “Parollar”da qo‘yadi.'));
       return;
     }
     const { data: p, error: pe } = await supabase.from('profiles').select('role,store_id').eq('id', data.session.user.id).maybeSingle();
@@ -78,7 +79,7 @@ export function StoreDoor({ store, mini }: { mini?: boolean; store: { id: string
       ) : (
       <button type="button" className="card door" onClick={() => show(null)}>
         <span className="door-ic"><TIcon name="building-store" size={21} sw={1.9} /></span>
-        <span className="door-txt"><strong>Do‘kon paneli</strong><span>Sotuvchi, kuryer, admin va PRO</span></span>
+        <span className="door-txt"><strong>Do‘kon paneli</strong><span>Egasi, sotuvchi va kuryer</span></span>
         <TIcon name="chevron-right" size={20} sw={2.2} />
       </button>
       )}
@@ -88,11 +89,11 @@ export function StoreDoor({ store, mini }: { mini?: boolean; store: { id: string
           <div className="col g-3">
             <ModalHead title={store.name} sub="Qaysi panelga kirasiz?" onClose={() => setOpen(false)} />
             <div className="door-list">
-              {PANELS.map((p) => (
-                <button key={p.key} type="button" className={'door-row' + (here === p.key ? ' on' : '')} disabled={!!going} onClick={() => choose(p.key)}>
+              {DOORS.map((p) => (
+                <button key={p.key} type="button" className={'door-row' + (at === p.key ? ' on' : '')} disabled={!!going} onClick={() => choose(p.key)}>
                   <span className="door-ic"><TIcon name={p.icon} size={20} sw={1.9} /></span>
-                  <span className="door-txt"><strong>{p.title}</strong><span>{here === p.key ? 'Siz shu paneldasiz — ochish' : p.text}</span></span>
-                  <TIcon name={here === p.key ? 'arrow-right' : 'lock'} size={18} sw={2} />
+                  <span className="door-txt"><strong>{p.title}</strong><span>{at === p.key ? 'Siz shu paneldasiz — ochish' : p.text}</span></span>
+                  <TIcon name={at === p.key ? 'arrow-right' : 'lock'} size={18} sw={2} />
                 </button>
               ))}
             </div>
@@ -109,6 +110,7 @@ export function StoreDoor({ store, mini }: { mini?: boolean; store: { id: string
               <button type="button" className="auth-link" disabled={busy || !!going} onClick={() => setPick(null)}>Boshqa panel</button>
               {pick === 'pro' ? <Link className="auth-link" href="/yordam/#kafe">Parolni unutdim</Link>
                 : <Link className="auth-link" href="/login/">O‘z raqamim bilan kirish</Link>}
+              {pick === 'pro' && <button type="button" className="auth-link" disabled={busy || !!going} onClick={() => show('admin')}>Admin paroli bilan</button>}
             </div>
           </form>
         )}

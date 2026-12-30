@@ -876,3 +876,9 @@ Ariza yuborilgach (`/pricing/` va `/panel/`) “Ilovani o‘rnating: yopiq bo‘
 - Sotuvchi → Mahsulotlar → **Yoniga taklif** (`PairsEditor.tsx`, `store_set_pairs`, `stores.pairs`). Belgilanmaguncha tayyor moslik ishlaydi (`src/lib/pairs.ts`).
 - Suv va non — oddiy mahsulot, 100 talik limit ichida. Yangi mahsulot bo‘limi nomidan o‘zi topiladi.
 - Paneldagi ovoz tugmasi endi ovozni o‘chirmaydi: namunasini chaladi va chiqqan-chiqmaganini aytadi (`yetkaz_sound_v2`).
+
+## 82. 3 ta panel va 4 ta tugma (062)
+- Har do‘konda 3 ta panel: **Egasi** (raqam va parol bilan; buyurtma, menyu, pul, sozlama — hammasi), **Sotuvchi**, **Kuryer** (faqat parol bilan). PRO va Admin birlashdi. Eski Admin paroli bor do‘konda ishlayveradi: egasidan farqi — tushum va kartani ko‘rmaydi.
+- Telefonda pastda ko‘pi bilan 4 ta tugma: Buyurtma, Menyu, Pul, Do‘kon. Panelda mijoz menyusi va sayt osti ko‘rinmaydi. Kam kerak bo‘limlar “Do‘kon” (sotuvchida “Yana”) ichida.
+- Sozlamalar 7 bo‘lak (`StoreSettings part=`): bittasi ochiladi, faqat o‘sha tekshiriladi va saqlanadi.
+- Baza: `my_own_store()`; `my_boss_store`, `my_store_ids`, `is_store_seller` egasini ham taniydi. Sotuvchining telefoni ulanmagan bo‘lsa, kutayotgan zakaz xabarlari egasiga boradi (`store_seller_reached`).

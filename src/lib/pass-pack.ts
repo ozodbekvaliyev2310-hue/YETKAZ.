@@ -1,14 +1,14 @@
 /**
- * Yangi do'konning 4 ta paroli (egasi tanlagan, 29-dekabr): sayt yaratadi va bir marta ko'rsatadi.
+ * Yangi do'konning parollari (egasi tanlagan, 29-dekabr): sayt yaratadi va bir marta ko'rsatadi.
  * Bazada faqat shifrlangan holda turadi. Ochiq matni egasi "Saqlab oldim" deguncha faqat shu telefonda saqlanadi:
  * internet uzilsa yoki sahifa yopilib qolsa ham parollar yo'qolmasin.
  */
 const KEY = 'yetkaz_parollar_v1';
 export const PASS_EVENT = 'yetkaz:parollar';
-export interface PassPack { uid: string; name: string; phone: string; /** null: egasi o'zi qo'ygan paroli bilan kiradi */ pro: string | null; admin: string; sotuvchi: string; kuryer: string; /** baza qabul qildi */ ready: boolean }
+export interface PassPack { uid: string; name: string; phone: string; /** null: egasi o'zi qo'ygan paroli bilan kiradi */ pro: string | null; /** 062 gacha yuborilgan arizalarda bor */ admin?: string; sotuvchi: string; kuryer: string; /** baza qabul qildi */ ready: boolean }
 const tell = () => { try { window.dispatchEvent(new Event(PASS_EVENT)); } catch { /* */ } };
 export const passPack = {
-  get(uid?: string | null): PassPack | null { try { const v = JSON.parse(localStorage.getItem(KEY) || 'null') as PassPack | null; return v?.admin && uid && v.uid === uid ? v : null; } catch { return null; } },
+  get(uid?: string | null): PassPack | null { try { const v = JSON.parse(localStorage.getItem(KEY) || 'null') as PassPack | null; return v?.sotuvchi && uid && v.uid === uid ? v : null; } catch { return null; } },
   set(v: PassPack) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch { /* xotira yopiq */ } tell(); },
   clear() { try { localStorage.removeItem(KEY); } catch { /* */ } tell(); },
 };

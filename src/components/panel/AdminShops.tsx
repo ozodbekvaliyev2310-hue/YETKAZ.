@@ -53,7 +53,7 @@ export function AdminShops() {
     toast(Number(data) > 0 ? tf('{0} — eslatma paneliga va telefoniga yuborildi', s.name) : tf('{0} — eslatma paneliga yuborildi', s.name));
   };
   const setStatus = async (s: Row, status: 'APPROVED' | 'BLOCKED') => {
-    if (!(await ask(status === 'BLOCKED' ? tf('{0} muzlatilsinmi? Mijozlarga ko‘rinmaydi, 4 ta paneli ham ochilmaydi. Ma’lumotlari saqlanadi.', s.name) : tf('{0} muzdan ochilsinmi?', s.name), status === 'BLOCKED' ? 'Muzlatish' : 'Ochish'))) return;
+    if (!(await ask(status === 'BLOCKED' ? tf('{0} muzlatilsinmi? Mijozlarga ko‘rinmaydi, panellari ham ochilmaydi. Ma’lumotlari saqlanadi.', s.name) : tf('{0} muzdan ochilsinmi?', s.name), status === 'BLOCKED' ? 'Muzlatish' : 'Ochish'))) return;
     const { error } = await supabase.rpc('admin_set_store_status', { p_store: s.id, p_status: status, p_months: 0 });
     if (error) { toast(errText(error), 'error'); return; }
     toast(status === 'BLOCKED' ? tf('{0} muzlatildi', s.name) : tf('{0} ochildi', s.name)); load();

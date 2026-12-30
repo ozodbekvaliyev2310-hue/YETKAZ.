@@ -14,12 +14,11 @@ import { AlertSetup } from './AlertSetup';
 import { NotifyToggle } from './NotifyToggle';
 import { SoundButton } from '../OrderBell';
 
-type Tab = 'free' | 'mine' | 'history';
+export type CourierTab = 'free' | 'mine' | 'history';
 type StoreInfo = Pick<Store, 'id' | 'name' | 'region_id' | 'district' | 'mfy' | 'address' | 'phone' | 'landmark' | 'storefront_url' | 'lat' | 'lng'>;
 
-export function CourierPanel({ me }: { me: Profile }) {
+export function CourierPanel({ me, tab, setTab, onCounts }: { me: Profile; tab: CourierTab; setTab: (t: CourierTab) => void; onCounts: (free: number, mine: number) => void }) {
   const { toast, regions, ask } = useApp();
-  const [tab, setTab] = useState<Tab>('free');
   const [free, setFree] = useState<Order[] | null>(null);
   const [bad, setBad] = useState('');
   const [mine, setMine] = useState<Order[]>([]);
@@ -56,6 +55,7 @@ export function CourierPanel({ me }: { me: Profile }) {
     return () => { supabase.removeChannel(ch); clearInterval(t); };
   }, [me.id, load]);
 
+  useEffect(() => { onCounts(free?.length || 0, mine.length); }, [free, mine, onCounts]);
   const [busyId, setBusyId] = useState<number | null>(null); // bir bosish — bir amal
   const claim = async (o: Order) => {
     setBusyId(o.id);
@@ -150,24 +150,10 @@ export function CourierPanel({ me }: { me: Profile }) {
   };
 
   const myRegion = regions.find((r) => r.id === me.region_id)?.name;
-  const tabs: [Tab, string, number][] = [['free', 'Bo‘sh', free.length], ['mine', 'Mening', mine.length], ['history', 'Tarix', history.length]];
 
   return (
     <div className="col g-3">
-      <div className="kr-top">
-        <span className="badge badge-green"><TIcon name="map-pin" size={13} sw={2.2} />{(myRegion || '').replace(/ viloyati$/, '')}</span>
-        <SoundButton tune="ready" />
-        <NotifyToggle testTitle="🛵 YETKAZ kuryer" testUrl="/courier/" />
-      </div>
       <AlertSetup place="top" courier />
-
-      <div className="kr-tabs" role="tablist" aria-label="Yetkazishlar">
-        {tabs.map(([k, l, n]) => (
-          <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>
-            {l}<span className="kr-count tabular">{n}</span>
-          </button>
-        ))}
-      </div>
 
       {tab === 'free' && (free.length ? free.map((o) => card(o, <button type="button" className="btn btn-primary kr-main" disabled={busyId === o.id} onClick={() => claim(o)}>Qabul qilish</button>)) : <Empty>{tj('Hozir {0} tayyor buyurtma yo‘q. Yangisi chiqsa signal beriladi.', me.store_id ? 'do‘koningizda' : 'hududingizda')}</Empty>)}
       {tab === 'mine' && (mine.length ? mine.map((o) => card(o, <>{o.status === 'TAYYOR'
@@ -190,6 +176,11 @@ export function CourierPanel({ me }: { me: Profile }) {
           ))}
         </div>
       ) : <Empty>Tarix bo‘sh.</Empty>)}
+      <div className="kr-top">
+        <span className="badge badge-green"><TIcon name="map-pin" size={13} sw={2.2} />{(myRegion || '').replace(/ viloyati$/, '')}</span>
+        <SoundButton tune="ready" />
+        <NotifyToggle testTitle="🛵 YETKAZ kuryer" testUrl="/courier/" />
+      </div>
     </div>
   );
 }

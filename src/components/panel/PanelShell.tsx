@@ -1,22 +1,21 @@
 'use client';
 
-import { tj } from '@/lib/i18n';
+import { tf, tj } from '@/lib/i18n';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, type ReactNode } from 'react';
 import { useApp } from '@/lib/app';
 import type { Profile, Role } from '@/lib/types';
 import { Loader } from '../ui';
-import { PanelGuide } from './PanelGuide';
 import { IconUser, TIcon } from '../Icons';
 
 export const ROLE_THEME: Record<Role, { color: string; icon: string; title: string; path: string }> = {
   customer: { color: '#119B55', icon: 'users', title: 'Mijoz', path: '/orders/' },
-  seller: { color: '#119B55', icon: 'building-store', title: 'PRO paneli', path: '/seller/' },
-  manager: { color: '#0F8C82', icon: 'list-check', title: 'Menejer paneli', path: '/seller/' },
-  courier: { color: '#2563C9', icon: 'motorbike', title: 'Kuryer ilovasi', path: '/courier/' },
-  pro_admin: { color: '#B07A0A', icon: 'chart-bar', title: 'Pro Admin paneli', path: '/admin/' },
-  super_admin: { color: '#17211C', icon: 'shield-check', title: 'Super Admin paneli', path: '/admin/' },
+  seller: { color: '#119B55', icon: 'building-store', title: 'Egasi paneli', path: '/seller/' },
+  manager: { color: '#0F8C82', icon: 'list-check', title: 'Sotuvchi paneli', path: '/seller/' },
+  courier: { color: '#2563C9', icon: 'motorbike', title: 'Kuryer paneli', path: '/courier/' },
+  pro_admin: { color: '#B07A0A', icon: 'chart-bar', title: 'Hudud boshqaruvi', path: '/admin/' },
+  super_admin: { color: '#17211C', icon: 'shield-check', title: 'Sayt boshqaruvi', path: '/admin/' },
 };
 
 export function panelPath(role: Role | undefined | null): string {
@@ -59,47 +58,73 @@ export function PanelLoading() { return <Loader />; }
 /** O'z do'koni ham bor Super Admin: bitta bosishda admin paneli va do'kon paneli orasida o'tadi */
 export const adminWithStore = (p: Profile | null | undefined) => p?.role === 'super_admin' && !!p.store_id;
 
-export interface NavItem { key: string; label: string; icon: string; badge?: number }
+export interface NavItem { key: string; label: string; icon: string; badge?: number; /** sahifa bo'lsa — bosilganda o'sha ochiladi */ href?: string }
+/** “Do‘kon”, “Yana” ichidagi qatorlar: nomi va hozirgi holati */
+export interface HubRow { key: string; label: string; icon: string; text?: string; badge?: number; href?: string; onClick?: () => void }
 
-export function PanelShell({ role, title, icon, subtitle, nav, section, onSection, warn, hero, noGuide, viewOrders, children }: {
-  role: Role; title?: string; icon?: string; subtitle?: string; nav: NavItem[]; section: string; onSection: (k: string) => void; warn?: ReactNode; hero?: ReactNode; noGuide?: boolean; viewOrders?: boolean; children: ReactNode;
+export function PanelHub({ groups, onPick }: { groups: { title: string; rows: HubRow[] }[]; onPick: (k: string) => void }) {
+  const inner = (r: HubRow) => <>
+    <span className="pg-ic"><TIcon name={r.icon} size={19} sw={1.9} /></span>
+    <span className="pg-txt"><strong>{r.label}</strong>{r.text ? <span className="truncate">{r.text}</span> : null}</span>
+    {r.badge ? <span className="panel-pill tabular">{r.badge}</span> : null}
+    <TIcon name="chevron-right" size={17} sw={2} />
+  </>;
+  return (
+    <div className="col g-4">
+      {groups.map((g) => (
+        <section key={g.title} className="pg hub">
+          <h3>{g.title}</h3>
+          <ul>{g.rows.map((r) => <li key={r.key} data-hub={r.key}>{r.href ? <Link href={r.href}>{inner(r)}</Link> : <button type="button" onClick={r.onClick || (() => onPick(r.key))}>{inner(r)}</button>}</li>)}</ul>
+        </section>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * Panel qobig'i (062, egasi tanlagan A ko'rinish): telefonda pastda ko'pi bilan 4 ta tugma, tepada faqat nom va holat.
+ * Kam kerak bo'limlar oxirgi tugma ichida: ochilganda tepada "orqaga" (parent) turadi.
+ */
+export function PanelShell({ role, title, icon, subtitle, nav, section, onSection, parent, sectionTitle, warn, status, children }: {
+  role: Role; title?: string; icon?: string; subtitle?: string; nav: NavItem[]; section: string; onSection: (k: string) => void; parent?: string; sectionTitle?: string; warn?: ReactNode; status?: ReactNode; children: ReactNode;
 }) {
   const th = ROLE_THEME[role];
   const { profile } = useApp();
+  const go = (k: string) => { onSection(k); window.scrollTo({ top: 0 }); };
+  const at = parent || section;
+  const up = parent ? nav.find((n) => n.key === parent) : undefined;
+  const cell = (n: NavItem) => <>
+    <span className="panel-lbl"><TIcon name={n.icon} size={22} sw={at === n.key ? 2.1 : 1.8} /><span>{n.label}</span></span>
+    {n.badge ? <span className="panel-pill tabular">{n.badge}</span> : null}
+  </>;
   return (
     <div className="card panel-shell themed" style={{ ['--role' as string]: th.color } as React.CSSProperties}>
       <aside className="panel-aside">
-        <div className="row g-3">
-          <span style={{ width: 40, height: 40, borderRadius: 12, background: th.color, color: '#fff', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-            <TIcon name={icon || th.icon} size={22} />
-          </span>
+        <div className="panel-top">
+          <span className="panel-logo" style={{ background: th.color }}><TIcon name={icon || th.icon} size={20} /></span>
           <div className="col" style={{ minWidth: 0, flex: 1 }}>
-            <strong className="panel-ttl truncate" style={{ fontSize: 15, letterSpacing: '-0.02em' }}>{title || th.title}</strong>
-            <span className="truncate" style={{ fontSize: 12, color: 'var(--muted)' }}>{subtitle || profile?.full_name}</span>
+            <strong className="panel-ttl truncate">{title || th.title}</strong>
+            <span className="truncate panel-sub">{subtitle || profile?.full_name}</span>
           </div>
-          <Link href="/profile/" className="panel-me" aria-label="Profil: parol va chiqish">{tj('{0}Profil', <IconUser size={15} sw={2} />)}</Link>
+          {status || <Link href="/profile/" className="panel-me" aria-label="Profil: parol va chiqish">{tj('{0}Profil', <IconUser size={15} sw={2} />)}</Link>}
         </div>
         {adminWithStore(profile) && (
           <div className="panel-switch" aria-label="Panelni almashtirish">
-            {([['super_admin', '/admin/', 'shield-check', 'Admin panel'], ['seller', '/seller/', 'building-store', 'Do‘konim']] as const).map(([r, href, ic, t]) => (
+            {([['super_admin', '/admin/', 'shield-check', 'Sayt boshqaruvi'], ['seller', '/seller/', 'building-store', 'Do‘konim']] as const).map(([r, href, ic, t]) => (
               <Link key={r} href={href} className={role === r ? 'on' : ''} aria-current={role === r ? 'page' : undefined}><TIcon name={ic} size={17} sw={2} />{t}</Link>
             ))}
           </div>
         )}
-        <nav className={'panel-nav' + (nav.length < 2 ? ' single' : '')} aria-label={th.title}>
-          {nav.map((n) => (
-            <button key={n.key} type="button" className={'panel-btn' + (section === n.key ? ' active' : '')} onClick={() => onSection(n.key)} aria-current={section === n.key ? 'page' : undefined}>
-              <span className="panel-lbl"><TIcon name={n.icon} size={19} /><span>{n.label}</span></span>
-              {n.badge ? <span className="panel-pill tabular">{n.badge}</span> : null}
-            </button>
-          ))}
+        <nav className="panel-nav" aria-label={th.title} style={{ ['--n' as string]: nav.length } as React.CSSProperties}>
+          {nav.map((n) => n.href
+            ? <Link key={n.key} href={n.href} className="panel-btn">{cell(n)}</Link>
+            : <button key={n.key} type="button" className={'panel-btn' + (at === n.key ? ' active' : '')} onClick={() => go(n.key)} aria-current={at === n.key ? 'page' : undefined}>{cell(n)}</button>)}
         </nav>
       </aside>
       <div className="panel-body">
-        {hero}
-        {warn && <div className="notice red panel-warn" role="alert" style={{ marginBottom: 16 }}>{warn}</div>}
+        {warn && <div className="notice red panel-warn" role="alert" style={{ marginBottom: 14 }}>{warn}</div>}
+        {up && <div className="panel-back"><button type="button" onClick={() => go(up.key)} aria-label={tf('Orqaga: {0}', up.label)}><TIcon name="chevron-left" size={22} sw={2.2} /></button><h2>{sectionTitle}</h2></div>}
         {children}
-        {!noGuide && <PanelGuide role={role} keys={nav.map((n) => n.key)} view={viewOrders} onPick={onSection} />}
       </div>
     </div>
   );

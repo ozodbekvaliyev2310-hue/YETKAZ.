@@ -2226,3 +2226,59 @@ html:not([lang="uz"]) .panel-ttl { white-space: normal; line-height: 1.2; }
 .link-url { font-weight: 750; font-size: 17px; color: var(--green-text); overflow-wrap: anywhere; }
 .al-big { width: 100%; min-height: 54px; font-size: 16px; }
 .oc-who .btn-xs { margin-top: 6px; width: fit-content; }
+
+/* 062: panel — tepada nom va holat, pastda ko'pi bilan 4 ta tugma. Mijoz menyusi panelda ko'rinmaydi */
+.panel-top { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.panel-logo { width: 38px; height: 38px; flex: none; border-radius: 11px; color: #fff; display: inline-flex; align-items: center; justify-content: center; }
+.panel-ttl { font-size: 16px; letter-spacing: -0.02em; line-height: 1.25; }
+.panel-sub { font-size: 12.5px; color: var(--muted); }
+.open-pill { flex: none; display: inline-flex; align-items: center; gap: 7px; min-height: 40px; max-width: 46%; padding: 0 14px; border-radius: 999px; font-size: 13.5px; font-weight: 750; line-height: 1.15; text-align: left; border: 1px solid var(--line); }
+.open-pill i { flex: none; width: 9px; height: 9px; border-radius: 50%; background: currentColor; }
+.open-pill.on { background: var(--green-soft); color: var(--green-text); border-color: transparent; }
+.open-pill.off { background: var(--red-soft); color: var(--red); border-color: transparent; }
+.panel-back { display: flex; align-items: center; gap: 6px; margin: 0 0 14px -6px; }
+.panel-back button { width: 44px; height: 44px; flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: 12px; color: var(--ink); }
+.panel-back button:hover { background: var(--surface); }
+.panel-back h2 { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
+.pg.hub { margin: 0; }
+.pg.hub h3 { font-size: 13.5px; color: var(--muted); margin: 0 0 8px 4px; }
+.pg.hub ul { grid-template-columns: minmax(0, 1fr); }
+.pg.hub li > * { min-height: 58px; }
+.pg.hub .pg-txt strong { font-size: 15px; }
+.pg.hub .pg-txt .truncate { display: block; }
+.pg.hub .panel-pill { position: static; }
+.mn-top { display: flex; flex-direction: column; gap: 10px; }
+.al-tools { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; padding: 12px; }
+.panel-shell .kpi-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.panel-shell .oc-main .btn { min-height: 50px; font-size: 15.5px; }
+@media (max-width: 920px) {
+  .header.at-panel { height: auto; border: 0; }
+  .header.at-panel .header-inner { display: none; }
+  .main:has(.panel-shell) { padding-top: 0; padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+  .main .container:has(.panel-shell) { padding: 0; }
+  .panel-shell { border: 0; border-radius: 0; box-shadow: none; overflow: visible; min-height: calc(100dvh - 84px); background: var(--bg); }
+  .panel-shell, .route-in:has(.panel-shell), .route-in > .panel-shell { animation: none; transform: none; }
+  .panel-aside { position: sticky; top: 0; z-index: 40; padding: calc(10px + env(safe-area-inset-top)) 14px 10px; gap: 10px; }
+  .panel-body { overflow: visible; padding: 14px; }
+  .panel-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 46; gap: 0; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); padding: 4px 6px calc(4px + env(safe-area-inset-bottom)); background: var(--surface); border-top: 1px solid var(--line); }
+  .panel-btn, .panel-btn:hover { min-height: 58px; padding: 6px 2px; background: transparent; border-radius: 12px; color: var(--muted); text-decoration: none; }
+  .panel-shell.themed .panel-btn.active, .panel-shell.themed .panel-btn.active:hover { background: transparent; color: var(--role, var(--green)); }
+  .panel-lbl { font-size: 12.5px; font-weight: 700; gap: 3px; }
+  .panel-nav .panel-pill { top: 3px; right: calc(50% - 24px); }
+  .panel-shell .save-bar { bottom: calc(80px + env(safe-area-inset-bottom)); }
+  .panel-shell .save-bar .btn { width: 100%; min-height: 52px; font-size: 16px; }
+}
+@media (min-width: 921px) { .panel-top { flex-wrap: wrap; } .panel-top > .col { min-width: 130px !important; } .open-pill { max-width: 100%; } }
+@media (max-width: 640px) { .panel-shell .pr-day { display: none; } .panel-shell .pr-foot { gap: 8px; } }
+@media print { .panel-nav, .panel-back { display: none !important; } }
+.mn-two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.mn-two .btn { min-height: 44px; }
+.pr-off { color: var(--red) !important; font-weight: 700; }
+.mn-two .btn { min-width: 0; white-space: normal; }
+.panel-shell .pr-foot .btn-xs { height: 40px; min-width: 44px; }
+.al-bar { width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 14px; margin-bottom: 12px; border-radius: 14px; background: var(--red-soft); color: var(--red); text-align: left; }
+.al-bar span { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.al-bar strong { font-size: 14.5px; } .al-bar small { font-size: 12.5px; color: var(--ink-2); }
+.al-bar b { flex: none; padding: 10px 14px; border-radius: 10px; background: var(--red); color: #fff; font-size: 13.5px; }
+.panel-body > .al-box { margin-top: 14px; }
+.panel-shell .kr-top { margin-top: 6px; }

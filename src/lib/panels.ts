@@ -1,13 +1,16 @@
 import type { Profile, Store } from './types';
 
-/** Har do'kondagi 4 ta panel (028). PRO — do'kon egasi: raqami va paroli bilan; qolganlariga faqat parol yoziladi */
+/** Har do'konda 3 ta panel (062): Egasi — raqami va paroli bilan, hammasini qiladi; Sotuvchi va Kuryer — faqat parol bilan.
+ *  'admin' — eski Admin paroli: yangi do'konda yo'q, bor do'konda Egasi paneliga (pulsiz) kiraveradi */
 export type PanelKey = 'pro' | 'admin' | 'sotuvchi' | 'kuryer';
 export const PANELS: { key: PanelKey; title: string; text: string; icon: string }[] = [
-  { key: 'sotuvchi', title: 'Sotuvchi', text: 'Buyurtmalar va taomlar', icon: 'building-store' },
+  { key: 'pro', title: 'Egasi', text: 'Hammasi: buyurtma, menyu, pul, sozlama', icon: 'shield-check' },
+  { key: 'sotuvchi', title: 'Sotuvchi', text: 'Buyurtma va menyu', icon: 'building-store' },
   { key: 'kuryer', title: 'Kuryer', text: 'Yetkaziladigan buyurtmalar', icon: 'motorbike' },
-  { key: 'admin', title: 'Admin', text: 'Sozlama, jamoa, mijozlar, parollar', icon: 'shield-check' },
-  { key: 'pro', title: 'PRO', text: 'Egasi: 7 kunlik tushum va karta', icon: 'chart-bar' },
+  { key: 'admin', title: 'Admin', text: 'Eski Admin paroli: puldan boshqa hammasi', icon: 'shield-check' },
 ];
+/** Eshikda ko'rinadiganlari */
+export const DOORS = PANELS.filter((p) => p.key !== 'admin');
 export const panelInfo = (k: PanelKey) => PANELS.find((p) => p.key === k) as (typeof PANELS)[number];
 export const isPanel = (k: string | null): k is PanelKey => PANELS.some((p) => p.key === k);
 
