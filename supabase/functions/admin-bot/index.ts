@@ -19,6 +19,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { no as orderNo } from '../_shared/raqam.ts';
+import { whoIs } from '../_shared/initdata.ts';
 import { call, esc, sender, teamLine, type News, type State } from '../_shared/tg.ts';
 
 const BOT_TOKEN = Deno.env.get('TELEGRAM_BOT_TOKEN') ?? '';
@@ -48,7 +49,10 @@ type App = { app_no?: number | null; id: string; name: string; category: string;
   is_trial: boolean; period_days: number | null; phone: string; owner_name: string; address: string;
   plan_paid_until: string | null; created_at: string; admin_chats: (number | string)[] | null; owner_chats: (number | string)[] | null;
 };
-type Btn = { text: string; callback_data?: string; url?: string };
+type Btn = { text: string; callback_data?: string; url?: string; web_app?: { url: string } };
+/** Telegramdan chiqmay ochiladigan sahifa */
+const appBtn = (text: string, path: string): Btn => ({ text, web_app: { url: SITE_URL + path } });
+const APPLY = '/tg/?q=ariza', PANEL = '/tg/?q=panel';
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json; charset=utf-8' } });
@@ -135,7 +139,7 @@ async function onApproved(storeId: string) {
     `\n\n<b>Endi 2 ish:</b>\n1. Sotuvchi panelida taomlarni qo‘shing.\n2. Sotuvchi va Kuryer panellarida ham “Telegramni ulash”ni bosing — yangi buyurtma shunda telefonga keladi.\n\n🎁 <b>1 oy bepul:</b> 2 ta tanish do‘konni olib keling. Ular oylikni to‘lasa, sizga 1 oy bepul. Havola: panel → Do‘kon → 1 oy bepul olish.`;
   let sent = 0;
   for (const chat of a.owner_chats) {
-    if (await say(chat, text, [[{ text: 'Panelni ochish', url: SITE_URL + '/panel/' }]])) sent++;
+    if (await say(chat, text, [[{ text: 'Panelni ochish', web_app: { url: SITE_URL + PANEL } }]])) sent++;
   }
   return json({ sent });
 }
@@ -247,6 +251,8 @@ async function setup() {
   if (!hook.ok) return json({ ok: false, error: 'Webhook ulanmadi', telegram: hook.why }, 502);
   await tg('setMyCommands', { commands: [
     { command: 'menu', description: 'Bo‘limlar' },
+    { command: 'dokon', description: 'Do‘kon ochish (ariza)' },
+    { command: 'sayt', description: 'Saytni ochish' },
     { command: 'zakaz', description: 'Ochiq zakazlar' },
     { command: 'bugun', description: 'Bugungi hisob' },
     { command: 'holat', description: 'Qaysi panellarga ulangan' },
@@ -254,7 +260,8 @@ async function setup() {
     { command: 'yordam', description: 'Bot nima qiladi' },
     { command: 'stop', description: 'Xabarlarni to‘xtatish' },
   ] });
-  await tg('setMyDescription', { description: 'YETKAZGO xabarlari: yangi buyurtma, tayyor taom, ariza va tarif eslatmasi.\n\nUlash: YETKAZGO panelingizda “Telegramni ulash”ni bosing. Kanalimiz: @' + CHANNEL });
+  await tg('setChatMenuButton', { menu_button: { type: 'web_app', text: 'Saytni ochish', web_app: { url: SITE_URL + '/' } } });
+  await tg('setMyDescription', { description: 'YETKAZGO: do‘kon va oshxonalardan yetkazib berish.\n\n🏪 Do‘kon ochish: ariza shu yerda, Telegramdan chiqmasdan\n🔔 Yangi zakaz xabari: kuryer bir bosishda qabul qiladi\n📊 Bugungi savdo, jamoa va panel\n\nKanalimiz: @' + CHANNEL });
   await tg('setMyShortDescription', { short_description: 'YETKAZGO — buyurtma va do‘kon xabarlari' });
   const { error } = await db.from('notify_config').update({ bot: name }).eq('id', 1);
   await db.from('tg_gate').delete().lt('created_at', new Date(Date.now() - 7 * 864e5).toISOString());
@@ -262,8 +269,8 @@ async function setup() {
 }
 
 type Update = {
-  callback_query?: { id: string; from: { id: number }; data?: string; message?: { chat: { id: number }; message_id: number; text?: string } };
-  message?: { chat: { id: number; type: string }; text?: string; reply_to_message?: { text?: string; from?: { is_bot?: boolean } } };
+  callback_query?: { id: string; from: { id: number }; data?: string; message?: { chat: { id: number }; message_id: number; text?: string; reply_markup?: { inline_keyboard?: Btn[][] } } };
+  message?: { chat: { id: number; type: string }; from?: { id: number }; text?: string; contact?: { phone_number: string; user_id?: number; first_name?: string; last_name?: string }; reply_to_message?: { text?: string; from?: { is_bot?: boolean } } };
   chat_member?: { chat: { username?: string }; old_chat_member?: Member; new_chat_member?: Member };
   my_chat_member?: { chat: { username?: string }; new_chat_member?: Member };
 };
@@ -284,10 +291,11 @@ async function sendTone(chat: number) {
 const HELP = 'Bu <b>YETKAZGO</b> boti. Yangi buyurtma, tayyor taom, ariza va tarif xabarlari shu yerga keladi.\n\n<b>Ulash:</b> saytda o‘z panelingizga kiring va “Telegramni ulash”ni bosing. Bitta Telegramga bir nechta panel ulash mumkin.\n\n/menu — bo‘limlar\n/holat — qayerga ulangansiz\n/ovoz — baland qo‘ng‘iroq ovozi\n/stop — xabarlarni to‘xtatish';
 
 /* ---------------- 070: bo'limlar (pastdagi doimiy tugmalar). Har kim faqat o'z panelidagini ko'radi ---------------- */
-type Section = 'zakaz' | 'bugun' | 'jamoa' | 'ariza' | 'panel' | 'ovoz' | 'holat' | 'yordam' | 'menu';
-const LABEL: Record<Exclude<Section, 'menu'>, string> = { zakaz: '📦 Zakazlar', bugun: '📊 Bugun', jamoa: '👥 Jamoa', ariza: '🆕 Arizalar', panel: '🖥 Panelni ochish', ovoz: '🔊 Zakaz ovozi', holat: '🔗 Qayerga ulangan', yordam: '❓ Yordam' };
+type Section = 'dokon' | 'sayt' | 'zakaz' | 'bugun' | 'jamoa' | 'ariza' | 'panel' | 'ovoz' | 'holat' | 'yordam' | 'menu';
+const LABEL: Record<Exclude<Section, 'menu'>, string> = { dokon: '🏪 Do‘kon ochish', sayt: '🛍 Saytni ochish', zakaz: '📦 Zakazlar', bugun: '📊 Bugun', jamoa: '👥 Jamoa', ariza: '🆕 Arizalar', panel: '🖥 Panelni ochish', ovoz: '🔊 Zakaz ovozi', holat: '🔗 Qayerga ulangan', yordam: '❓ Yordam' };
 const sectionOf = (t: string): Section | null => {
-  const c = /^\/(menu|zakaz|bugun|jamoa|ariza|panel|ovoz|holat|yordam|help)\b/.exec(t)?.[1];
+  const c = /^\/(menu|dokon|sayt|zakaz|bugun|jamoa|ariza|panel|ovoz|holat|yordam|help)\b/.exec(t)?.[1];
+  if (/^\/start dokon\b/.test(t)) return 'dokon';
   return c ? (c === 'help' ? 'yordam' : c as Section) : (Object.keys(LABEL) as (keyof typeof LABEL)[]).find((k) => LABEL[k] === t) ?? null;
 };
 const STAFF = ['pro', 'admin', 'sotuvchi', 'kuryer'];
@@ -296,12 +304,14 @@ function menuFor(list: Account[]): Keyboard {
   const has = (...k: string[]) => list.some((a) => k.includes(a.kind));
   const all: (keyof typeof LABEL)[] = [];
   if (has('super')) all.push('ariza');
+  if (!has('super', 'ariza', ...STAFF)) all.push('dokon', 'sayt');
   if (has(...STAFF) || !has('super')) all.push('zakaz');
   if (has('super', ...STAFF)) all.push('bugun');
   if (has('pro')) all.push('jamoa');
   if (list.length) all.push('panel');
   if (has('super', ...STAFF)) all.push('ovoz');
   if (list.length) all.push('holat');
+  if (has('super', 'ariza', ...STAFF)) all.push('sayt');
   all.push('yordam');
   const rows: { text: string }[][] = [];
   for (let i = 0; i < all.length; i += 2) rows.push(all.slice(i, i + 2).map((k) => ({ text: LABEL[k] })));
@@ -310,9 +320,11 @@ function menuFor(list: Account[]): Keyboard {
 /** null — baza javob bermadi: "ulanmagansiz" deb yolg'on aytilmaydi */
 const accounts = async (chat: number): Promise<Account[] | null> => { const { data, error } = await db.rpc('bot_chat_accounts', { p_chat: chat }); return error ? null : (data as Account[] | null) || []; };
 const PANEL_URL: Record<string, string> = { super: '/admin/', pro: '/panel/', admin: '/panel/', sotuvchi: '/panel/', kuryer: '/courier/', ariza: '/panel/', mijoz: '/orders/' };
+/** Panel tugmalari: Telegram ichida, parolsiz ochiladi. Admin panel esa har doim parol bilan (saytda) */
 const panelKeys = (list: Account[]): Btn[][] => {
   const seenUrl = new Set<string>();
-  return list.filter((a) => !seenUrl.has(PANEL_URL[a.kind]) && seenUrl.add(PANEL_URL[a.kind])).map((a) => [{ text: a.kind === 'super' ? 'Admin panel' : a.kind === 'kuryer' ? 'Kuryer paneli' : a.kind === 'mijoz' ? 'Buyurtmalarim' : 'Do‘kon paneli', url: SITE_URL + (PANEL_URL[a.kind] || '/') }]);
+  return list.filter((a) => !seenUrl.has(PANEL_URL[a.kind]) && seenUrl.add(PANEL_URL[a.kind])).map((a) => a.kind === 'super' ? [{ text: 'Admin panel', url: SITE_URL + '/admin/' }]
+    : a.kind === 'mijoz' ? [appBtn('Buyurtmalarim', '/orders/')] : [appBtn(a.kind === 'kuryer' ? 'Kuryer paneli' : 'Do‘kon paneli', PANEL + '&p=' + encodeURIComponent(PANEL_URL[a.kind]))]);
 };
 const STATUS: Record<string, string> = { YANGI: '🔔 Yangi, qabul qilinmagan', TASDIQLANDI: '✅ Qabul qilingan', TAYYORLANMOQDA: '👨‍🍳 Tayyorlanmoqda', TAYYOR: '🛍 Tayyor', ON_THE_WAY: '🛵 Yo‘lda' };
 const PAY: Record<string, string> = { CASH: 'Naqd', TRANSFER: 'Kartaga o‘tkazma', CLICK: 'Click', PAYME: 'Payme' };
@@ -354,7 +366,7 @@ async function team(chat: number): Promise<void> {
   if (!list.length) { await say(chat, 'Bu bo‘lim faqat do‘kon egasi uchun.'); return; }
   const miss = list.some((s) => !s.sotuvchi || !s.kuryer);
   await say(chat, '👥 <b>Jamoa: kimga zakaz xabari boradi</b>\n\n' + list.map((s) => `<b>${esc(s.store)}</b>\n${teamLine(s)}`).join('\n\n') +
-    (miss ? '\n\n<b>Ulash:</b> u odam o‘z telefonida paneliga kiradi va “Telegramni ulash”ni bosadi. Ulangani shu yerda sizga ham aytiladi.' : ''), [[{ text: 'Do‘kon paneli', url: SITE_URL + '/panel/' }]]);
+    (miss ? '\n\n<b>Ulash:</b> u odam o‘z telefonida paneliga kiradi va “Telegramni ulash”ni bosadi. Ulangani shu yerda sizga ham aytiladi.' : ''), [[{ text: 'Do‘kon paneli', web_app: { url: SITE_URL + PANEL } }]]);
 }
 /** Kutayotgan arizalar: har biri o'z tugmalari bilan */
 async function pending(chat: number): Promise<void> {
@@ -370,14 +382,26 @@ async function section(chat: number, k: Section): Promise<void> {
   if (k === 'ovoz') return sendTone(chat);
   const list = await accounts(chat);
   if (!list) { await say(chat, BUSY); return; }
+  if (k === 'sayt') { await say(chat, '🛍 <b>YETKAZGO</b>\n\nDo‘kon va oshxonalardan uyingizgacha yetkazib berish. Sayt shu yerning o‘zida ochiladi.\n\nBrauzer uchun: ' + SITE_URL.replace('https://', ''), [[appBtn('🛍 Saytni ochish', '/')]]); return; }
+  if (k === 'dokon' || (k === 'menu' && !list.length)) return welcome(chat, list, k === 'dokon');
   if (k === 'zakaz') return openOrders(chat, list);
   if (k === 'bugun') return today(chat);
   if (k === 'jamoa') return team(chat);
   if (k === 'ariza') return pending(chat);
-  if (k === 'panel') { await say(chat, list.length ? '🖥 Qaysi panelni ochamiz?' : HELP, list.length ? panelKeys(list) : [[{ text: 'YETKAZGO’ni ochish', url: SITE_URL + '/' }]]); return; }
+  if (k === 'panel') { await say(chat, list.length ? '🖥 Qaysi panelni ochamiz?' : HELP, list.length ? panelKeys(list) : [[appBtn('Do‘kon ochish', APPLY)], [appBtn('Saytni ochish', '/')]]); return; }
   if (k === 'yordam') { await say(chat, HELP, menuFor(list)); return; }
   await say(chat, list.length ? '<b>Ulangan:</b>\n\n' + list.map(accLine).join('\n\n') : k === 'holat' ? 'Hali ulanmagansiz. Saytda o‘z panelingizga kiring va “Telegramni ulash”ni bosing.' : HELP, menuFor(list));
   if (k === 'holat' && list.some((a) => a.kind === 'super')) await say(chat, channelLine((await channelState()).admin));
+}
+/** Yangi odam yoki "Do'kon ochish": ariza Telegramdan chiqmasdan to'ldiriladi */
+async function welcome(chat: number, list: Account[], ask: boolean): Promise<void> {
+  if (ask && list.some((a) => ['pro', 'ariza'].includes(a.kind))) { await say(chat, 'Sizda do‘kon bor: <b>' + esc(list.find((a) => ['pro', 'ariza'].includes(a.kind))!.store || 'do‘koningiz') + '</b>. Holati va sozlamasi panelda.', [[appBtn('Panelni ochish', PANEL)]]); return; }
+  const { data } = await db.from('plans').select('price,period_days').eq('id', 'TRIAL').maybeSingle();
+  const t = data as { price: number; period_days: number } | null;
+  const free = t && !t.price ? `${t.period_days} kun bepul sinab ko‘rasiz. ` : '';
+  if (!ask) await say(chat, 'Assalomu alaykum! 👋\nBu <b>YETKAZGO</b> boti: do‘kon va oshxonalardan yetkazib berish.', menuFor(list));
+  await say(chat, `🏪 <b>Do‘koningizni YETKAZGO’ga qo‘shing</b>\n\n${free}Ariza shu yerda, Telegramdan chiqmasdan to‘ldiriladi:\n\n1. “Do‘kon ochish”ni bosing\n2. Telefon raqamingizni bir bosishda yuboring\n3. Do‘kon nomi, manzili va rasmini kiriting\n\nJavobi shu botga keladi.` + (ask ? '' : '\n\nBuyurtma bermoqchimisiz? “Saytni ochish”ni bosing.'),
+    [[appBtn('🏪 Do‘kon ochish', APPLY)], ...(ask ? [] : [[appBtn('🛍 Saytni ochish', '/')], [appBtn('🔑 Panelim bor, kirish', PANEL)]])]);
 }
 /** Ulandi: rahmat, nima kelishi va (egasiga) jamoasidan kim ulanmagani */
 async function thanks(chat: number, r: Linked): Promise<void> {
@@ -400,6 +424,72 @@ async function thanks(chat: number, r: Linked): Promise<void> {
 type Linked = { ok: boolean; why?: string; account?: Account; name?: string | null; fresh?: boolean; news?: News | null };
 const uuidOf = (hex: string) => hex.replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5');
 
+/** Kuryer xabar ostidagi “Qabul qilaman”ni bosdi. Yangi raqamda avval qo'ng'iroq so'raladi (paneldagi qoida) */
+async function onTake(q: NonNullable<Update['callback_query']>, order: number, called: boolean) {
+  const chat = q.message!.chat.id, mid = q.message!.message_id;
+  const { data, error } = await db.rpc('bot_accept', { p_chat: chat, p_order: order, p_called: called });
+  const r = data as { ok: boolean; why?: string; text?: string; phone?: string; name?: string } | null;
+  const rest = (q.message!.reply_markup?.inline_keyboard || []).filter((row) => !row.some((b) => /^k[ab]:/.test(b.callback_data || '')));
+  const old = esc((q.message!.text || '').split('\n\n📞 ')[0]);
+  const edit = (text: string, keys: Btn[][]) => tg('editMessageText', { chat_id: chat, message_id: mid, text, parse_mode: 'HTML', disable_web_page_preview: true, reply_markup: { inline_keyboard: keys } });
+  const note = (text: string, alert = false) => tg('answerCallbackQuery', { callback_query_id: q.id, text: text.slice(0, 190), show_alert: alert });
+  if (error || !r) { await note('Hozir bo‘lmadi. Yana bosing yoki panelda qabul qiling.', true); return json({ ok: false }); }
+  if (r.ok) { await Promise.all([note('Qabul qilindi'), edit(old + '\n\n✅ <b>Siz qabul qildingiz</b>\nOlganingizda va yetkazganingizda panelda belgilang.', rest)]); return json({ ok: true }); }
+  if (r.why === 'call') {
+    await Promise.all([note('Yangi raqam: avval qo‘ng‘iroq qiling'), edit(old + `\n\n📞 <b>Yangi raqam. Avval qo‘ng‘iroq qiling:</b>\n${esc(r.name || 'Mijoz')}: ${esc(phone(r.phone || ''))}`, [[{ text: '✅ Gaplashdim, qabul qilaman', callback_data: 'kb:' + order }], ...rest])]);
+    return json({ ok: true });
+  }
+  if (r.why === 'begona') { await note('Bu zakaz sizga tegishli emas', true); return json({ ok: true }); }
+  await Promise.all([note(r.text || 'Zakaz topilmadi', true), edit(old + '\n\n⚪️ ' + esc(r.text || 'Zakaz topilmadi'), rest.filter((row) => row.some((b) => b.web_app)))]);
+  return json({ ok: true });
+}
+
+/* ---------------- 071: Telegram ichida ochilgan sayt (/tg/) ---------------- */
+const CORS = { 'Access-Control-Allow-Origin': SITE_URL, 'Access-Control-Allow-Headers': 'content-type,x-tg-init,apikey,authorization', 'Access-Control-Allow-Methods': 'POST', 'Access-Control-Max-Age': '86400', Vary: 'Origin' };
+type AppState = { accounts: { id: string; kind: string; store: string | null }[]; phone: string | null; name: string | null; taken: string | null; free: boolean };
+/** Kirish kaliti: bir martalik, faqat shu odamning o'ziga (Telegram imzosi tekshirilgan) */
+async function ticket(user: string): Promise<string | null> {
+  const { data: u } = await db.auth.admin.getUserById(user);
+  if (!u?.user?.email) return null;
+  const { data } = await db.auth.admin.generateLink({ type: 'magiclink', email: u.user.email });
+  return data?.properties?.hashed_token ?? null;
+}
+async function onApp(req: Request): Promise<Response> {
+  const out = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...CORS, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
+  const me = whoIs(req.headers.get('x-tg-init') || '', BOT_TOKEN);
+  if (!me) return out({ ok: false, why: 'eski' }, 401);
+  let b: Record<string, unknown> = {};
+  try { b = await req.json(); } catch { /* */ }
+  const { data, error } = await db.rpc('bot_app_state', { p_chat: me.id });
+  if (error) return out({ ok: false, why: 'baza' }, 503);
+  const s = data as AppState;
+  if (b.a === 'holat') return out({ ok: true, accounts: s.accounts, phone: s.phone, name: s.name || [me.first_name, me.last_name].filter(Boolean).join(' '), taken: !!s.taken, free: s.free });
+  if (b.a === 'kir') {
+    const a = s.accounts.find((x) => x.id === b.id);
+    if (!a) return out({ ok: false, why: 'begona' }, 403);
+    if (a.kind === 'super') return out({ ok: false, why: 'parol' }, 403); // boshqaruv paneli faqat parol bilan
+    const t = await ticket(a.id);
+    return t ? out({ ok: true, ticket: t, kind: a.kind }) : out({ ok: false, why: 'baza' }, 503);
+  }
+  // Raqamda do'konsiz hisob bor va raqamni Telegram tasdiqlagan: arizasini davom ettiradi
+  if (b.a === 'davom') {
+    if (!s.taken || !s.free) return out({ ok: false, why: 'parol' }, 403);
+    const t = await ticket(s.taken);
+    return t ? out({ ok: true, ticket: t }) : out({ ok: false, why: 'baza' }, 503);
+  }
+  // Hisobiga kirgan odam: shu Telegram o'zi ulanadi
+  if (b.a === 'ula') {
+    const { data: u } = await db.auth.getUser(String(b.jwt || ''));
+    if (!u?.user) return out({ ok: false, why: 'kirish' }, 401);
+    const { data: l, error: e } = await db.rpc('bot_link_user', { p_user: u.user.id, p_chat: me.id });
+    const r = l as Linked | null;
+    if (e || !r) return out({ ok: false, why: 'baza' }, 503);
+    if (r.ok && r.fresh && r.account!.kind !== 'mijoz') { await thanks(me.id, r); if (r.news) await post.tellOwner(r.news, true); }
+    return out({ ok: r.ok, why: r.why, kind: r.account?.kind });
+  }
+  return out({ ok: false }, 400);
+}
+
 async function onTelegram(u: Update) {
   // Kanalga kimdir qo'shildi yoki chiqdi (bot kanalda admin bo'lsa keladi)
   const cm = u.chat_member || u.my_chat_member;
@@ -412,6 +502,13 @@ async function onTelegram(u: Update) {
     return json({ ok: true });
   }
   const text = (u.message?.text || '').trim();
+  // Ariza oynasida “Raqamni yuborish” bosildi: Telegram odamning o'z raqamini yuboradi (birovniki qabul qilinmaydi)
+  if (u.message?.contact && u.message.chat.type === 'private') {
+    const c = u.message.contact, mine = c.user_id === u.message.chat.id;
+    const ok = mine && (await db.rpc('bot_phone_save', { p_chat: u.message.chat.id, p_phone: c.phone_number.replace(/\D/g, ''), p_name: [c.first_name, c.last_name].filter(Boolean).join(' ') })).data === true;
+    if (!ok) await say(u.message.chat.id, mine ? 'Faqat O‘zbekiston raqami (+998) qabul qilinadi. Arizada raqamingizni qo‘lda yozing.' : 'O‘zingizning raqamingizni yuboring.', [[appBtn('🏪 Arizani ochish', APPLY)]]);
+    return json({ ok });
+  }
   if (u.message && u.message.chat.type !== 'private') return json({ ok: true }); // guruhda jim turadi
   if (u.message && await helpReply(u.message, text)) return json({ ok: true }); // 063
   // 060: avval kanal. /stop doim ishlaydi; allaqachon ulanganlarga zakaz xabari obunasiz ham boraveradi
@@ -457,6 +554,8 @@ async function onTelegram(u: Update) {
     if (yes !== false) await passJoin(q.message.chat.id);
     return json({ ok: true });
   }
+  const take = /^k([ab]):(\d{1,15})$/.exec(q.data);
+  if (take) return onTake(q, Number(take[2]), take[1] === 'b');
   const [act, id] = q.data.split(':');
   if (!UUID.test(id || '')) { await tg('answerCallbackQuery', { callback_query_id: q.id, text: 'Noto‘g‘ri tugma' }); return json({ ok: true }); }
   const chat = q.message.chat.id, mid = q.message.message_id;
@@ -544,7 +643,9 @@ async function onTelegram(u: Update) {
 }
 
 Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
+  if (req.headers.has('x-tg-init')) return onApp(req).catch(() => new Response('{"ok":false,"why":"baza"}', { status: 503, headers: CORS }));
   if (!BOT_TOKEN) return json({ ok: false, skipped: 'TELEGRAM_BOT_TOKEN hali qo‘yilmagan' });
 
   // Telegram webhook

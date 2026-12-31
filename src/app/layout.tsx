@@ -8,6 +8,8 @@ import { OrderBell } from '@/components/OrderBell';
 import { HelpNotice } from '@/components/HelpChat';
 import { Resume } from '@/components/Resume';
 import { earlyScript } from '@/lib/early';
+import { TG_SCRIPT } from '@/lib/tg-script';
+import { TgShell } from '@/components/TgShell';
 import { DOMAIN_SCRIPT } from '@/lib/domain-script';
 import { RESUME_SCRIPT } from '@/lib/resume-script';
 import { STATS_SCRIPT } from '@/lib/stats-script';
@@ -54,6 +56,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         {/* Chizilishdan oldin: oxirgi sahifaga qaytarish */}
         {DOMAIN_SCRIPT && <script dangerouslySetInnerHTML={{ __html: DOMAIN_SCRIPT }} />}
+        <script dangerouslySetInnerHTML={{ __html: TG_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: OLD_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: LANG_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: RESUME_SCRIPT }} />
@@ -63,6 +66,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {EARLY && <script dangerouslySetInnerHTML={{ __html: EARLY }} />}
         <AppProvider><LangGate>
           <Resume />
+          <TgShell />
           <Toasts />
           <OrderBell />
           <HelpNotice />

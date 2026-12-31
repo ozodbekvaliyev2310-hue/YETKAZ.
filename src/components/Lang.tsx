@@ -91,6 +91,8 @@ export function LangButton() {
 const SEEN = 'yetkaz_til_korildi'; // bosh sahifadagi til kartasini ko'rgan odamga do'kon ichida til tugmasi kerak emas
 
 /** Bosh sahifa tepasidagi katta til kartasi: uchta til bir qarashda ko'rinadi */
+/** Oldin kirgan odam (belgi sahifa chizilishidan oldin qo'yiladi, lib/tg-script.ts): karta bosh sahifaning pastida turadi */
+export const langKnown = () => typeof document !== 'undefined' && document.documentElement.classList.contains('til-ok');
 export function LangHero() {
   const { busy, pick } = useSetLang();
   const [bad, setBad] = useState(false);

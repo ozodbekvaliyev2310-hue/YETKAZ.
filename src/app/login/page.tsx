@@ -41,7 +41,7 @@ function LoginInner() {
 
   const [back] = useState(() => (invite ? null : takeDraft<{ mode: 'in' | 'up'; kind: Kind; name: string; phone: string }>('kirish'))); // parol saqlanmaydi
   const forOwner = safeNext.startsWith('/pricing');
-  const [mode, setMode] = useState<'in' | 'up'>(invite || forOwner || params.get('kuryer') ? 'up' : /^\/(seller|courier|admin|panel)/.test(safeNext) ? 'in' : back?.mode || 'in'); // panel so'ragan odamga darrov “Kirish”
+  const [mode, setMode] = useState<'in' | 'up'>(invite || forOwner || params.get('kuryer') ? 'up' : /^\/(seller|courier|admin|panel|tg)/.test(safeNext) ? 'in' : back?.mode || 'in'); // panel so'ragan odamga darrov “Kirish”
   const [kind, setKind] = useState<Kind>(invite ? 'staff' : params.get('kuryer') ? 'courier' : back?.kind || 'owner');
   const [name, setName] = useState(back?.name || '');
   const [phone, setPhone] = useState(back?.phone || '+998 ');

@@ -6,6 +6,7 @@ import { createPortal } from 'react-dom';
 import { useApp } from '@/lib/app';
 import { copyText } from '@/lib/copy';
 import { siteUrl } from '@/lib/format';
+import { inTg } from '@/lib/tg'; // Telegram ichida o'rnatish taklif qilinmaydi
 import { Modal, ModalHead } from './ui';
 
 /**
@@ -21,7 +22,7 @@ export type InstallKind = 'installed' | 'prompt' | 'ios' | 'ios-inapp' | 'androi
 export function installKind(): InstallKind {
   if (typeof window === 'undefined') return 'desktop';
   const ua = navigator.userAgent, nav = navigator as Navigator & { standalone?: boolean };
-  if (window.matchMedia?.('(display-mode: standalone)').matches || nav.standalone === true || 'Capacitor' in window) return 'installed';
+  if (inTg() || window.matchMedia?.('(display-mode: standalone)').matches || nav.standalone === true || 'Capacitor' in window) return 'installed';
   if ((window as W).__ykInstall) return 'prompt';
   const ios = /iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
   // "Bosh ekranga qo'shish" faqat to'liq brauzerlarda bor. Google ilovasi (GSA) o'zini Safari deb tanishtiradi, lekin unda bu yo'q

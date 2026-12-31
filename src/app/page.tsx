@@ -3,7 +3,7 @@
 import { hasCyr, lotin } from '@/lib/search';
 import { tf, tj } from '@/lib/i18n';
 import { InstallCard } from '@/components/Install';
-import { LangHero } from '@/components/Lang';
+import { langKnown, LangHero } from '@/components/Lang';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useApp } from '@/lib/app';
@@ -41,6 +41,9 @@ export default function HomePage() {
   const [sort, setSort] = useState<Sort>(first?.sort || 'near');
   // Sayt qayta ochilganda: saralash va qidiruv ham joyida (birinchi yuklashdan oldin ishlaydi)
   useEffect(() => { const b = takeDraft<{ sort: Sort; search: string }>('bosh'); if (b && !memo) { setSort(b.sort); if (b.search) { setSearch(b.search); setQ(b.search.trim()); } } }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // Til kartasi birinchi kirishda tepada; tilini ko'rgan odamga do'konlar birinchi ekranda, til esa pastda
+  const [known, setKnown] = useState(false);
+  useEffect(() => { setKnown(langKnown()); }, []);
   const seen = useRef(false);
   useEffect(() => { if (!seen.current) { seen.current = true; return; } writeDraft('bosh', { sort, search }); }, [sort, search]);
   const [data, setData] = useState<HomeData | null>(null);
@@ -85,9 +88,10 @@ export default function HomePage() {
   const load = useCallback(async (from: number) => {
     const my = from ? gen.current : ++gen.current;
     setBusy(true); setErr(null);
-    const { data: r, error } = await fetchPage(from, PAGE);
+    const { data: r, error, old } = await fetchPage(from, PAGE);
     if (my !== gen.current) return;
     setBusy(false);
+    if (old) setTimeout(() => { if (my === gen.current) refresh(PAGE); }, 50); // tez nusxa ko'rindi, yangisi orqada
     if (error) { setErr(errText(error)); return; }
     const d = r as HomeData;
     setData((old) => {
@@ -97,7 +101,7 @@ export default function HomePage() {
       // hech narsa qo'shilmasa — ro'yxat tugagan (yuklash paytida tartib o'zgargan bo'lishi mumkin)
       return { ...d, items: [...old.items, ...fresh], total: fresh.length ? d.total : old.items.length };
     });
-  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [key, refresh]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const used = useRef(false);
   useEffect(() => {
@@ -172,7 +176,7 @@ export default function HomePage() {
   return (
     <div className="col g-4 home">
       <h1 className="home-title">Bugun nima buyurtma qilamiz?</h1>
-      {!q && !favOnly && <LangHero />}
+      {!q && !favOnly && !known && <div className="lang-top"><LangHero /></div>}
       <div className="sa-search">
         <IconSearch size={18} />
         <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Osh, lavash, pitsa, do‘kon nomi..." aria-label="Qidirish" />
@@ -252,6 +256,7 @@ export default function HomePage() {
           <InstallCard />
         </>
       )}
+      {!q && !favOnly && known && <LangHero />}
     </div>
   );
 }

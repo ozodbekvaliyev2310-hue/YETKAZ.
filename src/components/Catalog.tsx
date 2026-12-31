@@ -33,35 +33,48 @@ export function FavButton({ s, className = '' }: { s: Pick<Store, 'id' | 'name'>
   );
 }
 
+/** 071 (egasi tanlagan A): katta rasm, ostida shu do'konning taomlari. Birinchisi eng ko'p olinadigani (haqiqiy savdodan) */
 export function StoreCard({ s, eager }: { s: Store; eager?: boolean }) {
   const { location, districts } = useApp();
   const open = storeOpenNow(s);
   // narx faqat shu do‘konning o'z sozlamasidan, mijoz tumani bo'yicha
   const q = deliveryQuote(s, districtIdOf(districts, location.regionId, location.city), 0, location.mfy);
+  const tops = s.tops || [];
+  const hot = !!s.top_product && tops[0]?.id === s.top_product;
   return (
-    <article className={'card sc' + (open ? '' : ' sc-closed')}>
-      <StoreLink slug={s.slug} store={s} className="sc-link">
-        <div className="media-store">
-          <Img small eager={eager} src={s.banner_url || s.logo_url} alt="" fallback={storeArt(s.name, s.category)} />
+    <article className={'card sb' + (open ? '' : ' sb-off')}>
+      <StoreLink slug={s.slug} store={s} className="sb-link">
+        <div className="sb-img">
+          <Img small eager={eager} src={s.banner_url || tops[0]?.image_url || s.logo_url} alt="" fallback={storeArt(s.name, s.category)} />
+          <span className={'sb-tag' + (open ? '' : ' off')}>{open ? 'Ochiq' : nextOpenLabel(s)}</span>
+          {open && s.real_minutes ? <span className="sb-min tabular">{tj('~{0} daq', s.real_minutes)}</span> : null}
         </div>
-        <div className="sc-body">
-          <strong className="sc-name truncate">{s.name}</strong>
-          <div className="sc-row">
+        <div className="sb-body">
+          <div className="sb-top">
+            <strong className="truncate">{s.name}</strong>
             <span className="rating-pill tabular"><TIcon name="star" size={13} sw={2.2} />{s.rating_count ? (s.rating_sum / s.rating_count).toFixed(1) : 'Yangi'}</span>
-            <span className="truncate">{s.category}</span>
-            {open && s.real_minutes ? <span className="tabular nowrap">{tj('~{0} daq', s.real_minutes)}</span> : null}
           </div>
-          <div className="sc-foot">
-            {!open ? <span className="sc-off">{nextOpenLabel(s)}</span>
-              : q.status !== 'ok' && s.pickup_enabled ? <span className="tabular">{tj('{0}O‘zingiz olib ketasiz', <TIcon name="building-store" size={15} sw={2} />)}</span>
+          <div className="sb-row">
+            <span className="truncate">{s.category}</span>
+            {q.status !== 'ok' && s.pickup_enabled ? <span className="sb-go tabular">{tj('{0}O‘zingiz olib ketasiz', <TIcon name="building-store" size={15} sw={2} />)}</span>
               : q.status === 'off' ? <span className="sc-warn">Yetkazish yoqilmagan</span>
                 : q.status === 'outside' ? <span className="sc-warn">{q.mfyMiss ? 'Mahallangizga yetkazmaydi' : 'Tumaningizga yetkazmaydi'}</span>
-                  : <span className="tabular"><TIcon name="truck-delivery" size={15} sw={2} />{q.areaFee ? tf('Yetkazish {0}', fmt(q.areaFee)) : 'Bepul yetkazish'}</span>}
-            {open && q.status === 'ok' && (q.areaFee && s.free_from ? <span className="sc-free">{freeLabel(s)}</span> : s.min_order > 0 ? <span className="sc-min tabular">{tj('Min. {0}', fmt(s.min_order))}</span> : null)}
+                  : <span className="sb-go tabular"><TIcon name="truck-delivery" size={15} sw={2} />{q.areaFee ? tf('Yetkazish {0}', fmt(q.areaFee)) : 'Bepul yetkazish'}</span>}
+            {q.status === 'ok' && (q.areaFee && s.free_from ? <span className="sb-go">{freeLabel(s)}</span> : s.min_order > 0 ? <span className="tabular">{tj('Min. {0}', fmt(s.min_order))}</span> : null)}
           </div>
+          {tops.length > 0 && (
+            <div className="sb-tops">
+              {tops.map((p, i) => (
+                <span key={p.id}>
+                  <i><Img small src={p.image_url} alt="" fallback={storeArt(s.name, s.category)} />{hot && i === 0 && <b>Eng ko‘p olinadi</b>}</i>
+                  <small className="truncate">{p.name}</small><em className="tabular">{fmt(p.price)}</em>
+                </span>
+              ))}
+            </div>
+          )}
         </div>
       </StoreLink>
-      <FavButton s={s} className="sc-fav" />
+      <FavButton s={s} className="sb-fav" />
     </article>
   );
 }

@@ -68,14 +68,17 @@ function StoreInner() {
     if (!slug) { setBundle(null); return; }
     const old = cachedStore(slug);
     setBundle(old || undefined); // oldin ochilgan bo'lsa — darhol, yangisi orqa fonda
-    loadStore(slug).then(({ data, error }) => {
+    const take = ({ data, error, old: copy }: Awaited<ReturnType<typeof loadStore>>) => {
       if (!on) return;
+      if (copy) setTimeout(() => { if (on) loadStore(slug).then((r) => { if (!r.error) take(r); }).catch(() => undefined); }, 50); // tez nusxa ko'rindi, yangisi orqada
+      if (copy && !data?.store) return; // endi ochilgan do'kon: yangi javob kutiladi
       // tarmoq xatosi "topilmadi" emas — qayta urinish taklif qilinadi (eskisi ko'rinib tursa — turaveradi)
       if (error || !data) { if (!old) setLoadErr(errText(error)); return; }
       setBundle(data.store ? data : null);
       if (!data.store && old?.store && old.store.id === cartOf.current.id) cartOf.current.clear(); // o'chirilgan yoki yopilgan do'kon savati osilib qolmasin
       if (data.store) keepStore(slug, data);
-    }).catch((e) => { if (on && !old) setLoadErr(errText(e)); });
+    };
+    loadStore(slug).then(take).catch((e) => { if (on && !old) setLoadErr(errText(e)); });
     return () => { on = false; };
   }, [slug, tryNo]);
   const store: Store | null | undefined = bundle ? bundle.store : bundle === null ? null : getPeek(slug) || undefined;

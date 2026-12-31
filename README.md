@@ -949,3 +949,11 @@ Ariza yuborilgach (`/pricing/` va `/panel/`) “Ilovani o‘rnating: yopiq bo‘
 - Yuborishning yagona yo‘li `supabase/functions/_shared/tg.ts`: butun bot sekundiga 25 ta (`tg_turn`), 429/5xx/uzilishda navbat (`tg_outbox`), zakaz holati o‘zgarsa eskirgan xabar ketmaydi.
 - Baza chaqirig‘i 5xx bo‘lsa yoki ulanmasa qayta boradi (`notify_calls`, `notify_retry`). Jiringlash bir vaqtda bitta joyda ishlaydi (`tg_lease`, `ring_claim`).
 - Sinov: 100 do‘kon, 275 telefon, soxta Telegram (429, 500, uzilish, blok) — 49/49. Baza savollari 10 000 do‘konda ham 50 ms dan tez.
+
+## 94. Telegram ichidagi ilova, botda qabul qilish, katta kartalar va tez javob (071, 31-dekabr)
+- **Botdan ariza:** “🏪 Do‘kon ochish” (yoki havola `t.me/yetkazgo_uz_bot?start=dokon`) Telegram ichida `/tg/?q=ariza`ni ochadi. Raqam “Raqamimni yuborish” bilan bir bosishda keladi (`tg_phones`, 1 kundan keyin o‘chadi), parolni sayt yaratadi, Telegram o‘zi ulanadi.
+- **Parolsiz panel:** ulangan odam bot tugmasidan `/tg/?q=panel`ga kiradi. Kimligini Telegram imzosi bildiradi (`_shared/initdata.ts`, 1 soat amal qiladi), kirish kaliti bir martalik. Admin panel va do‘koni bor yangi Telegram uchun baribir parol so‘raladi.
+- **Botda qabul qilish:** kuryer xabaridagi “✅ Qabul qilaman” → `bot_accept` → paneldagi `courier_accept`ning o‘zi. Yangi raqamda avval qo‘ng‘iroq so‘raladi.
+- **Bosh sahifa:** katta rasmli kartalar va shu do‘konning 4 ta mahsuloti (`home_stores` → `tops`). Til kartasi birinchi kirishda tepada, keyin pastda.
+- **Tezlik:** `/tez/app_boot`, `/tez/home_stores`, `/tez/store_page` Cloudflare xotirasidan beriladi (`worker/index.js`), yangisi orqada olinadi. `yetkazgo.com/<nom>` o‘tkazishsiz ochiladi.
+- Sinovlar: `ilova71.py` 47/47, Cloudflare kodi 16/16, `bot100.py` 49/49.

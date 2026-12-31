@@ -2,6 +2,8 @@
  * Uch ish: 1) video bo'laklari; 2) do'kon havolasi Telegram, Instagram kabi joyga tashlansa do'kon nomi va rasmi chiqadi;
  * 3) sitemap.xml ga ochiq do'konlar qo'shiladi; 4) qisqa havola yetkazgo.com/<do'kon> do'kon sahifasiga olib boradi (057). Odamlarga do'kon sahifasi o'zgarishsiz, kutmasdan beriladi.
  *
+ * 5) /tez/...: bosh sahifa va do'kon menyusi Cloudflare xotirasidan darrov beriladi, bazadan yangisi orqada olinadi (071).
+ *
  * Video: Cloudflare statik fayllari "Range" so'roviga butun faylni qaytaradi, iPhone (Safari) esa bunday videoni ochmaydi.
  * Video yig'ishda 1 MB dan bo'linadi (scripts/video-bolak.mjs); so'ralgan joyi shu bo'laklardan ulab beriladi.
  * Boshqa hamma sahifa va fayllar bu kodga kirmaydi (wrangler.jsonc → run_worker_first).
@@ -10,6 +12,7 @@ export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
     if (url.pathname === '/store/') return shop(req, env, url);
+    if (url.pathname.startsWith('/tez/')) return fast(req, env, ctx, url);
     if (url.pathname === '/sitemap.xml') return siteMap(req, env, url);
     if (!url.pathname.startsWith('/qollanma/')) return other(req, env, url);
     const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.get('range') || '');
@@ -53,12 +56,48 @@ async function other(req, env, url) {
   if (slug && (req.method === 'GET' || req.method === 'HEAD')) {
     const q = new URLSearchParams({ slug });
     const panel = url.searchParams.get('panel'); if (panel) q.set('panel', panel);
-    return new Response(null, { status: 302, headers: { Location: url.origin + '/store/?' + q, 'Cache-Control': 'public, max-age=300' } });
+    const to = '/store/?' + q;
+    // Do'kon sahifasi shu javobning o'zida beriladi: ortiqcha o'tkazish (yana bir borib-kelish) yo'q
+    const r = await shop(new Request(url.origin + to, { headers: req.headers }), env, new URL(url.origin + to));
+    if (r.status !== 200) return new Response(null, { status: 302, headers: { Location: url.origin + to, 'Cache-Control': 'no-cache' } });
+    const h = new Headers(r.headers); h.delete('ETag'); h.set('Cache-Control', 'no-cache');
+    if (req.method === 'HEAD') return new Response(null, { status: 200, headers: h });
+    return new HTMLRewriter().on('head', { element(e) { e.prepend('<script>history.replaceState(null,"",' + JSON.stringify(to) + '+location.hash)</script>', { html: true }); } }).transform(new Response(r.body, { status: 200, headers: h }));
   }
   let no = await env.ASSETS.fetch(new Request(url.origin + '/404'));
   if (no.status !== 200) no = await env.ASSETS.fetch(new Request(url.origin + '/404/'));
   const h = new Headers(no.headers); h.delete('ETag'); h.set('Cache-Control', 'no-cache');
   return new Response(req.method === 'HEAD' ? null : no.body, { status: 404, headers: h });
+}
+
+/**
+ * Tez javob (071). Faqat hammaga ochiq o'qish: do'konlar ro'yxati, bitta do'kon menyusi, sozlamalar. Kalit — ochiq kalit, baza qoidalari o'sha-o'sha.
+ * 10 soniyadan yangi nusxa — shundoq; 10 daqiqagacha eskisi ham darrov beriladi va orqada yangilanadi (x-yosh: necha soniyalik ekani). Sayt eskisini ko'rsatib, bazadan yangisini o'zi so'raydi.
+ */
+const TEZ = {
+  app_boot: () => ({}),
+  home_stores: (q) => ({ p_region: q.get('r') || '', p_district: q.get('d') || '', p_mfy: q.get('m') || '', p_category: null, p_q: null, p_sort: 'near', p_ids: null, p_offset: 0, p_limit: 10 }),
+  store_page: (q) => ({ p_slug: q.get('s') || '', p_limit: 120 }),
+};
+async function fast(req, env, ctx, url) {
+  const name = url.pathname.slice(5).replace(/\/$/, ''), body = Object.hasOwn(TEZ, name) ? TEZ[name](url.searchParams) : null;
+  const no = (status) => new Response(null, { status, headers: { 'Cache-Control': 'no-store' } });
+  if (!body || req.method !== 'GET' || Object.values(body).some((v) => typeof v === 'string' && v.length > 120)) return no(404);
+  const cache = caches.default, key = new Request(url.origin + '/tez/' + name + '?b=' + encodeURIComponent(JSON.stringify(body)));
+  const pull = async () => {
+    const r = await fetch(env.SB_URL + '/rest/v1/rpc/' + name, { method: 'POST', headers: { apikey: env.SB_KEY, Authorization: 'Bearer ' + env.SB_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(8000) });
+    if (!r.ok) return null;
+    const text = await r.text(), at = String(Date.now());
+    ctx.waitUntil(cache.put(key, new Response(text, { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=600', 'x-at': at } })).catch(() => undefined));
+    return text;
+  };
+  const give = (b, age) => new Response(b, { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'x-yosh': String(age), 'x-soat': String(Date.now()) } });
+  try {
+    const old = await cache.match(key), age = old ? Math.max(0, Math.round((Date.now() - Number(old.headers.get('x-at'))) / 1000)) : -1;
+    if (old && age < 600) { if (age >= 10) ctx.waitUntil(pull().catch(() => undefined)); return give(old.body, age); }
+    const t = await pull();
+    return t === null ? no(502) : give(t, 0);
+  } catch { return no(502); }
 }
 
 const BOT = /bot|crawl|spider|facebookexternalhit|facebookcatalog|whatsapp|telegram|viber|vkshare|skype|preview|embed/i;

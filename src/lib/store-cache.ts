@@ -10,7 +10,7 @@ const KEY = 'yetkaz_kafelar_v1';
 const KEEP = 3; // telefonda oxirgi 3 ta do‘kon menyusi turadi
 const DAY = 864e5;
 const mem = new Map<string, Entry>();
-const flying = new Map<string, Promise<{ data: StoreBundle | null; error: unknown }>>();
+const flying = new Map<string, Promise<{ data: StoreBundle | null; error: unknown; old?: boolean }>>();
 let disk: Entry[] | null = null;
 const readDisk = (): Entry[] => { if (!disk) { try { const v = JSON.parse(localStorage.getItem(KEY) || '[]'); disk = Array.isArray(v) ? v : []; } catch { disk = []; } } return disk; };
 
@@ -25,14 +25,14 @@ export function cachedStore(slug: string): StoreBundle | null {
 }
 
 /** Yangi ma'lumot. fresh=false — 30 soniyadan yangi bo'lsa so'rov yuborilmaydi */
-export function loadStore(slug: string, fresh = true): Promise<{ data: StoreBundle | null; error: unknown }> {
+export function loadStore(slug: string, fresh = true): Promise<{ data: StoreBundle | null; error: unknown; old?: boolean }> {
   const e = mem.get(slug);
   if (e && Date.now() - e.at < (fresh ? 5000 : 30000)) return Promise.resolve({ data: e.data, error: null });
   const f = flying.get(slug);
   if (f) return f;
   const p = fastRpc<StoreBundle>('store_page', { p_slug: slug, p_limit: 120 }).then((r) => {
     if (r.data && !r.error) {
-      const n = { slug, at: Date.now(), data: r.data };
+      const n = { slug, at: r.old ? 0 : Date.now(), data: r.data };
       mem.set(slug, n);
       if (mem.size > 30) mem.delete(mem.keys().next().value as string);
     }

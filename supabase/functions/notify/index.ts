@@ -161,6 +161,14 @@ function pushMsg(event: string, o: Payload, status: string): Msg | null {
 /** Yangi hodisalar uchun Telegram matni — push matnining o'zi */
 const plain = (m: Msg) => `<b>${esc(m.title)}</b>\n\n${esc(m.body)}`;
 /** Xabar ostidagi tugma: qaysi sahifa ochilishini aytadi */
+/** Xodimga: panel Telegram ichida parolsiz ochiladi. Kuryer uchun tepasida “Qabul qilaman” (071) */
+type Key = { text: string; url?: string; callback_data?: string; web_app?: { url: string } };
+const keysFor = (url: string, map?: string | null, take?: number | null): Key[][] => [
+  ...(take ? [[{ text: '✅ Qabul qilaman', callback_data: 'ka:' + take }]] : []),
+  [/^\/(panel|seller|courier)\//.test(url) ? { text: btnText(url), web_app: { url: SITE_URL + '/tg/?q=panel&p=' + encodeURIComponent(url) } } : { text: btnText(url), url: SITE_URL + url }],
+  ...(map ? [[{ text: MAP_BTN, url: map }]] : []),
+];
+const couriersOf = async (order: number): Promise<Set<number>> => new Set((((await db.rpc('order_courier_chats', { p_order: order })).data as number[] | null) || []).map(Number));
 const btnText = (url: string) => url.startsWith('/track') || url.startsWith('/orders') ? 'Buyurtmani ko‘rish' : url.startsWith('/yordam') ? 'Suhbatni ochish' : url.startsWith('/courier') ? 'Kuryer paneli' : url.startsWith('/admin') ? 'Admin panel' : 'Panelni ochish';
 
 async function vapid(): Promise<{ publicKey: string; privateKey: string } | null> {
@@ -202,10 +210,11 @@ async function pushTo(list: Dev[], m: Msg): Promise<number> {
 }
 
 /** opt: zakaz va holat — Telegram hozir ololmasa xabar navbatda kutadi, zakaz holati o'zgarsa ketmaydi. Qaytadi: yetgan (yoki navbatga olingan) chatlar soni */
-async function sendTelegram(chats: (number | string)[] | null, text: string | null, url?: string, map?: string | null, opt: { order?: number; need?: string | null } = {}): Promise<number> {
+async function sendTelegram(chats: (number | string)[] | null, text: string | null, url?: string, map?: string | null, opt: { order?: number; need?: string | null; take?: Set<number> } = {}): Promise<number> {
   if (!BOT_TOKEN || !text || !chats?.length) return 0;
-  const body = { text, parse_mode: 'HTML', disable_web_page_preview: true, ...(url ? { reply_markup: { inline_keyboard: [[{ text: btnText(url), url: SITE_URL + url }], ...(map ? [[{ text: MAP_BTN, url: map }]] : [])] } } : {}) };
-  const done = await Promise.all([...new Set(chats.map(Number))].map((chat) => post.send(chat, body, opt).catch(() => null)));
+  const { take, ...rest } = opt;
+  const body = (chat: number) => ({ text, parse_mode: 'HTML', disable_web_page_preview: true, ...(url ? { reply_markup: { inline_keyboard: keysFor(take?.has(chat) ? '/courier/' : url, map, take?.has(chat) ? opt.order : null) } } : {}) });
+  const done = await Promise.all([...new Set(chats.map(Number))].map((chat) => post.send(chat, body(chat), rest).catch(() => null)));
   return done.filter((r) => r && (r.ok || r.queued)).length;
 }
 
@@ -227,11 +236,11 @@ async function ringOne(r: Ring): Promise<number> {
     ? { title: `🔔 QABUL QILING: ${no(o.id)}${more} — ${som(o.total)}`, body: `${min ? min + ' daqiqadan beri' : 'Mijoz'} kutyapti.\n${when(o)}${items(o)}`, url: '/panel/', tag: 'yk-' + o.id, urgent: true }
     : { title: `🛵 OLIB KETING: ${no(o.id)}${more}`, body: `${when(o)}${o.store_name} → ${place(o)}\n${min ? min + ' daqiqadan beri' : 'Taom tayyor,'} kuryer kutyapti.`, url: '/courier/', tag: 'yk-' + o.id, urgent: true };
   if ((await db.rpc('ring_claim', { p_order: o.id, p_kind: r.kind })).data === false) return 0; // boshqa chaqiruv hozirgina yubordi
-  const map = await pinOf(o.id);
+  const [map, take] = await Promise.all([pinOf(o.id), couriersOf(o.id)]);
   const tg = (o.chats || []).map(async (c) => {
     const chat = Number(c);
     const { data: old } = await db.from('tg_rings').select('message_id').eq('order_id', o.id).eq('chat_id', chat).maybeSingle();
-    const s = await post.send(chat, { ring: 1, text: plain(m), parse_mode: 'HTML', reply_markup: { inline_keyboard: [[{ text: btnText(m.url), url: SITE_URL + m.url }], ...(map ? [[{ text: MAP_BTN, url: map }]] : [])] } }, { order: o.id, need: o.status });
+    const s = await post.send(chat, { ring: 1, text: plain(m), parse_mode: 'HTML', reply_markup: { inline_keyboard: keysFor(take.has(chat) ? '/courier/' : m.url, map, take.has(chat) ? o.id : null) } }, { order: o.id, need: o.status });
     if (s.queued) return 1;
     if (!s.ok || !s.id) return 0;
     await db.from('tg_rings').upsert({ order_id: o.id, chat_id: chat, message_id: s.id, created_at: new Date().toISOString() });
@@ -402,7 +411,7 @@ Deno.serve(async (req) => {
   const call = (event === 'new' || event === 'waiting') && (await db.rpc('order_new_phone', { p_order: orderId })).data === true;
   if (call) m.body = m.body.replace(/(Mijoz kutyapti|Hali qabul qilinmadi)\.$/, 'Yangi raqam: avval qo‘ng‘iroq qiling.');
   const text = event === 'new' ? (call ? newOrderText(o).replace('Mijoz kutyapti.', '📞 Yangi raqam: avval qo‘ng‘iroq qiling.') : newOrderText(o)) : event === 'ready' ? readyText(o) : event === 'customer' ? customerText(o, status || o.status) : plain(m);
-  const [push, telegram] = await Promise.all([sendPush(event === 'slow' ? 'customer' : event, m, orderId), sendTelegram(o.chats, text, m.url, event === 'new' || event === 'ready' ? await pinOf(orderId) : null, { order: orderId, need: NEED(event, status || o.status) })]);
+  const [push, telegram] = await Promise.all([sendPush(event === 'slow' ? 'customer' : event, m, orderId), sendTelegram(o.chats, text, m.url, event === 'new' || event === 'ready' ? await pinOf(orderId) : null, { take: ['new', 'waiting', 'ready', 'nocourier'].includes(event) ? await couriersOf(orderId) : undefined, order: orderId, need: NEED(event, status || o.status) })]);
   if (event === 'new' || event === 'ready') await mark(orderId, event, push + telegram);
   return json({ sent: push + telegram, push, telegram });
 });

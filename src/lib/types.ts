@@ -62,6 +62,8 @@ export type StoreLayout = 'A' | 'B';
 
 export interface Store {
   id: string;
+  /** 071: bosh sahifa kartasidagi taomlar (faqat home_stores qaytaradi) */
+  tops?: { id: string; name: string; price: number; image_url: string }[];
   /** 015: ariza raqami, chiroyli 4 xonali son */
   app_no?: number | null;
   owner_id: string;
