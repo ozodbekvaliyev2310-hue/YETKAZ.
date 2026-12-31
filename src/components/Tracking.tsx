@@ -18,9 +18,9 @@ import { ReorderButton } from './Reorder';
 export interface CourierLoc { lat: number; lng: number; updated_at: string }
 
 /** track_order() RPC javobini Order ko'rinishiga keltirish */
-export function fromTrack(r: { order: Order; items: Order['order_items']; events: Order['order_events']; courier: CourierLoc | null; payout?: Order['payout']; store_phone?: string | null; code?: string | null } | null) {
+export function fromTrack(r: { order: Order; items: Order['order_items']; events: Order['order_events']; courier: CourierLoc | null; payout?: Order['payout']; store_phone?: string | null; code?: string | null; told?: boolean } | null) {
   if (!r || !r.order) return null;
-  return { order: { ...r.order, order_items: r.items || [], order_events: r.events || [], payout: r.payout || null, store_phone: r.store_phone || null, code: r.code || null } as Order, courier: r.courier || null };
+  return { order: { ...r.order, order_items: r.items || [], order_events: r.events || [], payout: r.payout || null, store_phone: r.store_phone || null, code: r.code || null, told: !!r.told } as Order, courier: r.courier || null };
 }
 
 /** Do‘kon kartasiga o'tkazma: karta faqat shu buyurtma egasiga ko'rinadi */

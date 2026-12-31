@@ -8,6 +8,7 @@ import { supabase } from '@/lib/supabase';
 import { dateTimeLabel, fmt, orderNo } from '@/lib/format';
 import { armSound, onSound, playTune, soundReady, stopTune } from '@/lib/sound';
 import { showNotify } from '@/lib/notify';
+import { DUTY, resting, skipped } from '@/lib/duty';
 import { writeDraft } from '@/lib/resume';
 import type { OrderItem } from '@/lib/types';
 import { TIcon } from './Icons';
@@ -53,7 +54,8 @@ export function OrderBell() {
       const base = supabase.from('orders').select('id,customer_name,store_name,total,created_at,order_items(*)');
       const { data, error } = await (courier ? base.in('status', ['YANGI', 'TASDIQLANDI', 'TAYYORLANMOQDA', 'TAYYOR']).eq('pickup', false).is('courier_id', null) : base.eq('store_id', store as string).eq('status', 'YANGI')).order('created_at', { ascending: false }).limit(50);
       if (!error) {
-        const rows = (data as unknown as Row[]) || [];
+        const no = courier ? skipped() : [];
+        const rows = courier && resting() ? [] : ((data as unknown as Row[]) || []).filter((r) => !no.includes(r.id)); // 075: dam olayotgan yoki “ololmayman” degan kuryerga chalinmaydi
         window.dispatchEvent(new CustomEvent(NEW_COUNT, { detail: rows.length }));
         const fresh = rows.filter((r) => !known.current.has(r.id));
         known.current = new Set(rows.map((r) => r.id));
@@ -98,8 +100,8 @@ export function OrderBell() {
     document.addEventListener('visibilitychange', back);
     // Buyurtmalar ro'yxati ochiq turib ekranga tegilsa — ko'rdi: ovoz to'xtaydi, qabul qilinmasa 3 daqiqadan keyin yana chalinadi
     const saw = () => { if (live.current.onBoard && soundReady() && ringing.current) { stopTune(); } };
-    window.addEventListener('pointerup', saw); window.addEventListener(ORDER_DONE, pull);
-    return () => { supabase.removeChannel(ch); clearInterval(t); clearInterval(again); document.removeEventListener('visibilitychange', back); window.removeEventListener('pointerup', saw); window.removeEventListener(ORDER_DONE, pull); stopTune(); };
+    window.addEventListener('pointerup', saw); window.addEventListener(ORDER_DONE, pull); window.addEventListener(DUTY, pull);
+    return () => { supabase.removeChannel(ch); clearInterval(t); clearInterval(again); document.removeEventListener('visibilitychange', back); window.removeEventListener('pointerup', saw); window.removeEventListener(ORDER_DONE, pull); window.removeEventListener(DUTY, pull); stopTune(); };
   }, [me, store, load]);
 
   // Sotuvchi, egasi va kuryerning buyurtmalar sahifasi ochiq tursa ekran o'chib qolmaydi: o'chsa brauzer ovozni ham to'xtatadi

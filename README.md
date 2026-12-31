@@ -986,3 +986,12 @@ Ariza yuborilgach (`/pricing/` va `/panel/`) “Ilovani o‘rnating: yopiq bo‘
 - **Shaxsiy ma’lumot**: zakazdagi ism, telefon va manzil 1 yildan keyin o‘chadi. YaTT/MChJ nomi va STIR: “7” → Sozlamalar.
 - “Taom” va “menyu” o‘rniga “mahsulot”. Vizitka faqat oylik tarifda. Kuryer “Do‘kon uchun” → “Men kuryerman” orqali kiradi.
 - Sinovlar: `yangi74.py` 46/46, `e2e.py` 51/51, `hack.py` 169/169, `bot100.py` 54/54, Cloudflare zaxira 12/12, WebKit panellar xatosiz.
+
+## 98. Kuryer ishda/dam va 9 ta yangi muammo (075, 31-dekabr)
+- Kuryer: "Ishdaman / Dam olaman" (panel va botda, `courier_duty`, `bot_duty`). Hamma kuryer dam olsa, do'kon yetkazishga zakaz olmaydi, egasiga 8 soatda bir marta aytiladi.
+- "Men ololmayman" (`courier_decline`, `bot_decline`): zakaz boshqa kuryerlarda qoladi. "Zakazni bekor qilish" alohida tugma.
+- Kodsiz har topshirish egasiga xabar bo'lib boradi (`nocode`). Kuryerdagi zakazni do'kon yopa olmaydi.
+- Qo'ng'iroq faqat raqam shu telefonda isbotlangan bo'lsa shart emas (`orders.phone_ok`).
+- Telefonini almashtirgan doimiy mijoz: "Bonusni tiklash" (`restore_bonus`).
+- Savatning har bosqichida do'kon yopilgani aytiladi; "Xabar olish" tugmasi katta va tepada; eski qidiruv saqlanmaydi.
+- Sinov: sb/yangi75.py (80), wk75.py (Safari dvigateli).

@@ -85,12 +85,12 @@ function TrackInner() {
         <h1 style={{ fontSize: 24, fontWeight: 800 }}>{tj('Buyurtma {0}', orderNo(order.id))}</h1>
       </div>
       {order.status === 'YETKAZILDI' && !order.rating && <RateCard store={order.store_name} onPick={setRate} />}
+      {!isFinalStatus(order.status) && <OrderAlerts token={token} pickup={order.pickup} told={order.told} onDone={load} />}
       <TrackingCard
         o={order}
         courierLoc={courier}
         onChange={load}
       />
-      {!isFinalStatus(order.status) && <OrderAlerts token={token} pickup={order.pickup} />}
       {order.status === 'YETKAZILDI' && <LoyaltyNote info={loyalty} />}
       {profile?.role === 'customer' && !isFinalStatus(order.status) && <TelegramReminders hideWhenLinked kind="customer" />}
       <div className="row g-2 wrap" style={{ justifyContent: 'center' }}>

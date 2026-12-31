@@ -57,7 +57,7 @@ export function reportText(r: Row, day: string): string {
     (r.delivered ? `🧾 O‘rtacha chek: ${som(avg)}\n` : '') +
     (trend ? trend + '\n' : '') +
     (r.top_name ? `🏆 Eng ko‘p sotilgan: ${esc(r.top_name)} — ${r.top_qty} ta\n` : '') +
-    `\n<i>Savdo — yetkazilgan buyurtmalardagi taomlar (chegirmadan keyin), yetkazish puli qo‘shilmagan.</i>` +
+    `\n<i>Savdo — yetkazilgan buyurtmalardagi mahsulotlar puli (chegirmadan keyin), yetkazish puli qo‘shilmagan.</i>` +
     `\nBatafsil: ${SITE_URL}/seller/`;
 }
 

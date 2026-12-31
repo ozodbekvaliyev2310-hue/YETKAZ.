@@ -239,7 +239,7 @@ function LoginInner() {
       )}
 
       <div className="auth-alt">
-        <p className="auth-note">Ovqat buyurtma qilish uchun hisob kerak emas.</p>
+        <p className="auth-note">Buyurtma berish uchun hisob kerak emas.</p>
         <Link href="/" className="btn btn-outline">Buyurtma berish</Link>
       </div>
     </div>

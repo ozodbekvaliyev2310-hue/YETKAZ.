@@ -35,6 +35,8 @@ type Payload = {
   code?: string | null;
   /** 074: 'late' xabari do'kon egasiga ketyaptimi (ulanmagan bo'lsa sayt adminiga) */
   owner?: boolean;
+  /** 075: zakazni hali ola oladigan kuryerlar soni ('declined'); mijoz ('nocode') */
+  left?: number; customer?: string | null;
   /** 059: buyurtma berilgan vaqt (xodimlarga) */
   at?: string | null;
 };
@@ -149,6 +151,8 @@ function pushMsg(event: string, o: Payload, status: string): Msg | null {
     case 'ready': return { title: `🛵 Yangi buyurtma ${n}`, body: `${when(o)}${o.store_name} → ${place(o)}\n${cash ? 'Naqd olinadi: ' + som(o.total) : waitCard(o) ? 'Kartaga o‘tkazma: chekini so‘rang' : 'To‘langan'}. Birinchi qabul qilgan oladi.`, url: '/courier/', tag, urgent: true };
     case 'nocourier': return { title: `🛵 ${n}: kuryer hali olmadi`, body: 'Kuryerga qo‘ng‘iroq qiling.', url: '/panel/', tag, urgent: true };
     case 'stuck': return { title: `⏰ Zakaz ${n} unutildimi?`, body: STUCK[o.status]?.(o) || 'Holatini belgilang.', url: '/panel/', tag, urgent: true };
+    case 'nocode': return { title: `🔓 ${n}: kodsiz topshirildi`, body: `${o.courier_name ? 'Kuryer: ' + o.courier_name + '\n' : ''}Mijozdagi 4 xonali kod yozilmadi. Mijoz haqiqatan oldimi, so‘rang${o.customer ? ': ' + o.customer : '.'}`, url: '/panel/', tag: 'yk-kodsiz-' + o.id, urgent: true };
+    case 'declined': return { title: `🙅 ${n}: kuryer ololmayman dedi`, body: o.left ? `${place(o)}\nZakaz boshqa kuryerlarda turibdi.` : `${place(o)}\nBoshqa ishdagi kuryer yo‘q. Kuryerga qo‘ng‘iroq qiling yoki o‘zingiz yetkazing.`, url: '/panel/', tag, urgent: !o.left };
     case 'paid': return { title: `💳 ${n}: mijoz ${som(o.total)} o‘tkazdim dedi`, body: 'Kartangizni tekshiring va “Pul tushdi”ni bosing.', url: '/seller/', tag, urgent: true };
     case 'refund': return { title: `💳 ${n}: pulni qaytaring — ${som(o.total)}`, body: 'Buyurtma yopildi, mijoz esa pul o‘tkazgan. Qaytargach “Pulni qaytardim”ni bosing.', url: '/seller/', tag, urgent: true };
     case 'stopped': return { title: `⚠️ Buyurtma ${n} bekor bo‘ldi`, body: `${o.store_name}\nYetkazmang. Mahsulot sizda bo‘lsa, do‘konga qaytaring.`, url: '/courier/', tag, urgent: true };
@@ -173,7 +177,7 @@ const plain = (m: Msg) => `<b>${esc(m.title)}</b>\n\n${esc(m.body)}`;
 /** Xodimga: panel Telegram ichida parolsiz ochiladi. Kuryer uchun tepasida “Qabul qilaman” (071) */
 type Key = { text: string; url?: string; callback_data?: string; web_app?: { url: string } };
 const keysFor = (url: string, map?: string | null, take?: number | null): Key[][] => [
-  ...(take ? [[{ text: '✅ Qabul qilaman', callback_data: 'ka:' + take }]] : []),
+  ...(take ? [[{ text: '✅ Qabul qilaman', callback_data: 'ka:' + take }], [{ text: '🙅 Men ololmayman', callback_data: 'kn:' + take }]] : []),
   [/^\/(panel|seller|courier)\//.test(url) ? { text: btnText(url), web_app: { url: SITE_URL + '/tg/?q=panel&p=' + encodeURIComponent(url) } } : { text: btnText(url), url: SITE_URL + url }],
   ...(map ? [[{ text: MAP_BTN, url: map }]] : []),
 ];
@@ -324,6 +328,22 @@ async function onReleased(order: number, user: string) {
   return json({ sent: push + telegram, push, telegram });
 }
 
+/** 075: do'kon ochiq, kuryeri esa dam olyapti. Egasiga — zakaz olinmayapti; kuryerga — bir bosishda "Ishdaman" */
+async function onRest(store: string) {
+  if (!/^[0-9a-f-]{36}$/.test(store)) return json({ error: 'store_id kerak' }, 400);
+  const { data } = await db.from('stores').select('name,courier_rest').eq('id', store).maybeSingle();
+  const s = data as { name: string; courier_rest: boolean } | null;
+  if (!s?.courier_rest) return json({ sent: 0, skipped: true });
+  const [boss, { data: c }] = await Promise.all([storeChats(store, 'admin'), db.rpc('rest_chats', { p_store: store })]);
+  const riders = ((c as number[] | null) || []).map(Number), owners = boss.map(Number).filter((x) => !riders.includes(x));
+  const a: Msg = { title: `☕ «${s.name}» zakaz olmayapti`, body: 'Kuryer dam olyapti. U “Ishdaman”ni bossa, do‘kon o‘zi ochiladi.', url: '/panel/', tag: 'yk-dam-' + store, urgent: true };
+  const w: Msg = { title: `🛵 «${s.name}» ochiq. Ishga chiqdingizmi?`, body: 'Siz dam olyapsiz, shuning uchun do‘kon zakaz olmayapti. Ishga chiqqan bo‘lsangiz, “Ishdaman”ni bosing.', url: '/courier/', tag: 'yk-ish-' + store, urgent: true };
+  const [p1, p2, t1, ...t2] = await Promise.all([sendPush('rest', a, undefined, store), sendPush('wake', w, undefined, store), sendTelegram(owners, plain(a), a.url),
+    ...riders.map((chat) => post.send(chat, { text: plain(w), parse_mode: 'HTML', reply_markup: { inline_keyboard: [[{ text: '🟢 Ishdaman', callback_data: 'kd:1' }]] } }).then((r) => (r.ok || r.queued ? 1 : 0), () => 0))]);
+  const telegram = t1 + t2.reduce((x: number, y: number) => x + y, 0);
+  return json({ sent: p1 + p2 + telegram, push: p1 + p2, telegram });
+}
+
 /** 063: YETKAZGO murojaatga javob berdi → yozgan odamning telefoni va Telegrami */
 async function onHelpReply(id: string) {
   if (!/^[0-9a-f-]{36}$/.test(id)) return json({ error: 'thread kerak' }, 400);
@@ -394,9 +414,10 @@ Deno.serve(async (req) => {
   if (event === 'outbox') return json(await long(post.outbox));
   if (event === 'test') return onTest(String(b.user_id || ''));
   if (event === 'help_reply') return onHelpReply(String(b.thread || ''));
+  if (event === 'rest') return onRest(String(b.store_id || ''));
   if (event === 'released') return onReleased(orderId, String(b.user_id || ''));
   if (['app_new', 'app_ok', 'app_no', 'courier_new', 'courier_app', 'plan'].includes(event)) return onApp(event, b);
-  if (!['new', 'waiting', 'late', 'ready', 'nocourier', 'cancelled', 'stopped', 'customer', 'stuck', 'paid', 'refund', 'slow', 'wait', 'closed'].includes(event)) return json({ error: 'Noma’lum event' }, 400);
+  if (!['new', 'waiting', 'late', 'ready', 'nocourier', 'cancelled', 'stopped', 'customer', 'stuck', 'paid', 'refund', 'slow', 'wait', 'closed', 'nocode', 'declined'].includes(event)) return json({ error: 'Noma’lum event' }, 400);
   if (!Number.isInteger(orderId) || orderId <= 0) return json({ error: 'order_id kerak' }, 400);
 
   const { data, error } = await db.rpc('order_notify_payload', { p_order: orderId, p_event: toCustomer(event) ? 'customer' : event });
@@ -416,6 +437,11 @@ Deno.serve(async (req) => {
   if (['late', 'slow', 'wait', 'closed'].includes(event)) {
     const s = ((await db.from('orders').select('stores(phone,delivery_phone)').eq('id', orderId).maybeSingle()).data as { stores?: { phone?: string | null; delivery_phone?: string | null } | null } | null)?.stores;
     o.phone = s?.delivery_phone || s?.phone;
+  }
+  if (event === 'nocode') { const c = (await db.from('orders').select('customer_name,customer_phone').eq('id', orderId).maybeSingle()).data as { customer_name: string; customer_phone: string } | null; o.customer = c ? `${c.customer_name}, ${c.customer_phone}` : null; }
+  if (event === 'declined') {
+    if (o.courier_id || !['YANGI', 'TASDIQLANDI', 'TAYYORLANMOQDA', 'TAYYOR'].includes(o.status)) return json({ sent: 0, skipped: true });
+    o.left = Number((await db.rpc('couriers_left', { p_order: orderId })).data) || 0;
   }
   if (event === 'new' || event === 'ready') o.at = await timeOf(orderId);
   const m = pushMsg(event, o, status || o.status);

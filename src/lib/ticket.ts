@@ -38,7 +38,7 @@ export function printTicket(o: Order, mm: Paper = getPaper()) {
   if (o.comment) root.append(el('hr', ''), el('div', 'tk-note', tf('Izoh: {0}', o.comment)));
   root.append(el('hr', ''));
   const row = (a: string, b: string, big = false) => { const r = el('div', 'tk-row' + (big ? ' big' : '')); r.append(el('span', '', a), el('span', '', b)); root.append(r); };
-  row('Taomlar', fmt(o.subtotal));
+  row('Mahsulotlar', fmt(o.subtotal));
   if (o.discount > 0) row(o.bonus_pct ? tf('Bonus {0}%', o.bonus_pct) : 'Chegirma', '-' + fmt(o.discount));
   if (!o.pickup) row('Yetkazish', o.delivery_fee ? fmt(o.delivery_fee) : 'Bepul');
   if (o.service_fee > 0) row('Xizmat haqi', fmt(o.service_fee));

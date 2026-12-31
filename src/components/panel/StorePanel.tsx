@@ -180,6 +180,24 @@ export function OrdersBoard({ store, onNewCount, onSelf }: { store: Store; onNew
     if (error) toast(errText(error), 'error'); else toast('Saqlandi');
     refresh();
   };
+  /** 075: doimiy mijoz telefonini almashtirgan: eski zakazlari bonusga sanalmayapti */
+  const [lost, setLost] = useState<Record<string, number>>({});
+  const ids = store.loyalty_every ? (orders || []).map((o) => o.id).join() : '';
+  useEffect(() => {
+    if (!ids) { setLost({}); return; }
+    let on = true;
+    supabase.rpc('bonus_lost', { p_ids: ids.split(',').map(Number) }).then(({ data, error }) => { if (on && !error) setLost((data as Record<string, number>) || {}); });
+    return () => { on = false; };
+  }, [ids]);
+  const restore = async (o: Order) => {
+    if (!(await ask(tf('{0}: mijoz bilan gaplashib, eski zakazlar ham uniki ekaniga ishondingizmi?', orderNo(o.id)), 'Ha, tiklash'))) return;
+    setBusyId(o.id);
+    const { data, error } = await supabase.rpc('restore_bonus', { p_order_id: o.id });
+    setBusyId(null);
+    if (error) { toast(errText(error), 'error'); return; }
+    setLost((x) => { const y = { ...x }; delete y[o.id]; return y; });
+    toast(tf('Bonus tiklandi: {0} ta zakazi hisobda', Number(data)));
+  };
   const goto = (k: OFilter) => { if (k !== filter) { gen.current++; setOrders(null); setFilter(k); loadCounts(); } };
   const [fk, setFk] = useState<Order | null>(null);
   // Bitta katta zakaz (egasi tanlagan A ko'rinish): yangi va ishdagi zakazlar bittadan, qolgani navbatda
@@ -194,7 +212,7 @@ export function OrdersBoard({ store, onNewCount, onSelf }: { store: Store; onNew
             <div><TIcon name="users" size={18} sw={2} /><span><strong>{o.customer_name}</strong><a className="tabular" href={'tel:' + o.customer_phone}>{prettyPhone(o.customer_phone)}</a></span></div>
             {!o.pickup && <div><TIcon name="map-pin" size={18} sw={2} /><span><strong>{[o.district, o.mfy, o.address].filter(Boolean).join(', ')}</strong>{o.landmark ? <small>{tj('Mo‘ljal: {0}', o.landmark)}</small> : null}<RouteLink onlyExact lat={o.cust_lat} lng={o.cust_lng} region={o.region_id} district={o.district} /></span></div>}
             {o.courier_name ? <div><TIcon name="motorbike" size={18} sw={2} /><span><strong>{o.courier_name}</strong><small>Kuryer</small></span></div> : null}
-            {o.no_code && <div><TIcon name="lock" size={18} sw={2} /><span><strong>Kodsiz topshirilgan</strong><small>Kuryer mijozdagi kodni yozmadi. Shubha bo‘lsa, mijozga qo‘ng‘iroq qiling</small></span></div>}
+            {o.no_code && <div><TIcon name="lock" size={18} sw={2} /><span><strong>Kodsiz topshirilgan</strong><small>Mijozdagi kod yozilmadi. Shubha bo‘lsa, mijozga qo‘ng‘iroq qiling</small></span></div>}
             {o.call_checked_at && <div><TIcon name="phone" size={18} sw={2} /><span><strong>{o.call_checked_name || 'Xodim'}</strong><small>{tj('Mijoz bilan gaplashdi • {0}', dateTimeLabel(o.call_checked_at))}</small></span></div>}
           </div>
 
@@ -267,6 +285,7 @@ export function OrdersBoard({ store, onNewCount, onSelf }: { store: Store; onNew
               <div className="row g-2 wrap"><button type="button" className="btn btn-outline btn-sm" disabled={busyId === o.id} onClick={() => fixClosed(o)}>Aslida yetkazilgan edi</button></div></div>
           )}
           {o.reject_reason && <div className="notice red">{tj('Sabab: {0}', o.reject_reason)}</div>}
+          {!!lost[o.id] && <div className="notice oc-call"><span>{tj('Doimiy mijoz yangi telefondan yozgan: {0} ta eski zakazi bonusga sanalmayapti.', lost[o.id])}</span><button type="button" className="btn btn-outline btn-sm" disabled={busyId === o.id} onClick={() => restore(o)}>Bonusni tiklash</button></div>}
           {o.pickup && isNew(o) && <p className="oc-tip">Yangi mijoz: avval qo‘ng‘iroq qilib, buyurtmani so‘rang.</p>}
 
           {!o.pickup && !GROUPS.done.includes(o.status) && <p className="oc-tip">{o.status === 'YANGI' ? 'Kuryer qabul qilishi kutilmoqda.' : o.courier_name ? tf('Zakaz kuryerda: {0}', o.courier_name) : 'Kuryer kutilmoqda.'}{!o.courier_id && <button type="button" className="warn-link" onClick={onSelf}>Kuryer bo‘lmasa, o‘zim bajaraman</button>}</p>}

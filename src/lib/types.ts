@@ -104,6 +104,8 @@ export interface Store {
   needs_courier?: boolean;
   /** 074: kuryeriga xabar boradi. Bormasa do'kon yetkazishga zakaz olmaydi */
   courier_ready?: boolean;
+  /** 075: kuryer ulangan, lekin hammasi dam olyapti (faqat stores_full) */
+  courier_rest?: boolean;
   /** 041: "chiqardim" deb belgilangan QR shartlari: joy, stol, vizitka */
   qr_done?: string[];
   /** Do'kon shartlariga (QR) rozilik vaqti (033, 041) */
@@ -230,6 +232,8 @@ export interface Order {
   payment_method: PaymentMethod;
   /** 074: topshirish kodi (faqat mijozga, track_order) va kodsiz topshirilgani (do'konga) */
   code?: string | null;
+  /** 075: holat xabari telefon yoki Telegramga boradi */
+  told?: boolean;
   no_code?: boolean;
   payment_status: PaymentStatus;
   reject_reason: string | null;

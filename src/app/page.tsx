@@ -40,10 +40,10 @@ export default function HomePage() {
   const { plans, settings, location, locSaved, search, setSearch, setLocOpen, favorites, favOnly, setFavOnly } = useApp();
   const [first] = useState(() => (memo && Date.now() - memo.at < MEMO_MS ? memo : null));
   const [sort, setSort] = useState<Sort>(first?.sort || 'near');
-  // Sayt qayta ochilganda: saralash va qidiruv ham joyida (birinchi yuklashdan oldin ishlaydi)
-  useEffect(() => { const b = takeDraft<{ sort: Sort; search: string }>('bosh'); if (b && !memo) { setSort(b.sort); if (b.search) { setSearch(b.search); setQ(b.search.trim()); } } }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // Sayt qayta ochilganda saralash joyida turadi. Eski qidiruv so'zi qaytmaydi (075): u til tugmasini yashirib, hamma do'konni to'sib qo'yardi
+  useEffect(() => { const b = takeDraft<{ sort: Sort }>('bosh'); if (b && !memo) setSort(b.sort); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const seen = useRef(false);
-  useEffect(() => { if (!seen.current) { seen.current = true; return; } writeDraft('bosh', { sort, search }); }, [sort, search]);
+  useEffect(() => { if (!seen.current) { seen.current = true; return; } writeDraft('bosh', { sort }); }, [sort]);
   const [data, setData] = useState<HomeData | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);

@@ -99,7 +99,7 @@ function appText(a: App): string {
     `Egasi: ${esc(a.owner_name || '—')} • ${esc(phone(a.phone))}\n` +
     `Manzil: ${esc(a.address || '—')}\n` +
     `Yuborilgan: ${when(a.created_at)}\n\n` +
-    (a.is_trial && !a.amount ? 'Telegramingizga joylashuv, taomlar, yetkazish, rasm va video kelgach ' : 'Chek kelgach ') + `<b>✅ Tasdiqlash</b>ni bosing — do‘kon shu zahoti ishga tushadi (+${period}).`;
+    (a.is_trial && !a.amount ? 'Telegramingizga joylashuv, mahsulotlar, yetkazish, rasm va video kelgach ' : 'Chek kelgach ') + `<b>✅ Tasdiqlash</b>ni bosing — do‘kon shu zahoti ishga tushadi (+${period}).`;
 }
 
 const appKeyboard = (id: string): Btn[][] => [
@@ -136,7 +136,7 @@ async function onApproved(storeId: string) {
   const text = `🎉 <b>«${esc(a.name)}» ishga tushdi!</b>\n\n` +
     (a.is_trial && !a.amount ? '' : 'To‘lov qabul qilindi. ') + `Do‘kon mijozlarga ko‘rinmoqda.` + (a.plan_paid_until ? `\nTarif: ${esc(a.plan_name)} — ${day(a.plan_paid_until)} gacha.` : '') +
     (link ? `\n\n🔗 <b>Do‘koningiz havolasi</b> (Instagram bioga qo‘ying):\n${link}` : '') +
-    `\n\n<b>Endi 2 ish:</b>\n1. Sotuvchi panelida taomlarni qo‘shing.\n2. Sotuvchi va Kuryer panellarida ham “Telegramni ulash”ni bosing — yangi buyurtma shunda telefonga keladi.\n\n🎁 <b>1 oy bepul:</b> 2 ta tanish do‘konni olib keling. Ular oylikni to‘lasa, sizga 1 oy bepul. Havola: panel → Do‘kon → 1 oy bepul olish.`;
+    `\n\n<b>Endi 2 ish:</b>\n1. Sotuvchi panelida mahsulotlarni qo‘shing.\n2. Sotuvchi va Kuryer panellarida ham “Telegramni ulash”ni bosing — yangi buyurtma shunda telefonga keladi.\n\n🎁 <b>1 oy bepul:</b> 2 ta tanish do‘konni olib keling. Ular oylikni to‘lasa, sizga 1 oy bepul. Havola: panel → Do‘kon → 1 oy bepul olish.`;
   let sent = 0;
   for (const chat of a.owner_chats) {
     if (await say(chat, text, [[{ text: 'Panelni ochish', web_app: { url: SITE_URL + PANEL } }]])) sent++;
@@ -255,6 +255,7 @@ async function setup() {
     { command: 'sayt', description: 'Saytni ochish' },
     { command: 'zakaz', description: 'Ochiq zakazlar' },
     { command: 'bugun', description: 'Bugungi hisob' },
+    { command: 'ish', description: 'Kuryer: ishdaman yoki dam olaman' },
     { command: 'holat', description: 'Qaysi panellarga ulangan' },
     { command: 'ovoz', description: 'Baland qo‘ng‘iroq ovozi' },
     { command: 'yordam', description: 'Bot nima qiladi' },
@@ -288,13 +289,13 @@ async function sendTone(chat: number) {
   await tg('sendAudio', { chat_id: chat, audio: SITE_URL + '/ovoz/yetkaz-qongiroq.mp3', title: 'YETKAZGO qo‘ng‘iroq', performer: 'Zakaz ovozi', parse_mode: 'HTML',
     caption: '🔊 <b>Zakaz baland ovoz bilan kelsin</b>\n\n1. Shu ovoz ustiga bosib turing → <b>Save for Notifications</b> (Сохранить для уведомлений).\n2. Tepadagi bot nomini bosing → <b>Mute</b> (Звук / Уведомления) → <b>Customize</b> → <b>Sound</b>.\n3. Ro‘yxatdan <b>YETKAZGO qo‘ng‘iroq</b>ni tanlang va saqlang.\n\nTelefon ovozini oxirigacha ko‘taring, “Ovozsiz” va “Bezovta qilmang” rejimlarini o‘chiring.' });
 }
-const HELP = 'Bu <b>YETKAZGO</b> boti. Yangi buyurtma, tayyor taom, ariza va tarif xabarlari shu yerga keladi.\n\n<b>Ulash:</b> saytda o‘z panelingizga kiring va “Telegramni ulash”ni bosing. Bitta Telegramga bir nechta panel ulash mumkin.\n\n/menu — bo‘limlar\n/holat — qayerga ulangansiz\n/ovoz — baland qo‘ng‘iroq ovozi\n/stop — xabarlarni to‘xtatish';
+const HELP = 'Bu <b>YETKAZGO</b> boti. Yangi buyurtma, buyurtma holati, ariza va tarif xabarlari shu yerga keladi.\n\n<b>Ulash:</b> saytda o‘z panelingizga kiring va “Telegramni ulash”ni bosing. Bitta Telegramga bir nechta panel ulash mumkin.\n\n/menu — bo‘limlar\n/holat — qayerga ulangansiz\n/ovoz — baland qo‘ng‘iroq ovozi\n/ish — kuryer: ishdaman yoki dam olaman\n/stop — xabarlarni to‘xtatish';
 
 /* ---------------- 070: bo'limlar (pastdagi doimiy tugmalar). Har kim faqat o'z panelidagini ko'radi ---------------- */
-type Section = 'dokon' | 'sayt' | 'zakaz' | 'bugun' | 'jamoa' | 'ariza' | 'panel' | 'ovoz' | 'holat' | 'yordam' | 'menu';
-const LABEL: Record<Exclude<Section, 'menu'>, string> = { dokon: '🏪 Do‘kon ochish', sayt: '🛍 Saytni ochish', zakaz: '📦 Zakazlar', bugun: '📊 Bugun', jamoa: '👥 Jamoa', ariza: '🆕 Arizalar', panel: '🖥 Panelni ochish', ovoz: '🔊 Zakaz ovozi', holat: '🔗 Qayerga ulangan', yordam: '❓ Yordam' };
+type Section = 'ish' | 'dokon' | 'sayt' | 'zakaz' | 'bugun' | 'jamoa' | 'ariza' | 'panel' | 'ovoz' | 'holat' | 'yordam' | 'menu';
+const LABEL: Record<Exclude<Section, 'menu'>, string> = { ish: '🛵 Ishdaman / Dam olaman', dokon: '🏪 Do‘kon ochish', sayt: '🛍 Saytni ochish', zakaz: '📦 Zakazlar', bugun: '📊 Bugun', jamoa: '👥 Jamoa', ariza: '🆕 Arizalar', panel: '🖥 Panelni ochish', ovoz: '🔊 Zakaz ovozi', holat: '🔗 Qayerga ulangan', yordam: '❓ Yordam' };
 const sectionOf = (t: string): Section | null => {
-  const c = /^\/(menu|dokon|sayt|zakaz|bugun|jamoa|ariza|panel|ovoz|holat|yordam|help)\b/.exec(t)?.[1];
+  const c = /^\/(menu|ish|dokon|sayt|zakaz|bugun|jamoa|ariza|panel|ovoz|holat|yordam|help)\b/.exec(t)?.[1];
   if (/^\/start dokon\b/.test(t)) return 'dokon';
   return c ? (c === 'help' ? 'yordam' : c as Section) : (Object.keys(LABEL) as (keyof typeof LABEL)[]).find((k) => LABEL[k] === t) ?? null;
 };
@@ -305,6 +306,7 @@ function menuFor(list: Account[]): Keyboard {
   const all: (keyof typeof LABEL)[] = [];
   if (has('super')) all.push('ariza');
   if (!has('super', 'ariza', ...STAFF)) all.push('dokon', 'sayt');
+  if (has('kuryer')) all.push('ish');
   if (has(...STAFF) || !has('super')) all.push('zakaz');
   if (has('super', ...STAFF)) all.push('bugun');
   if (has('pro')) all.push('jamoa');
@@ -368,6 +370,24 @@ async function team(chat: number): Promise<void> {
   await say(chat, '👥 <b>Jamoa: kimga zakaz xabari boradi</b>\n\n' + list.map((s) => `<b>${esc(s.store)}</b>\n${teamLine(s)}`).join('\n\n') +
     (miss ? '\n\n<b>Ulash:</b> u odam o‘z telefonida paneliga kiradi va “Telegramni ulash”ni bosadi. Ulangani shu yerda sizga ham aytiladi.' : ''), [[{ text: 'Do‘kon paneli', web_app: { url: SITE_URL + PANEL } }]]);
 }
+/** 075: kuryer ishda yoki dam olyapti */
+type Duty = { courier: boolean; on: boolean; closed: string[] };
+const dutyText = (d: Duty) => d.on ? '🟢 <b>Ishdasiz</b>\n\nYangi zakazlar shu yerga keladi. Dam olsangiz, pastdagi tugmani bosing.'
+  : '☕ <b>Dam olyapsiz</b>\n\nSizga zakaz kelmaydi.' + (d.closed.length ? ` Boshqa kuryer ishda emas: <b>${d.closed.map(esc).join(', ')}</b> hozir yetkazishga zakaz olmayapti.` : ' Zakazlar boshqa kuryerga boradi.') + '\n\nIshga chiqsangiz, “Ishdaman”ni bosing.';
+const dutyKeys = (d: Duty): Btn[][] => [[d.on ? { text: '☕ Dam olaman', callback_data: 'kd:0' } : { text: '🟢 Ishdaman', callback_data: 'kd:1' }]];
+async function duty(chat: number): Promise<void> {
+  const { data, error } = await db.rpc('bot_duty', { p_chat: chat });
+  const d = data as Duty | null;
+  await say(chat, error || !d ? BUSY : d.courier ? dutyText(d) : 'Bu bo‘lim faqat kuryer uchun.', d?.courier ? dutyKeys(d) : undefined);
+}
+async function onDuty(q: NonNullable<Update['callback_query']>, on: boolean) {
+  const { data, error } = await db.rpc('bot_duty', { p_chat: q.message!.chat.id, p_on: on });
+  const d = data as Duty | null;
+  if (error || !d?.courier) { await tg('answerCallbackQuery', { callback_query_id: q.id, text: error || !d ? 'Hozir bo‘lmadi. Yana bosing.' : 'Bu tugma faqat kuryer uchun', show_alert: true }); return json({ ok: false }); }
+  await Promise.all([tg('answerCallbackQuery', { callback_query_id: q.id, text: d.on ? 'Ishdasiz' : 'Dam oling' }),
+    tg('editMessageText', { chat_id: q.message!.chat.id, message_id: q.message!.message_id, text: dutyText(d), parse_mode: 'HTML', reply_markup: { inline_keyboard: dutyKeys(d) } })]);
+  return json({ ok: true });
+}
 /** Kutayotgan arizalar: har biri o'z tugmalari bilan */
 async function pending(chat: number): Promise<void> {
   if (!(await admins()).map(Number).includes(chat)) { await say(chat, 'Bu bo‘lim faqat YETKAZGO boshqaruvi uchun.'); return; }
@@ -384,6 +404,7 @@ async function section(chat: number, k: Section): Promise<void> {
   if (!list) { await say(chat, BUSY); return; }
   if (k === 'sayt') { await say(chat, '🛍 <b>YETKAZGO</b>\n\nDo‘kon va oshxonalardan uyingizgacha yetkazib berish. Sayt shu yerning o‘zida ochiladi.\n\nBrauzer uchun: ' + SITE_URL.replace('https://', ''), [[appBtn('🛍 Saytni ochish', '/')]]); return; }
   if (k === 'dokon' || (k === 'menu' && !list.length)) return welcome(chat, list, k === 'dokon');
+  if (k === 'ish') return duty(chat);
   if (k === 'zakaz') return openOrders(chat, list);
   if (k === 'bugun') return today(chat);
   if (k === 'jamoa') return team(chat);
@@ -413,6 +434,7 @@ async function thanks(chat: number, r: Linked): Promise<void> {
     ariza: ['arizangiz javobi', 'tasdiqlangach har yangi zakaz'], mijoz: ['buyurtmangiz holati'],
   };
   let text = `🎉 <b>Rahmat${name}! Ulandingiz</b>\n\n<b>${TITLE[a.kind] || 'YETKAZGO'}</b>${a.store && a.kind !== 'super' ? ' • ' + esc(a.store) : ''}\n\nEndi shu yerga keladi:\n${(what[a.kind] || ['xabarlar']).map((x) => '• ' + x).join('\n')}\n\nSayt yopiq bo‘lsa ham keladi. Bu chat ovozini o‘chirmang.`;
+  if (a.kind === 'kuryer') text += '\n\n☕ Dam olsangiz pastdagi “🛵 Ishdaman / Dam olaman”ni bosing: siz yo‘qligingizda do‘konga zakaz tushmaydi.';
   if (a.kind === 'pro') {
     const { data } = await db.rpc('bot_team', { p_chat: chat });
     const t = ((data as State[]) || []).filter((s) => s.store === a.store);
@@ -429,18 +451,33 @@ async function onTake(q: NonNullable<Update['callback_query']>, order: number, c
   const chat = q.message!.chat.id, mid = q.message!.message_id;
   const { data, error } = await db.rpc('bot_accept', { p_chat: chat, p_order: order, p_called: called });
   const r = data as { ok: boolean; why?: string; text?: string; phone?: string; name?: string } | null;
-  const rest = (q.message!.reply_markup?.inline_keyboard || []).filter((row) => !row.some((b) => /^k[ab]:/.test(b.callback_data || '')));
+  const rest = (q.message!.reply_markup?.inline_keyboard || []).filter((row) => !row.some((b) => /^k[abn]:/.test(b.callback_data || '')));
   const old = esc((q.message!.text || '').split('\n\n📞 ')[0]);
   const edit = (text: string, keys: Btn[][]) => tg('editMessageText', { chat_id: chat, message_id: mid, text, parse_mode: 'HTML', disable_web_page_preview: true, reply_markup: { inline_keyboard: keys } });
   const note = (text: string, alert = false) => tg('answerCallbackQuery', { callback_query_id: q.id, text: text.slice(0, 190), show_alert: alert });
   if (error || !r) { await note('Hozir bo‘lmadi. Yana bosing yoki panelda qabul qiling.', true); return json({ ok: false }); }
   if (r.ok) { await Promise.all([note('Qabul qilindi'), edit(old + '\n\n✅ <b>Siz qabul qildingiz</b>\nOlganingizda va yetkazganingizda panelda belgilang.', rest)]); return json({ ok: true }); }
   if (r.why === 'call') {
-    await Promise.all([note('Yangi raqam: avval qo‘ng‘iroq qiling'), edit(old + `\n\n📞 <b>Yangi raqam. Avval qo‘ng‘iroq qiling:</b>\n${esc(r.name || 'Mijoz')}: ${esc(phone(r.phone || ''))}`, [[{ text: '✅ Gaplashdim, qabul qilaman', callback_data: 'kb:' + order }], ...rest])]);
+    await Promise.all([note('Yangi raqam: avval qo‘ng‘iroq qiling'), edit(old + `\n\n📞 <b>Yangi raqam. Avval qo‘ng‘iroq qiling:</b>\n${esc(r.name || 'Mijoz')}: ${esc(phone(r.phone || ''))}`, [[{ text: '✅ Gaplashdim, qabul qilaman', callback_data: 'kb:' + order }], [{ text: '🙅 Men ololmayman', callback_data: 'kn:' + order }], ...rest])]);
     return json({ ok: true });
   }
   if (r.why === 'begona') { await note('Bu zakaz sizga tegishli emas', true); return json({ ok: true }); }
   await Promise.all([note(r.text || 'Zakaz topilmadi', true), edit(old + '\n\n⚪️ ' + esc(r.text || 'Zakaz topilmadi'), rest.filter((row) => row.some((b) => b.web_app)))]);
+  return json({ ok: true });
+}
+
+/** 075: “Men ololmayman” — zakaz yopilmaydi, boshqa kuryerlarda qoladi */
+async function onDecline(q: NonNullable<Update['callback_query']>, order: number) {
+  const chat = q.message!.chat.id, mid = q.message!.message_id;
+  const { data, error } = await db.rpc('bot_decline', { p_chat: chat, p_order: order });
+  const r = data as { ok: boolean; why?: string; text?: string; left?: number } | null;
+  if (error || !r) { await tg('answerCallbackQuery', { callback_query_id: q.id, text: 'Hozir bo‘lmadi. Yana bosing.', show_alert: true }); return json({ ok: false }); }
+  const old = esc((q.message!.text || '').split('\n\n📞 ')[0]);
+  const rest = (q.message!.reply_markup?.inline_keyboard || []).filter((row) => !row.some((b) => /^k[abn]:/.test(b.callback_data || '')));
+  const edit = (text: string, keys: Btn[][]) => tg('editMessageText', { chat_id: chat, message_id: mid, text, parse_mode: 'HTML', disable_web_page_preview: true, reply_markup: { inline_keyboard: keys } });
+  if (!r.ok) { await Promise.all([tg('answerCallbackQuery', { callback_query_id: q.id, text: (r.text || 'Bu zakaz sizga tegishli emas').slice(0, 190), show_alert: true }), ...(r.text ? [edit(old + '\n\n⚪️ ' + esc(r.text), rest.filter((row) => row.some((b) => b.web_app)))] : [])]); return json({ ok: true }); }
+  await Promise.all([tg('answerCallbackQuery', { callback_query_id: q.id, text: r.left ? 'Boshqa kuryerlarda qoldi' : 'Do‘konga aytdik' }),
+    edit(old + `\n\n🙅 <b>Ololmasligingizni aytdingiz</b>\n${r.left ? 'Zakaz boshqa kuryerlarda qoldi.' : 'Do‘konga aytdik, u boshqa kuryer topadi.'}`, [[{ text: '✅ Fikrim o‘zgardi, qabul qilaman', callback_data: 'ka:' + order }]])]);
   return json({ ok: true });
 }
 
@@ -556,6 +593,9 @@ async function onTelegram(u: Update) {
   }
   const take = /^k([ab]):(\d{1,15})$/.exec(q.data);
   if (take) return onTake(q, Number(take[2]), take[1] === 'b');
+  const no = /^kn:(\d{1,15})$/.exec(q.data);
+  if (no) return onDecline(q, Number(no[1]));
+  if (q.data === 'kd:0' || q.data === 'kd:1') return onDuty(q, q.data === 'kd:1');
   const [act, id] = q.data.split(':');
   if (!UUID.test(id || '')) { await tg('answerCallbackQuery', { callback_query_id: q.id, text: 'Noto‘g‘ri tugma' }); return json({ ok: true }); }
   const chat = q.message.chat.id, mid = q.message.message_id;

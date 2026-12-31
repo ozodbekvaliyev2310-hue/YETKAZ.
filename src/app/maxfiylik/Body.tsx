@@ -7,7 +7,7 @@ import { Legal, LegalLine } from '@/components/Legal';
 export function Body() {
   return (
     <Legal title="Maxfiylik siyosati" date="31.12.2026">
-      <p>YETKAZGO — do‘kon va oshxonalardan ovqat yetkazib berish xizmati. Bu yerda qaysi ma’lumotni olishimiz, nima uchun kerakligi va uni qanday o‘chirish yozilgan.</p>
+      <p>YETKAZGO — do‘kon va oshxonalardan mahsulot yetkazib berish xizmati. Bu yerda qaysi ma’lumotni olishimiz, nima uchun kerakligi va uni qanday o‘chirish yozilgan.</p>
       <h2>Qanday ma’lumot olamiz</h2>
       <ul>
         <li>{tj('{0} ism, telefon, yetkazish manzili va buyurtma tarkibi. Buyurtma uchun hisob ochish kerak emas.', <strong>Mijoz:</strong>)}</li>

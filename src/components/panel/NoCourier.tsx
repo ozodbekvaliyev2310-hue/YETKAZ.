@@ -9,6 +9,12 @@ import { TIcon } from '../Icons';
 /** 074: kuryerga xabar bormaguncha do'kon yetkazishga zakaz olmaydi. Egasi va sotuvchi buni birinchi ekranda ko'radi */
 export function NoCourier({ store, boss }: { store: Store; boss: boolean }) {
   if (store.status !== 'APPROVED' || store.courier_ready !== false) return null;
+  if (store.courier_rest) return (
+    <section className="card al-box warn nk" role="alert">
+      <div className="al-head"><strong>{store.pickup_enabled ? 'Yetkazishga zakaz olinmayapti' : 'Do‘kon zakaz olmayapti'}</strong><span>Kuryer dam olyapti. U “Ishdaman”ni bossa, do‘kon o‘zi ochiladi.</span></div>
+      <p className="hint">{boss ? 'Kuryerga qo‘ng‘iroq qiling. O‘zingiz yetkazsangiz, kuryer paneliga kirib “Ishdaman”ni bosing.' : 'Kuryerga yoki do‘kon egasiga ayting.'}</p>
+    </section>
+  );
   const link = siteUrl() + doorPath(store.slug, 'kuryer');
   return (
     <section className="card al-box warn nk" role="alert">

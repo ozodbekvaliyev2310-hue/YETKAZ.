@@ -2431,3 +2431,14 @@ a.float-cart-inner { height: 80px; background: #0B5C36; color: #fff; padding: 0 
 .nk { padding: 15px; display: grid; gap: 10px; margin-bottom: 12px; } .nk ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 14px; }
 .help-tel { display: flex; align-items: center; gap: 12px; padding: 14px 16px; } .help-tel > span { width: 44px; height: 44px; border-radius: 50%; background: var(--green); color: #fff; display: grid; place-items: center; flex: none; } .help-tel strong { display: block; font-size: 18px; } .help-tel small { color: var(--muted); font-size: 13px; }
 .wd { padding: 14px; box-shadow: none; } .wd-row { display: grid; grid-template-columns: 44px minmax(0, 1fr) 20px; gap: 12px; align-items: center; text-align: left; padding: 8px; border-radius: 12px; background: var(--surface-alt); } .wd-row strong { display: block; } .wd-row small { color: var(--muted); font-size: 12.5px; } .wd-logo { width: 44px; height: 44px; border-radius: 12px; object-fit: cover; font-size: 16px; }
+
+/* 075: ishda / dam, xabar olish */
+.duty { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 13px 14px; border-color: var(--amber); }
+.duty.on { border-color: var(--green-border); background: var(--green-soft); }
+.duty-ic { width: 42px; height: 42px; border-radius: 12px; background: var(--surface); color: var(--amber); display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--line); }
+.duty.on .duty-ic { color: var(--green-text); }
+.duty > div { display: grid; gap: 2px; min-width: 0; } .duty strong { font-size: 16px; } .duty div span { font-size: 13px; color: var(--ink-2); line-height: 1.35; }
+.duty .btn { height: 46px; white-space: nowrap; }
+@media (max-width: 360px) { .duty { grid-template-columns: auto minmax(0, 1fr); } .duty .btn { grid-column: 1 / -1; } }
+.oa.ask { border: 2px solid var(--green); } .oa.ask .oa-t strong { font-size: 17px; }
+.oa-b.col { flex-direction: column; } .oa-b.col .btn { flex: none; width: 100%; height: 54px; font-size: 17px; } .oa-b.col .auth-link { text-align: center; }

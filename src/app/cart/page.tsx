@@ -9,7 +9,7 @@ import { armSound } from '@/lib/sound';
 import { mfyLine, orderNo } from '@/lib/format';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useApp } from '@/lib/app';
 import { useBack } from '@/lib/back';
 import { supabase, errText } from '@/lib/supabase';
@@ -34,6 +34,7 @@ import { lineKey, pickOf } from '@/lib/options';
 import { LoyaltyNote, useLoyalty } from '@/components/Loyalty';
 
 
+const terms = (s: Store) => JSON.stringify([s.delivery_fee, s.free_from, s.delivery_areas, s.min_order]);
 const LAST_ORDER_KEY = 'yetkaz_last_order_v1';
 
 export default function CartPage() {
@@ -141,6 +142,21 @@ export default function CartPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cartStoreId, tryNo]);
 
+  const live = useRef(store); live.current = store;
+  // 075: savat ochiq turganda do'kon yopilsa yoki kuryer dam olsa, mijoz buni qaysi bosqichda bo'lsa ham darrov ko'radi
+  useEffect(() => {
+    if (!cartStoreId || busy) return;
+    const f = () => { if (!document.hidden) supabase.from('stores').select(STORE_COLS).eq('id', cartStoreId).maybeSingle().then(({ data, error }) => {
+      if (error) return;
+      const x = (data as Store | null) || null, was = live.current;
+      if (was === undefined) return;
+      if (was && x && terms(was) !== terms(x)) toast('Yetkazish sharti o‘zgardi. Yangi summani ko‘ring', 'info');
+      setStore(x);
+    }); };
+    const t = setInterval(f, 20000); document.addEventListener('visibilitychange', f);
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', f); };
+  }, [cartStoreId, busy]);
+
   const subtotal = cart.reduce((s, i) => s + i.price * i.qty, 0);
   // Bonus va promokod qo'shilmaydi: kattarog'i olinadi. Yakuniy hisob — bazada
   const loyalty = useLoyalty(store, step > 1 ? phone : undefined);
@@ -197,6 +213,10 @@ export default function CartPage() {
 
   // Savat bosqichida faqat do‘konga bog'liq to'siqlar (manzil keyingi bosqichda tanlanadi)
   const cartBlock = !store ? '' : quote.status === 'off' ? 'Bu do‘kon hozir yetkazib bermayapti' : !open ? 'Do‘kon hozir yopiq' : soon ? 'Yopilishiga oz qoldi' : short > 0 ? tf('Yana {0} qo‘shing', fmt(short)) : '';
+  const stopNote = !cartBlock ? null : (
+    <div className="notice red" role="alert"><strong>{cartBlock}.</strong> {quote.status === 'off' ? 'Savatingiz saqlanadi: do‘kon ochilsa, shu yerdan davom etasiz.'
+      : !open && store ? tf('Bugungi ish vaqti: {0}. Savatingiz saqlanadi.', todayHours(store)) : soon ? tf('Do‘kon {0} daqiqadan keyin yopiladi, tayyorlashga {1} daqiqa kerak.', soon.left, soon.need) : tf('Eng kam buyurtma {0}.', fmt(minOrder))}</div>
+  );
   const addressError = (location: UserLocation): string => {
     if (name.trim().length < 2) return 'Ismingizni kiriting';
     if (!normalizePhone(phone)) return 'Telefon raqamini to‘liq kiriting: +998 70 888 88 88';
@@ -224,6 +244,7 @@ export default function CartPage() {
     go(2);
   };
   const toConfirm = () => {
+    if (cartBlock) { setErr(cartBlock); return; }
     const l = !pickup && location.accuracy && !quote.partial ? fillPinned(location) : location; // nuqta belgilangan: yozilmagan joylar o'zi to'ladi
     const e = addressError(l); if (e) { setErr(e); return; }
     if (l !== location) setLocation(l);
@@ -431,6 +452,7 @@ export default function CartPage() {
         <>
           <Head title="Ma’lumotlaringiz" onBack={() => go(1)} />
           <StepBar />
+          {stopNote}
           <div className="card co-card col g-3">
             <strong className="co-title">Qabul qiluvchi</strong>
             <div><label className="field-label" htmlFor="co-name">Ism</label><input id="co-name" className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="Ismingiz" autoComplete="name" /></div>
@@ -463,7 +485,7 @@ export default function CartPage() {
           {err && <div className="notice red">{err}</div>}
           <div className="co-bar">
             <div className="co-sum"><span>{sumLabel}</span><strong className="tabular">{fmt(total)}</strong></div>
-            <button type="button" className="btn btn-primary co-bar-btn" onClick={toConfirm}>{tj('Davom etish {0}', <TIcon name="arrow-right" size={18} sw={2.2} />)}</button>
+            <button type="button" className="btn btn-primary co-bar-btn" disabled={!!cartBlock} onClick={toConfirm}>{cartBlock || tj('Davom etish {0}', <TIcon name="arrow-right" size={18} sw={2.2} />)}</button>
           </div>
         </>
       )}
@@ -472,6 +494,7 @@ export default function CartPage() {
         <>
           <Head title="Buyurtmani tasdiqlash" onBack={() => go(2)} />
           <StepBar />
+          {stopNote}
           <div className="card co-card col g-3">
             <strong className="co-title">To‘lov usuli</strong>
             <div className="col g-2" role="radiogroup" aria-label="To‘lov usuli">
