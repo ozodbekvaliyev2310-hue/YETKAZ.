@@ -7,6 +7,17 @@ export const lotin = (s: string) => !hasCyr(s) ? s : s.toLowerCase().replace(/п
 /** Solishtirish uchun: kichik harf, lotin, tutuq belgisisiz */
 export const fold = (s: string) => lotin(s).toLowerCase().replace(/[‘’ʻʼ`']/g, '').trim();
 
+/** Bitta harf xato yozilsa ham topiladi (074): “kalabassa” → Kalabasa. Bazadagi search_near() kabi uch harfli bo'laklar solishtiriladi */
+const tri = (w: string) => { const t = '  ' + w + ' ', s = new Set<string>(); for (let i = 0; i < t.length - 2; i++) s.add(t.slice(i, i + 3)); return s; };
+export function near(q: string, name: string): boolean {
+  const a = fold(q), b = fold(name);
+  if (!a || b.includes(a)) return true;
+  if (a.length < 4) return false;
+  const x = new Set(a.split(/\s+/).flatMap((w) => [...tri(w)])), y = new Set(b.split(/\s+/).flatMap((w) => [...tri(w)]));
+  let n = 0; x.forEach((t) => { if (y.has(t)) n++; });
+  return n / x.size >= 0.5;
+}
+
 /** Zakaz qidiruvi: raqam (yetkaz2023 yoki 2023), telefon (90-123-45-67, 901234567, oxirgi 7 raqam) yoki ism/nom */
 type Q<T> = { eq(c: string, v: number): T; or(f: string): T; ilike(c: string, p: string): T };
 export function findOrders<T extends Q<T>>(query: T, text: string, nameCol: 'customer_name' | 'store_name'): T {

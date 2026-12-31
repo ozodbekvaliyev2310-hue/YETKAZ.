@@ -14,7 +14,7 @@ const TEXT: Record<Kind, [string, string, string]> = {
   owner: ['Zakaz va tarif xabari Telegramda', 'Har yangi zakaz, kunlik hisobot va tarif eslatmasi sizga ham keladi. Sotuvchi ko‘rmay qolsa ham bilasiz.', 'Ulangan. Har yangi zakaz, kunlik hisobot va tarif eslatmasi keladi.'],
   orders: ['Yangi buyurtma Telegramda', 'Har yangi buyurtma Telegramga darhol keladi — panel yopiq bo‘lsa ham.', 'Ulangan. Har yangi buyurtma Telegramga darhol keladi.'],
   admin: ['Yangi zakazlar Telegramda', 'Yangi zakaz tushsa va kuryer arizasi kelsa, Telegramga xabar keladi. Panel yopiq bo‘lsa ham.', 'Ulangan. Yangi zakaz tushsa va kuryer arizasi kelsa, Telegramga xabar keladi.'],
-  courier: ['Yangi buyurtma Telegramda', 'Zakaz tushganda va taom tayyor bo‘lganda Telegramga xabar keladi — panel yopiq bo‘lsa ham.', 'Ulangan. Tayyor buyurtma chiqsa Telegramga xabar keladi.'],
+  courier: ['Yangi buyurtma Telegramda', 'Zakaz tushganda va mahsulot tayyor bo‘lganda Telegramga xabar keladi — panel yopiq bo‘lsa ham.', 'Ulangan. Tayyor buyurtma chiqsa Telegramga xabar keladi.'],
   customer: ['Buyurtma holati Telegramda', 'Do‘kon qabul qilsa, kuryer yo‘lga chiqsa va yetkazilganda Telegramga xabar keladi — saytni ochib o‘tirmaysiz.', 'Ulangan. Do‘kon qabul qilsa, kuryer yo‘lga chiqsa va yetkazilganda Telegramga xabar keladi.'],
   super: ['Arizalar Telegramda', 'Yangi do‘kon arizasi Telegramga keladi va shu yerning o‘zida tasdiqlaysiz.', 'Ulangan. Yangi do‘kon arizasi Telegramga keladi va shu yerning o‘zida tasdiqlaysiz.'],
   wait: ['Javobni Telegramda oling', 'Arizangiz tasdiqlansa, Telegramga darhol xabar keladi. Keyin har yangi zakaz ham shu yerga keladi.', 'Ulangan. Arizangiz tasdiqlansa va har yangi zakaz tushsa, Telegramga xabar keladi.'],

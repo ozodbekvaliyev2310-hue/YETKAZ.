@@ -40,9 +40,9 @@ export function OrderAlerts({ token, pickup }: { token: string; pickup?: boolean
       <span className="oa-ic"><TIcon name={on ? 'circle-check' : 'bell'} size={22} sw={2} /></span>
       <div className="oa-t">
         <strong>{on ? 'Xabar yoqilgan' : 'Holatini xabar qilaylikmi?'}</strong>
-        <span>{on ? '' + (pickup ? 'Do‘kon qabul qilsa va taom tayyor bo‘lsa telefoningizga xabar keladi.' : 'Do‘kon qabul qilsa, kuryer yo‘lga chiqsa va yetkazilganda telefoningizga xabar keladi.')
+        <span>{on ? '' + (pickup ? 'Do‘kon qabul qilsa va buyurtma tayyor bo‘lsa telefoningizga xabar keladi.' : 'Do‘kon qabul qilsa, kuryer yo‘lga chiqsa va yetkazilganda telefoningizga xabar keladi.')
           : st === 'ios-install' && !info.bot ? 'iPhone’da: “Ulashish” → “Bosh ekranga qo‘shish”, keyin o‘sha belgidan kiring — xabar yoqiladi.'
-            : pickup ? 'Do‘kon qabul qilsa va taom tayyor bo‘lsa bilasiz — saytni yopib qo‘ysangiz ham.' : 'Do‘kon qabul qilsa, kuryer chiqsa va yetkazilganda bilasiz — saytni yopib qo‘ysangiz ham.'}</span>
+            : pickup ? 'Do‘kon qabul qilsa va buyurtma tayyor bo‘lsa bilasiz — saytni yopib qo‘ysangiz ham.' : 'Do‘kon qabul qilsa, kuryer chiqsa va yetkazilganda bilasiz — saytni yopib qo‘ysangiz ham.'}</span>
       </div>
       {!on && (canPush || info.bot) && (
         <div className="oa-b">

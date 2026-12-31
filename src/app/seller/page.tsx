@@ -28,6 +28,7 @@ import { FrozenScreen, useFrozen } from '@/components/panel/Frozen';
 import { DeliveryBoard } from '@/components/panel/DeliveryBoard';
 import { LinkCard } from '@/components/panel/LinkCard';
 import { LayoutCard } from '@/components/panel/LayoutPick';
+import { NoCourier } from '@/components/panel/NoCourier';
 import { FirstSteps } from '@/components/panel/FirstSteps';
 import { OwnerNotice } from '@/components/panel/OwnerNotice';
 import { TelegramReminders } from '@/components/panel/TelegramReminders';
@@ -103,8 +104,8 @@ export default function SellerPage() {
   const loadStore = useCallback(async () => {
     if (!profile) return;
     const q = profile.store_id
-      ? supabase.from('stores').select('*').eq('id', profile.store_id).maybeSingle()
-      : supabase.from('stores').select('*').eq('owner_id', profile.id).maybeSingle();
+      ? supabase.rpc('stores_full').select('*').eq('id', profile.store_id).maybeSingle()
+      : supabase.rpc('stores_full').select('*').eq('owner_id', profile.id).maybeSingle();
     const { data, error } = await q;
     if (error) { setLoadErr(errText(error)); return; } // internet uzildi: ochiq panel joyida turadi
     setLoadErr(''); setStore((old) => { const n = (data as Store) || null; return old && n && JSON.stringify(old) === JSON.stringify(n) ? old : n; }); // o'zgarmagan bo'lsa ekran qayta chizilmaydi
@@ -146,6 +147,7 @@ export default function SellerPage() {
     : !paid || left <= 0 ? <>{tj('{0} tugagan — do‘kon mijozlarga ko‘rinmaydi. Oxirgi zakazlarni tugating, keyin panel muzlaydi. To‘lov: {1}', plan?.is_trial ? 'Sinov muddati' : 'Tarif muddati', pay)}</>
       : left <= 864e5 ? <>{tj('{0} — tarif {1} da tugaydi, keyin do‘kon muzlaydi. To‘lov: {2}', <strong>Obunani uzaytiring</strong>, expiryWhen(store.plan_paid_until as string), pay)}</>
         : left <= 3 * 864e5 ? <>{tj('Tarif {0} da tugaydi. Uzaytirish: {1}', expiryWhen(store.plan_paid_until as string), pay)}</> : null;
+  const live = left > 0;
   const payNow = isOwner && store.status === 'APPROVED' && left <= 3 * 864e5 && due.amount !== 0;
 
   if (needsPassword(profile) && (!isOwner || store.status === 'APPROVED')) return <OwnerPassword storeName={store.name} />;
@@ -164,7 +166,7 @@ export default function SellerPage() {
       row('vaqt', 'clock', hoursLabel(store)),
       row('yetkaz', 'truck-delivery', areas.length ? tf('{0} ta tuman', areas.length) : store.delivery_fee === null ? 'Narx yozilmagan' : fmt(store.delivery_fee)),
       row('nom', 'edit', [store.name, prettyPhone(store.phone)].filter(Boolean).join(' • ')),
-      row('rasm', 'layout-grid', store.banner_url ? 'Do‘kon rasmi, logo, menyu ko‘rinishi' : 'Do‘kon rasmi yo‘q'),
+      row('rasm', 'layout-grid', store.banner_url ? 'Do‘kon rasmi, logo, mahsulotlar ko‘rinishi' : 'Do‘kon rasmi yo‘q'),
       row('manzil', 'map-pin', [store.district, store.mfy].filter(Boolean).join(', ')),
     ] },
     ...(isOwner ? [{ title: 'Bonus', rows: [row('dost', 'discount', '2 ta do‘kon olib keling')] }] : []),
@@ -198,6 +200,7 @@ export default function SellerPage() {
       warn={section === nav[0].key || section === 'tarif' ? warn && <>{warn}{payNow && section !== 'tarif' && <button type="button" className="btn btn-primary btn-sm" style={{ marginTop: 10, width: '100%' }} onClick={() => { setSection('tarif'); window.scrollTo({ top: 0 }); }}>To‘lash</button>}</> : null}
       status={<OpenPill store={store} boss={boss} onChanged={loadStore} />}>
       {store.status === 'PENDING' && section === nav[0].key && <div className="notice" style={{ marginBottom: 12 }}>Do‘kon hali tasdiqlanmagan. Tasdiqlangach mijozlar buyurtma bera boshlaydi.</div>}
+      {section === nav[0].key && live && <NoCourier store={store} boss={boss} />}
       {section === nav[0].key && store.status === 'APPROVED' && <PanelTour who={boss ? 'egasi' : 'sotuvchi'} />}
       {section === nav[0].key && isOwner && <OwnerNotice storeId={store.id} />}
       {section === (boss ? 'orders' : nav[0].key) && <AlertSetup place="bar" onOpen={() => { setSection('xabar'); window.scrollTo({ top: 0 }); }} />}
@@ -240,7 +243,7 @@ function QrOpen({ store, duty }: { store: Store; duty: boolean }) {
   return (
     <section className="card col g-3" style={{ padding: 15 }}>
       <strong>QR kod</strong>
-      <p className="hint">Eshik, kassa va stollarga qo‘yasiz. Mijoz skanerlasa, menyuingiz ochiladi.</p>
+      <p className="hint">Eshik, kassa va stollarga qo‘yasiz. Mijoz skanerlasa, do‘koningiz ochiladi.</p>
       <button type="button" className="btn btn-primary" onClick={() => setOpen(true)}>QR kodni ochish</button>
       <QrModal kit duty={duty} store={store} open={open} onClose={() => setOpen(false)} />
     </section>

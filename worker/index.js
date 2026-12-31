@@ -4,6 +4,8 @@
  *
  * 5) /tez/...: bosh sahifa va do'kon menyusi Cloudflare xotirasidan darrov beriladi, bazadan yangisi orqada olinadi (071).
  *
+ * 6) /zaxira/...: baza va rasmlarning kunlik nusxasi Cloudflare KV'ga yoziladi (074). Faqat bazaning 10 daqiqalik chiptasi bilan, o'qish yo'q.
+ *
  * Video: Cloudflare statik fayllari "Range" so'roviga butun faylni qaytaradi, iPhone (Safari) esa bunday videoni ochmaydi.
  * Video yig'ishda 1 MB dan bo'linadi (scripts/video-bolak.mjs); so'ralgan joyi shu bo'laklardan ulab beriladi.
  * Boshqa hamma sahifa va fayllar bu kodga kirmaydi (wrangler.jsonc → run_worker_first).
@@ -13,6 +15,7 @@ export default {
     const url = new URL(req.url);
     if (url.pathname === '/store/') return shop(req, env, url);
     if (url.pathname.startsWith('/tez/')) return fast(req, env, ctx, url);
+    if (url.pathname.startsWith('/zaxira/')) return keep(req, env, url);
     if (url.pathname === '/sitemap.xml') return siteMap(req, env, url);
     if (!url.pathname.startsWith('/qollanma/')) return other(req, env, url);
     const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.get('range') || '');
@@ -100,6 +103,37 @@ async function fast(req, env, ctx, url) {
   } catch { return no(502); }
 }
 
+/** 074: zaxira. Chiptani bazaning o'zi tasdiqlaydi; bu yerdan hech narsa o'qib bo'lmaydi (faqat Cloudflare boshqaruvidan) */
+async function keep(req, env, url) {
+  const no = (status, t = '') => new Response(t, { status, headers: { 'Cache-Control': 'no-store' } });
+  const k = url.searchParams.get('k') || '';
+  if (req.method !== 'POST' || !env.ZAXIRA || !/^[0-9a-f-]{36}$/.test(k)) return no(404);
+  const t = await fetch(env.SB_URL + '/rest/v1/rpc/backup_ticket_ok', { method: 'POST', headers: { apikey: env.SB_KEY, Authorization: 'Bearer ' + env.SB_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_id: k }), signal: AbortSignal.timeout(8000) }).catch(() => null);
+  if (!t?.ok || (await t.json()) !== true) return no(403);
+  if (url.pathname === '/zaxira/fayl') {
+    const n = url.searchParams.get('n') || '';
+    if (!/^(malumot|hisoblar)\/\d{4}-\d\d-\d\d\.json\.gz$/.test(n)) return no(400);
+    const b = await req.arrayBuffer();
+    if (b.byteLength > 24 * 1048576) return no(413, 'juda katta');
+    await env.ZAXIRA.put(n, b, { expirationTtl: 14 * 86400 });
+    return no(200, 'ok');
+  }
+  if (url.pathname === '/zaxira/rasm') {
+    const names = await req.json().catch(() => null);
+    if (!Array.isArray(names) || names.length > 20 || names.some((n) => typeof n !== 'string' || !/^[\w./-]{5,300}$/.test(n) || n.includes('..'))) return no(400);
+    const done = await Promise.all(names.map(async (n) => {
+      try {
+        const r = await fetch(env.SB_URL + '/storage/v1/object/public/images/' + n, { signal: AbortSignal.timeout(15000) });
+        if (!r.ok) return null;
+        await env.ZAXIRA.put('rasm/' + n, await r.arrayBuffer(), { metadata: { t: r.headers.get('content-type') || '' } });
+        return n;
+      } catch { return null; }
+    }));
+    return Response.json({ ok: done.filter(Boolean) }, { headers: { 'Cache-Control': 'no-store' } });
+  }
+  return no(404);
+}
+
 const BOT = /bot|crawl|spider|facebookexternalhit|facebookcatalog|whatsapp|telegram|viber|vkshare|skype|preview|embed/i;
 /** Ochiq kalit bilan faqat ochiq do'konlar o'qiladi (bazadagi qoida). Baza javob bermasa — null, sahifa oddiy holicha beriladi */
 async function stores(env, query) {
@@ -111,11 +145,11 @@ async function stores(env, query) {
 async function shop(req, env, url) {
   const page = await env.ASSETS.fetch(req);
   const slug = url.searchParams.get('slug') || '';
-  if (page.status !== 200 || !/^[a-z0-9-]{1,120}$/.test(slug) || !BOT.test(req.headers.get('user-agent') || '')) return page;
+  if (page.status !== 200 || !/^[a-z0-9-]{1,120}$/.test(slug) || (req.headers.get('sec-fetch-dest') === 'document' && !BOT.test(req.headers.get('user-agent') || ''))) return page; // brauzer kutmaydi; qolgan hamma (Telegram, Instagram, iMessage va boshqalar) do'kon nomi va rasmini oladi (074)
   const s = (await stores(env, 'select=name,category,description,district,banner_url,logo_url&limit=1&slug=eq.' + slug))?.[0];
   if (!s) return page;
   const title = s.name + ' — YETKAZGO', link = url.origin + '/' + slug;
-  const text = [[s.category, s.district].filter(Boolean).join(', '), (s.description || '').replace(/\s+/g, ' ').trim() || 'Menyuni ko‘ring va onlayn buyurtma bering'].filter(Boolean).join('. ').slice(0, 200);
+  const text = [[s.category, s.district].filter(Boolean).join(', '), (s.description || '').replace(/\s+/g, ' ').trim() || 'Mahsulotlarni ko‘ring va onlayn buyurtma bering'].filter(Boolean).join('. ').slice(0, 200);
   const img = s.banner_url || s.logo_url;
   const set = (v) => ({ element(e) { e.setAttribute('content', v); } });
   let w = new HTMLRewriter()

@@ -703,7 +703,7 @@ Arizada va Do‘kon sozlamalarida har tuman qatorida “Mahallani tanlash” bor
 
 ## 60. Video qo‘llanma
 - “Do‘kon ochish” (Tariflar) va “Do‘kon ochish” sahifalarida karta turadi (`components/GuideVideo.tsx`). Ixtiyoriy: bosilmaguncha video yuklanmaydi. Ichida 12 ta bo‘limga o‘tish tugmasi bor.
-- Fayl: `public/qollanma/dokon-ochish-8.mp4`. Almashtirilsa raqami oshiriladi (`-4`), `GuideVideo.tsx` da nom, uzunlik va bo‘lim soniyalari yangilanadi. Tarif narxi, sinov kuni yoki joylar soni o‘zgarsa, video ham eskiradi.
+- Fayl: `public/qollanma/dokon-ochish-9.mp4`. Almashtirilsa raqami oshiriladi (`-4`), `GuideVideo.tsx` da nom, uzunlik va bo‘lim soniyalari yangilanadi. Tarif narxi, sinov kuni yoki joylar soni o‘zgarsa, video ham eskiradi.
 - Ariza oynasida har bosqich endi tepasidan ochiladi.
 
 ## 61. Jonli sayt tekshiruvi (045)
@@ -972,3 +972,17 @@ Ariza yuborilgach (`/pricing/` va `/panel/`) “Ilovani o‘rnating: yopiq bo‘
 - Muharrir (`PhotoEditor`): surat ramkani to‘liq to‘ldiradi; logotip kabi bir xil fonli rasm kesilmaydi, foni davom ettiriladi. Xira chet yo‘q. Avval yuklangan rasmda xira chet rasmning o‘zida qolgan: qayta yuklansa yo‘qoladi.
 - Video qo‘llanma qayta olindi (`dokon-ochish-8.mp4`, 3:57).
 - Sinovlar: `rasm73.py` 23/23, `e2e.py` 49/49, `hack.py` 169/169.
+
+## 97. 34 ta muammo tuzatildi (074, 31-dekabr)
+- **Kuryer ulanmagan do‘kon** yetkazishga zakaz olmaydi: `stores.courier_ready` (trigger + daqiqada `refresh_couriers`), tekshiruv `store_courier_ok`. Ulangan — kuryer botga bog‘langan yoki bildirishnomasi yoqilgan. Egasi panelida `NoCourier` kartasi.
+- **Bekor qilish**: do‘kon 10 daqiqa javob bermasa mijozda “Bekor qilish” chiqadi. 30 daqiqadan beri olinmagan zakaz va 12 soatda o‘zi yopilgani haqida mijozga xabar (`wait`, `closed`).
+- **Hudud**: yangi mijozdan so‘raladi (`AreaAsk`), do‘konga kirganda o‘zgarmaydi, ro‘yxatda faqat o‘z viloyati.
+- **Yopilish**: qolgan vaqt tayyorlashga yetmasa zakaz o‘tmaydi (`store_minutes_left`, vaqti yozilmagan bo‘lsa kamida 10 daqiqa).
+- **Topshirish kodi**: 4 raqam mijozda (`order_codes`, `track_order.code`), kuryer `courier_deliver` bilan topshiradi. Kodsiz topshirilgani do‘konda ko‘rinadi (`orders.no_code`).
+- **Bonus** faqat shu telefon yoki hisobdan berilgan zakazlar bo‘yicha (`place_order_proof`). **Soxta zakaz**: avval qo‘ng‘iroq natijasi (`close_fake_order`), raqam egasi aybdor bo‘lmasa belgilanmaydi.
+- **Do‘kon tarifi** begonaga ko‘rinmaydi: ustun ruxsatlari + `stores_full()`. `stores` dan `*` so‘ralmaydi: `lib/store-cols.ts`. Yangi ustun qo‘shilsa, `grant select (ustun) on stores to anon, authenticated` ham kerak.
+- **Qidiruv**: aynan topilmasa o‘xshashi (`search_near`, pg_trgm; do‘kon ichida `near()`).
+- **Zaxira**: har kecha baza va rasmlar Cloudflare KV (`ZAXIRA`) ga ham ko‘chadi (`/zaxira/`, chipta `backup_tickets`), natijasi `backup_log`. 7 kundan beri ishlatilmayotgan rasm, nusxasi bo‘lsa, o‘chiriladi.
+- **Shaxsiy ma’lumot**: zakazdagi ism, telefon va manzil 1 yildan keyin o‘chadi. YaTT/MChJ nomi va STIR: “7” → Sozlamalar.
+- “Taom” va “menyu” o‘rniga “mahsulot”. Vizitka faqat oylik tarifda. Kuryer “Do‘kon uchun” → “Men kuryerman” orqali kiradi.
+- Sinovlar: `yangi74.py` 46/46, `e2e.py` 51/51, `hack.py` 169/169, `bot100.py` 54/54, Cloudflare zaxira 12/12, WebKit panellar xatosiz.

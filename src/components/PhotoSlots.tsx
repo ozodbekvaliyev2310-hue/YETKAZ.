@@ -36,12 +36,12 @@ export function PhotoSlots({ value, upload, onChange, onBusy, wide }: {
     const old = target.current;
     target.current = null;
     const files = all.slice(0, old ? 1 : MAX_PHOTOS - value.length);
-    if (all.length > files.length) toast(tf('Bitta taomga 3 tagacha rasm. {0} tasi qo‘shilmadi', (all.length - files.length)), 'info');
+    if (all.length > files.length) toast(tf('Bitta mahsulotga 3 tagacha rasm. {0} tasi qo‘shilmadi', (all.length - files.length)), 'info');
     if (!files.length) return;
     // Avval hammasi joylab olinadi, keyin birdan yuklanadi
     const ready: File[] = [];
     for (let i = 0; i < files.length; i++) {
-      try { const r = await edit(files[i], 1, files.length > 1 ? tf('Rasm {0} / {1}', (i + 1), files.length) : 'Mahsulot rasmi', wide ? 'Taomni ikki chiziq orasiga joylang: menyu kartasida shu joyi ko‘rinadi.' : undefined, wide ? 4 / 3 : undefined, true, true); if (r) ready.push(r); } catch (e) { toast(errText(e), 'error'); }
+      try { const r = await edit(files[i], 1, files.length > 1 ? tf('Rasm {0} / {1}', (i + 1), files.length) : 'Mahsulot rasmi', wide ? 'Mahsulotni ikki chiziq orasiga joylang: do‘konda shu joyi ko‘rinadi.' : undefined, wide ? 4 / 3 : undefined, true, true); if (r) ready.push(r); } catch (e) { toast(errText(e), 'error'); }
     }
     if (input.current) input.current.value = '';
     if (!ready.length) return;

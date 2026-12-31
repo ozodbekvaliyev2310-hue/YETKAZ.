@@ -4,7 +4,7 @@
  */
 const URL_ = process.env.NEXT_PUBLIC_SUPABASE_URL || '', KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
 // Internet uzilishi, brauzer qo'shimchalari va begona skriptlar — bizning xatomiz emas
-const SKIP = /^Script error|ResizeObserver|extension:\/\/|Load failed|Failed to fetch|NetworkError|network connection|abort|timeout|timed out|chunk|dynamically imported|module script failed|webkit\.messageHandlers|zaloJS|AutofillCallback|instantSearch|_AutoFill|Java object is gone|play\(\) request|user gesture|NotAllowedError/i;
+const SKIP = /(^|: )Script error\.?$|ResizeObserver|extension:\/\/|Load failed|Failed to fetch|NetworkError|network connection|abort|timeout|timed out|chunk|dynamically imported|module script failed|webkit\.messageHandlers|zaloJS|AutofillCallback|instantSearch|_AutoFill|Java object is gone|play\(\) request|user gesture|NotAllowedError/i;
 const seen = new Set<string>();
 
 export function report(kind: string, e: unknown, stack = '') {

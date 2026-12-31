@@ -31,7 +31,7 @@ const DEFAULT_SETTINGS: Settings = {
 };
 
 const DEFAULT_LOCATION: UserLocation = {
-  regionId: 'fergana', city: 'Farg‘ona shahri', lat: 40.3842, lng: 71.7843,
+  regionId: '', city: '', lat: 40.3842, lng: 71.7843, // 074: hududni mijozning o'zi tanlaydi
   address: '', landmark: '', accuracy: null, mfy: '',
 };
 
@@ -52,8 +52,6 @@ interface AppCtx {
   setLocation: (l: UserLocation) => void;
   /** Foydalanuvchi manzilini o'zi belgilaganmi (null — hali o'qilmadi) */
   locSaved: boolean | null;
-  /** Manzil belgilanmagan bo'lsa (masalan QR orqali birinchi kirish), do‘kon tumanini vaqtincha olish */
-  adoptArea: (a: { regionId: string; city: string; lat: number; lng: number }) => void;
   courierOpen: boolean;
   setCourierOpen: (v: boolean) => void;
   locOpen: boolean;
@@ -304,10 +302,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [toast]);
 
   const setLocation = useCallback((l: UserLocation) => { setLocationState(l); writeLS(LOC_KEY, l); setLocSaved(true); rememberPlace(l); }, []);
-  // Saqlanmaydi: foydalanuvchi o'z manzilini belgilaguncha taxminiy tuman markazi sifatida ishlatiladi
-  const adoptArea = useCallback((a: { regionId: string; city: string; lat: number; lng: number }) => {
-    setLocationState((l) => ({ ...l, regionId: a.regionId, city: a.city, lat: a.lat, lng: a.lng, accuracy: null }));
-  }, []);
 
   const persistCart = useCallback((items: CartItem[], storeName: string) => {
     setCart(items); setCartStoreName(storeName); writeLS(CART_KEY, { items, storeName });
@@ -367,10 +361,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<AppCtx>(() => ({
     ready, session, profile, refreshProfile, signOut, settings, regions, districts, plans,
-    location, setLocation, locSaved, adoptArea, locOpen, setLocOpen, courierOpen, setCourierOpen, cart, cartStoreId, addToCart, setQty, removeItem,
+    location, setLocation, locSaved, locOpen, setLocOpen, courierOpen, setCourierOpen, cart, cartStoreId, addToCart, setQty, removeItem,
     clearCart, replaceCart, loadCart, favorites, toggleFavorite, favOnly, setFavOnly, addresses, saveAddress, removeAddress, cartStoreName, search, setSearch, toasts, toast, dismissToast, sound, setSound, chime,
     savedOrders, saveOrder, guest, setGuest, ask, confirmState, answerConfirm,
-  }), [courierOpen, loadCart, favorites, toggleFavorite, favOnly, addresses, saveAddress, removeAddress, savedOrders, saveOrder, guest, setGuest, ask, confirmState, answerConfirm, ready, session, profile, refreshProfile, signOut, settings, regions, districts, plans, location, setLocation, locSaved, adoptArea,
+  }), [courierOpen, loadCart, favorites, toggleFavorite, favOnly, addresses, saveAddress, removeAddress, savedOrders, saveOrder, guest, setGuest, ask, confirmState, answerConfirm, ready, session, profile, refreshProfile, signOut, settings, regions, districts, plans, location, setLocation, locSaved,
     locOpen, cart, cartStoreId, addToCart, setQty, removeItem, clearCart, replaceCart, cartStoreName, search,
     toasts, toast, dismissToast, sound, setSound, chime]);
 

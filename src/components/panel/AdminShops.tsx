@@ -34,7 +34,7 @@ export function AdminShops() {
   const [limit, setLimit] = useState(30);
 
   const load = useCallback(async () => {
-    const { data, error } = await fetchAll<Store>((a, z) => supabase.from('stores').select('*, owner:profiles!stores_owner_id_fkey(email,full_name,phone)').neq('status', 'PENDING').order('plan_paid_until', { ascending: true, nullsFirst: true }).order('id').range(a, z));
+    const { data, error } = await fetchAll<Store>((a, z) => supabase.rpc('stores_full').select('*, owner:profiles!stores_owner_id_fkey(email,full_name,phone)').neq('status', 'PENDING').order('plan_paid_until', { ascending: true, nullsFirst: true }).order('id').range(a, z));
     if (error) { setFailed(true); toast(errText(error), 'error'); return; }
     setFailed(false); setRows((data as Row[]) || []);
     const { data: ns } = await supabase.from('store_notices').select('store_id,created_at').order('created_at', { ascending: false }).limit(1000);

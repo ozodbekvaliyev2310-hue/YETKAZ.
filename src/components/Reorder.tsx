@@ -18,7 +18,7 @@ export function ReorderButton({ o, className = 'btn btn-soft btn-sm' }: { o: Ord
 
   const go = async () => {
     const lines = (o.order_items || []).filter((i) => i.product_id);
-    if (!lines.length) { toast('Bu taomlar do‘kon menyusidan olib tashlangan', 'error'); return; }
+    if (!lines.length) { toast('Bu mahsulotlar do‘kondan olib tashlangan', 'error'); return; }
     setBusy(true);
     const { data, error } = await supabase.from('products').select('*').in('id', Array.from(new Set(lines.map((i) => i.product_id as string)))).eq('is_active', true);
     setBusy(false);
@@ -39,11 +39,11 @@ export function ReorderButton({ o, className = 'btn btn-soft btn-sm' }: { o: Ord
       const same = items.find((x) => lineKey(x) === lineKey(line));
       if (same) same.qty += qty; else items.push(line);
     }
-    if (!items.length) { toast('Bu taomlar hozir mavjud emas', 'error'); return; }
-    if (cart.length && !(await ask(tf('Savatdagi taomlar o‘rniga {0} buyurtma tarkibi qo‘yilsinmi?', orderNo(o.id)), 'Almashtirish'))) return;
+    if (!items.length) { toast('Bu mahsulotlar hozir mavjud emas', 'error'); return; }
+    if (cart.length && !(await ask(tf('Savatdagi mahsulotlar o‘rniga {0} buyurtma tarkibi qo‘yilsinmi?', orderNo(o.id)), 'Almashtirish'))) return;
     loadCart(items, o.store_name);
     const less = items.reduce((n, i) => n + i.qty, 0) < (o.order_items || []).reduce((n, i) => n + i.qty, 0);
-    toast(less ? 'Savatga qo‘shildi — ba’zi taomlar hozir yo‘q yoki kam' : 'Buyurtma savatga qaytarildi', less ? 'info' : 'success');
+    toast(less ? 'Savatga qo‘shildi — ba’zi mahsulotlar hozir yo‘q yoki kam' : 'Buyurtma savatga qaytarildi', less ? 'info' : 'success');
     router.push('/cart/');
   };
 

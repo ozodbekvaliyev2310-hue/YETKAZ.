@@ -311,7 +311,7 @@ async function qrPoster(store: QrStore, link: string, table = false): Promise<st
   lines.forEach((ln) => { x.fillText(ln, CX, y); y += size * 1.12; });
   y += 4 - size * 0.12;
   x.fillStyle = MUTED; x.font = `600 40px ${POSTER_FONT}`;
-  const sub = (store.category ? store.category + ' • ' : '') + 'Menyu va yetkazib berish';
+  const sub = (store.category ? store.category + ' • ' : '') + 'Mahsulotlar va yetkazib berish';
   x.fillText(sub, CX, y + 20);
 
   // pastki qism qat'iy joyda: yashil chiziq, uning ustida 3 qadam; QR nom va qadamlar orasining o'rtasida
@@ -336,7 +336,7 @@ async function qrPoster(store: QrStore, link: string, table = false): Promise<st
   });
 
   // 3 qadam
-  const steps = table ? ['Skanerlang', 'Menyuni ko‘ring', 'Buyurtma bering'] : ['Skanerlang', 'Taom tanlang', 'Eshikkacha'];
+  const steps = table ? ['Skanerlang', 'Mahsulotlarni ko‘ring', 'Buyurtma bering'] : ['Skanerlang', 'Mahsulot tanlang', 'Eshikkacha'];
   steps.forEach((t, i) => {
     const sx = CX + (i - 1) * 360;
     x.fillStyle = SOFT; x.beginPath(); x.arc(sx, sy, 46, 0, Math.PI * 2); x.fill();
@@ -476,7 +476,7 @@ export function useQrActions(store: QrStore) {
   };
   const copy = async () => { const ok = await copyText(link); toast(ok ? 'Havola nusxalandi' : 'Nusxalab bo‘lmadi', ok ? 'success' : 'error'); };
   const shareTelegram = () => {
-    const url = 'https://t.me/share/url?url=' + encodeURIComponent(link) + '&text=' + encodeURIComponent(store.name + ' — menyu va yetkazib berish YETKAZGO’da');
+    const url = 'https://t.me/share/url?url=' + encodeURIComponent(link) + '&text=' + encodeURIComponent(store.name + ' — mahsulotlar va yetkazib berish YETKAZGO’da');
     window.open(url, '_blank', 'noopener,noreferrer');
   };
   return { link, local, download, copy, shareTelegram };
@@ -541,7 +541,7 @@ export function QrModal({ store, open, onClose, kit, duty }: { store: QrStore & 
   return (
     <Modal open={open} onClose={onClose}>
       <div className="col g-4" style={{ alignItems: 'center', textAlign: 'center' }}>
-        <div style={{ width: '100%' }}><ModalHead title={tf('{0} — QR kodi', store.name)} sub="Skanerlansa shu do‘konning menyusi ochiladi" onClose={onClose} /></div>
+        <div style={{ width: '100%' }}><ModalHead title={tf('{0} — QR kodi', store.name)} sub="Skanerlansa shu do‘kon ochiladi" onClose={onClose} /></div>
         <div className="qr-box" dangerouslySetInnerHTML={{ __html: svg }} />
         <div style={{ fontSize: 12, fontFamily: 'monospace', color: 'var(--muted)', wordBreak: 'break-all' }}>{link}</div>
         {local && <div className="notice red" style={{ width: '100%', textAlign: 'left' }}>Bu sinov manzili. Serverga qo‘yganda .env da NEXT_PUBLIC_SITE_URL ni haqiqiy domen qiling — QR o‘sha manzilga ishlaydi.</div>}

@@ -8,13 +8,13 @@ import { useApp } from '@/lib/app';
 import type { Plan, Store } from '@/lib/types';
 import { TIcon } from './Icons';
 
-/** Hamma do'kon uchun shartlar. trial — bepul sinovda Telegramga ma'lumot yuborish ham shart */
-export function StoreRules({ trial }: { trial?: boolean }) {
+/** Do'kon shartlari. trial — sinov tarifi: vizitka so'ralmaydi (074). free — bepul sinov: Telegramga ma'lumot ham kerak */
+export function StoreRules({ trial, free }: { trial?: boolean; free?: boolean }) {
   const list: [string, string, string][] = [
     ['qrcode', tf('Kamida {0} ta QR kod', QR_MIN), 'Bittasi kirish eshigida, bittasi kassada turadi'],
     ['building-store', 'Har stolda bittadan QR kod', 'Mijoz o‘tiradigan har bir joyda. Stolingiz bo‘lmasa, bu shart sizga kerak emas'],
-    ['address-book', tf('Kamida {0} ta QR vizitka', CARDS_MIN), 'Har zakazga bittadan qo‘shib berasiz'],
-    ...(trial ? [['brand-telegram', 'Telegramga ma’lumot', tf('Joylashuv, taomlar, yetkazish, rasm va video: {0}', SUPPORT_TG)] as [string, string, string]] : []),
+    ...(trial ? [] : [['address-book', tf('Kamida {0} ta QR vizitka', CARDS_MIN), 'Faqat oylik tarifda. Har zakazga bittadan qo‘shib berasiz'] as [string, string, string]]),
+    ...(free ? [['brand-telegram', 'Telegramga ma’lumot', tf('Joylashuv, mahsulotlar, yetkazish, rasm va video: {0}', SUPPORT_TG)] as [string, string, string]] : []),
   ];
   return (
     <ul className="rules">
@@ -42,9 +42,9 @@ export function TrialSend({ store }: { store: Store }) {
   ].join('\n');
   const items: [string, string][] = [
     ['Joylashuv', 'Telegramda 📎 → Joylashuv: do‘koningiz turgan joy'],
-    ['Nimalar sotasiz', 'Taomlaringiz va narxi: menyu rasmi ham bo‘ladi'],
+    ['Nimalar sotasiz', 'Mahsulotlaringiz va narxi: ro‘yxat rasmi ham bo‘ladi'],
     ['Yetkazish qanday bo‘ladi', 'Kim yetkazadi, qayerlarga va necha so‘mga'],
-    ['Rasmlar', 'Kirish eshigi, zal yoki oshxona va taomlar'],
+    ['Rasmlar', 'Kirish eshigi, zal yoki oshxona va mahsulotlar'],
     ['Qisqa video', 'Do‘kon tashqarisi va ichi ko‘rinsin'],
   ];
   return (

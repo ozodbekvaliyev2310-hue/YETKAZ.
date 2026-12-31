@@ -215,7 +215,7 @@ export function ApproveModal({ s, onClose, onDone }: { s: StoreRow; onClose: () 
           <div style={{ fontSize: 12.5, color: 'var(--muted)' }}>{tj('Tarif: {0} — {1} ({2} × {3})', due?.name, fmt(price * months), months, fmt(price))}</div>
         </>}
         {s.status !== 'APPROVED' && <div className="notice green">Tasdiqlangan zahoti do‘kon ishga tushadi: mijozlarga ko‘rinadi, egasi panelini ochadi.</div>}
-        {free && asks && <label className="check-row" style={{ alignItems: 'flex-start' }}><input id="ap-seen" type="checkbox" checked={seen} onChange={(e) => setSeen(e.target.checked)} style={{ marginTop: 3 }} /><span>Telegramda joylashuvi, taomlari, yetkazishi, rasm va videosini ko‘rdim</span></label>}
+        {free && asks && <label className="check-row" style={{ alignItems: 'flex-start' }}><input id="ap-seen" type="checkbox" checked={seen} onChange={(e) => setSeen(e.target.checked)} style={{ marginTop: 3 }} /><span>Telegramda joylashuvi, mahsulotlari, yetkazishi, rasm va videosini ko‘rdim</span></label>}
         <button type="button" className="btn btn-primary" disabled={busy || trial === null || (free && asks && !seen)} onClick={go}>{asks ? (free ? 'Tasdiqlash — do‘konni ochish' : 'To‘lov qildi — do‘konni ochish') : 'To‘lov qabul qilindi — tasdiqlash'}</button>
       </div>
     </Modal>
@@ -295,7 +295,7 @@ export function StoreApplications({ onChange }: { onChange?: () => void }) {
   const [left, setLeft] = useState<number | null>(null); // bepul sinov: qolgan joy
 
   const load = useCallback(async () => {
-    const { data, error } = await supabase.from('stores').select('*, owner:profiles!stores_owner_id_fkey(email,full_name,phone)')
+    const { data, error } = await supabase.rpc('stores_full').select('*, owner:profiles!stores_owner_id_fkey(email,full_name,phone)')
       .eq('status', 'PENDING').order('created_at', { ascending: false });
     if (error) setBad(errText(error)); else { setBad(''); setRows((data as StoreRow[]) || []); }
     const n = await supabase.rpc('trial_left', {});
@@ -389,7 +389,7 @@ export function AdminStores({ canEdit }: { canEdit: boolean }) {
   const [q, setQ] = useState('');
 
   const load = useCallback(async () => {
-    const { data, error } = await fetchAll<Store>((a, z) => supabase.from('stores').select('*, owner:profiles!stores_owner_id_fkey(email,full_name,phone)').order('created_at', { ascending: false }).order('id').range(a, z));
+    const { data, error } = await fetchAll<Store>((a, z) => supabase.rpc('stores_full').select('*, owner:profiles!stores_owner_id_fkey(email,full_name,phone)').order('created_at', { ascending: false }).order('id').range(a, z));
     if (error) setBad(errText(error)); else { setBad(''); setRows((data as StoreRow[]) || []); }
   }, []);
   useEffect(() => { load(); }, [load]);
@@ -449,7 +449,7 @@ export function AdminStores({ canEdit }: { canEdit: boolean }) {
                       <select className="select" style={{ height: 32, width: 'auto' }} value={s.plan_id} onChange={(e) => changePlan(s, e.target.value)}>
                         {plans.map((p) => <option key={p.id} value={p.id} disabled={p.is_trial && !!s.trial_used && s.plan_id !== p.id}>{p.name}{p.is_trial && s.trial_used ? ' (ishlatilgan)' : ''}</option>)}
                       </select>) : plans.find((p) => p.id === s.plan_id)?.name || s.plan_id}
-                      {s.custom_price != null && <div style={{ fontSize: 11, color: 'var(--muted)' }} className="tabular">{tj('{0} / oy • {1} taom', fmt(s.custom_price), s.custom_max_products)}</div>}</div></td>
+                      {s.custom_price != null && <div style={{ fontSize: 11, color: 'var(--muted)' }} className="tabular">{tj('{0} / oy • {1} mahsulot', fmt(s.custom_price), s.custom_max_products)}</div>}</div></td>
                     <td data-l="To‘langan"><span className={'badge ' + (active ? 'badge-green' : 'badge-amber')}>{paid ? dateLabel(paid) : 'yo‘q'}</span></td>
                     {canEdit && (
                       <td className="td-act">
@@ -664,9 +664,11 @@ export function AdminSettings() {
   if (!ok) return bad ? <ErrorBox text={bad} onRetry={load} /> : <Loader kind="list" />;
 
   const saveSettings = async () => {
+    const stir = (s.legal_stir || '').replace(/\D/g, '');
+    if (stir && stir.length !== 9) { toast('STIR 9 ta raqam bo‘ladi', 'error'); return; }
     const n = (v: number) => Math.max(0, Math.round(Number(v) || 0));
     const { error } = await supabase.from('settings').update({
-      service_fee_enabled: s.service_fee_enabled, service_fee_amount: n(s.service_fee_amount), trial_slots: Math.min(10000, n(s.trial_slots ?? 5)), updated_at: new Date().toISOString(),
+      service_fee_enabled: s.service_fee_enabled, service_fee_amount: n(s.service_fee_amount), trial_slots: Math.min(10000, n(s.trial_slots ?? 5)), legal_name: (s.legal_name || '').trim() || null, legal_stir: stir || null, updated_at: new Date().toISOString(),
     }).eq('id', 1);
     if (error) toast(errText(error), 'error'); else toast('Sozlamalar saqlandi (sahifani yangilang)');
   };
@@ -686,6 +688,8 @@ export function AdminSettings() {
         <div className="grid-3">
           <div><label className="field-label">Xizmat haqi (so‘m, har buyurtmaga)</label><MoneyInput label="Xizmat haqi (so‘m, har buyurtmaga)" value={s.service_fee_amount} onChange={(v) => setS({ ...s, service_fee_amount: v ?? 0 })} /></div>
           <div><label className="field-label">Bepul sinov: nechta do‘konga</label>{num('trial_slots')}</div>
+          <div><label className="field-label" htmlFor="st-legal">YaTT yoki MChJ nomi</label><input id="st-legal" className="input" maxLength={120} value={s.legal_name || ''} placeholder="Shartlar sahifasida chiqadi" onChange={(e) => setS({ ...s, legal_name: e.target.value })} /></div>
+          <div><label className="field-label" htmlFor="st-stir">STIR</label><input id="st-stir" className="input tabular" inputMode="numeric" maxLength={9} value={s.legal_stir || ''} placeholder="9 ta raqam" onChange={(e) => setS({ ...s, legal_stir: e.target.value.replace(/\D/g, '') })} /></div>
         </div>
         <span style={{ fontSize: 12.5, color: 'var(--muted)' }}>Yetkazish narxini har bir do‘kon o‘zi belgilaydi (Do‘kon sozlamalari → Yetkazish: narx, bepul summa va tumanlar).</span>
         <button type="button" className="btn btn-primary" style={{ width: 'fit-content' }} onClick={saveSettings}>Saqlash</button>

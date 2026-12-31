@@ -25,8 +25,8 @@ export function trackState(status: OrderStatus, courier?: string | null, pickup?
     case 'AWAITING_PAYMENT': return { step: -1, title: 'To‘lov kutilmoqda', sub: 'To‘lovdan keyin buyurtma do‘konga yuboriladi' };
     case 'YANGI': return { step: 0, title: 'Do‘konga yuborildi', sub: 'Do‘kon qabul qilishini kutyapmiz' };
     case 'TASDIQLANDI': return { step: 1, title: 'Qabul qilindi', sub: 'Do‘kon buyurtmangizni qabul qildi' };
-    case 'TAYYORLANMOQDA': return { step: 2, title: 'Tayyorlanmoqda', sub: 'Oshpaz taomingizni tayyorlayapti' };
-    case 'TAYYOR': return { step: 2, title: 'Taom tayyor', sub: courier ? tf('Kuryer {0} do‘kondan olib ketadi', courier) : 'Kuryer olib ketishini kutyapti' };
+    case 'TAYYORLANMOQDA': return { step: 2, title: 'Tayyorlanmoqda', sub: 'Do‘kon buyurtmangizni tayyorlayapti' };
+    case 'TAYYOR': return { step: 2, title: 'Buyurtma tayyor', sub: courier ? tf('Kuryer {0} do‘kondan olib ketadi', courier) : 'Kuryer olib ketishini kutyapti' };
     case 'ON_THE_WAY': return { step: 3, title: 'Kuryerda', sub: courier ? tf('{0} sizga olib boryapti', courier) : 'Kuryer sizga olib boryapti' };
     case 'YETKAZILDI': return { step: 4, title: 'Yetkazildi', sub: 'Yoqimli ishtaha!' };
     case 'BEKOR': return { step: -1, title: 'Bekor qilindi', sub: '' };
@@ -196,7 +196,12 @@ export function mfyKey(s: string): string {
 }
 
 /** Bazadagi store_open_at() bilan bir xil mantiq (tungi smena va tanaffus bilan) */
-export function storeOpenNow(s: Pick<Store, 'schedule' | 'is_open'>, at = nowDate()): boolean {
+/** 074: kuryeri ulanmagan va olib ketish ham yo'q — zakaz olmaydi */
+export const noCourier = (s: Pick<Store, 'courier_ready' | 'pickup_enabled'>) => s.courier_ready === false && !s.pickup_enabled;
+export function storeOpenNow(s: Pick<Store, 'schedule' | 'is_open' | 'courier_ready' | 'pickup_enabled'>, at = nowDate()): boolean {
+  return !noCourier(s) && onTime(s, at);
+}
+function onTime(s: Pick<Store, 'schedule' | 'is_open'>, at: Date): boolean {
   if (!s.is_open || !Array.isArray(s.schedule) || s.schedule.length !== 7) return false;
   const t = tashkentHHMM(at), i = tashkentWeekday(at);
   const d = s.schedule[i], y = s.schedule[(i + 6) % 7];
@@ -207,6 +212,22 @@ export function storeOpenNow(s: Pick<Store, 'schedule' | 'is_open'>, at = nowDat
   if (d.open < d.close) return t >= d.open && t < d.close;
   return t >= d.open;
 }
+
+/** Bazadagi store_minutes_left() bilan bir xil: yopilishiga necha daqiqa; null — bugun yopilmaydi (074) */
+export function minutesLeft(s: Pick<Store, 'schedule'>, at = nowDate()): number | null {
+  if (!Array.isArray(s.schedule) || s.schedule.length !== 7) return null;
+  const min = (v: string) => Number(v.slice(0, 2)) * 60 + Number(v.slice(3, 5));
+  const t = tashkentHHMM(at), i = tashkentWeekday(at), d = s.schedule[i], y = s.schedule[(i + 6) % 7], x = s.schedule[(i + 1) % 7];
+  if (!y.off && y.close < y.open && t < y.close) return min(y.close) - min(t);
+  if (d.off || d.open === d.close) return null;
+  if (d.open < d.close) return d.close >= '23:55' && !x.off && x.open <= '00:05' ? null : min(d.close) - min(t);
+  return 1440 - min(t) + min(d.close);
+}
+/** Tayyorlashga kerak vaqt; do'kon yozmagan bo'lsa kamida 10 daqiqa qolishi kerak */
+export const closingSoon = (s: Pick<Store, 'schedule'>, prep: number | null): { left: number; need: number } | null => {
+  const left = minutesLeft(s), need = Math.max(10, prep || 0);
+  return left !== null && left < need ? { left, need } : null;
+};
 
 /** Bugungi ish vaqti: "09:00 – 22:00", "24 soat", "Bugun dam olish kuni" */
 export function todayHours(s: Pick<Store, 'schedule'>): string {
@@ -229,9 +250,10 @@ export function hoursLabel(s: Pick<Store, 'schedule'>): string {
 
 /** Yopiq bo'lsa qachon ochilishi: "14:00 da ochiladi", "Ertaga 09:00 da", "Dushanba 09:00 da" */
 /** Yuqoridagining "Yopiq • "siz qismi: "14:00 da ochiladi", "Ertaga 09:00 da" */
-export const nextOpenShort = (s: Pick<Store, 'schedule' | 'is_open'>): string => nextOpenLabel(s).replace(/^[^•]+• /, '');
-export function nextOpenLabel(s: Pick<Store, 'schedule' | 'is_open'>, at = nowDate()): string {
+export const nextOpenShort = (s: Pick<Store, 'schedule' | 'is_open' | 'courier_ready' | 'pickup_enabled'>): string => nextOpenLabel(s).replace(/^[^•]+• /, '');
+export function nextOpenLabel(s: Pick<Store, 'schedule' | 'is_open' | 'courier_ready' | 'pickup_enabled'>, at = nowDate()): string {
   if (!s.is_open) return 'Vaqtincha yopiq';
+  if (noCourier(s) && onTime(s, at)) return 'Hozir zakaz olmaydi';
   const sc = s.schedule; if (!sc || sc.length !== 7) return 'Yopiq';
   const t = tashkentHHMM(at), i = tashkentWeekday(at), d = sc[i];
   if (!d.off) {
@@ -255,7 +277,7 @@ export function monogram(name: string): string {
   return ((parts[0]?.[0] || '') + (parts[1]?.[0] || parts[0]?.[1] || '')).toUpperCase();
 }
 
-type DeliveryStore = Pick<Store, 'delivery_fee' | 'free_from' | 'delivery_areas'>;
+type DeliveryStore = Pick<Store, 'delivery_fee' | 'free_from' | 'delivery_areas' | 'courier_ready'>;
 
 /** Mijoz manzili (viloyat + tuman nomi) → tuman id */
 export function districtIdOf(districts: District[], regionId: string, name: string): number | null {
@@ -269,7 +291,7 @@ export function districtIdOf(districts: District[], regionId: string, name: stri
  */
 export function deliveryQuote(s: DeliveryStore, districtId: number | null, subtotal = 0, mfy?: string | null) {
   const none = { fee: 0, free: false, areaFee: 0, partial: false, mfyMiss: false, mfys: [] as string[] };
-  if (s.delivery_fee === null || s.delivery_fee === undefined) return { ...none, status: 'off' as const };
+  if (s.delivery_fee === null || s.delivery_fee === undefined || s.courier_ready === false) return { ...none, status: 'off' as const };
   const a = (s.delivery_areas || []).find((x) => x.district_id === districtId);
   if (!a) return { ...none, status: 'outside' as const };
   const list = a.mfys || [];
@@ -356,6 +378,8 @@ export function paymentUrl(method: 'CLICK' | 'PAYME', orderId: number, total: nu
 
 
 /* ---------------- Tariflar ---------------- */
+/** Yordam sahifasidagi telefon (074) */
+export const SUPPORT_PHONE = '+998700407900';
 export const SUPPORT_TG = '@ozodbekvaliyevv';
 export const SUPPORT_TG_URL = 'https://t.me/ozodbekvaliyevv';
 

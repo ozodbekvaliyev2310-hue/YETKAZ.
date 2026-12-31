@@ -2,6 +2,7 @@
 
 import { tf, tj, tr } from '@/lib/i18n';
 import { useRef, useState } from 'react';
+import { BIG_PRICE, askPrice } from '@/lib/options';
 import { alreadySaved, uuid } from '@/lib/sure';
 import { useApp } from '@/lib/app';
 import { fmt } from '@/lib/format';
@@ -31,7 +32,7 @@ const DISHES: [string, [string, string][]][] = [
 interface Prep { v: string; other: boolean }
 
 export function QuickMenu({ storeId, storePrep, have, onClose, onDone }: { storeId: string; storePrep: number | null; have: string[]; onClose: () => void; onDone: () => void }) {
-  const { toast } = useApp();
+  const { toast, ask } = useApp();
   const dk = 'menyu_' + storeId;
   const [price, setPrice] = useState<Record<string, number | null>>(() => readDraft(dk) || {});
   const [stock, setStock] = useState('50');
@@ -49,10 +50,12 @@ export function QuickMenu({ storeId, storePrep, have, onClose, onDone }: { store
   const rows = groups.flatMap(([category, l]) => l.filter(([n]) => price[n]).map(([name, unit]) => ({ store_id: storeId, category, name, unit, price: price[name] as number, stock_mode: mode, stock: mode === 'CHEKSIZ' ? 1 : left, ...(mode === 'KUNLIK' ? { daily_stock: left } : {}), prep_minutes: prepFor(name).value })));
   const set = (n: string, v: number | null) => setPrice((p) => { const x = { ...p, [n]: v }; writeDraft(dk, x); return x; });
   const save = async () => {
-    if (!rows.length) { toast('Kamida bitta taom narxini yozing', 'error'); return; }
-    if (mode !== 'CHEKSIZ' && !left) { toast('Har taomdan nechta borligini yozing', 'error'); return; }
+    if (!rows.length) { toast('Kamida bitta mahsulot narxini yozing', 'error'); return; }
+    if (mode !== 'CHEKSIZ' && !left) { toast('Har mahsulotdan nechta borligini yozing', 'error'); return; }
     const bad = rows.find((r) => !prepFor(r.name).ok);
     if (bad) { toast(bad.name + ': ' + tr(PREP_ERR).toLowerCase(), 'error'); return; }
+    const odd = askPrice(rows) || (rows.some((r) => r.price > BIG_PRICE) ? tf('{0} narxi {1}. To‘g‘rimi?', rows.find((r) => r.price > BIG_PRICE)!.name, fmt(rows.find((r) => r.price > BIG_PRICE)!.price)) : '');
+    if (odd && !(await ask(odd, 'Ha, to‘g‘ri'))) return;
     setBusy(true);
     const ready = rows.map((r) => ({ ...r, id: (ids.current[r.name] ??= uuid()) })); // qayta bosilsa ham o'sha raqamlar: ikki marta qo'shilmaydi
     const { error } = await supabase.from('products').insert(ready);
@@ -60,17 +63,17 @@ export function QuickMenu({ storeId, storePrep, have, onClose, onDone }: { store
     setBusy(false);
     if (error && !saved) { toast(errText(error), 'error'); return; }
     clearDraft(dk); clearDraft(tk);
-    toast(tf('{0} ta taom qo‘shildi. Endi rasm qo‘ying', rows.length));
+    toast(tf('{0} ta mahsulot qo‘shildi. Endi rasm qo‘ying', rows.length));
     onDone();
   };
   const common = prepLabel(readPrep(times.all.v, times.all.other).value ?? storePrep);
   return (
     <Modal open onClose={onClose} wide>
       <div className="col g-4">
-        <ModalHead title="Tez menyu" sub="O‘zingizda bor taomning narxini yozing. Bo‘sh qolgani qo‘shilmaydi" onClose={onClose} />
+        <ModalHead title="Tez qo‘shish" sub="O‘zingizda bor mahsulotning narxini yozing. Bo‘sh qolgani qo‘shilmaydi" onClose={onClose} />
         <StockPick id="qm-stock" mode={mode} value={stock} onChange={(m, v) => { setMode(m); setStock(v); }} />
         <div><span className="field-label">Tayyor bo‘lish vaqti: hammasiga (ixtiyoriy)</span>
-          <PrepPick id="qm-prep" value={times.all.v} other={times.all.other} onChange={(v, other) => keep({ ...times, all: { v, other } })} hint="Narx yozgan taomingiz ostida uning vaqtini alohida o‘zgartirasiz" /></div>
+          <PrepPick id="qm-prep" value={times.all.v} other={times.all.other} onChange={(v, other) => keep({ ...times, all: { v, other } })} hint="Narx yozgan mahsulotingiz ostida uning vaqtini alohida o‘zgartirasiz" /></div>
         {groups.map(([c, l]) => (
           <div key={c} className="qm">
             <strong>{c}</strong>
@@ -92,8 +95,8 @@ export function QuickMenu({ storeId, storePrep, have, onClose, onDone }: { store
           </div>
         ))}
         <div className="qm-bar">
-          <span className="hint">{rows.length ? tf('{0} ta taom, {1}dan', rows.length, fmt(Math.min(...rows.map((r) => r.price)))) : 'Hali narx yozilmadi'}</span>
-          <button type="button" className="btn btn-primary" disabled={busy || !rows.length} onClick={save}>{busy ? 'Qo‘shilmoqda...' : 'Menyuga qo‘shish'}</button>
+          <span className="hint">{rows.length ? tf('{0} ta mahsulot, {1}dan', rows.length, fmt(Math.min(...rows.map((r) => r.price)))) : 'Hali narx yozilmadi'}</span>
+          <button type="button" className="btn btn-primary" disabled={busy || !rows.length} onClick={save}>{busy ? 'Qo‘shilmoqda...' : 'Do‘konga qo‘shish'}</button>
         </div>
       </div>
     </Modal>

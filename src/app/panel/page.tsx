@@ -33,7 +33,7 @@ export default function PanelHub() {
 
   const load = useCallback(async () => {
     if (!uid) return;
-    const { data, error } = await supabase.from('stores').select('*').eq('owner_id', uid).maybeSingle();
+    const { data, error } = await supabase.rpc('stores_full').select('*').eq('owner_id', uid).maybeSingle();
     if (error) { setBad(errText(error)); return; } // “Hali do‘koningiz yo‘q” deb aldamaydi: har 10 soniyada o'zi qayta so'raydi
     setBad('');
     const s = (data as Store) || null;

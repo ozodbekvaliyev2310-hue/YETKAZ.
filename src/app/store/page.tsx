@@ -1,6 +1,6 @@
 'use client';
 
-import { fold, lotin } from '@/lib/search';
+import { fold, near } from '@/lib/search';
 import { tf, tj, tr } from '@/lib/i18n';
 import { mapAddress } from '@/lib/address';
 import Link from 'next/link';
@@ -11,7 +11,7 @@ import { useApp } from '@/lib/app';
 import { errText, supabase } from '@/lib/supabase';
 import { LoadMore } from '@/components/Net';
 import { WindowList } from '@/components/WindowList';
-import { fmt, mfyLine, deliveryQuote, monogram, nextOpenLabel, prettyPhone, ratingLabel, storeOpenNow, districtIdOf, todayHours } from '@/lib/format';
+import { fmt, mfyLine, deliveryQuote, monogram, nextOpenLabel, prettyPhone, noCourier, ratingLabel, storeOpenNow, districtIdOf, todayHours } from '@/lib/format';
 import { TIcon } from '@/components/Icons';
 import { storeArt, storeCover } from '@/lib/art';
 import { cachedStore, getPeek, keepStore, loadStore, type StoreBundle } from '@/lib/store-cache';
@@ -42,7 +42,7 @@ function StoreInner() {
   const slug = param || takeGoing();
   // Kartadan bosilganda sahifa darhol ochiladi, manzil shu yerda to'g'rilanadi (yangilash va ulashish uchun)
   useEffect(() => { if (param) clearGoing(); else if (slug) window.history.replaceState(null, '', '/store/?slug=' + encodeURIComponent(slug)); }, [param, slug]);
-  const { profile, location, locSaved, adoptArea, districts, regions, setLocOpen, cartStoreId, clearCart } = useApp();
+  const { profile, location, locSaved, districts, regions, setLocOpen, cartStoreId, clearCart } = useApp();
   const cartOf = useRef({ id: cartStoreId, clear: clearCart }); cartOf.current = { id: cartStoreId, clear: clearCart };
   const [loadErr, setLoadErr] = useState<string | null>(null);
   const [tryNo, setTryNo] = useState(0);
@@ -105,14 +105,6 @@ function StoreInner() {
     return () => document.removeEventListener('visibilitychange', on);
   }, []);
 
-  // QR orqali birinchi marta kirgan mijoz: manzili hali yo'q — do‘kon tumani taxminiy olinadi
-  // (Farg'ona markazi emas), aniq narx uchun manzilni belgilash taklif qilinadi
-  useEffect(() => {
-    if (!store || locSaved !== false) return;
-    const d = districts.find((x) => x.region_id === store.region_id && x.name === store.district);
-    adoptArea({ regionId: store.region_id, city: store.district, lat: d ? d.lat : store.lat, lng: d ? d.lng : store.lng });
-  }, [store, locSaved, districts, adoptArea]);
-
   // brauzer sarlavhasi — ulashganda va tarixda do‘kon nomi ko'rinadi
   useEffect(() => {
     if (!store) return;
@@ -155,7 +147,8 @@ function StoreInner() {
     if (!whole || !bundle) return NO_PRODUCTS;
     const t = fold(q);
     const rank = (p: Product) => groups.findIndex((g) => g.key === groupOf(p.category).key);
-    return bundle.products.filter((p) => (cat === 'Barchasi' || groupOf(p.category).key === cat) && (!t || fold(p.name).includes(t))).map((p, i) => ({ p, i, r: rank(p) })).sort((a, b) => a.r - b.r || a.i - b.i).map((x) => x.p);
+    const some = !t || bundle.products.some((p) => fold(p.name).includes(t)); // aynan topilmasa, o'xshashi chiqadi (074)
+    return bundle.products.filter((p) => (cat === 'Barchasi' || groupOf(p.category).key === cat) && (some ? !t || fold(p.name).includes(t) : near(t, p.name))).map((p, i) => ({ p, i, r: rank(p) })).sort((a, b) => a.r - b.r || a.i - b.i).map((x) => x.p);
   }, [whole, bundle, cat, q, groups]);
   useEffect(() => { setShown(PAGE); }, [q]);
   // 069: tepadagi bitta mahsulot — haqiqiy savdodan (30 kun), hali savdo kam bo'lsa do'kon "Ommabop" deb belgilagani
@@ -272,7 +265,7 @@ function StoreInner() {
         </div>
       )}
 
-      {!open && total > 0 && <div className="notice">Hozir yopiq. Taomlarni savatga solib qo‘yishingiz mumkin.</div>}
+      {!open && total > 0 && !noCourier(store) && <div className="notice">Hozir yopiq. Mahsulotlarni savatga solib qo‘yishingiz mumkin.</div>}
       <LoyaltyNote info={loyalty} />
       {total > 0 && quote.status === 'off' && !store.pickup_enabled && <div className="notice red">Bu do‘kon hozir yetkazib bermayapti. Hozircha buyurtma berib bo‘lmaydi.</div>}
       {total > 0 && approx && quote.status !== 'off' && (
@@ -294,7 +287,7 @@ function StoreInner() {
       )}
 
       {lead && <ProductCard p={lead.p} storeName={store.name} layout="B" top={lead.text} />}
-      <h2 className="sr-only">{tj('Menyu{0}', total > 0 ? <span className="tabular">{tj('{0} ta', total)}</span> : null)}</h2>
+      <h2 className="sr-only">{tj('Mahsulotlar{0}', total > 0 ? <span className="tabular">{tj('{0} ta', total)}</span> : null)}</h2>
       {groups.length > 1 && !q.trim() && (
         <div id="menyu" className="jts" role="group" aria-label="Bo‘limlar">
           {groups.map((g, k) => (
@@ -302,7 +295,7 @@ function StoreInner() {
           ))}
         </div>
       )}
-      {(total > 8 || q) && <input className="input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Nima qidiryapsiz?" aria-label="Menyudan qidirish" style={{ height: 48 }} />}
+      {(total > 8 || q) && <input className="input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Nima qidiryapsiz?" aria-label="Mahsulotlardan qidirish" style={{ height: 48 }} />}
       {list.length === 0 && waiting ? <SkProds grid={gridCls} /> : (
         (whole && total > 6 && cat === 'Barchasi' && !q.trim() ? groups.map((g) => ({ g, l: list.filter((p) => groupOf(p.category).key === g.key) })).filter((x) => x.l.length) : [{ g: null, l: list }]).map(({ g, l }) => (
           <section key={g?.key || 'hammasi'} className="jt-sec">
@@ -314,13 +307,13 @@ function StoreInner() {
       {!waiting && !err && end && total === 0 && !q.trim() && (
         <div className="card rs-empty">
           <span><TIcon name="building-store" size={28} sw={1.8} /></span>
-          <strong>{canAdd ? 'Do‘koningiz ochiq!' : 'Menyu tayyorlanmoqda'}</strong>
-          <p>{canAdd ? 'Birinchi taomni qo‘shing — mijozlar darhol buyurtma bera boshlaydi.' : 'Taomlar tez orada shu yerda chiqadi.'}</p>
-          {canAdd ? <Link href="/seller/" className="btn btn-primary">Taom qo‘shish</Link> : <Link href="/" className="btn btn-outline">Boshqa do‘konlar</Link>}
+          <strong>{canAdd ? 'Do‘koningiz ochiq!' : 'Mahsulotlar hali qo‘yilmagan'}</strong>
+          <p>{canAdd ? 'Birinchi mahsulotni qo‘shing — mijozlar darhol buyurtma bera boshlaydi.' : 'Mahsulotlar tez orada shu yerda chiqadi.'}</p>
+          {canAdd ? <Link href="/seller/" className="btn btn-primary">Mahsulot qo‘shish</Link> : <Link href="/" className="btn btn-outline">Boshqa do‘konlar</Link>}
         </div>
       )}
-      {!waiting && !err && end && list.length === 0 && (total > 0 || q.trim()) && <Empty>{q.trim() ? tf('“{0}” bo‘yicha taom topilmadi.', q.trim()) : 'Ushbu bo‘limda taom yo‘q.'}</Empty>}
-      {bundle && <LoadMore onMore={() => (whole ? setShown((n) => n + PAGE) : loadPage(products.length === 0))} busy={!whole && busy} done={end} error={whole ? null : err} label="Yana taomlar" />}
+      {!waiting && !err && end && list.length === 0 && (total > 0 || q.trim()) && <Empty>{q.trim() ? tf('“{0}” bo‘yicha mahsulot topilmadi.', q.trim()) : 'Ushbu bo‘limda mahsulot yo‘q.'}</Empty>}
+      {bundle && <LoadMore onMore={() => (whole ? setShown((n) => n + PAGE) : loadPage(products.length === 0))} busy={!whole && busy} done={end} error={whole ? null : err} label="Yana mahsulotlar" />}
       {after && end && !waiting && !q.trim() && <button type="button" className="card jt-next" onClick={() => pick(after.key)}><TIcon name={after.icon} size={28} sw={1.7} /><span><small>Yana olasizmi?</small><strong>{after.key}</strong></span><TIcon name="chevron-right" size={22} sw={2.2} /></button>}
       {store.pickup_enabled && <div className="co-ready" role="note"><TIcon name="building-store" size={18} sw={2} /><span><strong>{quote.status === 'off' ? 'Bu do‘kondan o‘zingiz olib ketasiz' : 'O‘zingiz olib ketsangiz ham bo‘ladi'}</strong><small>Yetkazish puli yo‘q. Savatda tanlaysiz</small></span></div>}
       {store.description && <p style={{ fontSize: 13.5, color: 'var(--muted)' }}>{store.description}</p>}

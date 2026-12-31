@@ -32,6 +32,17 @@ export function pickOf(p: Pick<Product, 'name' | 'price' | 'variants' | 'extras'
 /** Shundan katta narxda bir marta so'raladi: ortiqcha nol yozib yuborilmasin */
 export const BIG_PRICE = 5000000;
 
+/** Shundan arzoni ham so'raladi: nol tushib qolgan bo'lishi mumkin (074, “sous 1 so'm”) */
+export const LOW_PRICE = 500;
+/** Shubhali narx bo'lsa savol matni, bo'lmasa bo'sh. was — oldingi narxi, kept — o'zgarmagan qatorlar qayta so'ralmaydi */
+export function askPrice(list: { name: string; price: number }[], was?: number | null, kept: Option[] = []): string {
+  const low = list.find((x, i) => x.price > 0 && x.price < LOW_PRICE && !(i === 0 && x.price === was) && !kept.some((k) => k.name === x.name && k.price === x.price));
+  if (low) return tf('{0} narxi {1}. To‘g‘rimi?', low.name, fmt(low.price));
+  const p = list[0]?.price;
+  if (was && p && (p >= was * 5 || p * 5 <= was)) return tf('{0} narxi {1} edi, endi {2} bo‘ladi. To‘g‘rimi?', list[0].name, fmt(was), fmt(p));
+  return '';
+}
+
 export type OptRow = { name: string; price: string };
 export const toRows = (l?: Option[] | null): OptRow[] => (l || []).map((x) => ({ name: x.name, price: String(x.price) }));
 

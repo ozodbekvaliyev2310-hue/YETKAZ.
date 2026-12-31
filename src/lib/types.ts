@@ -40,6 +40,9 @@ export interface Plan {
 }
 
 export interface Settings {
+  /** 074: YaTT/MChJ nomi va STIR */
+  legal_name?: string | null;
+  legal_stir?: string | null;
   id: number;
   service_fee_enabled: boolean;
   service_fee_amount: number;
@@ -99,6 +102,8 @@ export interface Store {
   loyalty_pct?: number | null;
   /** 011: do‘kon kuryer qidiryapti */
   needs_courier?: boolean;
+  /** 074: kuryeriga xabar boradi. Bormasa do'kon yetkazishga zakaz olmaydi */
+  courier_ready?: boolean;
   /** 041: "chiqardim" deb belgilangan QR shartlari: joy, stol, vizitka */
   qr_done?: string[];
   /** Do'kon shartlariga (QR) rozilik vaqti (033, 041) */
@@ -223,6 +228,9 @@ export interface Order {
   /** Buyurtma paytidagi tayyor bo'lish vaqti (eng uzoq taom) */
   prep_minutes?: number | null;
   payment_method: PaymentMethod;
+  /** 074: topshirish kodi (faqat mijozga, track_order) va kodsiz topshirilgani (do'konga) */
+  code?: string | null;
+  no_code?: boolean;
   payment_status: PaymentStatus;
   reject_reason: string | null;
   rating: number | null;

@@ -77,7 +77,7 @@ export function Header() {
           </Link>
           <button type="button" className="loc-pill desktop-loc" onClick={() => setLocOpen(true)}>
             <IconPin />
-            <span className="truncate">{location.city}</span>
+            <span className="truncate">{location.city || 'Hududni tanlang'}</span>
           </button>
         </div>
 
@@ -97,9 +97,9 @@ export function Header() {
             ))}
           </nav>
 
-          <button type="button" className="loc-pill mobile-loc area-pill" onClick={() => setLocOpen(true)} aria-label={tf('Yetkazish hududi: {0}', areaLabel)}>
+          <button type="button" className="loc-pill mobile-loc area-pill" onClick={() => setLocOpen(true)} aria-label={tf('Yetkazish hududi: {0}', areaLabel || tr('tanlanmagan'))}>
             <IconPin />
-            <span className="area-text"><span className="truncate">{location.city}</span></span>
+            <span className="area-text"><span className="truncate">{location.city || 'Hudud'}</span></span>
             <TIcon name="chevron-down" size={15} sw={2.2} />
           </button>
 
@@ -346,8 +346,9 @@ export function LocationModal() {
             <label className="field-label" htmlFor="lm-region">Viloyat</label>
             <select id="lm-region" className="select" value={draft.regionId} onChange={(e) => {
               const d = districts.find((x) => x.region_id === e.target.value);
-              if (d) setDraft(recallPlace(d.region_id, d.name) || { ...draft, regionId: d.region_id, city: d.name, mfy: '', lat: d.lat, lng: d.lng, accuracy: null, address: '', landmark: '' });
+              if (d) setDraft({ ...draft, regionId: d.region_id, city: '', mfy: '', lat: d.lat, lng: d.lng, accuracy: null, address: '', landmark: '' });
             }}>
+              {!draft.regionId && <option value="">Viloyatni tanlang</option>}
               {regions.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
             </select>
           </div>
@@ -357,6 +358,7 @@ export function LocationModal() {
               const d = regionDistricts.find((x) => x.name === e.target.value);
               if (d) setDraft(recallPlace(d.region_id, d.name) || { ...draft, city: d.name, mfy: '', lat: d.lat, lng: d.lng, accuracy: null, address: '', landmark: '' });
             }}>
+              {!draft.city && <option value="">Tumanni tanlang</option>}
               {regionDistricts.map((d) => <option key={d.id} value={d.name}>{d.name}</option>)}
             </select>
           </div>

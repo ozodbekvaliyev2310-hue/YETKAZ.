@@ -43,7 +43,7 @@ function PricingInner() {
     let on = true; let t: ReturnType<typeof setTimeout> | undefined;
     const ask = async () => {
       clearTimeout(t);
-      const { data, error } = await supabase.from('stores').select('*').eq('owner_id', uidNow).maybeSingle();
+      const { data, error } = await supabase.rpc('stores_full').select('*').eq('owner_id', uidNow).maybeSingle();
       if (!on) return;
       if (error) { setBad(true); t = setTimeout(ask, 5000); return; } // internet uzildi: “do‘koningiz yo‘q” deb o'ylamaydi, o'zi qayta so'raydi
       setBad(false); setMyStore((data as Store) || null);
@@ -124,7 +124,7 @@ function PricingInner() {
         <span className="badge badge-green" style={{ width: 'fit-content', margin: '0 auto' }}>Biznes hamkorlik</span>
         {by && <p className="notice green">{tj('{0} sizni YETKAZGO’ga taklif qildi.', <strong>{by}</strong>)}</p>}
         <h1 style={{ fontSize: 30, fontWeight: 800 }}>Do‘kon va oshxonalar uchun tariflar</h1>
-        <p style={{ fontSize: 14.5, color: 'var(--muted)' }}>Menyu, buyurtmalar, kuryer va hisobot — bitta panelda. Ariza yuborasiz, parollarni sayt yaratib beradi, tasdiqlangach panel ochiladi.</p>
+        <p style={{ fontSize: 14.5, color: 'var(--muted)' }}>Mahsulotlar, buyurtmalar, kuryer va hisobot — bitta panelda. Ariza yuborasiz, parollarni sayt yaratib beradi, tasdiqlangach panel ochiladi.</p>
         <p style={{ fontSize: 14, color: 'var(--muted)' }}>{tj('Savolingiz bormi? Telegramda yozing: {0}', <a href={SUPPORT_TG_URL} target="_blank" rel="noopener noreferrer" className="warn-link">{SUPPORT_TG}</a>)}</p>
       </div>
 
@@ -166,7 +166,7 @@ function PricingInner() {
               {free && <span className={seats === 0 ? 'off' : ''}><b>{tj('{0} kun bepul', free.period_days)}</b> — {settings.trial_slots ? tf('birinchi {0} ta do‘konga', settings.trial_slots) : 'birinchi do‘konlarga'}</span>}
               {paid && <span><b>{tj('{0} kun — {1}', paid.period_days, fmt(paid.price))}</b> — bepul joy tugagach</span>}
             </span><TIcon name="arrow-right" size={16} />
-            <span>{tj('keyin {0} — {1} tagacha taom', <b>{tj('har oy {0}', fmt(monthly.price))}</b>, monthly.max_products)}</span>
+            <span>{tj('keyin {0} — {1} tagacha mahsulot', <b>{tj('har oy {0}', fmt(monthly.price))}</b>, monthly.max_products)}</span>
           </div>
         ) : null;
       })()}
@@ -192,13 +192,13 @@ function PricingInner() {
               <div className="plan-feats col g-2">
                 {pl.is_custom ? (
                   <>
-                    <div><TIcon name="check" size={16} sw={2.4} /><span>Taomlar soni — kelishuv bo‘yicha</span></div>
+                    <div><TIcon name="check" size={16} sw={2.4} /><span>Mahsulotlar soni — kelishuv bo‘yicha</span></div>
                     <div><TIcon name="check" size={16} sw={2.4} /><span>Filiallar va maxsus shartlar</span></div>
                     <div><TIcon name="check" size={16} sw={2.4} /><span>{tj('Telegramda yozing: {0}', SUPPORT_TG)}</span></div>
                   </>
                 ) : (
                   <>
-                    <div><TIcon name="check" size={16} sw={2.4} /><span>{tj('Menyu: {0} tagacha taom', <strong>{pl.max_products}</strong>)}</span></div>
+                    <div><TIcon name="check" size={16} sw={2.4} /><span>{tj('{0} tagacha mahsulot', <strong>{pl.max_products}</strong>)}</span></div>
                     <div><TIcon name="check" size={16} sw={2.4} /><span>3 ta panel: egasi, sotuvchi, kuryer</span></div>
                     <div><TIcon name="check" size={16} sw={2.4} /><span>QR kod, promokod, o‘z yetkazish narxi</span></div>
                     <div><TIcon name="check" size={16} sw={2.4} /><span>Tugashidan 1 kun oldin eslatma</span></div>
@@ -231,7 +231,7 @@ function PricingInner() {
       <section className="card col g-3 rules-card">
         <div><h2>Do‘kon ochish shartlari</h2><p>Hamma tarifda bir xil. Tayyor QR fayllarni panelingizdan bepul yuklab olasiz, chop etish do‘kon hisobidan.</p></div>
         <StoreRules />
-        <p className="hint">{tj('Bepul sinovda yana: ariza yuborgach {0} ga joylashuv, taomlar, yetkazish, rasm va videoni yuborasiz. Shundan keyin do‘kon ochiladi.', <a href={SUPPORT_TG_URL} target="_blank" rel="noopener noreferrer" className="warn-link">{SUPPORT_TG}</a>)}</p>
+        <p className="hint">{tj('Bepul sinovda yana: ariza yuborgach {0} ga joylashuv, mahsulotlar, yetkazish, rasm va videoni yuborasiz. Shundan keyin do‘kon ochiladi.', <a href={SUPPORT_TG_URL} target="_blank" rel="noopener noreferrer" className="warn-link">{SUPPORT_TG}</a>)}</p>
       </section>
 
       {wizPlan && profile && (
@@ -384,7 +384,7 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
     let other = false; // do'kon boshqa joydan ochilgan, parollari allaqachon berilgan: bularni ko'rsatsak yolg'on bo'ladi
     if (ep && /Parollar qo.yilgan/.test(ep.message || '')) { other = !!error && !isLost(error) && !had; ep = null; }
     removeImages(uploads.current.filter((u) => u !== f.logo && u !== f.banner && u !== f.storefront));
-    const { data: s } = await supabase.from('stores').select('*').eq('id', id as string).maybeSingle();
+    const { data: s } = await supabase.rpc('stores_full').select('*').eq('id', id as string).maybeSingle();
     setBusy(false);
     if (other) passPack.clear(); else if (!ep) passPack.set({ ...pack, ready: true }); // aks holda NewPasswords o'zi tugatadi
     if (ep) toast('Ariza yuborildi. Internet tiklangach parollar chiqadi, sahifani yopmang', 'info');
@@ -425,7 +425,7 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
   );
   else if (step === 3) body = (
     <div className="col g-4">
-      <ImagePicker label="Do‘kon rasmi *" hint="Eng chiroyli taomingiz, zal yoki peshtaxta" ratio="2 / 1" value={f.banner} fallback={svgFallback('Do‘kon rasmi')} tip="Suring va kattalashtiring. Ramkadagi rasm saytda aynan shunday chiqadi."
+      <ImagePicker label="Do‘kon rasmi *" hint="Eng chiroyli mahsulotingiz, zal yoki peshtaxta" ratio="2 / 1" value={f.banner} fallback={svgFallback('Do‘kon rasmi')} tip="Suring va kattalashtiring. Ramkadagi rasm saytda aynan shunday chiqadi."
         upload={(file) => track(uploadToImages(appFolder, file, 'banner'))} onChange={(banner) => set({ banner })} />
       <div className="logo-row"><div className="logo-pick"><ImagePicker label="Logo" hint="" ratio="1 / 1" value={f.logo} fallback={svgFallback(f.name || 'Logo')}
         upload={(file) => track(uploadToImages(appFolder, file, 'logo'))} onChange={(logo) => set({ logo })} /></div><p className="hint">Logongiz bo‘lmasa, qo‘ymang: sayt do‘kon nomidan chiroyli belgi yasab beradi.</p></div>
@@ -449,7 +449,7 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
   else body = (
     <div className="col g-4">
       <div className="notice green">Parollarni sayt o‘zi yaratadi. Ariza yuborilgach 3 ta parol chiqadi: Egasi, Sotuvchi va Kuryer. Ularni saqlab olasiz.</div>
-      <div className="col g-2"><strong style={{ fontSize: 15 }}>Do‘kon ochish shartlari</strong><StoreRules trial={free} /></div>
+      <div className="col g-2"><strong style={{ fontSize: 15 }}>Do‘kon ochish shartlari</strong><StoreRules trial={!!plans.find((p) => p.id === f.plan)?.is_trial} free={free} /></div>
         <label className="row g-2" style={{ fontSize: 13.5, alignItems: 'flex-start' }}>
           <input id="wz-card" type="checkbox" checked={card} onChange={(e) => { setErr(''); setCard(e.target.checked); }} style={{ marginTop: 3 }} />
           <span>{tj('Yuqoridagi shartlarning hammasini bajaraman. {0}', <span style={{ color: 'var(--muted)' }}>Tayyor QR fayllarni panelingizdan bepul yuklab olasiz, chop etish do‘kon hisobidan.</span>)}</span>

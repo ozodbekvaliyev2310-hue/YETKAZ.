@@ -13,7 +13,7 @@ import { removeImages, uploadToImages } from '@/lib/upload';
 import type { StockMode, Store } from '@/lib/types';
 import { Modal, ModalHead } from '../ui';
 import { TIcon } from '../Icons';
-import { BIG_PRICE } from '@/lib/options';
+import { BIG_PRICE, askPrice } from '@/lib/options';
 import { MoneyInput } from '../MoneyInput';
 import { PhotoSlots } from '../PhotoSlots';
 import { ProductCard } from '../Catalog';
@@ -49,6 +49,8 @@ export function AddProduct({ store, base, shop, onClose, onSaved }: { store: Sto
     if (n === 1 && f.name.trim().length < 2) { setErr('Nomini yozing'); return; }
     if (n === 3 && !(f.price && f.price > 0)) { setErr('Narxini yozing'); return; }
     if (n === 3 && f.price! > BIG_PRICE && !(await ask(tf('Narxi {0}. To‘g‘rimi?', fmt(f.price!)), 'Ha, to‘g‘ri'))) return;
+    const odd = n === 3 ? askPrice([{ name: f.name.trim(), price: f.price! }]) : '';
+    if (odd && !(await ask(odd, 'Ha, to‘g‘ri'))) return;
     if (n < 4) go(n + 1); else save();
   };
   const save = async () => {
@@ -72,7 +74,7 @@ export function AddProduct({ store, base, shop, onClose, onSaved }: { store: Sto
   return (
     <Modal open onClose={close}>
       {done ? (
-        <div className="col g-4 ap-ok"><TIcon name="circle-check" size={64} sw={1.6} /><h3>{tj('{0} joylandi', done)}</h3><p>Do‘kon menyusida turibdi.</p>
+        <div className="col g-4 ap-ok"><TIcon name="circle-check" size={64} sw={1.6} /><h3>{tj('{0} joylandi', done)}</h3><p>Do‘koningizda turibdi.</p>
           <button type="button" className="btn btn-primary btn-lg" onClick={() => { setF(fresh()); setDone(''); go(0); }}>Yana mahsulot joylash</button>
           <button type="button" className="btn btn-outline" onClick={onClose}>Tugatish</button></div>
       ) : (

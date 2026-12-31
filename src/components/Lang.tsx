@@ -109,14 +109,14 @@ export function LangBar() {
 }
 
 /**
- * Til tugmasi kerak bo'lgan joylar. Bosh sahifada katta karta bor; do'kon, savat va kuzatishda til so'ralmaydi.
- * Faqat QR orqali to'g'ridan-to'g'ri do'konga kirgan (bosh sahifani ko'rmagan) mijozga kichik tugma qoladi.
+ * Til tugmasi kerak bo'lgan joylar. Bosh sahifada til qatori bor; do'kon sahifasida kichik tugma doim turadi (074: QR bilan kirganlar uchun).
+ * Savat va kuzatishda bosh sahifani ko'rgan odamga til so'ralmaydi.
  */
 export function LangSpot() {
   const path = usePathname() || '/';
   const [seen, setSeen] = useState(true);
   useEffect(() => { try { setSeen(!!localStorage.getItem(SEEN)); } catch { setSeen(false); } }, [path]);
   if (path === '/') return null;
-  if (/^\/(store|cart|track|orders)(\/|$)/.test(path) && seen) return null;
+  if (/^\/(cart|track|orders)(\/|$)/.test(path) && seen) return null;
   return <LangButton />;
 }

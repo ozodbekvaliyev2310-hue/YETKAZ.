@@ -17,6 +17,7 @@ import { ProductCard, StoreCard } from '@/components/Catalog';
 import { Empty, Loader } from '@/components/ui';
 import { LoadMore } from '@/components/Net';
 import { WindowList } from '@/components/WindowList';
+import { AreaAsk } from '@/components/AreaAsk';
 import { CourierJoin } from '@/components/CourierJoin';
 import { IconSearch, TIcon } from '@/components/Icons';
 
@@ -47,6 +48,7 @@ export default function HomePage() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [products, setProducts] = useState<SaleProduct[]>([]);
+  const [finding, setFinding] = useState(false); // mahsulot qidirilyapti: “topilmadi” shoshilib chiqmasin
   const gen = useRef(0); // eski so'rov javobi yangisini buzmasligi uchun
 
   const [q, setQ] = useState(search.trim()); // har harfda so'rov yubormaslik uchun kechiktiriladi
@@ -102,7 +104,7 @@ export default function HomePage() {
 
   const used = useRef(false);
   useEffect(() => {
-    if (locSaved === null) return; // saqlangan manzil hali o'qilmadi
+    if (!locSaved) return; // saqlangan manzil hali o'qilmadi yoki mijoz hududini hali tanlamagan (074)
     if (!used.current && first && first.key === key) {
       used.current = true;
       setData(first.data);
@@ -160,9 +162,10 @@ export default function HomePage() {
     const base = { p_region: location.regionId, p_district: location.city, p_mfy: location.mfy || '', p_category: null };
     if (q.length >= 2) {
       const ask = (text: string) => supabase.rpc('home_products', { ...base, p_q: text, p_limit: 12 });
-      ask(lotin(q)).then((a) => (hasCyr(q) && !a.error && !a.data?.length ? ask(q) : a)).then(({ data: r }) => { if (on) setProducts((r as SaleProduct[]) || []); });
+      setFinding(true);
+      ask(lotin(q)).then((a) => (hasCyr(q) && !a.error && !a.data?.length ? ask(q) : a)).then(({ data: r }) => { if (on) { setProducts((r as SaleProduct[]) || []); setFinding(false); } });
     }
-    else setProducts([]);
+    else { setProducts([]); setFinding(false); }
     return () => { on = false; };
   }, [has, q, favOnly, location.regionId, location.city, location.mfy]);
 
@@ -187,8 +190,9 @@ export default function HomePage() {
       )}
 
       {/* Do'konlar */}
-      <section id="stores-section" className="col g-3">
-        <div className="sec-head">
+      {locSaved === false && <AreaAsk />}
+      {locSaved !== false && <section id="stores-section" className="col g-3">
+        {(!q || !data || stores.length > 0) && <div className="sec-head">
           <div className="row g-2" style={{ alignItems: 'baseline', minWidth: 0 }}>
             <h2>{favOnly ? 'Sevimli do‘konlar' : 'Do‘konlar'}</h2>
             {total > 0 ? <span className="sec-sub">{tj('{0} ta ochiq{1}', data?.open, total > (data?.open || 0) ? tf(' • jami {0}', total) : '')}</span> : null}
@@ -199,7 +203,7 @@ export default function HomePage() {
             <option value="popular">Ommabop</option>
             <option value="open">Faqat ochiq</option>
           </select>}
-        </div>
+        </div>}
         {!data ? (err ? <LoadMore onMore={() => load(0)} busy={false} done={false} error={err} /> : <Loader kind="cards" />) : stores.length ? (
           <>
             <WindowList items={stores.slice(0, HEAD)} chunk={6} className="grid-3" render={(s) => <StoreCard key={s.id} s={s} eager={s.id === stores[0].id || s.id === stores[1]?.id} />} />
@@ -209,8 +213,8 @@ export default function HomePage() {
           </>
         ) : favOnly ? (
           <Empty>{favorites.length ? 'Sevimli do‘konlar bu hududda topilmadi.' : 'Hali sevimli do‘kon yo‘q. Do‘kon yonidagi yurakchani bossangiz, shu yerda turadi.'}</Empty>
-        ) : anyStore ? (
-          <Empty>{q ? tf('“{0}” nomli do‘kon topilmadi.', q) : 'Do‘kon topilmadi.'}</Empty>
+        ) : q ? (products.length || finding ? null : <Empty>{tf('“{0}” topilmadi. Boshqacha yozib ko‘ring.', q)}</Empty>) : anyStore ? (
+          <Empty>Do‘kon topilmadi.</Empty>
         ) : (
           <div className="empty-hero">
             <span className="empty-hero-ic"><TIcon name="building-store" size={34} /></span>
@@ -221,13 +225,13 @@ export default function HomePage() {
             </div>
           </div>
         )}
-      </section>
+      </section>}
 
       {/* Qidiruv bo'yicha topilgan taomlar (faqat qidirilganda) */}
       {q.length >= 2 && products.length > 0 && (
         <section className="col g-3">
           <div className="sec-head">
-            <h2>Topilgan taomlar</h2>
+            <h2>Topilgan mahsulotlar</h2>
             <span className="sec-sub">{tj('{0} ta', products.length)}</span>
           </div>
           <div className="h-scroll no-scrollbar">
@@ -237,18 +241,18 @@ export default function HomePage() {
       )}
 
       {/* Birinchi marta kirgan odam uchun: qanday ishlashi va do‘kon egasiga taklif */}
-      {has && !q && !favOnly && stores.length >= total && (
+      {(has || locSaved === false) && !q && !favOnly && stores.length >= total && (
         <>
           <section className="col g-3" aria-label="Qanday ishlaydi">
             <h2 className="how-h">Qanday ishlaydi</h2>
             <ol className="card how">
-              <li><span><TIcon name="building-store" size={22} sw={2} /></span><div><strong>Do‘konni tanlang</strong><small>Menyudan taomlarni savatga qo‘shing</small></div></li>
+              <li><span><TIcon name="building-store" size={22} sw={2} /></span><div><strong>Do‘konni tanlang</strong><small>Mahsulotlarni savatga qo‘shing</small></div></li>
               <li><span><TIcon name="map-pin" size={22} sw={2} /></span><div><strong>Manzilingizni yozing</strong><small>Ro‘yxatdan o‘tish shart emas</small></div></li>
               <li><span><TIcon name="motorbike" size={22} sw={2} /></span><div><strong>Eshigingizda kutib oling</strong><small>Naqd to‘lasangiz ham bo‘ladi</small></div></li>
             </ol>
           </section>
           <section className="card partner">
-            <div><strong>Do‘kon yoki oshxonangiz bormi?</strong><span>{trial && settings.trial_left !== 0 ? tf('Menyuni qo‘ying va buyurtma oling: {0} kun bepul.', trial.period_days) : paid ? tf('Menyuni qo‘ying va buyurtma oling: {0} kun sinov — {1}.', paid.period_days, fmt(paid.price)) : 'Menyuni qo‘ying va onlayn buyurtma oling.'}</span></div>
+            <div><strong>Do‘kon yoki oshxonangiz bormi?</strong><span>{trial && settings.trial_left !== 0 ? tf('Mahsulotlaringizni qo‘ying va buyurtma oling: {0} kun bepul.', trial.period_days) : paid ? tf('Mahsulotlaringizni qo‘ying va buyurtma oling: {0} kun sinov — {1}.', paid.period_days, fmt(paid.price)) : 'Mahsulotlaringizni qo‘ying va onlayn buyurtma oling.'}</span></div>
             <Link href="/pricing/" className="btn btn-primary">Do‘konimni qo‘shish</Link>
           </section>
           <InstallCard />

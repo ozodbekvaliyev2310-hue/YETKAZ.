@@ -18,6 +18,7 @@ import { InviteField, cleanCode, type InviteInfo } from '@/components/Invite';
 import { makePassword } from '@/lib/pass-pack';
 import { doorPath, lastPanel, panelInfo, type LastPanel } from '@/lib/panels';
 import { panelPath } from '@/components/panel/PanelShell';
+import { WorkerDoor } from '@/components/WorkerDoor';
 import { GuideVideo } from '@/components/GuideVideo';
 import { courierToken } from '@/components/CourierJoin';
 
@@ -212,6 +213,7 @@ function LoginInner() {
               <Link className="btn btn-soft" href="/yordam/#kafe">Yordam: do‘kon egasiga</Link>
             </div>
           )}
+          <WorkerDoor />
           <p className="auth-note">Raqami bilan ro‘yxatdan o‘tganlar shu yerdan kiradi. Sotuvchi va kuryer paneli do‘kon sahifasidagi “Panel” tugmasida ochiladi.</p>
         </form>
       ) : (

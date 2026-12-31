@@ -7,7 +7,7 @@ import { dateLabel, fmt, orderNo } from '@/lib/format';
 import { ErrorBox, Loader } from '../ui';
 import { TIcon } from '../Icons';
 
-interface Pro { days: { day: string; revenue: number; orders: number }[]; total: number; orders: number }
+interface Pro { days: { day: string; revenue: number; orders: number }[]; total: number; orders: number; wait?: number }
 const WD = ['Ya', 'Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh'];
 
 /** PRO: oxirgi 7 kun tushumi, har kun alohida va jami. Faqat do'kon egasi; 7 kundan eskisini baza ham bermaydi */
@@ -34,7 +34,8 @@ export function ProBoard() {
         ))}
       </ul>
       <div className="pro-sum"><span>Jami 7 kun</span><strong className="tabular">{fmt(Number(d.total))}</strong></div>
-      <span className="hint">{tj('{0} ta tugagan buyurtma. Taomlar puli, yetkazish puli qo‘shilmagan.', d.orders)}</span>
+      {!!Number(d.wait) && <div className="notice">{tj('Shundan {0} karta o‘tkazmasi: hali tushgani tasdiqlanmagan. Zakazlarda “Pul tushdi”ni bosing.', <strong className="tabular">{fmt(Number(d.wait))}</strong>)}</div>}
+      <span className="hint">{tj('{0} ta tugagan buyurtma. Mahsulotlar puli, yetkazish puli qo‘shilmagan.', d.orders)}</span>
     </section>
   );
 }

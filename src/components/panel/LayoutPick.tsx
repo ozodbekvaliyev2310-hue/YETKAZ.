@@ -7,8 +7,8 @@ import { suggestLayout } from '@/lib/prep';
 import type { Store, StoreLayout } from '@/lib/types';
 
 const KINDS: { k: StoreLayout; title: string; sub: string; n: number }[] = [
-  { k: 'A', title: 'Katta rasm, qatorda 1 ta', sub: 'Rasm katta, taom kam bo‘lsa', n: 2 },
-  { k: 'B', title: 'Qatorda 2 ta', sub: 'Ko‘p taom birdan ko‘rinadi', n: 4 },
+  { k: 'A', title: 'Katta rasm, qatorda 1 ta', sub: 'Rasm katta, mahsulot kam bo‘lsa', n: 2 },
+  { k: 'B', title: 'Qatorda 2 ta', sub: 'Ko‘p mahsulot birdan ko‘rinadi', n: 4 },
 ];
 
 /** Ikki rasmli tugma: mijoz do'kon sahifasida nimani ko'rishi chizib qo'yilgan */

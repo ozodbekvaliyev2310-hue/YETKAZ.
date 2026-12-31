@@ -15,7 +15,7 @@ export default function CourierPage() {
   const counts = useCallback((free: number, mine: number) => setN((x) => (x.free === free && x.mine === mine ? x : { free, mine })), []);
   const shop = profile?.store_id;
   const [store, setStore] = useState<Store | null>(null);
-  const load = useCallback(() => { if (shop && !document.hidden) supabase.from('stores').select('*').eq('id', shop).maybeSingle().then(({ data }) => { if (data) setStore(data as Store); }); }, [shop]);
+  const load = useCallback(() => { if (shop && !document.hidden) supabase.rpc('stores_full').select('*').eq('id', shop).maybeSingle().then(({ data }) => { if (data) setStore(data as Store); }); }, [shop]);
   useEffect(() => { load(); const t = setInterval(load, 60000); return () => clearInterval(t); }, [load]);
   const frozen = useFrozen(store);
   if (status === 'loading') return <PanelLoading />;

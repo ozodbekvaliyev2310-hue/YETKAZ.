@@ -29,7 +29,8 @@ async function askPending(): Promise<{ order: Placed | null; unknown?: { message
 }
 export const findPending = async (): Promise<Placed | null> => (await askPending()).order;
 
-export async function placeOrderOnce(args: Record<string, unknown>): Promise<{ data: Placed | null; error: { message?: string } | null; lost: boolean; earlier?: boolean }> {
+/** tokens — shu telefondagi oldingi zakaz kalitlari: bonus faqat raqamning haqiqiy egasiga beriladi (074) */
+export async function placeOrderOnce(args: Record<string, unknown>, tokens: string[] = []): Promise<{ data: Placed | null; error: { message?: string } | null; lost: boolean; earlier?: boolean }> {
   const sig = JSON.stringify(args);
   let p = read();
   if (p && p.sig !== sig) {
@@ -43,7 +44,7 @@ export async function placeOrderOnce(args: Record<string, unknown>): Promise<{ d
   if (!p) p = { key: uuid(), sig, at: Date.now() };
   for (let i = 0; ; i++) {
     write(p);
-    const { data, error } = await supabase.rpc('place_order_once', { p_key: p.key, ...args });
+    const { data, error } = await supabase.rpc('place_order_proof', { p_key: p.key, ...args, p_tokens: tokens });
     if (!error) { write(null); return { data: data as Placed, error: null, lost: false }; }
     if (!retryable(error) || i >= 2) { const l = lost(error); if (!l) write(null); return { data: null, error, lost: l }; }
     await new Promise((r) => setTimeout(r, 700 * (i + 1)));

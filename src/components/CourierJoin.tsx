@@ -2,12 +2,12 @@
 
 import { fold } from '@/lib/search';
 import { tf, tj } from '@/lib/i18n';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useApp } from '@/lib/app';
 import { errText, supabase } from '@/lib/supabase';
 import { COURIER_HOURS, COURIER_TRANSPORT, normalizePhone, prettyPhone } from '@/lib/format';
-import { clearDraft, readDraft, takeDraft, writeDraft } from '@/lib/resume';
+import { clearDraft, readDraft, writeDraft } from '@/lib/resume';
 import { TIcon } from './Icons';
 import { PhoneInput, focusNext } from './PhoneInput';
 import { ErrorBox, Loader, Modal, ModalHead } from './ui';
@@ -34,9 +34,10 @@ export function CourierJoin() {
 
 export function CourierModal() {
   const { courierOpen, setCourierOpen } = useApp();
-  const was = useRef(false);
-  useEffect(() => { if (takeDraft<boolean>('kuryer_ochiq')) setCourierOpen(true); }, [setCourierOpen]);
-  useEffect(() => { if (courierOpen) { was.current = true; writeDraft('kuryer_ochiq', true); } else if (was.current) clearDraft('kuryer_ochiq'); }, [courierOpen]);
+  // 074: faqat bosilganda ochiladi. Boshqa sahifaga o'tilsa yopiladi, yozgani esa saqlanib turadi
+  const path = usePathname(), at = useRef(path);
+  useEffect(() => { clearDraft('kuryer_ochiq'); }, []);
+  useEffect(() => { if (at.current !== path) { at.current = path; setCourierOpen(false); } }, [path, setCourierOpen]);
   return <Modal open={courierOpen} onClose={() => setCourierOpen(false)}>{courierOpen ? <Inner onClose={() => setCourierOpen(false)} /> : null}</Modal>;
 }
 
@@ -70,6 +71,7 @@ function Inner({ onClose }: { onClose: () => void }) {
   useEffect(() => { load(); }, [load]);
   useEffect(() => {
     let on = true; setStores(null); setBadStores('');
+    if (!f.region) return;
     supabase.rpc('courier_stores', { p_region: f.region, p_district: f.district }).then(({ data, error }) => { if (!on) return; if (error) { setBadStores(errText(error)); return; } setStores((data as CStore[]) || []); });
     return () => { on = false; };
   }, [f.region, f.district, tryNo]);
@@ -81,6 +83,7 @@ function Inner({ onClose }: { onClose: () => void }) {
     if (f.name.trim().length < 5 || !/\s/.test(f.name.trim())) { setErr('Ism va familiyangizni to‘liq yozing'); return; }
     if (!ph) { setErr('Raqamni to‘liq yozing: +998 70 888 88 88'); return; }
     if (!Number.isInteger(age) || age < 18 || age > 70) { setErr('Kuryer yoshi 18 dan 70 gacha bo‘lsin'); return; }
+    if (!f.district) { setErr('Viloyat va tumaningizni tanlang'); return; }
     if (!picked) { setErr('Qaysi do‘konda ishlashni tanlang'); return; }
     if (!f.transport) { setErr('Nimada yetkazishingizni tanlang'); return; }
     if (!f.hours) { setErr('Bo‘sh vaqtingizni tanlang'); return; }
@@ -153,14 +156,14 @@ function Inner({ onClose }: { onClose: () => void }) {
       </div>
       <div className="grid-2" style={{ gap: 12 }}>
         <div><label className="field-label" htmlFor="cj-region">Viloyat</label>
-          <select id="cj-region" className="select" value={f.region} onChange={(e) => set({ region: e.target.value, district: districts.find((d) => d.region_id === e.target.value)?.name || '' })}>{regions.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select></div>
+          <select id="cj-region" className="select" value={f.region} onChange={(e) => set({ region: e.target.value, district: '' })}>{!f.region && <option value="">Viloyatni tanlang</option>}{regions.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select></div>
         <div><label className="field-label" htmlFor="cj-district">Tuman / shahar</label>
-          <select id="cj-district" className="select" value={f.district} onChange={(e) => set({ district: e.target.value })}>{ds.map((d) => <option key={d.id}>{d.name}</option>)}</select></div>
+          <select id="cj-district" className="select" value={f.district} onChange={(e) => set({ district: e.target.value })}>{!f.district && <option value="">Tumanni tanlang</option>}{ds.map((d) => <option key={d.id}>{d.name}</option>)}</select></div>
       </div>
       <div role="radiogroup" aria-label="Qaysi do‘konda ishlaysiz?">
         <span className="field-label">Qaysi do‘konda ishlaysiz?</span>
         {(stores?.length || 0) > 6 && <input className="input" type="search" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Do‘kon nomi" aria-label="Do‘konni qidirish" style={{ marginBottom: 8 }} />}
-        {badStores ? <ErrorBox text={badStores} onRetry={() => setTryNo((n) => n + 1)} /> : !stores ? <Loader kind="list" /> : !stores.length ? <div className="notice">Bu viloyatda hali do‘kon yo‘q. Boshqa viloyatni tanlang.</div> : (
+        {badStores ? <ErrorBox text={badStores} onRetry={() => setTryNo((n) => n + 1)} /> : !f.region ? <div className="notice">Avval viloyatni tanlang.</div> : !stores ? <Loader kind="list" /> : !stores.length ? <div className="notice">Bu viloyatda hali do‘kon yo‘q. Boshqa viloyatni tanlang.</div> : (
           <div className="cj-stores">
             {list.map((s) => (
               <button key={s.id} type="button" role="radio" aria-checked={f.store === s.id} className={'kind' + (f.store === s.id ? ' on' : '')} onClick={() => set({ store: s.id })}>

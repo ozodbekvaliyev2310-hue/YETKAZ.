@@ -18,9 +18,9 @@ import { ReorderButton } from './Reorder';
 export interface CourierLoc { lat: number; lng: number; updated_at: string }
 
 /** track_order() RPC javobini Order ko'rinishiga keltirish */
-export function fromTrack(r: { order: Order; items: Order['order_items']; events: Order['order_events']; courier: CourierLoc | null; payout?: Order['payout']; store_phone?: string | null } | null) {
+export function fromTrack(r: { order: Order; items: Order['order_items']; events: Order['order_events']; courier: CourierLoc | null; payout?: Order['payout']; store_phone?: string | null; code?: string | null } | null) {
   if (!r || !r.order) return null;
-  return { order: { ...r.order, order_items: r.items || [], order_events: r.events || [], payout: r.payout || null, store_phone: r.store_phone || null } as Order, courier: r.courier || null };
+  return { order: { ...r.order, order_items: r.items || [], order_events: r.events || [], payout: r.payout || null, store_phone: r.store_phone || null, code: r.code || null } as Order, courier: r.courier || null };
 }
 
 /** Do‘kon kartasiga o'tkazma: karta faqat shu buyurtma egasiga ko'rinadi */
@@ -74,6 +74,21 @@ function CallNote({ o, red, children }: { o: Order; red?: boolean; children: Rea
   );
 }
 
+/** 074: do'kon 10 daqiqa javob bermadi — mijoz o'zi bekor qila oladi */
+function CancelBox({ o, onDone }: { o: Order; onDone: () => void }) {
+  const { toast, ask } = useApp();
+  const [busy, setBusy] = useState(false);
+  const go = async () => {
+    if (!(await ask('Buyurtma bekor qilinsinmi? Do‘konga xabar boradi.', 'Ha, bekor qilish'))) return;
+    setBusy(true);
+    const { error } = await supabase.rpc('cancel_order_by_token', { p_token: o.tracking_token });
+    setBusy(false);
+    if (error) toast(errText(error), 'error'); else toast('Buyurtma bekor qilindi');
+    onDone();
+  };
+  return <button type="button" className="btn btn-danger-soft" disabled={busy} onClick={go}>{busy ? 'Bekor qilinmoqda...' : 'Bekor qilish'}</button>;
+}
+
 /** Kartaga o'tkazma: karta faqat do‘kon qabul qilgach chiqadi, yopilganda pul qayerdaligi aytiladi */
 function TransferInfo({ o, onDone }: { o: Order; onDone: () => void }) {
   if (o.payment_method !== 'TRANSFER') return null;
@@ -120,7 +135,9 @@ export function TrackingCard({ o, onChange }: { o: Order; courierLoc?: CourierLo
   const t = trackState(o.status, o.courier_name, o.pickup, o.reject_reason);
   const isLate = stuckMinutes(o) > 0 && !(o.pickup && o.status === 'TAYYOR');
   // tepada qo'ng'iroq tugmasi turgan bo'lsa pastda takrorlanmaydi
-  const waited = o.status === 'YANGI' && nowMs() - new Date(o.status_at || o.created_at).getTime() >= 5 * 60000;
+  const mins = (nowMs() - new Date(o.status_at || o.created_at).getTime()) / 60000;
+  const waited = o.status === 'YANGI' && mins >= 5, long = o.status === 'YANGI' && mins >= 10;
+  const noRider = !o.pickup && ['TASDIQLANDI', 'TAYYORLANMOQDA', 'TAYYOR'].includes(o.status) && mins >= (o.status === 'TAYYOR' ? 30 : (o.prep_minutes ?? 30) + 30);
   const callAbove = waited || isLate || (o.payment_method === 'TRANSFER' && (o.payment_status === 'REFUND_NEEDED' || o.payment_status === 'REFUNDED' || (final && !!o.transfer_no_at)));
   const icons = o.pickup ? PICKUP_ICONS : STEP_ICONS;
   const at = (i: number) => {
@@ -166,14 +183,18 @@ export function TrackingCard({ o, onChange }: { o: Order; courierLoc?: CourierLo
           {/* 5 daqiqa javob bo'lmasa qo'ng'iroq qilishni aytamiz (shu holatga o'tgan vaqtdan) */}
           {waited && o.store_phone && (
             <div className="notice col g-2">
-              <strong>5 daqiqadan beri qabul qilinmadi. Do‘konga qo‘ng‘iroq qiling</strong>
+              <strong>{long ? '10 daqiqadan beri javob yo‘q. Kutmasangiz, bekor qiling' : '5 daqiqadan beri qabul qilinmadi. Do‘konga qo‘ng‘iroq qiling'}</strong>
               <a className="btn btn-primary call-store" href={'tel:' + o.store_phone}>{tj('{0}Do‘konga qo‘ng‘iroq {1}', <TIcon name="phone" size={18} sw={2} />, <span className="tabular nowrap">{prettyPhone(o.store_phone)}</span>)}</a>
             </div>
           )}
 
+          {long && <CancelBox o={o} onDone={onChange} />}
+
+          {o.code && <div className={'tr-code' + (o.status === 'ON_THE_WAY' ? ' on' : '')} role="note"><span><strong>Topshirish kodi</strong><small>Buyurtmani olgach, kuryerga ayting. Oldin aytmang</small></span><b className="tabular" data-raw="">{o.code}</b></div>}
+
           <ReadyBox o={o} />
 
-          {isLate && <CallNote o={o}>Buyurtma kechikyaptimi? Do‘konga qo‘ng‘iroq qiling</CallNote>}
+          {isLate && <CallNote o={o}>{noRider ? 'Kuryer hali olib ketmadi. Do‘konga qo‘ng‘iroq qilib so‘rang' : 'Buyurtma kechikyaptimi? Do‘konga qo‘ng‘iroq qiling'}</CallNote>}
 
           <TransferInfo o={o} onDone={onChange} />
 
@@ -219,7 +240,7 @@ export function TrackingCard({ o, onChange }: { o: Order; courierLoc?: CourierLo
 export function RateCard({ store, onPick }: { store: string; onPick: (r: number) => void }) {
   return (
     <section className="card rate-card">
-      <div><strong>Taom yoqdimi?</strong><span>{tj('{0} uchun baho qoldiring', store)}</span></div>
+      <div><strong>Buyurtma yoqdimi?</strong><span>{tj('{0} uchun baho qoldiring', store)}</span></div>
       <div className="stars" role="group" aria-label="Baho">
         {[1, 2, 3, 4, 5].map((n) => <button key={n} type="button" className="star-btn" onClick={() => onPick(n)} aria-label={tf('{0} yulduz', n)}>★</button>)}
       </div>

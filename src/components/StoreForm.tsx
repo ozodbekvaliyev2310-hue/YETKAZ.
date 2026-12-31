@@ -230,6 +230,7 @@ export function LocationPicker({ value, onChange }: { value: LocValue; onChange:
             const d = districts.find((x) => x.region_id === e.target.value);
             onChange({ ...value, regionId: e.target.value, district: '', mfy: '', address: '', landmark: '', lat: d?.lat ?? value.lat, lng: d?.lng ?? value.lng, accuracy: null });
           }}>
+            {!value.regionId && <option value="">Viloyatni tanlang</option>}
             {regions.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
           </select>
         </div>

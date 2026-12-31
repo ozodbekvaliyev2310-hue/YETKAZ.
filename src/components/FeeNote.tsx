@@ -9,5 +9,5 @@ export function FeeNote() {
   const { settings } = useApp();
   return settings.service_fee_enabled && settings.service_fee_amount > 0
     ? <>{tj('Har bir buyurtmaga {0} xizmat haqi qo‘shiladi. U buyurtma berishdan oldin alohida qatorda ko‘rinadi.', fmt(settings.service_fee_amount))}</>
-    : <>Hozir xizmat haqi olinmaydi: taom va yetkazish narxini to‘laysiz.</>;
+    : <>Hozir xizmat haqi olinmaydi: mahsulot va yetkazish narxini to‘laysiz.</>;
 }

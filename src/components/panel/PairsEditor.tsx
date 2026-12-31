@@ -33,7 +33,7 @@ export function PairsEditor({ pairs, items, base, onClose, onSaved, onAdd }: { p
     <Modal open onClose={onClose}>
       <div className="col g-4">
         <ModalHead title="Yoniga taklif" sub="Mijoz zakaz berayotganda suv, non kabi narsalar o‘zi chiqadi" onClose={onClose} />
-        {!rows.length ? <div className="notice">Avval menyuga taom qo‘shing.</div> : rows.map((from) => (
+        {!rows.length ? <div className="notice">Avval mahsulot qo‘shing.</div> : rows.map((from) => (
           <div key={from} className="pe-row">
             <strong>{tj('{0} buyurtma qilinsa, taklif:', tr(from))}</strong>
             <div className="pe-chips">
@@ -45,7 +45,7 @@ export function PairsEditor({ pairs, items, base, onClose, onSaved, onAdd }: { p
           </div>
         ))}
         {empty.length > 0 && (
-          <div className="notice col g-2"><span>{tj('Menyuda hali yo‘q: {0}. Qo‘shsangiz, mijozga shu zahoti chiqadi.', empty.map((s) => tr(s)).join(', '))}</span>
+          <div className="notice col g-2"><span>{tj('Do‘konda hali yo‘q: {0}. Qo‘shsangiz, mijozga shu zahoti chiqadi.', empty.map((s) => tr(s)).join(', '))}</span>
             <button type="button" className="btn btn-outline btn-sm" style={{ alignSelf: 'flex-start' }} onClick={onAdd}>Suv va non qo‘shish</button></div>
         )}
         {rows.length > 0 && <button type="button" className="btn btn-primary" disabled={busy} onClick={save}>{busy ? 'Saqlanmoqda...' : 'Saqlash'}</button>}

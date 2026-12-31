@@ -32,7 +32,7 @@ function AdminInner() {
     if (status !== 'ok') return;
     supabase.from('stores').select('id').eq('status', 'PENDING').limit(500).then(({ data }) => { if (data) setPending(data.length); });
     supabase.from('courier_applications').select('id').eq('status', 'NEW').limit(500).then(({ data }) => { if (data) setCouriers(data.length); });
-    supabase.from('stores').select('id').eq('status', 'APPROVED').gt('plan_paid_until', new Date().toISOString()).lte('plan_paid_until', new Date(Date.now() + 3 * 864e5).toISOString()).limit(500).then(({ data }) => { if (data) setEnding(data.length); });
+    supabase.rpc('stores_full').select('id,status,plan_paid_until').eq('status', 'APPROVED').gt('plan_paid_until', new Date().toISOString()).lte('plan_paid_until', new Date(Date.now() + 3 * 864e5).toISOString()).limit(500).then(({ data }) => { if (data) setEnding((data as unknown[]).length); });
     if (profile?.role === 'super_admin') supabase.rpc('help_list', {}).then(({ data }) => { if (data) setAsks((data as { wait: boolean }[]).filter((x) => x.wait).length); });
     supabase.rpc('order_counts', {}).then(({ data }) => { if (data) setRefunds(Number((data as { refund?: number }).refund || 0)); });
   }, [status, picked, bump, profile?.role]);
