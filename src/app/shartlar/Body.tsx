@@ -16,7 +16,7 @@ export function Body() {
         <li>Ism, telefon va manzil to‘g‘ri yozilishi kerak — kuryer shu bo‘yicha topadi.</li>
         <li>Yetkazish narxini har do‘kon o‘zi belgilaydi. Jami summa buyurtma berishdan oldin ko‘rinadi.</li>
         <li><FeeNote /></li>
-        <li>Buyurtmani do‘kon qabul qilguncha bekor qilish mumkin. Qabul qilingach bekor qilib bo‘lmaydi.</li>
+        <li>Berilgan buyurtmani saytda bekor qilib bo‘lmaydi. Xato bo‘lsa, do‘konga qo‘ng‘iroq qiling.</li>
         <li>Allergiyangiz bo‘lsa, buyurtmadan oldin do‘konga qo‘ng‘iroq qilib tarkibini so‘rang.</li>
       </ul>
       <h2>To‘lov</h2>

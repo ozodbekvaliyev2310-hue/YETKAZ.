@@ -520,7 +520,7 @@ export default function CartPage() {
           {err && <div className="notice red">{err}</div>}
           {blockedPhone && blockedPhone === normalizePhone(phone) && store?.phone && <a className="btn btn-primary call-store" href={'tel:' + store.phone}>{tj('{0}Do‘konga qo‘ng‘iroq {1}', <TIcon name="phone" size={18} sw={2} />, <span className="tabular nowrap">{prettyPhone(store.phone)}</span>)}</a>}
           {left > 0 && <div className="notice" role="status">{tj('Xavfsizlik uchun buyurtmalar orasi {0} daqiqa. Keyingisini {1} dan keyin berasiz — savatingiz saqlanadi.', Math.round(gap / 60000), <strong className="tabular">{waitText}</strong>)}</div>}
-          <p className="hint">Do‘kon qabul qilgach buyurtmani bekor qilib bo‘lmaydi.</p>
+          <p className="hint">Tekshirib oling: berilgan buyurtma bekor qilinmaydi.</p>
           <div className="co-bar">
             <button type="button" className="btn btn-primary co-bar-btn full" disabled={busy || !!blockReason || left > 0} onClick={placeOrder}>
               {busy ? spinner : null}{busy ? 'Yuborilmoqda...' : blockReason || (left > 0 ? tf('Kuting — {0}', waitText) : '') || tf('Buyurtma berish — {0}', fmt(total))}

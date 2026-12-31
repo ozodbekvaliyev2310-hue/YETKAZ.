@@ -26,7 +26,7 @@ export function Body() {
         <Q q="Yetkazish qancha turadi?">{tj('Narxni har bir do‘kon o‘zi belgilaydi. {0}', <FeeNote />)}</Q>
         <Q q="O‘zim olib ketsam bo‘ladimi?">Do‘kon yoqqan bo‘lsa — ha. Savatda “O‘zim olib ketaman”ni tanlaysiz, yetkazish puli olinmaydi. Taom tayyor bo‘lganda holatida ko‘rinadi.</Q>
         <Q q="Buyurtmam qayerda ekanini qanday bilaman?">{tj('{0} sahifasida holati ko‘rinadi: qabul qilindi, tayyorlanmoqda, kuryerda, yetkazildi. Boshqa telefondan telefon va buyurtma raqami bilan topasiz.', <Link href="/orders/">Buyurtmalar</Link>)}</Q>
-        <Q q="Buyurtmani bekor qilsam bo‘ladimi?">Ha, do‘kon qabul qilguncha. Qabul qilingach bekor qilib bo‘lmaydi. Buyurtma sahifasida “Bekor qilish”ni bosasiz.</Q>
+        <Q q="Buyurtmani bekor qilsam bo‘ladimi?">Yo‘q, berilgan buyurtma saytda bekor qilinmaydi. Xato bo‘lsa, darhol do‘konga qo‘ng‘iroq qiling: raqami buyurtma sahifasida.</Q>
         <Q q="Taom noto‘g‘ri keldi yoki kechikdi">Zakaz bergan do‘koningizga qo‘ng‘iroq qiling: raqami buyurtma sahifasida va do‘kon sahifasida turadi.</Q>
       </section>
 

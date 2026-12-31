@@ -3,7 +3,7 @@
 import { hasCyr, lotin } from '@/lib/search';
 import { tf, tj } from '@/lib/i18n';
 import { InstallCard } from '@/components/Install';
-import { langKnown, LangHero } from '@/components/Lang';
+import { LangBar } from '@/components/Lang';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useApp } from '@/lib/app';
@@ -41,9 +41,6 @@ export default function HomePage() {
   const [sort, setSort] = useState<Sort>(first?.sort || 'near');
   // Sayt qayta ochilganda: saralash va qidiruv ham joyida (birinchi yuklashdan oldin ishlaydi)
   useEffect(() => { const b = takeDraft<{ sort: Sort; search: string }>('bosh'); if (b && !memo) { setSort(b.sort); if (b.search) { setSearch(b.search); setQ(b.search.trim()); } } }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  // Til kartasi birinchi kirishda tepada; tilini ko'rgan odamga do'konlar birinchi ekranda, til esa pastda
-  const [known, setKnown] = useState(false);
-  useEffect(() => { setKnown(langKnown()); }, []);
   const seen = useRef(false);
   useEffect(() => { if (!seen.current) { seen.current = true; return; } writeDraft('bosh', { sort, search }); }, [sort, search]);
   const [data, setData] = useState<HomeData | null>(null);
@@ -145,7 +142,8 @@ export default function HomePage() {
   const live = useRef({ key, data, sort, y: 0 });
   live.current = { ...live.current, key, data, sort };
   useEffect(() => {
-    const on = () => { live.current.y = window.scrollY; };
+    // do'kon ochilayotganda sahifa tepaga suriladi: u hisobga olinmaydi, aks holda ortga qaytganda ro'yxat boshiga tushib qolardi
+    const on = () => { if (window.location.pathname !== '/') return; live.current.y = window.scrollY; if (memo) memo.y = window.scrollY; }; // til almashsa yangi sahifa memo'ni eskisi yopilmasdan o'qiydi
     window.addEventListener('scroll', on, { passive: true });
     return () => {
       window.removeEventListener('scroll', on);
@@ -176,7 +174,7 @@ export default function HomePage() {
   return (
     <div className="col g-4 home">
       <h1 className="home-title">Bugun nima buyurtma qilamiz?</h1>
-      {!q && !favOnly && !known && <div className="lang-top"><LangHero /></div>}
+      {!q && !favOnly && <LangBar />}
       <div className="sa-search">
         <IconSearch size={18} />
         <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Osh, lavash, pitsa, do‘kon nomi..." aria-label="Qidirish" />
@@ -256,7 +254,6 @@ export default function HomePage() {
           <InstallCard />
         </>
       )}
-      {!q && !favOnly && known && <LangHero />}
     </div>
   );
 }

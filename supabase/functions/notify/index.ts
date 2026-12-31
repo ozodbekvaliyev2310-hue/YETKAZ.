@@ -411,7 +411,9 @@ Deno.serve(async (req) => {
   const call = (event === 'new' || event === 'waiting') && (await db.rpc('order_new_phone', { p_order: orderId })).data === true;
   if (call) m.body = m.body.replace(/(Mijoz kutyapti|Hali qabul qilinmadi)\.$/, 'Yangi raqam: avval qo‘ng‘iroq qiling.');
   const text = event === 'new' ? (call ? newOrderText(o).replace('Mijoz kutyapti.', '📞 Yangi raqam: avval qo‘ng‘iroq qiling.') : newOrderText(o)) : event === 'ready' ? readyText(o) : event === 'customer' ? customerText(o, status || o.status) : plain(m);
-  const [push, telegram] = await Promise.all([sendPush(event === 'slow' ? 'customer' : event, m, orderId), sendTelegram(o.chats, text, m.url, event === 'new' || event === 'ready' ? await pinOf(orderId) : null, { take: ['new', 'waiting', 'ready', 'nocourier'].includes(event) ? await couriersOf(orderId) : undefined, order: orderId, need: NEED(event, status || o.status) })]);
+  // Kuryeriga xabar bormaydigan do'kon: egasi va sotuvchi buni shu zakazning o'zida biladi
+  const alone = event === 'new' && (await db.rpc('order_courier_reached', { p_order: orderId })).data === false ? '\n\n⚠️ <b>Kuryeringizga xabar bormaydi</b>: u botga ulanmagan. Zakazni unga o‘zingiz ayting.' : '';
+  const [push, telegram] = await Promise.all([sendPush(event === 'slow' ? 'customer' : event, m, orderId), sendTelegram(o.chats, text && text + alone, m.url, event === 'new' || event === 'ready' ? await pinOf(orderId) : null, { take: ['new', 'waiting', 'ready', 'nocourier'].includes(event) ? await couriersOf(orderId) : undefined, order: orderId, need: NEED(event, status || o.status) })]);
   if (event === 'new' || event === 'ready') await mark(orderId, event, push + telegram);
   return json({ sent: push + telegram, push, telegram });
 });

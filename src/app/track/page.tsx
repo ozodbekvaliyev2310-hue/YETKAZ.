@@ -88,11 +88,6 @@ function TrackInner() {
       <TrackingCard
         o={order}
         courierLoc={courier}
-        onCancel={async () => {
-          if (!(await ask(tf('{0} buyurtmani bekor qilasizmi?', orderNo(order.id)), 'Bekor qilish'))) return;
-          const { error } = await supabase.rpc('cancel_order_by_token', { p_token: token });
-          if (error) toast(errText(error), 'error'); else { toast('Buyurtma bekor qilindi', 'info'); load(); }
-        }}
         onChange={load}
       />
       {!isFinalStatus(order.status) && <OrderAlerts token={token} pickup={order.pickup} />}

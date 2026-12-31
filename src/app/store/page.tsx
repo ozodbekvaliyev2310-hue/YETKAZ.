@@ -19,7 +19,7 @@ import { clearGoing, takeGoing } from '@/components/StoreLink';
 import type { Product, Store } from '@/lib/types';
 import { panelHere } from '@/lib/panels';
 import { StoreDoor } from '@/components/StoreDoor';
-import { FavButton, ProductCard, QrModal } from '@/components/Catalog';
+import { FavButton, ProductCard, QrModal, StorePhotos } from '@/components/Catalog';
 import { takeDraft, useDeadEnd, writeDraft } from '@/lib/resume';
 import { Empty, Img, Loader, Modal, ModalHead, SkProds } from '@/components/ui';
 import { LoyaltyNote, useLoyalty } from '@/components/Loyalty';
@@ -57,6 +57,7 @@ function StoreInner() {
   const [qd, setQd] = useState(q.trim()); // kechiktirilgan qidiruv (har harfda so'rov yubormaslik uchun)
   const [qr, setQr] = useState(false);
   const [front, setFront] = useState(false);
+  const [pics, setPics] = useState(false);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -224,6 +225,7 @@ function StoreInner() {
     <div className="col g-5">
       {/* Egasi tanlagan A ko'rinish (30-dekabr): do'kon ma'lumoti ixcham, menyu birinchi ekranda */}
       <section className="card rs-top">
+        {(store.banner_url || store.storefront_url) && <button type="button" className="rs-photos" onClick={() => setPics(true)} aria-label="Do‘kon rasmlari"><StorePhotos s={store} eager /></button>}
         <div className="rs-id">
           <Link href="/" className="cover-back" aria-label="Orqaga"><TIcon name="chevron-left" size={22} sw={2.2} /></Link>
           {store.logo_url
@@ -245,6 +247,14 @@ function StoreInner() {
         </div>
       </section>
 
+      <Modal open={pics} onClose={() => setPics(false)} wide>
+        <div className="rs-pics">
+          <ModalHead title="Do‘kon rasmlari" sub={store.name} onClose={() => setPics(false)} />
+          {store.banner_url && <figure><Img src={store.banner_url} alt={store.name} fallback={storeArt(store.name, store.category)} /></figure>}
+          {store.storefront_url && <figure><Img src={store.storefront_url} alt={tf('{0} kirishi', store.name)} fallback={storeArt(store.name, store.category)} /><figcaption>Do‘konning kirishi</figcaption></figure>}
+          {store.logo_url && <figure className="lg"><Img src={store.logo_url} alt="" fallback={storeArt(store.name, store.category)} /><figcaption>Logotipi</figcaption></figure>}
+        </div>
+      </Modal>
       <Modal open={front} onClose={() => setFront(false)} wide>
         <div className="col g-3">
           <ModalHead title="Manzil" sub={store.name} onClose={() => setFront(false)} />

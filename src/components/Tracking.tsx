@@ -112,7 +112,7 @@ function ReadyBox({ o }: { o: Order }) {
   );
 }
 
-export function TrackingCard({ o, onCancel, onChange }: { o: Order; courierLoc?: CourierLoc | null; onCancel: () => void; onChange: () => void }) {
+export function TrackingCard({ o, onChange }: { o: Order; courierLoc?: CourierLoc | null; onChange: () => void }) {
   const { districts } = useApp();
   const final = o.status === 'BEKOR' || o.status === 'RAD_ETILDI';
   const [plat, plng] = o.pickup ? [o.store_lat, o.store_lng] : [o.cust_lat, o.cust_lng];
@@ -120,7 +120,8 @@ export function TrackingCard({ o, onCancel, onChange }: { o: Order; courierLoc?:
   const t = trackState(o.status, o.courier_name, o.pickup, o.reject_reason);
   const isLate = stuckMinutes(o) > 0 && !(o.pickup && o.status === 'TAYYOR');
   // tepada qo'ng'iroq tugmasi turgan bo'lsa pastda takrorlanmaydi
-  const callAbove = isLate || (o.payment_method === 'TRANSFER' && (o.payment_status === 'REFUND_NEEDED' || o.payment_status === 'REFUNDED' || (final && !!o.transfer_no_at)));
+  const waited = o.status === 'YANGI' && nowMs() - new Date(o.status_at || o.created_at).getTime() >= 5 * 60000;
+  const callAbove = waited || isLate || (o.payment_method === 'TRANSFER' && (o.payment_status === 'REFUND_NEEDED' || o.payment_status === 'REFUNDED' || (final && !!o.transfer_no_at)));
   const icons = o.pickup ? PICKUP_ICONS : STEP_ICONS;
   const at = (i: number) => {
     const ev = (o.order_events || []).find((x) => (o.pickup ? PICKUP_EVENTS : STEP_EVENTS)[i].includes(x.status));
@@ -163,7 +164,7 @@ export function TrackingCard({ o, onCancel, onChange }: { o: Order; courierLoc?:
           )}
 
           {/* 5 daqiqa javob bo'lmasa qo'ng'iroq qilishni aytamiz (shu holatga o'tgan vaqtdan) */}
-          {o.status === 'YANGI' && o.store_phone && nowMs() - new Date(o.status_at || o.created_at).getTime() >= 5 * 60000 && (
+          {waited && o.store_phone && (
             <div className="notice col g-2">
               <strong>5 daqiqadan beri qabul qilinmadi. Do‘konga qo‘ng‘iroq qiling</strong>
               <a className="btn btn-primary call-store" href={'tel:' + o.store_phone}>{tj('{0}Do‘konga qo‘ng‘iroq {1}', <TIcon name="phone" size={18} sw={2} />, <span className="tabular nowrap">{prettyPhone(o.store_phone)}</span>)}</a>
@@ -202,10 +203,9 @@ export function TrackingCard({ o, onCancel, onChange }: { o: Order; courierLoc?:
             {!final && o.status !== 'YETKAZILDI' && (o.pickup || pin) && <a className="btn btn-soft btn-sm" style={{ marginTop: 8, display: 'flex', width: 'fit-content' }} href={pin ? (o.pickup ? routeTo(...pin) : pointOn(...pin)) : 'https://yandex.uz/maps/?text=' + encodeURIComponent([o.district, o.mfy, o.address].filter(Boolean).join(', '))} target="_blank" rel="noopener noreferrer">{tj('{0}Xaritada ochish', <TIcon name="map-pin" size={16} sw={2} />)}</a>}
           </div>
           <div style={{ fontSize: 12.5, color: 'var(--muted)' }}>{tj('Qabul qiluvchi: {0}', <strong style={{ color: 'var(--ink)' }}>{o.customer_name}, {prettyPhone(o.customer_phone)}</strong>)}</div>
-          {!isFinalStatus(o.status) && <p className="hint">{o.status === 'AWAITING_PAYMENT' || o.status === 'YANGI' ? 'Do‘kon qabul qilguncha bekor qilishingiz mumkin. Keyin bo‘lmaydi.' : 'Do‘kon qabul qilgan: endi bekor qilib bo‘lmaydi.'}</p>}
+          {o.status === 'YANGI' && !callAbove && <p className="hint">Buyurtmada xato bo‘lsa, do‘konga qo‘ng‘iroq qiling.</p>}
           <div className="row g-2 wrap">
-            {o.store_phone && o.status !== 'YANGI' && !callAbove && <a className="btn btn-soft btn-sm call-store" href={'tel:' + o.store_phone} aria-label={tf('Do‘konga qo‘ng‘iroq: {0}', prettyPhone(o.store_phone))}>{tj('{0}Do‘konga qo‘ng‘iroq {1}', <TIcon name="phone" size={16} sw={2} />, <span className="tabular nowrap">{prettyPhone(o.store_phone)}</span>)}</a>}
-            {['AWAITING_PAYMENT', 'YANGI'].includes(o.status) && <button type="button" className="btn btn-danger-soft btn-sm" onClick={onCancel}>Bekor qilish</button>}
+            {o.store_phone && !callAbove && <a className="btn btn-soft btn-sm call-store" href={'tel:' + o.store_phone} aria-label={tf('Do‘konga qo‘ng‘iroq: {0}', prettyPhone(o.store_phone))}>{tj('{0}Do‘konga qo‘ng‘iroq {1}', <TIcon name="phone" size={16} sw={2} />, <span className="tabular nowrap">{prettyPhone(o.store_phone)}</span>)}</a>}
             {isFinalStatus(o.status) && <ReorderButton o={o} />}
             {o.rating ? <span className="badge badge-amber">{tj('Bahongiz: {0}', '★'.repeat(o.rating))}</span> : null}
           </div>

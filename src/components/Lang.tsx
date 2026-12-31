@@ -90,27 +90,21 @@ export function LangButton() {
 
 const SEEN = 'yetkaz_til_korildi'; // bosh sahifadagi til kartasini ko'rgan odamga do'kon ichida til tugmasi kerak emas
 
-/** Bosh sahifa tepasidagi katta til kartasi: uchta til bir qarashda ko'rinadi */
-/** Oldin kirgan odam (belgi sahifa chizilishidan oldin qo'yiladi, lib/tg-script.ts): karta bosh sahifaning pastida turadi */
-export const langKnown = () => typeof document !== 'undefined' && document.documentElement.classList.contains('til-ok');
-export function LangHero() {
+/** Bosh sahifa tepasidagi ixcham til qatori (31-dekabr): bir bosishda almashadi */
+export function LangBar() {
   const { busy, pick } = useSetLang();
   const [bad, setBad] = useState(false);
   useEffect(() => { try { localStorage.setItem(SEEN, '1'); } catch { /* xotira yopiq */ } }, []);
   return (
-    <section className="lang-hero" aria-label="Til / Тил / Язык">
-      <strong><TIcon name="world" size={20} sw={2} /><span>YETKAZGO sizning tilingizda</span></strong>
-      <div role="group" aria-label="Til / Тил / Язык">
-        {LANGS.map((l) => (
-          <button key={l.id} type="button" lang={htmlLang(l.id)} aria-pressed={l.id === getLang()} disabled={!!busy}
-            onClick={async () => setBad(!(await pick(l.id)))}>
-            <b>{busy === l.id ? <span className="spinner" /> : l.short}</b><span data-raw="">{l.name}</span>
-            {l.id === getLang() && <i aria-hidden="true"><TIcon name="check" size={13} sw={3.2} /></i>}
-          </button>
-        ))}
-      </div>
+    <div className="lang-bar" role="group" aria-label="Til / Тил / Язык">
+      <TIcon name="world" size={18} sw={2} />
+      {LANGS.map((l) => (
+        <button key={l.id} type="button" lang={htmlLang(l.id)} aria-pressed={l.id === getLang()} disabled={!!busy} onClick={async () => setBad(!(await pick(l.id)))}>
+          {busy === l.id ? <span className="spinner" /> : <span data-raw="">{l.name}</span>}
+        </button>
+      ))}
       {bad && <p role="alert">Til yuklanmadi. Internetni tekshirib, qayta bosing.</p>}
-    </section>
+    </div>
   );
 }
 

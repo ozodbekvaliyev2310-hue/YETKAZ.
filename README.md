@@ -957,3 +957,10 @@ Ariza yuborilgach (`/pricing/` va `/panel/`) “Ilovani o‘rnating: yopiq bo‘
 - **Bosh sahifa:** katta rasmli kartalar va shu do‘konning 4 ta mahsuloti (`home_stores` → `tops`). Til kartasi birinchi kirishda tepada, keyin pastda.
 - **Tezlik:** `/tez/app_boot`, `/tez/home_stores`, `/tez/store_page` Cloudflare xotirasidan beriladi (`worker/index.js`), yangisi orqada olinadi. `yetkazgo.com/<nom>` o‘tkazishsiz ochiladi.
 - Sinovlar: `ilova71.py` 47/47, Cloudflare kodi 16/16, `bot100.py` 49/49.
+
+## 95. Bekor qilish yo‘q, ixcham til qatori, rasmli do‘kon kartasi (072, 31-dekabr)
+- Mijoz do‘konga tushgan zakazni bekor qila olmaydi: tugma ham, serverdagi ruxsat ham olindi (`cancel_order_core`). O‘rnida “Do‘konga qo‘ng‘iroq”. Rad etish sotuvchi, kuryer va adminda qoldi.
+- Til bosh sahifa tepasida bitta ixcham qator (`LangBar`).
+- Do‘kon kartasi (`StoreCard`): muqova va kirish surati yonma-yon, logotip nom yonida; mahsulot yo‘q. Do‘kon sahifasi tepasida ham shu rasmlar, bossa uchalasi katta ochiladi (`StorePhotos`).
+- Kuryeri botga ulanmagan do‘konda yangi zakaz xabarida ogohlantirish chiqadi (`order_courier_reached`).
+- Tuzatildi: do‘kondan ortga qaytganda ro‘yxat boshiga tushib qolardi; til almashganda sahifa eski joyga sakrardi.
