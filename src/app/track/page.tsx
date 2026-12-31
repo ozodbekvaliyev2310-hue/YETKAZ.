@@ -79,7 +79,7 @@ function TrackInner() {
   const link = siteUrl() + '/track/?t=' + token;
 
   return (
-    <div className="col g-4">
+    <div className="col g-4 slim">
       {params.get('yangi') && order.status === 'YANGI' && <Thanks no={orderNo(order.id)} store={order.store_name} />}
       <div className="between wrap">
         <h1 style={{ fontSize: 24, fontWeight: 800 }}>{tj('Buyurtma {0}', orderNo(order.id))}</h1>

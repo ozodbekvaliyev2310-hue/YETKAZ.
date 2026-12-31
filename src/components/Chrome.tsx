@@ -84,7 +84,7 @@ export function Header() {
         <div className="search-wrap" style={key === 'home' ? { visibility: 'hidden' } : undefined}>
           <IconSearch />
           <input
-            className="input" type="search" placeholder="Do‘kon yoki mahsulot qidirish..."
+            className="input" type="search" placeholder="Qidirish" aria-label="Qidirish"
             value={search}
             onChange={(e) => { setSearch(e.target.value); if (key !== 'home') router.push('/'); }}
           />

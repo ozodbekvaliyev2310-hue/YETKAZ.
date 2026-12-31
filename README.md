@@ -1001,3 +1001,9 @@ Ariza yuborilgach (`/pricing/` va `/panel/`) “Ilovani o‘rnating: yopiq bo‘
 - `body.has-foot`: sahifa oxiridagi bo'sh joy endi `:has` ga bog'liq emas.
 - Ariza: sinovdan foydalangan hisobga boshidan oylik tanlanadi; raqam ishlatilgan bo'lsa xato yonida "Oylik tarif bilan davom etish".
 - Yuqori qator oq (theme-color). Sinov: sb/yangi76.py (20).
+
+## 100. Hamma qurilmaga moslash (31-dekabr)
+- Yordamdan telefon raqami olindi. Muammo: Yordamdagi chat. @ozodbekvaliyevv faqat do'kon egalariga (hamkorlik).
+- Fon: `body` oq (iPhone soat qatori uchun), kulrang faqat `.main` da. Yuqori va pastki qatorlar shaffof emas.
+- `.slim` keng ekranda 760 px; tariflar ustunlari teng; yotiq iPhone'da `safe-area-inset-left/right`.
+- Sinov: sb/qurilma.py (12 qurilma, 300 ekran), uzil.py, maymun.py.

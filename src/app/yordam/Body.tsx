@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { HelpChat } from '@/components/HelpChat';
 import { FeeNote } from '@/components/FeeNote';
 import { TIcon } from '@/components/Icons';
-import { SUPPORT_PHONE, SUPPORT_TG, SUPPORT_TG_URL, prettyPhone } from '@/lib/format';
+import { SUPPORT_TG, SUPPORT_TG_URL } from '@/lib/format';
 
 const Q = ({ q, children }: { q: string; children: React.ReactNode }) => <details className="faq"><summary>{q}</summary><div>{children}</div></details>;
 
@@ -13,11 +13,10 @@ export function Body() {
   return (
     <div className="col g-4 help">
       <h1>Yordam va aloqa</h1>
-      <a className="card help-tel" href={'tel:' + SUPPORT_PHONE}><span><TIcon name="phone" size={22} sw={2} /></span><div><strong className="tabular" data-raw="">{prettyPhone(SUPPORT_PHONE)}</strong><small>YETKAZGO telefoni</small></div></a>
       <HelpChat />
       <section className="card help-tg">
         <div><strong>Zakaz bo‘yicha savolmi?</strong><span>Zakaz bergan do‘koningizga qo‘ng‘iroq qiling, raqami buyurtma sahifasida.</span></div>
-        <Link className="btn btn-primary" href="/orders/">{tj('{0}Buyurtmalarim', <TIcon name="phone" size={18} />)}</Link>
+        <Link className="btn btn-primary" href="/orders/">{tj('{0}Buyurtmalarim', <TIcon name="receipt" size={18} />)}</Link>
       </section>
 
       <section className="card help-list">
@@ -33,12 +32,12 @@ export function Body() {
 
       <section className="card help-list" id="kafe">
         <h2>Do‘kon egasiga</h2>
-        <p>Savolingiz bo‘lsa Telegramda yozing.</p>
+        <p>Hamkorlik va do‘kon ochish bo‘yicha Telegramda yozing. Saytda muammo bo‘lsa, yuqoridagi “YETKAZGO’ga yozing” joyiga yozing.</p>
         <a className="btn btn-telegram" href={SUPPORT_TG_URL} target="_blank" rel="noopener noreferrer"><TIcon name="brand-telegram" size={18} />{SUPPORT_TG}</a>
         <Q q="Do‘konimni qanday qo‘shaman?">{tj('{0} sahifasidan ariza yuborasiz: nom, manzil, suratlar va yetkazish narxi. Biz ko‘rib chiqib, tasdiqlaymiz.', <Link href="/pricing/">Tariflar</Link>)}</Q>
         <Q q="Narxi qancha?">{tj('Narxlar va sinov muddati {0} sahifasida yozilgan.', <Link href="/pricing/">Tariflar</Link>)}</Q>
         <Q q="Panelga qanday kiraman?">{tj('{0} bo‘limidan telefon raqamingiz va parolingiz bilan. Egasi paneli ochiladi: do‘kon ma’lumoti, tushum va zakazlar. Sotuvchi (mahsulot joylaydi) va kuryer (zakazni qabul qiladi, yetkazadi) do‘kon sahifasidagi “Panel” tugmasidan o‘z paroli bilan kiradi.', <Link href="/login/">Do‘kon uchun</Link>)}</Q>
-        <Q q="Parolni unutdim">Egasining paroli bo‘lsa, yuqoridagi Telegramga yozing: do‘kon egasi ekaningizni tekshirib, vaqtinchalik parol beramiz. Sotuvchi va kuryer parolini egasi o‘z panelida, “Do‘kon” → “Parollar”da almashtiradi.</Q>
+        <Q q="Parolni unutdim">Egasining paroli bo‘lsa, shu yerdagi Telegramga yozing: do‘kon egasi ekaningizni tekshirib, vaqtinchalik parol beramiz. Sotuvchi va kuryer parolini egasi o‘z panelida, “Do‘kon” → “Parollar”da almashtiradi.</Q>
       </section>
 
       <section className="card help-list">

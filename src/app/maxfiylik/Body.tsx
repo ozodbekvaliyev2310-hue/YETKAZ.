@@ -45,7 +45,7 @@ export function Body() {
       <p>Hisobsiz buyurtma bergan bo‘lsangiz, ma’lumotingizni ko‘rish, tuzatish yoki o‘chirishni bizga yozib so‘rang.</p>
       <h2>Aloqa</h2>
       <LegalLine />
-      <p>{tj('Mas’ul: Ozodbek Valiyev. Telegram: {0}', <a href="https://t.me/ozodbekvaliyevv" target="_blank" rel="noopener noreferrer">@ozodbekvaliyevv</a>)}</p>
+      <p>{tj('Mas’ul: Ozodbek Valiyev. Savolingizni {0} sahifasidagi chatga yozing.', <Link href="/yordam/#yozish">Yordam va aloqa</Link>)}</p>
     </Legal>
   );
 }

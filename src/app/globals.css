@@ -2176,7 +2176,7 @@ html:not([lang="uz"]) .panel-ttl { white-space: normal; line-height: 1.2; }
 }
 .pr-day { white-space: normal; }
 .foot-grid > .foot-install { text-align: center; }
-@media (max-width: 860px) { .foot-grid > :nth-child(3):nth-last-child(2):has(+ .foot-install), .foot-grid > :nth-child(3):last-child:not(.foot-install) { grid-column: 1 / -1; } }
+@media (max-width: 860px) { .foot-grid > :nth-child(3):last-child:not(.foot-install) { grid-column: 1 / -1; } .foot-grid > :nth-child(3):nth-last-child(2):has(+ .foot-install) { grid-column: 1 / -1; } }
 
 /* 045: video qo'llanma */
 .gv-open { width: 100%; max-width: 580px; margin: 0 auto; display: flex; align-items: center; gap: 14px; padding: 14px; font: inherit; color: var(--ink); text-align: left; cursor: pointer; background: var(--green-soft); border-color: var(--green-border); }
@@ -2430,7 +2430,6 @@ a.float-cart-inner { height: 80px; background: #0B5C36; color: #fff; padding: 0 
 .tr-code { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-radius: 14px; background: var(--surface-alt); border: 1.5px dashed var(--line-strong); } .tr-code.on { background: var(--green-soft); border-color: var(--green); }
 .tr-code strong { display: block; font-size: 14.5px; } .tr-code small { font-size: 12.5px; color: var(--muted); } .tr-code b { font-size: 28px; letter-spacing: 4px; flex: none; }
 .nk { padding: 15px; display: grid; gap: 10px; margin-bottom: 12px; } .nk ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 14px; }
-.help-tel { display: flex; align-items: center; gap: 12px; padding: 14px 16px; } .help-tel > span { width: 44px; height: 44px; border-radius: 50%; background: var(--green); color: #fff; display: grid; place-items: center; flex: none; } .help-tel strong { display: block; font-size: 18px; } .help-tel small { color: var(--muted); font-size: 13px; }
 .wd { padding: 14px; box-shadow: none; } .wd-row { display: grid; grid-template-columns: 44px minmax(0, 1fr) 20px; gap: 12px; align-items: center; text-align: left; padding: 8px; border-radius: 12px; background: var(--surface-alt); } .wd-row strong { display: block; } .wd-row small { color: var(--muted); font-size: 12.5px; } .wd-logo { width: 44px; height: 44px; border-radius: 12px; object-fit: cover; font-size: 16px; }
 
 /* 075: ishda / dam, xabar olish */
@@ -2468,3 +2467,26 @@ a.float-cart-inner { height: 80px; background: #0B5C36; color: #fff; padding: 0 
 .btn-telegram { box-shadow: none; }
 @media (max-width: 860px) { .plan-flow { width: 100%; max-width: none; } .help-list a.btn { max-width: none; } .textarea { resize: none; } }
 .mh { text-align: left; } .modal .col > .mh { margin-bottom: 0; }
+
+/* 077: iPhone tepadagi soat qatorini sahifa foniga qarab bo'yaydi: fon oq, kulrang faqat ichkarida. Qatorlar shaffof emas */
+html, body { background: var(--surface); }
+.main { background: var(--bg); min-height: calc(100vh - 58px); min-height: calc(100dvh - 58px - var(--sat)); }
+.has-foot .main { min-height: calc(100vh - 180px); }
+.header, .mobile-nav { background: var(--surface); backdrop-filter: none; -webkit-backdrop-filter: none; }
+.help .card { padding: 18px; }
+
+/* 077: keng ekran, planshet va yotiq telefon */
+.slim { width: 100%; max-width: 760px; margin: 0 auto; }
+@media (min-width: 1101px) { .plan-grid { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); } }
+@media (min-width: 641px) and (max-width: 1100px) { .plan-grid > :last-child:nth-child(odd) { grid-column: 1 / -1; } }
+@media (min-width: 480px) { .tr-steps { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.op-eye { height: 34px; }
+.toast a { padding: 8px 0; margin: -8px 0; }
+/* yotiq iPhone: mazmun kamera kesimi va burchak ostiga kirmaydi */
+body { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); }
+.mobile-nav { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); }
+@media (max-width: 860px) { .panel-nav { padding-left: max(6px, env(safe-area-inset-left, 0px)); padding-right: max(6px, env(safe-area-inset-right, 0px)); } }
+@media (max-height: 480px) and (max-width: 940px) {
+  .co-bar { padding-top: 6px; padding-bottom: 6px; } .co-bar .btn { min-height: 42px; height: 42px; }
+  .backdrop .modal { max-height: calc(100% - 12px); }
+}

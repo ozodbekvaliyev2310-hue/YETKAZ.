@@ -19,7 +19,7 @@ export function Body() {
       <h2>Nima qoladi</h2>
       <p>Yakunlangan buyurtmalar hisob-kitob va qonun talablari uchun qoladi, lekin hisobingizga bog‘lanmaydi. Yakunlanmagan buyurtma bo‘lsa, avval uni tugatish kerak.</p>
       <h2>Kira olmasangiz yoki hisobingiz bo‘lmasa</h2>
-      <p>{tj('Hisobsiz buyurtma bergan bo‘lsangiz yoki parolni unutsangiz, telefon raqamingizni yozib so‘rang: Telegram {0}', <a href="https://t.me/ozodbekvaliyevv" target="_blank" rel="noopener noreferrer">@ozodbekvaliyevv</a>)}</p>
+      <p>{tj('Hisobsiz buyurtma bergan bo‘lsangiz yoki parolni unutsangiz, telefon raqamingizni {0} sahifasidagi chatga yozib so‘rang.', <Link href="/yordam/#yozish">Yordam va aloqa</Link>)}</p>
     </Legal>
   );
 }

@@ -314,7 +314,7 @@ export default function CartPage() {
 
   if (!cart.length) {
     return (
-      <div className="col g-5">
+      <div className="col g-5 slim">
         <h1 style={{ fontSize: 24, fontWeight: 800 }}>Savat</h1>
         <div className="card nada">
           <span className="empty-hero-ic"><IconCart size={32} sw={1.8} /></span>

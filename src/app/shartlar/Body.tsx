@@ -34,7 +34,7 @@ export function Body() {
       <p>{tj('Parolni hech kimga bermang. Hisobni istalgan payt {0} mumkin. Ma’lumotlaringiz haqida: {1}.', <Link href="/hisobni-ochirish/">o‘chirish</Link>, <Link href="/maxfiylik/">Maxfiylik siyosati</Link>)}</p>
       <h2>Aloqa</h2>
       <LegalLine />
-      <p>{tj('{0}. Savol va shikoyat: Telegram {1}', <Link href="/yordam/">Yordam va aloqa</Link>, <a href="https://t.me/ozodbekvaliyevv" target="_blank" rel="noopener noreferrer">@ozodbekvaliyevv</a>)}</p>
+      <p>{tj('Savol, muammo va shikoyatni {0} sahifasidagi chatga yozing.', <Link href="/yordam/#yozish">Yordam va aloqa</Link>)}</p>
     </Legal>
   );
 }

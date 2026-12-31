@@ -94,7 +94,7 @@ export default function OrdersPage() {
   });
 
   return (
-    <div className="col g-5">
+    <div className="col g-5 slim">
       <h1 style={{ fontSize: 24, fontWeight: 800 }}>Buyurtmalarim</h1>
 
       {orders === null ? (loadErr ? <ErrorBox text={loadErr} onRetry={() => { setLoadErr(null); load(); }} /> : <Loader kind="list" />) : (

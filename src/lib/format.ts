@@ -378,8 +378,6 @@ export function paymentUrl(method: 'CLICK' | 'PAYME', orderId: number, total: nu
 
 
 /* ---------------- Tariflar ---------------- */
-/** Yordam sahifasidagi telefon (074) */
-export const SUPPORT_PHONE = '+998700407900';
 export const SUPPORT_TG = '@ozodbekvaliyevv';
 export const SUPPORT_TG_URL = 'https://t.me/ozodbekvaliyevv';
 
