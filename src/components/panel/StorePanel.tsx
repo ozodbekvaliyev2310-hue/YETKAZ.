@@ -17,7 +17,7 @@ import {
 } from '@/lib/format';
 import type { CourierApplication, Order, OrderStatus, Plan, Product, Profile, StockMode, Store } from '@/lib/types';
 import { Empty, ErrorBox, Img, Loader, Modal, ModalHead, StatCard } from '../ui';
-import { ProductCard } from '../Catalog';
+import { ProductCard, StoreLook } from '../Catalog';
 import { removeImages, uploadToImages } from '@/lib/upload';
 import { promoEnd, promoUntilLabel } from '@/lib/promo';
 import { RouteLink } from '../RouteLink';
@@ -862,14 +862,12 @@ export function StoreSettings({ store, part, onSaved }: { store: Store; part: Se
       </section>}
 
       {part === 'rasm' && <section className="card col g-3 set-sec">
-        <ImagePicker label="Muqova (16:7)" hint="Bosh sahifada do‘koningiz rasmi" ratio="16 / 7" value={f.banner_url} fallback={storeArt(f.name, f.category)}
+        <ImagePicker label="Do‘kon rasmi" hint="Eng chiroyli taomingiz, zal yoki peshtaxta" ratio="2 / 1" value={f.banner_url} fallback={storeArt(f.name, f.category)} tip="Suring va kattalashtiring. Ramkadagi rasm saytda aynan shunday chiqadi."
           upload={(file) => track(uploadToImages(store.id, file, 'banner'))} onChange={(url) => setF((x) => ({ ...x, banner_url: url }))} />
-        <div className="grid-2">
-          <div className="logo-pick"><ImagePicker label="Logo (1:1)" hint="Ixtiyoriy" ratio="1 / 1" value={f.logo_url} fallback={storeArt(f.name, f.category)}
-            upload={(file) => track(uploadToImages(store.id, file, 'logo'))} onChange={(url) => setF((x) => ({ ...x, logo_url: url }))} /></div>
-          <ImagePicker label="Do‘kon kirish surati (4:3)" hint="Kirish eshigi va peshlavha — do‘kon sahifasida hamma ko‘radi" ratio="4 / 3" value={f.storefront_url} fallback={storeArt(f.name, f.category)}
-            upload={(file) => track(uploadToImages(store.id, file, 'storefront'))} onChange={(url) => setF((x) => ({ ...x, storefront_url: url }))} />
-        </div>
+        <div className="logo-row"><div className="logo-pick"><ImagePicker label="Logo" hint="" ratio="1 / 1" value={f.logo_url} fallback={storeArt(f.name, f.category)}
+          upload={(file) => track(uploadToImages(store.id, file, 'logo'))} onChange={(url) => setF((x) => ({ ...x, logo_url: url }))} /></div><p className="hint">Logongiz bo‘lmasa, qo‘ymang: sayt do‘kon nomidan chiroyli belgi yasab beradi.</p></div>
+        <div className="col g-2"><span className="field-label" style={{ marginBottom: 0 }}>Mijozga shunday ko‘rinadi</span>
+          <div className="card sb look"><StoreLook s={f} tag="Ochiq" line="Yetkazish narxi" rating="Yangi" /></div></div>
       </section>}
 
       {part === 'manzil' && <section className="card col g-3 set-sec">

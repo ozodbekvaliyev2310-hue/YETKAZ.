@@ -23,6 +23,7 @@ import type { Store } from '@/lib/types';
 import { ErrorBox, Loader, Modal, ModalHead } from '@/components/ui';
 import { PhoneInput } from '@/components/PhoneInput';
 import { ImagePicker } from '@/components/ImagePicker';
+import { StoreLook } from '@/components/Catalog';
 import { makePassword, passPack } from '@/lib/pass-pack';
 import { needsPassword } from '@/components/panel/OwnerPassword';
 import { DeliveryEditor, LocationPicker, type DeliveryValue, type LocValue } from '@/components/StoreForm';
@@ -299,8 +300,7 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
       const se = scheduleError(schedule); if (se) return se;
     }
     if (step === 3) {
-      if (!f.banner) return 'Muqova suratini yuklang — bosh sahifada do‘koningiz rasmi bo‘ladi';
-      if (!f.storefront) return 'Do‘kon kirish suratini yuklang — mijozlar va kuryer do‘konni shu bilan topadi';
+      if (!f.banner) return 'Do‘kon rasmini yuklang: bosh sahifada shu chiqadi';
     }
     if (step === 4) { const de = deliveryProblem(f.dl, districts, true); if (de) return de; }
     if (step === 5) {
@@ -425,13 +425,12 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
   );
   else if (step === 3) body = (
     <div className="col g-4">
-      <p className="hint">Rasmni tanlaganda joylash oynasi ochiladi: suring, kattalashtiring, “Tayyor”ni bosing. Ramkada ko‘ringani saytda chiqadi.</p>
-      <ImagePicker label="Muqova surati *" hint="Eng chiroyli taomingiz yoki zal. Bosh sahifada ko‘rinadi" ratio="16 / 7" value={f.banner} fallback={svgFallback('Muqova')}
+      <ImagePicker label="Do‘kon rasmi *" hint="Eng chiroyli taomingiz, zal yoki peshtaxta" ratio="2 / 1" value={f.banner} fallback={svgFallback('Do‘kon rasmi')} tip="Suring va kattalashtiring. Ramkadagi rasm saytda aynan shunday chiqadi."
         upload={(file) => track(uploadToImages(appFolder, file, 'banner'))} onChange={(banner) => set({ banner })} />
-      <ImagePicker label="Do‘kon kirish surati *" hint="Kirish eshigi va peshlavha. Kuryer va mijoz shu bilan topadi." ratio="4 / 3" value={f.storefront} fallback={svgFallback('Kirish surati')}
-        upload={(file) => track(uploadToImages(appFolder, file, 'storefront'))} onChange={(storefront) => set({ storefront })} />
-      <div className="logo-pick" style={{ maxWidth: 220 }}><ImagePicker label="Logo (ixtiyoriy)" hint="Kvadrat" ratio="1 / 1" value={f.logo} fallback={svgFallback(f.name || 'Logo')}
-        upload={(file) => track(uploadToImages(appFolder, file, 'logo'))} onChange={(logo) => set({ logo })} /></div>
+      <div className="logo-row"><div className="logo-pick"><ImagePicker label="Logo" hint="" ratio="1 / 1" value={f.logo} fallback={svgFallback(f.name || 'Logo')}
+        upload={(file) => track(uploadToImages(appFolder, file, 'logo'))} onChange={(logo) => set({ logo })} /></div><p className="hint">Logongiz bo‘lmasa, qo‘ymang: sayt do‘kon nomidan chiroyli belgi yasab beradi.</p></div>
+      <div className="col g-2"><span className="field-label" style={{ marginBottom: 0 }}>Mijozga shunday ko‘rinadi</span>
+        <div className="card sb look"><StoreLook s={{ name: f.name || 'Do‘kon nomi', category: f.category, banner_url: f.banner, logo_url: f.logo }} tag="Ochiq" line="Yetkazish narxi" rating="Yangi" /></div></div>
     </div>
   );
 

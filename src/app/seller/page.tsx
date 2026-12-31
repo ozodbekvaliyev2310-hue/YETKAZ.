@@ -164,7 +164,7 @@ export default function SellerPage() {
       row('vaqt', 'clock', hoursLabel(store)),
       row('yetkaz', 'truck-delivery', areas.length ? tf('{0} ta tuman', areas.length) : store.delivery_fee === null ? 'Narx yozilmagan' : fmt(store.delivery_fee)),
       row('nom', 'edit', [store.name, prettyPhone(store.phone)].filter(Boolean).join(' • ')),
-      row('rasm', 'layout-grid', store.banner_url ? 'Muqova, logo, menyu ko‘rinishi' : 'Muqova rasmi yo‘q'),
+      row('rasm', 'layout-grid', store.banner_url ? 'Do‘kon rasmi, logo, menyu ko‘rinishi' : 'Do‘kon rasmi yo‘q'),
       row('manzil', 'map-pin', [store.district, store.mfy].filter(Boolean).join(', ')),
     ] },
     ...(isOwner ? [{ title: 'Bonus', rows: [row('dost', 'discount', '2 ta do‘kon olib keling')] }] : []),

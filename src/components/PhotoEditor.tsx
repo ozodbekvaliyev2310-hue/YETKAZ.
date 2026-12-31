@@ -43,6 +43,35 @@ function softCopy(img: HTMLImageElement, nat: { w: number; h: number }, rot: num
   return c;
 }
 
+/** Rasmning buralgan nusxasi (chetlarini o'lchash va davom ettirish uchun) */
+function turned(img: HTMLImageElement, nat: { w: number; h: number }, rot: number, max: number): HTMLCanvasElement {
+  const s = rot % 2 ? { w: nat.h, h: nat.w } : nat, k = Math.min(1, max / Math.max(s.w, s.h));
+  const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(s.w * k)); c.height = Math.max(1, Math.round(s.h * k));
+  const g = c.getContext('2d'); if (!g) return c;
+  g.fillStyle = '#FFFFFF'; g.fillRect(0, 0, c.width, c.height); g.imageSmoothingQuality = 'high';
+  g.translate(c.width / 2, c.height / 2); g.rotate((rot * Math.PI) / 2); g.scale(k, k); g.drawImage(img, -nat.w / 2, -nat.h / 2, nat.w, nat.h);
+  return c;
+}
+/** Chetlari tekis rangmi (logotip, oq fonli rasm). Shunda fonini davom ettirsa bo'ladi: rasm qirqilmaydi, chok ko'rinmaydi */
+function plainEdge(img: HTMLImageElement, nat: { w: number; h: number }, rot: number, ratio: number): boolean {
+  const c = turned(img, nat, rot, 48), g = c.getContext('2d'), w = c.width, h = c.height; if (!g || w < 8 || h < 8) return false;
+  const d = g.getImageData(0, 0, w, h).data, side = w / h < ratio, n = side ? h : w, m = side ? w : h;
+  const px = (deep: number, i: number, far: boolean) => { const a = far ? m - 1 - deep : deep, j = side ? (i * w + a) * 4 : (a * w + i) * 4; return [d[j], d[j + 1], d[j + 2]]; };
+  const gap = (a: number[], b: number[]) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]), Math.abs(a[2] - b[2]));
+  for (const far of [false, true]) {
+    let bad = 0;
+    for (let i = 0; i < n; i++) if (gap(px(0, i, far), px(2, i, far)) > 16 || (i && gap(px(0, i, far), px(0, i - 1, far)) > 16)) bad++;
+    if (bad > n * 0.04) return false;
+  }
+  return true;
+}
+/** Bo'sh qolgan joyga rasmning eng chetidagi rangi davom etadi */
+function paintEdges(g: CanvasRenderingContext2D, W: number, H: number, src: HTMLCanvasElement, r: { x: number; y: number; w: number; h: number }) {
+  const { width: sw, height: sh } = src;
+  if (r.x > 0) { g.drawImage(src, 0, 0, 1, sh, 0, r.y, r.x + 1, r.h); g.drawImage(src, sw - 1, 0, 1, sh, r.x + r.w - 1, r.y, W - r.x - r.w + 1, r.h); }
+  if (r.y > 0) { g.drawImage(src, 0, 0, sw, 1, r.x, 0, r.w, r.y + 1); g.drawImage(src, 0, sh - 1, sw, 1, r.x, r.y + r.h - 1, r.w, H - r.y - r.h + 1); }
+}
+
 interface View { z: number; x: number; y: number; rot: number }
 const MAX = 4; // eng ko'pi bilan 4 marta kattalashadi
 
@@ -81,10 +110,12 @@ function Editor({ job }: { job: Job }) {
     return () => ro.disconnect();
   }, []);
 
-  const soft = !(job.ratio === 1 && !job.sharp); // logo va profil rasmida emas: ular oq fonda toza ko'rinadi
+  const wide = job.ratio > 1.4; // do'kon rasmi: fotosurat ramkani doim to'ldiradi, logotip esa butun turadi va foni davom etadi
+  const [plain, setPlain] = useState(false);
+  const soft = !wide && !(job.ratio === 1 && !job.sharp); // logo va profil rasmida emas: ular oq fonda toza ko'rinadi
   const size = (rot: number) => (nat ? (rot % 2 ? { w: nat.h, h: nat.w } : nat) : { w: 1, h: 1 });
   const cover = (rot: number) => { const s = size(rot); return Math.max(1 / s.w, 1 / job.ratio / s.h); }; // ramka eni = 1
-  const minZ = (rot: number) => { const s = size(rot); return Math.min(1 / s.w, 1 / job.ratio / s.h) / cover(rot); };
+  const minZ = (rot: number) => { if (wide && !plain) return 1; const s = size(rot); return Math.min(1 / s.w, 1 / job.ratio / s.h) / cover(rot); };
   /** Rasm ramkadan katta bo'lsa — bo'sh joy qolmaydi; kichik bo'lsa — o'rtada turadi */
   const fit = (n: View): View => {
     const s = size(n.rot), z = Math.min(MAX, Math.max(minZ(n.rot), n.z)), k = cover(n.rot) * z;
@@ -140,6 +171,7 @@ function Editor({ job }: { job: Job }) {
         const a = softCopy(img.current, nat, v.rot, job.ratio), b = document.createElement('canvas'); b.width = 96; b.height = Math.max(1, Math.round(96 / job.ratio));
         const m = b.getContext('2d'); if (m) { m.imageSmoothingQuality = 'high'; m.drawImage(a, 0, 0, b.width, b.height); g.drawImage(b, 0, 0, W, H); }
       }
+      if (wide && plain) paintEdges(g, W, H, turned(img.current, nat, v.rot, 2160), place(W));
       g.translate(W / 2 + v.x * W, H / 2 + v.y * W); g.rotate((v.rot * Math.PI) / 2); g.scale(k * W, k * W);
       g.drawImage(img.current, -nat.w / 2, -nat.h / 2, nat.w, nat.h);
       const b = await new Promise<Blob | null>((r) => c.toBlob(r, 'image/jpeg', 0.96));
@@ -149,6 +181,20 @@ function Editor({ job }: { job: Job }) {
     } catch (e) { setBusy(false); setErr((e as Error).message || 'Rasmni saqlab bo‘lmadi'); }
   };
 
+  // Keng rasm: chetlari tekis bo'lsa butunligicha qo'yiladi
+  useLayoutEffect(() => {
+    if (!wide || !nat || !img.current) return;
+    let p = false; try { p = plainEdge(img.current, nat, v.rot, job.ratio); } catch { /* o'lchab bo'lmadi: to'ldirib turadi */ }
+    setPlain(p); const s = v.rot % 2 ? { w: nat.h, h: nat.w } : nat;
+    setV((o) => ({ ...o, x: 0, y: 0, z: p ? Math.min(1 / s.w, 1 / job.ratio / s.h) / Math.max(1 / s.w, 1 / job.ratio / s.h) : 1 }));
+  }, [wide, nat, v.rot, job.ratio]);
+  const edge = useRef<HTMLCanvasElement>(null);
+  const place = (W: number) => { const s = size(v.rot), k = cover(v.rot) * v.z * W, w = s.w * k, h = s.h * k; return { x: (W - w) / 2 + v.x * W, y: (W / job.ratio - h) / 2 + v.y * W, w, h }; };
+  useEffect(() => {
+    const c = edge.current; if (!c || !wide || !plain || !nat || !img.current || !box.w) return;
+    c.width = Math.round(box.w * 2); c.height = Math.round((box.w * 2) / job.ratio);
+    const g = c.getContext('2d'); if (g) paintEdges(g, c.width, c.height, turned(img.current, nat, v.rot, 1200), place(c.width));
+  }); // eslint-disable-line react-hooks/exhaustive-deps
   const [back, setBack] = useState('');
   useEffect(() => { if (soft && nat && img.current) try { setBack(softCopy(img.current, nat, v.rot, job.ratio).toDataURL()); } catch { /* oq qoladi */ } }, [soft, nat, v.rot, job.ratio]);
   const px = nat ? cover(v.rot) * v.z * box.w : 0;
@@ -163,6 +209,7 @@ function Editor({ job }: { job: Job }) {
           onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onLostPointerCapture={up}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           {back && v.z < 0.999 && <img className="pe-fill" src={back} alt="" draggable={false} />}
+          {wide && plain && <canvas ref={edge} className="pe-edge" aria-hidden="true" />}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img ref={img} src={on && oq ? oq : job.url} alt="" draggable={false} onLoad={(e) => setNat({ w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })}
             style={nat ? { width: nat.w * px, height: nat.h * px, left: box.w / 2 + v.x * box.w, top: box.h / 2 + v.y * box.w, transform: 'translate(-50%, -50%) rotate(' + v.rot * 90 + 'deg)' } : { opacity: 0 }} />

@@ -19,7 +19,7 @@ import { clearGoing, takeGoing } from '@/components/StoreLink';
 import type { Product, Store } from '@/lib/types';
 import { panelHere } from '@/lib/panels';
 import { StoreDoor } from '@/components/StoreDoor';
-import { FavButton, ProductCard, QrModal, StorePhotos } from '@/components/Catalog';
+import { FavButton, ProductCard, QrModal, StoreLogo } from '@/components/Catalog';
 import { takeDraft, useDeadEnd, writeDraft } from '@/lib/resume';
 import { Empty, Img, Loader, Modal, ModalHead, SkProds } from '@/components/ui';
 import { LoyaltyNote, useLoyalty } from '@/components/Loyalty';
@@ -225,12 +225,10 @@ function StoreInner() {
     <div className="col g-5">
       {/* Egasi tanlagan A ko'rinish (30-dekabr): do'kon ma'lumoti ixcham, menyu birinchi ekranda */}
       <section className="card rs-top">
-        {(store.banner_url || store.storefront_url) && <button type="button" className="rs-photos" onClick={() => setPics(true)} aria-label="Do‘kon rasmlari"><StorePhotos s={store} eager /></button>}
+        {(store.banner_url || store.storefront_url) && <button type="button" className="rs-photos" onClick={() => setPics(true)} aria-label="Do‘kon rasmlari"><Img small eager src={store.banner_url || store.storefront_url} alt="" fallback={storeArt(store.name, store.category)} /></button>}
         <div className="rs-id">
           <Link href="/" className="cover-back" aria-label="Orqaga"><TIcon name="chevron-left" size={22} sw={2.2} /></Link>
-          {store.logo_url
-            ? <Img src={store.logo_url} alt="" fallback={storeArt(store.name, store.category)} className="rs-logo" />
-            : <span className="rs-logo">{monogram(store.name)}</span>}
+          <StoreLogo s={store} className="rs-logo" />
           <div className="rs-name">
             <h1>{store.name}</h1>
             <p className="rs-state"><b className={open ? 'on' : 'off'}>{open ? tf('Ochiq • {0}', todayHours(store)) : nextOpenLabel(store)}</b>

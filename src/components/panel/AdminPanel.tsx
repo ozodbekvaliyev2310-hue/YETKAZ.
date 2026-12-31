@@ -155,8 +155,8 @@ function StoreReview({ s, regionName, onClose, onApprove, canEdit }: { s: StoreR
       <div className="col g-4">
         <ModalHead title={s.name} sub={s.category + ' • ' + (s.status === 'PENDING' ? 'ariza' : s.status === 'APPROVED' ? 'faol' : 'bloklangan')} onClose={onClose} />
         <div className="review-photos">
-          <figure><Img src={s.banner_url} alt="Muqova" fallback={svgFallback('Muqova yo‘q')} /><figcaption>Muqova</figcaption></figure>
-          <figure><Img src={s.storefront_url} alt="Tashqi ko‘rinish" fallback={svgFallback('Surat yo‘q')} /><figcaption>Do‘kon kirish surati</figcaption></figure>
+          <figure><Img src={s.banner_url} alt="Do‘kon rasmi" fallback={svgFallback('Rasm yo‘q')} /><figcaption>Do‘kon rasmi</figcaption></figure>
+          {s.storefront_url && <figure><Img src={s.storefront_url} alt="Tashqi ko‘rinish" fallback={svgFallback('Surat yo‘q')} /><figcaption>Do‘kon kirish surati</figcaption></figure>}
         </div>
         <div className="review">
           <div><span>Egasi</span><strong>{s.owner?.full_name} • {ownerPhone(s)}</strong></div>
@@ -360,7 +360,7 @@ export function StoreApplications({ onChange }: { onChange?: () => void }) {
               <li><span>Manzil</span><strong>{[reg, s.district, s.mfy, s.address].filter(Boolean).join(', ')}{s.landmark ? ' (' + s.landmark + ')' : ''}</strong></li>
               <li><span>Ish vaqti</span><strong>{hoursLabel(s)}</strong></li>
               <li><span>Yetkazish</span><strong>{areasLabel(s, districts)}{s.free_from ? ' • ' + freeLabel(s) : ''}{s.min_order ? tf(' • min. {0}', fmt(s.min_order)) : ''}</strong></li>
-              <li><span>Suratlar</span><strong>{tj('Kirish surati va muqova — {0}', <button type="button" className="link-btn" onClick={() => setView(s)}>ko‘rish</button>)}</strong></li>
+              <li><span>Suratlar</span><strong>{tj('Do‘kon rasmi va logo — {0}', <button type="button" className="link-btn" onClick={() => setView(s)}>ko‘rish</button>)}</strong></li>
               <li><span>Tasdiq</span><strong>Ma’lumotlar to‘g‘riligini tasdiqlagan ✓</strong></li>
             </ol>
             <div className="app-acts">

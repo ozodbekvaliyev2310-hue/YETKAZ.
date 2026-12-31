@@ -10,7 +10,7 @@ export type ImageKind = 'product' | 'banner' | 'avatar' | 'logo' | 'storefront' 
  */
 const SPEC: Record<ImageKind, { ratio: number | null; maxW: number; maxBytes: number }> = {
   product: { ratio: 1, maxW: 1080, maxBytes: 170 * 1024 },       // 1:1 kvadrat
-  banner: { ratio: 16 / 7, maxW: 1600, maxBytes: 240 * 1024 },   // do'kon muqovasi
+  banner: { ratio: 2, maxW: 1600, maxBytes: 260 * 1024 },        // do'kon rasmi (073): karta, do'kon sahifasi va ramka bir xil 2:1, hech joyda qirqilmaydi
   avatar: { ratio: 1, maxW: 320, maxBytes: 40 * 1024 },
   logo: { ratio: 1, maxW: 480, maxBytes: 50 * 1024 },
   storefront: { ratio: 4 / 3, maxW: 1280, maxBytes: 200 * 1024 }, // do‘konning tashqi ko'rinishi

@@ -6,7 +6,7 @@ import { tf, tj } from '@/lib/i18n';
 import Link from 'next/link';
 import { useEffect, useState, useRef } from 'react';
 import { useApp } from '@/lib/app';
-import { deliveryQuote, districtIdOf, fmt, monogram, nextOpenLabel, prettyPhone, siteUrl, storeOpenNow } from '@/lib/format';
+import { deliveryQuote, districtIdOf, fmt, monogram, nextOpenLabel, prettyPhone, siteUrl, storeOpenNow, svgFallback } from '@/lib/format';
 import { TIcon } from './Icons';
 import { StoreLink } from './StoreLink';
 import { productArt, storeArt } from '@/lib/art';
@@ -33,15 +33,30 @@ export function FavButton({ s, className = '' }: { s: Pick<Store, 'id' | 'name'>
   );
 }
 
-/** Do'konning rasmlari yonma-yon: muqova va kirish surati. Egasi ariza yoki sozlamada qo'ygan rasmning o'zi (31-dekabr) */
-export function StorePhotos({ s, eager }: { s: Store; eager?: boolean }) {
-  const art = storeArt(s.name, s.category);
-  const two = [s.banner_url, s.storefront_url].filter(Boolean) as string[];
-  const list = two.length ? two : [s.logo_url || art];
-  return <div className={'sp' + (list.length > 1 ? ' two' : '')}>{list.map((u) => <Img key={u} small eager={eager} src={u} alt="" fallback={art} />)}</div>;
+/** Do'kon logotipi. Yuklanmagan bo'lsa nomining bosh harflaridan belgi yasaladi: rangi nomga bog'langan, har safar bir xil (073) */
+export function StoreLogo({ s, className = '' }: { s: Pick<Store, 'name' | 'logo_url'>; className?: string }) {
+  if (s.logo_url) return <Img small src={s.logo_url} alt="" fallback={svgFallback(monogram(s.name))} className={'slogo ' + className} />;
+  let n = 0; for (const ch of s.name) n = (n * 31 + (ch.codePointAt(0) || 0)) % 997;
+  return <span className={'slogo c' + (n % 6) + ' ' + className} data-raw="" aria-hidden="true">{monogram(s.name)}</span>;
+}
+/** Kartaning ko'rinishi: bosh sahifada ham, ariza va sozlamadagi “Mijozga shunday ko'rinadi”da ham bitta (073, egasi tanlagan A) */
+export function StoreLook({ s, tag, off, line, rating, eager }: { s: Pick<Store, 'name' | 'logo_url' | 'banner_url' | 'category'> & { storefront_url?: string | null }; tag: string; off?: boolean; line: React.ReactNode; rating: string; eager?: boolean }) {
+  return (
+    <>
+      <div className="sb-img">
+        <Img small eager={eager} src={s.banner_url || s.storefront_url} alt="" fallback={storeArt(s.name, s.category)} />
+        <span className={'sb-tag' + (off ? ' off' : '')}>{tag}</span>
+      </div>
+      <div className="sb-body">
+        <StoreLogo s={s} className="sb-logo" />
+        <div className="sb-name"><strong>{s.name}</strong><span className="truncate">{line}</span></div>
+        <span className="rating-pill tabular"><TIcon name="star" size={13} sw={2.2} />{rating}</span>
+      </div>
+    </>
+  );
 }
 
-/** Do'kon kartasi: rasmlari, logotipi va nomi. Mahsulotlari do'kon ichida (31-dekabr, egasi so'rovi) */
+/** Do'kon kartasi: rasmi, logotipi va nomi. Mahsulotlari do'kon ichida (31-dekabr, egasi so'rovi) */
 export function StoreCard({ s, eager }: { s: Store; eager?: boolean }) {
   const { location, districts } = useApp();
   const open = storeOpenNow(s);
@@ -50,24 +65,12 @@ export function StoreCard({ s, eager }: { s: Store; eager?: boolean }) {
   return (
     <article className={'card sb' + (open ? '' : ' sb-off')}>
       <StoreLink slug={s.slug} store={s} className="sb-link">
-        <div className="sb-img">
-          <StorePhotos s={s} eager={eager} />
-          <span className={'sb-tag' + (open ? '' : ' off')}>{open ? 'Ochiq' : nextOpenLabel(s)}</span>
-        </div>
-        <div className="sb-body">
-          <span className="sb-logo">{s.logo_url ? <Img small src={s.logo_url} alt="" fallback={storeArt(s.name, s.category)} /> : monogram(s.name)}</span>
-          <div className="sb-name">
-            <strong className="truncate">{s.name}</strong>
-            <span className="truncate">
-              {q.status !== 'ok' && s.pickup_enabled ? 'O‘zingiz olib ketasiz'
-                : q.status === 'off' ? <em>Yetkazish yoqilmagan</em>
-                  : q.status === 'outside' ? <em>{q.mfyMiss ? 'Mahallangizga yetkazmaydi' : 'Tumaningizga yetkazmaydi'}</em>
-                    : q.areaFee ? tf('Yetkazish {0}', fmt(q.areaFee)) : 'Bepul yetkazish'}
-              {open && s.real_minutes ? ' • ' + tf('~{0} daq', s.real_minutes) : null}
-            </span>
-          </div>
-          <span className="rating-pill tabular"><TIcon name="star" size={13} sw={2.2} />{s.rating_count ? (s.rating_sum / s.rating_count).toFixed(1) : 'Yangi'}</span>
-        </div>
+        <StoreLook s={s} eager={eager} tag={open ? 'Ochiq' : nextOpenLabel(s)} off={!open} rating={s.rating_count ? (s.rating_sum / s.rating_count).toFixed(1) : 'Yangi'} line={<>
+          {q.status !== 'ok' && s.pickup_enabled ? 'O‘zingiz olib ketasiz'
+            : q.status === 'off' ? <em>Yetkazish yoqilmagan</em>
+              : q.status === 'outside' ? <em>{q.mfyMiss ? 'Mahallangizga yetkazmaydi' : 'Tumaningizga yetkazmaydi'}</em>
+                : q.areaFee ? tf('Yetkazish {0}', fmt(q.areaFee)) : 'Bepul yetkazish'}
+          {open && s.real_minutes ? ' • ' + tf('~{0} daq', s.real_minutes) : null}</>} />
       </StoreLink>
       <FavButton s={s} className="sb-fav" />
     </article>

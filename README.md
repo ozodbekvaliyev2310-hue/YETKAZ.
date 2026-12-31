@@ -703,7 +703,7 @@ Arizada va Do‘kon sozlamalarida har tuman qatorida “Mahallani tanlash” bor
 
 ## 60. Video qo‘llanma
 - “Do‘kon ochish” (Tariflar) va “Do‘kon ochish” sahifalarida karta turadi (`components/GuideVideo.tsx`). Ixtiyoriy: bosilmaguncha video yuklanmaydi. Ichida 12 ta bo‘limga o‘tish tugmasi bor.
-- Fayl: `public/qollanma/dokon-ochish-7.mp4`. Almashtirilsa raqami oshiriladi (`-4`), `GuideVideo.tsx` da nom, uzunlik va bo‘lim soniyalari yangilanadi. Tarif narxi, sinov kuni yoki joylar soni o‘zgarsa, video ham eskiradi.
+- Fayl: `public/qollanma/dokon-ochish-8.mp4`. Almashtirilsa raqami oshiriladi (`-4`), `GuideVideo.tsx` da nom, uzunlik va bo‘lim soniyalari yangilanadi. Tarif narxi, sinov kuni yoki joylar soni o‘zgarsa, video ham eskiradi.
 - Ariza oynasida har bosqich endi tepasidan ochiladi.
 
 ## 61. Jonli sayt tekshiruvi (045)
@@ -964,3 +964,11 @@ Ariza yuborilgach (`/pricing/` va `/panel/`) “Ilovani o‘rnating: yopiq bo‘
 - Do‘kon kartasi (`StoreCard`): muqova va kirish surati yonma-yon, logotip nom yonida; mahsulot yo‘q. Do‘kon sahifasi tepasida ham shu rasmlar, bossa uchalasi katta ochiladi (`StorePhotos`).
 - Kuryeri botga ulanmagan do‘konda yangi zakaz xabarida ogohlantirish chiqadi (`order_courier_reached`).
 - Tuzatildi: do‘kondan ortga qaytganda ro‘yxat boshiga tushib qolardi; til almashganda sahifa eski joyga sakrardi.
+
+## 96. Do‘kon rasmi: bitta katta rasm va logo (073, 31-dekabr)
+- Do‘kon ochishda va Sozlamalarda 2 ta joy: “Do‘kon rasmi” (2:1, majburiy) va “Logo” (1:1, ixtiyoriy). Kirish surati so‘ralmaydi (`register_store`).
+- Logo bo‘lmasa sayt do‘kon nomining bosh harflaridan rangli belgi yasaydi (`StoreLogo`).
+- Yonma-yon ikkala joy tagida “Mijozga shunday ko‘rinadi”: bosh sahifadagi kartaning o‘zi (`StoreLook`).
+- Muharrir (`PhotoEditor`): surat ramkani to‘liq to‘ldiradi; logotip kabi bir xil fonli rasm kesilmaydi, foni davom ettiriladi. Xira chet yo‘q. Avval yuklangan rasmda xira chet rasmning o‘zida qolgan: qayta yuklansa yo‘qoladi.
+- Video qo‘llanma qayta olindi (`dokon-ochish-8.mp4`, 3:57).
+- Sinovlar: `rasm73.py` 23/23, `e2e.py` 49/49, `hack.py` 169/169.
