@@ -29,6 +29,9 @@ export function pickOf(p: Pick<Product, 'name' | 'price' | 'variants' | 'extras'
   };
 }
 
+/** Shundan katta narxda bir marta so'raladi: ortiqcha nol yozib yuborilmasin */
+export const BIG_PRICE = 5000000;
+
 export type OptRow = { name: string; price: string };
 export const toRows = (l?: Option[] | null): OptRow[] => (l || []).map((x) => ({ name: x.name, price: String(x.price) }));
 
@@ -38,6 +41,8 @@ export function readRows(rows: OptRow[], what: 'Porsiya' | 'Qo‘shimcha'): { li
   const list = rows.map((r) => ({ name: r.name.trim().replace(/\s+/g, ' '), price: r.price.trim() === '' ? NaN : Math.round(Number(r.price)) })).filter((r) => r.name || !Number.isNaN(r.price));
   const bad = (err: string) => ({ list, err });
   if (list.some((r) => !r.name)) return bad(tf('{0} nomini yozing', what));
+  // Nom o'rniga narx yozib qo'yilsa mijoz “50000 — 500 000 so‘m”ni ko'radi
+  const num = list.find((r) => /^\d{4,}$/.test(r.name.replace(/[\s.,']/g, '').replace(/(so.?m|sum|сум)$/i, ''))); if (num) return bad(tf(what === 'Porsiya' ? '“{0}” — bu narx-ku. Nomiga Kichik, Katta deb yozing, narxini yonidagi katakka' : '“{0}” — bu narx-ku. Nomiga Pishloq, Sous deb yozing, narxini yonidagi katakka', num.name));
   const np = list.find((r) => !(r.price >= low && r.price <= 100000000)); if (np) return bad(tf('{0} “{1}”: narxini yozing', what, np.name));
   if (new Set(list.map((r) => r.name.toLowerCase())).size !== list.length) return bad(tf('{0} nomi takrorlangan', what));
   if (list.length && list.length < min) return bad('Porsiya kamida 2 ta bo‘lsin. Bitta bo‘lsa, oddiy narx yozing');

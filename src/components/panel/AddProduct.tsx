@@ -13,6 +13,7 @@ import { removeImages, uploadToImages } from '@/lib/upload';
 import type { StockMode, Store } from '@/lib/types';
 import { Modal, ModalHead } from '../ui';
 import { TIcon } from '../Icons';
+import { BIG_PRICE } from '@/lib/options';
 import { MoneyInput } from '../MoneyInput';
 import { PhotoSlots } from '../PhotoSlots';
 import { ProductCard } from '../Catalog';
@@ -24,7 +25,7 @@ export const addKey = (store: string) => 'joylash_' + store;
 /** Mahsulot joylash (067): har safar bitta savol. Orqaga qaytilsa yozgani joyida, chala mahsulot saqlanmaydi */
 export function AddProduct({ store, base, shop, onClose, onSaved }: { store: Store; base: string[]; shop: boolean; onClose: () => void; onSaved: () => void }) {
   const { toast, ask } = useApp();
-  const fresh = () => ({ id: uuid(), photos: [] as string[], name: '', cat: '', price: null as number | null, mode: 'CHEKSIZ' as StockMode, stock: '' });
+  const fresh = () => ({ id: uuid(), photos: [] as string[], name: '', info: '', cat: '', price: null as number | null, mode: 'CHEKSIZ' as StockMode, stock: '' });
   const dk = addKey(store.id);
   const [back] = useState(() => takeDraft<{ f: ReturnType<typeof fresh>; n: number; files: string[] }>(dk)); // sahifa yangilanib ketsa ham davom etadi
   const [f, setF] = useState(back?.f || fresh());
@@ -43,10 +44,11 @@ export function AddProduct({ store, base, shop, onClose, onSaved }: { store: Sto
   };
   const guess = guessSection(f.name, base), cat = f.cat || guess, here = groupOf(cat);
   const go = (k: number) => { setErr(''); setN(k); };
-  const next = () => {
+  const next = async () => {
     if (n === 0 && photoBusy) return;
     if (n === 1 && f.name.trim().length < 2) { setErr('Nomini yozing'); return; }
     if (n === 3 && !(f.price && f.price > 0)) { setErr('Narxini yozing'); return; }
+    if (n === 3 && f.price! > BIG_PRICE && !(await ask(tf('Narxi {0}. To‘g‘rimi?', fmt(f.price!)), 'Ha, to‘g‘ri'))) return;
     if (n < 4) go(n + 1); else save();
   };
   const save = async () => {
@@ -55,7 +57,7 @@ export function AddProduct({ store, base, shop, onClose, onSaved }: { store: Sto
     if (saving.current) return;
     saving.current = true; setBusy(true);
     const { error } = await supabase.from('products').insert({
-      id: f.id, store_id: store.id, name: f.name.trim(), category: cat, unit: shop || here.key !== 'Taomlar' ? '1 dona' : '1 porsiya', description: '', price: f.price, old_price: null, popular: false, is_active: true,
+      id: f.id, store_id: store.id, name: f.name.trim(), category: cat, unit: shop || here.key !== 'Taomlar' ? '1 dona' : '1 porsiya', description: (f.info || '').trim(), price: f.price, old_price: null, popular: false, is_active: true,
       image_url: f.photos[0] || null, extra_images: f.photos.slice(1), prep_minutes: null, variants: [], extras: [],
       ...(f.mode === 'KUNLIK' ? { stock_mode: f.mode, daily_stock: stock } : f.mode === 'CHEKSIZ' ? { stock_mode: f.mode } : { stock_mode: f.mode, stock }),
     });
@@ -78,14 +80,15 @@ export function AddProduct({ store, base, shop, onClose, onSaved }: { store: Sto
           <ModalHead title={STEPS[n]} sub={tf('{0} / {1}', n + 1, STEPS.length)} onClose={close} />
           <div className="ap-bar" aria-hidden="true">{STEPS.map((s, i) => <i key={s} className={i <= n ? 'on' : ''} />)}</div>
           {n === 0 && <PhotoSlots value={f.photos} upload={upload} onBusy={setPhotoBusy} onChange={(fn) => setF((x) => ({ ...x, photos: fn(x.photos) }))} />}
-          {n === 1 && <input id="pf-name" className="input ap-in" autoFocus maxLength={120} value={f.name} placeholder={shop ? 'Masalan: Suv 1 litr' : 'Masalan: Osh'} aria-label="Nomi" onChange={(e) => { setErr(''); setF({ ...f, name: e.target.value }); }} />}
+          {n === 1 && <><input id="pf-name" className="input ap-in" autoFocus maxLength={120} value={f.name} placeholder={shop ? 'Masalan: Suv 1 litr' : 'Masalan: Osh'} aria-label="Nomi" onChange={(e) => { setErr(''); setF({ ...f, name: e.target.value }); }} />
+            <div><label className="field-label" htmlFor="pf-info">Ma’lumot (ixtiyoriy): mijozga ko‘rinadi</label><textarea id="pf-info" className="textarea" rows={3} maxLength={600} value={f.info || ''} placeholder={shop ? 'Masalan: gazsiz, 1 litr' : 'Masalan: mol go‘shti, no‘xat, mayiz. 400 g'} onChange={(e) => setF({ ...f, info: e.target.value })} /></div></>}
           {n === 2 && <div className="ap-cats" role="radiogroup" aria-label="Qaysi joyga">{pickGroups(shop).map((g) => (
             <button key={g.key} type="button" role="radio" aria-checked={here.key === g.key} className={'jt' + (here.key === g.key ? ' on' : '')} onClick={() => { setF({ ...f, cat: groupOf(guess).key === g.key ? guess : g.cats[0] }); go(3); }}><TIcon name={g.icon} size={30} sw={1.7} /><span>{g.key}</span></button>))}</div>}
           {n === 3 && <><MoneyInput id="pf-price" label="Narxi, so‘m" placeholder="Masalan: 12 000" value={f.price} onChange={(price) => { setErr(''); setF((x) => ({ ...x, price })); }} />
             {!!store.sale_pct && !!f.price && <p className="hint">{tj('Chegirma {0}% yoqilgan: mijozga {1} bo‘lib chiqadi.', store.sale_pct, <strong className="tabular">{fmt(ten)}</strong>)}</p>}</>}
           {n === 4 && <><StockPick id="pf-stock" mode={f.mode} value={f.stock} shop={shop} onChange={(mode, stock) => { setErr(''); setF({ ...f, mode, stock }); }} />
             <div className="pf-view"><span className="field-label">Mijozga shunday ko‘rinadi</span><div className="pf-view-b"><ProductCard demo storeName={store.name} layout="B" p={{
-              id: 'namuna', store_id: store.id, category: cat, name: f.name.trim(), unit: '', description: '', price: ten, old_price: store.sale_pct ? f.price : null, stock: f.mode === 'CHEKSIZ' ? 9999 : Math.max(1, Number(f.stock) || 1), popular: false, is_active: true, image_url: f.photos[0] || null, extra_images: f.photos.slice(1), prep_minutes: null, created_at: '' }} /></div></div></>}
+              id: 'namuna', store_id: store.id, category: cat, name: f.name.trim(), unit: '', description: (f.info || '').trim(), price: ten, old_price: store.sale_pct ? f.price : null, stock: f.mode === 'CHEKSIZ' ? 9999 : Math.max(1, Number(f.stock) || 1), popular: false, is_active: true, image_url: f.photos[0] || null, extra_images: f.photos.slice(1), prep_minutes: null, created_at: '' }} /></div></div></>}
           <div className="op-err" aria-live="polite">{err}</div>
           <div className="grid-2 pf-2 ap-acts">
             <button type="button" className="btn btn-outline" disabled={busy} onClick={() => (n ? go(n - 1) : close())}>{n ? 'Orqaga' : 'Bekor'}</button>

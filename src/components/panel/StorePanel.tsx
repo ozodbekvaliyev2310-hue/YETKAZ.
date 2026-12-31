@@ -31,7 +31,7 @@ import { spentParts, stuckMinutes } from '@/lib/stuck';
 import { PREP_CHOICES, PREP_ERR, photosOf, prepLabel, prepOf, readPrep } from '@/lib/prep';
 import { PairsEditor } from './PairsEditor';
 import { OptionRows } from '../OptionRows';
-import { priceText, readRows, toRows, type OptRow } from '@/lib/options';
+import { BIG_PRICE, priceText, readRows, toRows, type OptRow } from '@/lib/options';
 import { guessSection, productArt, storeArt } from '@/lib/art';
 import { ORDER_DONE } from '../OrderBell';
 import { getPaper, printTicket, setPaper, type Paper } from '@/lib/ticket';
@@ -360,7 +360,7 @@ export function ProductsAdmin({ store, plan, onStore }: { store: Store; plan?: P
   const [q, setQ] = useState('');
   const [quick, setQuick] = useState(false);
   const [adding, setAdding] = useState(() => !!takeDraft(addKey(store.id)));
-  const [moreOpen, setMoreOpen] = useState(!!back?.form?.variants?.length); // “Yana” ochiqmi
+  const [moreOpen, setMoreOpen] = useState(true); // tahrirda hamma katak ochiq turadi (069: egasi tanladi), xohlasa yig'adi
   const [pending, setPending] = useState<string | null>(null);
   const [bad, setBad] = useState('');
   // Oynada yuklangan, lekin saqlanmagan rasmlar — bekor qilinsa ombordan o'chiriladi (ortiqcha fayl qolmaydi)
@@ -374,7 +374,7 @@ export function ProductsAdmin({ store, plan, onStore }: { store: Store; plan?: P
   useEffect(() => { if (form) writeDraft(dk, { form, uploads: uploads.current, orig: origImages.current }); else clearDraft(dk); }, [form, dk]);
   // Panelning boshqa bo'limiga o'tilsa ham saqlanmagan rasmlar omborda qolmaydi
   useEffect(() => () => { turn.current++; if (!saving.current) removeImages(uploads.current); uploads.current = []; clearDraft(dk); }, [dk]);
-  const openForm = (f: PForm) => { setMoreOpen(!!f.variants?.length); turn.current++; uploads.current = []; origImages.current = f.photos; setPhotoBusy(false); setForm({ ...f, costWas: f.cost, ...(f.id ? {} : { newId: uuid() }) }); };
+  const openForm = (f: PForm) => { setMoreOpen(true); turn.current++; uploads.current = []; origImages.current = f.photos; setPhotoBusy(false); setForm({ ...f, costWas: f.cost, ...(f.id ? {} : { newId: uuid() }) }); };
   const closeForm = () => { if (saving.current) return; turn.current++; removeImages(uploads.current); uploads.current = []; setForm(null); };
 
   const load = useCallback(async () => {
@@ -423,6 +423,8 @@ export function ProductsAdmin({ store, plan, onStore }: { store: Store; plan?: P
     if (form.mode === 'QOLDIQ' && (form.stock === '' || !(stock >= 0))) { setMoreOpen(true); toast('Zaxira 0 yoki ko‘p', 'error'); return; }
     if (old !== null && !(old > price)) { setMoreOpen(true); toast('Eski narx joriy narxdan katta bo‘lsin (yoki bo‘sh qoldiring)', 'error'); return; }
     if (!(cost >= 0)) { setMoreOpen(true); toast('Tannarx 0 yoki ko‘p bo‘lsin', 'error'); return; }
+    const top = Math.max(price, ...vs.list.map((x) => x.price));
+    if (top > BIG_PRICE && String(form.price) !== String(items?.find((p) => p.id === form.id)?.price) && !(await ask(tf('Narxi {0}. To‘g‘rimi?', fmt(top)), 'Ha, to‘g‘ri'))) return;
     const prep = readPrep(form.prep, form.prepOther);
     if (!prep.ok) { setMoreOpen(true); toast(PREP_ERR, 'error'); return; }
     setBusy(true); saving.current = true;
@@ -555,11 +557,12 @@ export function ProductsAdmin({ store, plan, onStore }: { store: Store; plan?: P
             <PhotoSlots wide={layout === 'A'} value={form.photos} upload={upload} onBusy={setPhotoBusy} onChange={(fn) => setForm((x) => (x ? { ...x, photos: fn(x.photos) } : x))} />
             <div><label className="field-label" htmlFor="pf-name">Nomi</label><input id="pf-name" className="input" maxLength={120} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></div>
             {form.variants?.length ? <p className="hint">Narxi porsiyalar bo‘yicha: pastda, “Yana” ichida.</p> : <div><label className="field-label" htmlFor="pf-price">Narxi, so‘m</label><MoneyInput id="pf-price" label="Narxi, so‘m" value={form.price === '' ? null : Number(form.price)} onChange={(v) => setForm({ ...form, price: v === null ? '' : String(v) })} /></div>}
+            <div><label className="field-label" htmlFor="pf-desc">Ma’lumot: tarkibi, og‘irligi (mijozga ko‘rinadi)</label><textarea id="pf-desc" className="textarea" rows={2} maxLength={600} placeholder="Masalan: mol go‘shti, no‘xat, mayiz. 400 g" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></div>
             <details className="pf-more" open={moreOpen} onToggle={(e) => setMoreOpen((e.target as HTMLDetailsElement).open)}>
               <summary>Yana: eski narx, porsiya, soni, bo‘lim, vaqt</summary>
               <div className="col g-3">
             {!form.variants?.length && <div><label className="field-label" htmlFor="pf-old">Eski narx (ixtiyoriy)</label><MoneyInput id="pf-old" label="Eski narx (ixtiyoriy)" value={form.old_price === '' ? null : Number(form.old_price)} onChange={(v) => setForm({ ...form, old_price: v === null ? '' : String(v) })} /></div>}
-            <OptionRows id="pf-variants" title="Porsiyalar (ixtiyoriy)" add="Porsiya qo‘shish" sample="Masalan: Kichik" max={6} rows={form.variants || []} onChange={(variants) => setForm({ ...form, variants })}
+            <OptionRows id="pf-variants" title="Porsiyalar (ixtiyoriy)" add="Porsiya qo‘shish" sample="Masalan: Kichik" sample2="Masalan: Katta" max={6} rows={form.variants || []} onChange={(variants) => setForm({ ...form, variants })}
               hint={form.variants?.length ? 'Mijoz bittasini tanlaydi. Menyuda eng arzoni ko‘rinadi. Zaxira hammasiga umumiy' : 'Kichik, katta kabi har xil narx bo‘lsa yozing: 2–6 ta'} />
             <OptionRows id="pf-extras" plus title="Qo‘shimchalar (ixtiyoriy)" add="Qo‘shimcha qo‘shish" sample="Masalan: Pishloq" max={15} rows={form.extras || []} onChange={(extras) => setForm({ ...form, extras })}
               hint="Pishloq, sous kabi. Narxi taom narxiga qo‘shiladi, 0 — bepul. 15 tagacha" />
@@ -580,7 +583,6 @@ export function ProductsAdmin({ store, plan, onStore }: { store: Store; plan?: P
                   <div><label className="field-label" htmlFor="pf-cost">Tannarx (mijozga ko‘rinmaydi)</label><MoneyInput id="pf-cost" label="Tannarx (mijozga ko‘rinmaydi)" value={form.cost === '' ? null : Number(form.cost)} onChange={(v) => setForm({ ...form, cost: v === null ? '' : String(v) })} /></div>
                   <div><label className="field-label" htmlFor="pf-unit">O‘lchov</label><input id="pf-unit" className="input" value={form.unit} onChange={(e) => setForm({ ...form, unit: e.target.value })} placeholder="1 porsiya / 0.5 L / 1 dona" /></div>
                 </div>
-                <div><label className="field-label" htmlFor="pf-desc">Tavsif</label><textarea id="pf-desc" className="textarea" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></div>
                 <div className="row g-4 wrap">
                   <label className="check-row">{tj('{0} Mijozga ko‘rinsin', <input type="checkbox" checked={form.is_active} onChange={(e) => setForm({ ...form, is_active: e.target.checked })} />)}</label>
                   <label className="check-row">{tj('{0} Ommabop', <input type="checkbox" checked={form.popular} onChange={(e) => setForm({ ...form, popular: e.target.checked })} />)}</label>
@@ -599,7 +601,7 @@ export function ProductsAdmin({ store, plan, onStore }: { store: Store; plan?: P
             </div>
               </div>
             </details>
-            <div className="grid-2 pf-2">
+            <div className="grid-2 pf-2 pf-save">
               <button type="button" className="btn btn-outline" onClick={closeForm}>Bekor</button>
               <button type="submit" className="btn btn-primary" disabled={busy || photoBusy}>{busy ? 'Saqlanmoqda...' : photoBusy ? 'Rasm yuklanmoqda...' : 'Saqlash'}</button>
             </div>

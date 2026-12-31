@@ -4,7 +4,7 @@ import { CARDS_MIN, QR_MIN, type QrKey } from '@/lib/rules';
 import { errText, supabase } from '@/lib/supabase';
 import { tf, tj } from '@/lib/i18n';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { useApp } from '@/lib/app';
 import { deliveryQuote, districtIdOf, fmt, freeLabel, monogram, nextOpenLabel, prettyPhone, siteUrl, storeOpenNow } from '@/lib/format';
 import { TIcon } from './Icons';
@@ -17,6 +17,7 @@ import type { Product, Store, StoreLayout } from '@/lib/types';
 import { WORD, drawMark, drawWord } from '@/lib/brand';
 import { copyText } from '@/lib/copy';
 import { Gallery } from './Gallery';
+import { flyToCart } from '@/lib/fly';
 import { Img, Modal, ModalHead, Stepper } from './ui';
 
 const qrLib = () => import('qrcode').then((m) => m.default); // faqat QR kerak bo'lganda yuklanadi
@@ -66,11 +67,13 @@ export function StoreCard({ s, eager }: { s: Store; eager?: boolean }) {
 }
 
 function useAdd() {
-  const { addToCart, toast } = useApp();
+  const { addToCart, toast, cart } = useApp();
   const [conflict, setConflict] = useState<{ p: Product; storeName: string; pick?: Picked; qty?: number } | null>(null);
   const add = (p: Product, storeName: string, force = false, pick?: Picked, qty?: number) => {
     const r = addToCart(p, storeName, force, pick, qty);
-    if (r === 'ok') toast(tf('{0} savatga qo‘shildi', ((pick && pickOf(p, pick)?.name) || p.name)), 'success', true);
+    if (r === 'ok') { // ketma-ket “+”da xabar ustma-ust chiqmaydi: rasm uchgani va soni yetadi
+      if (pick || !cart.some((i) => i.product_id === p.id)) toast(tf('{0} savatga qo‘shildi', ((pick && pickOf(p, pick)?.name) || p.name)), 'success', true);
+    }
     else if (r === 'nostock') toast(p.stock > 0 && !p.sold_out ? tf('Zaxirada jami {0} ta mavjud', p.stock) : 'Mahsulot tugagan', 'error');
     else setConflict({ p, storeName, pick, qty });
     return r;
@@ -97,8 +100,11 @@ function ConflictModal({ c, onClose, onConfirm }: { c: { p: Product; storeName: 
 /** layout: A — katta rasm (qatorda 1 ta), B — qatorda 2 ta. storePrep — do‘konning umumiy vaqti. demo — sotuvchi oynasidagi namuna (bosilmaydi) */
 export function ProductCard({ p, storeName, storePrep, layout, demo }: { p: Product; storeName: string; storePrep?: number | null; layout?: StoreLayout | null; demo?: boolean }) {
   const { cart, setQty } = useApp();
-  const { add, conflict, setConflict } = useAdd();
+  const { add: put, conflict, setConflict } = useAdd();
   const [open, setOpen] = useState(false);
+  const card = useRef<HTMLElement>(null);
+  // Qo'shilsa rasm savatga uchadi: oyna ochiq bo'lsa oynadagi rasm, bo'lmasa kartadagi
+  const add: typeof put = (...a) => { const img = document.querySelector('.modal .gal-big img') || card.current?.querySelector('img'), r = put(...a); if (r === 'ok') flyToCart(img); return r; };
   const opts = hasOptions(p); // tanlovli taom: tugma tanlash oynasini ochadi
   const inC = opts ? undefined : cart.find((i) => i.product_id === p.id);
   const picked = opts ? cart.reduce((n, i) => n + (i.product_id === p.id ? i.qty : 0), 0) : 0;
@@ -112,7 +118,7 @@ export function ProductCard({ p, storeName, storePrep, layout, demo }: { p: Prod
   const plus = () => { if (demo) return; if (opts) setOpen(true); else add(p, storeName); };
 
   return (
-    <article className={'card pc' + (big ? ' pc-big' : layout ? ' pc-b' : '')} style={{ opacity: out ? 0.6 : 1 }}>
+    <article ref={card} className={'card pc' + (big ? ' pc-big' : layout ? ' pc-b' : '')} style={{ opacity: out ? 0.6 : 1 }}>
       <Gallery small urls={urls} alt={p.name} fallback={fb} onOpen={show}>
         {pct > 0 && <span className="badge badge-red" style={{ position: 'absolute', top: 8, left: 8 }}>-{pct}%</span>}
         {!out && p.stock <= 5 && <span className="badge badge-amber tabular" style={{ position: 'absolute', bottom: 8, left: 8, fontSize: 10.5 }}>{tj('{0} ta qoldi', p.stock)}</span>}
@@ -125,6 +131,7 @@ export function ProductCard({ p, storeName, storePrep, layout, demo }: { p: Prod
         <div className="tabular"><span className="pc-price">{priceText(p)}</span>{p.old_price ? <span className="pc-old">{fmt(p.old_price)}</span> : null}</div>
         <button type="button" className="pc-name" onClick={show}>{p.name}</button>
         {(!layout || (p.unit && !/^1 (dona|porsiya)$/.test(p.unit))) && <div className="pc-meta truncate">{p.unit}{storeName && !layout ? ' • ' + storeName : ''}</div>}
+        {p.description && layout && <button type="button" className="pc-desc" onClick={show}>{p.description}</button>}
         {time && <div className="pc-time tabular"><TIcon name="clock" size={14} sw={2.2} />{time}</div>}
         {layout && !inC && <button type="button" className="btn btn-primary pc-buy" disabled={out} onClick={plus} aria-label={tf('{0} savatga qo‘shish', p.name)}>{out ? 'Tugadi' : opts ? (picked ? tf('Yana tanlash ({0})', picked) : 'Tanlash') : '+ Savatga'}</button>}
         {inC && (
@@ -140,7 +147,6 @@ export function ProductCard({ p, storeName, storePrep, layout, demo }: { p: Prod
               {pct > 0 && <span className="badge badge-red" style={{ position: 'absolute', top: 10, left: 10 }}>-{pct}%</span>}
             </Gallery>
           </div>
-          {p.description && <p style={{ fontSize: 13.5, color: 'var(--ink-2)' }}>{p.description}</p>}
           <div className="between">
             <div className="tabular">
               <strong style={{ fontSize: 22 }}>{priceText(p)}</strong>
@@ -150,6 +156,7 @@ export function ProductCard({ p, storeName, storePrep, layout, demo }: { p: Prod
             </div>
             <span className={'badge tabular ' + (!out ? 'badge-green' : 'badge-red')}>{out ? 'Tugadi' : p.stock_mode === 'CHEKSIZ' ? 'Sotuvda' : tf('Zaxirada: {0} ta', p.stock)}</span>
           </div>
+          {p.description && <p className="pd-info">{p.description}</p>}
           {opts && !out && <OptionPick p={p} left={p.stock - picked} onAdd={(v, n) => { if (add(p, storeName, false, v, n) !== 'nostock') setOpen(false); }} />}
           {/* Hali qo'shilmagan taomda asosiy tugma bitta — qo'shish; savatga o'tish qo'shilgandan keyin chiqadi */}
           {!opts && (inC ? (

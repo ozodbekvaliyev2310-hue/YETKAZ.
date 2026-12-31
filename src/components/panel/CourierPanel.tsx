@@ -5,7 +5,7 @@ import { OrderItems } from '@/components/OrderItems';
 import { useCallback, useEffect, useState } from 'react';
 import { useApp } from '@/lib/app';
 import { supabase, errText } from '@/lib/supabase';
-import { orderNo, PAY_LABEL, STATUS_LABEL, statusOf, dateTimeLabel, fmt, prettyPhone } from '@/lib/format';
+import { orderNo, PAY_LABEL, STATUS_LABEL, statusOf, dateTimeLabel, fmt, prettyPhone, tashkentDate } from '@/lib/format';
 import type { Order, OrderStatus, Profile, Store } from '@/lib/types';
 import { Empty, ErrorBox, Loader, Modal, ModalHead } from '../ui';
 import { TIcon } from '../Icons';
@@ -26,6 +26,7 @@ export function CourierPanel({ me, tab, setTab, onCounts }: { me: Profile; tab: 
   const [mine, setMine] = useState<Order[]>([]);
   const [history, setHistory] = useState<Order[]>([]);
   const [cash, setCash] = useState<{ orders: number; amount: number } | null>(null); // 064: topshirilmagan naqd
+  const [day, setDay] = useState<{ n: number; fee: number } | null>(null); // bugun yetkazgani
   const [calls, setCalls] = useState<number[]>([]); // yangi raqam: avval gaplashadi
   const [stores, setStores] = useState<Record<string, StoreInfo>>({});
 
@@ -39,6 +40,8 @@ export function CourierPanel({ me, tab, setTab, onCounts }: { me: Profile; tab: 
     setBad('');
     supabase.rpc('courier_need_calls').then(({ data, error }) => { if (!error) setCalls(((data as (number | string)[]) || []).map(Number)); });
     supabase.rpc('my_cash').then(({ data, error }) => { if (!error) setCash(data as { orders: number; amount: number }); });
+    supabase.from('orders').select('delivery_fee').eq('courier_id', me.id).eq('status', 'YETKAZILDI').gte('status_at', tashkentDate() + 'T00:00:00+05:00').limit(500)
+      .then(({ data, error }) => { if (!error) setDay({ n: data.length, fee: (data as { delivery_fee: number }[]).reduce((s, x) => s + x.delivery_fee, 0) }); });
     const f = (a.data as Order[]) || [], m = (b.data as Order[]) || [];
     setFree(f); setMine(m); if (!c.error) setHistory((c.data as Order[]) || []);
     const ids = Array.from(new Set([...f, ...m].map((o) => o.store_id)));
@@ -177,6 +180,7 @@ export function CourierPanel({ me, tab, setTab, onCounts }: { me: Profile; tab: 
   return (
     <div className="col g-3">
       {tab === 'free' && <PanelTour who="kuryer" />}
+      {day && (day.n > 0 || tab === 'history') && <section className="card day-box" aria-label="Bugun"><div><strong className="tabular">{day.n}</strong><span>bugun yetkazdingiz</span></div><div className="wide"><strong className="tabular">{fmt(day.fee)}</strong><span>yetkazish puli</span></div></section>}
       {tab !== 'free' && cash && cash.amount > 0 && <div className="card cb-mine"><span>Do‘konga topshirasiz (naqd)</span><strong className="tabular">{fmt(cash.amount)}</strong><small>{tj('{0} ta zakaz. Pulni bergach, do‘kon “Oldim”ni bosadi va bu summa nolga tushadi.', cash.orders)}</small></div>}
       {tab === 'free' && !free.length && <AlertSetup place="top" courier />}
 

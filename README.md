@@ -929,3 +929,10 @@ Ariza yuborilgach (`/pricing/` va `/panel/`) “Ilovani o‘rnating: yopiq bo‘
 
 ## 90. Oylik narx doim 199 000 (068, 31-dekabr)
 - 299 000, chizilgan narx va “birinchi 50 ta do‘kon” qoidasi olib tashlandi (`settings.launch_closed_at` to‘ldirildi, §85 dagi narx almashishi ishlamaydi). Narx faqat “7” → tarif narxlaridan o‘zgaradi. 2 ta do‘kon olib kelsa 1 oy bepul — qoldi.
+
+## 91. “+” animatsiyasi, sotuvchi ma’lumoti, 3 parol nusxasi (31-dekabr)
+- `src/lib/fly.ts`: savatga qo‘shilganda rasm savatga uchadi (harakat kamaytirilgan telefonda uchmaydi). Xabar faqat birinchi qo‘shishda chiqadi.
+- Sotuvchi “Ma’lumot”i (`products.description`) mahsulot joylashda ham, Tahrirda ham yoziladi, kartada va mahsulot oynasida ko‘rinadi. Tahrirda hamma katak ochiq, “Saqlash” pastda qotgan.
+- Porsiya yoki qo‘shimcha nomiga narx yozilsa saqlanmaydi (`readRows`), 5 mln dan katta narxda bir marta so‘raladi (`BIG_PRICE`).
+- `NewPasswords`: oldin ochilgan akkauntda “Yangi parol yaratish” bor, shunda nusxaga 3 ta panel ham paroli bilan tushadi.
+- Egasi panelida “Bugungi savdo” (`TodayBox`), kuryerda bugun yetkazgani va yetkazish puli.

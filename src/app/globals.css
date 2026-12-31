@@ -2365,3 +2365,17 @@ a.float-cart-inner { height: 80px; background: #0B5C36; color: #fff; padding: 0 
 /* YETKAZGO logotipi: telefonda bosh sahifada yozuvi bilan */
 .brand-mark svg { width: 100%; height: 100%; display: block; } .foot-brand .brand-word { margin-bottom: 4px; }
 @media (min-width: 375px) and (max-width: 420px) { .header.at-home .brand-word { display: block; width: 78px; height: 17px; } .header.at-home .area-pill { padding: 0 8px; } }
+
+/* 069 (31-dekabr): rasm savatga uchadi, sotuvchi ma'lumoti kartada, bugungi savdo */
+.fly-img { position: fixed; z-index: 400; object-fit: cover; border-radius: 20px; pointer-events: none; box-shadow: 0 10px 26px rgba(23, 33, 28, .24); }
+.pc-buy:active:not(:disabled), .stepper button:active { transform: scale(.93); } .pc-buy, .stepper button { transition: transform .12s ease, background var(--ease); }
+@keyframes st-pop { 0% { transform: scale(1.35); } 100% { transform: scale(1); } } .st-val { display: inline-block; animation: st-pop .2s ease-out; }
+.pc-desc { font-size: 13.5px; line-height: 1.4; color: var(--muted); text-align: left; padding: 0; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.pd-info { font-size: 15.5px; line-height: 1.5; color: var(--ink-2); white-space: pre-line; overflow-wrap: anywhere; }
+.or-head { font-size: 13.5px; font-weight: 700; color: var(--muted); } .or-head span { min-width: 0; }
+.pf-save { position: sticky; bottom: -22px; z-index: 3; margin: 0 -22px -22px; padding: 12px 22px calc(14px + env(safe-area-inset-bottom)); background: var(--surface); border-top: 1px solid var(--line); }
+.opt-foot .stepper { flex: none; } .opt-foot .btn { min-width: 0; padding: 0 10px; white-space: normal; line-height: 1.2; flex-wrap: wrap; gap: 0 8px; }
+@media (max-width: 860px) { .modal .textarea, .modal .input, .modal .select { font-size: 16px; } .modal .ap-in { font-size: 20px; } }
+.day-box { display: flex; align-items: center; gap: 18px; width: 100%; padding: 14px 16px; text-align: left; color: var(--ink); margin-bottom: 12px; } .col > .day-box { margin-bottom: 0; }
+.day-box > div, .day-box > .wide { display: flex; flex-direction: column; gap: 2px; min-width: 0; } .day-box > .wide { flex: 1; } .day-box strong { font-size: 24px; font-weight: 800; line-height: 1.2; color: var(--green-text); } .day-box span span, .day-box div span { font-size: 14px; color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { .st-val { animation: none; } }

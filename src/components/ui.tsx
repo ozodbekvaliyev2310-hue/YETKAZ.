@@ -166,7 +166,7 @@ export function Stepper({ qty, onMinus, onPlus, wide }: { qty: number; onMinus: 
   return (
     <div className="stepper" style={wide ? { height: 42, justifyContent: 'space-between', padding: '0 10px' } : undefined}>
       <button type="button" className="st-minus" onClick={onMinus} aria-label="Kamaytirish">−</button>
-      <span className="st-val tabular">{qty}{wide ? ' ta' : ''}</span>
+      <span key={qty} className="st-val tabular">{qty}{wide ? ' ta' : ''}</span>
       <button type="button" className="st-plus" onClick={onPlus} aria-label="Ko‘paytirish">+</button>
     </div>
   );

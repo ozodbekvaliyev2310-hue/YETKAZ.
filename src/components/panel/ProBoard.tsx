@@ -39,6 +39,24 @@ export function ProBoard() {
   );
 }
 
+/** Egasi panelining tepasida bugungi savdo (069). Bosilsa Tushum ochiladi */
+export function TodayBox({ onOpen }: { onOpen: () => void }) {
+  const [d, setD] = useState<Pro | null>(null);
+  useEffect(() => {
+    const f = () => { if (!document.hidden) supabase.rpc('store_pro', { p_days: 7 }).then(({ data, error }) => { if (!error) setD(data as Pro); }); };
+    f(); const t = setInterval(f, 60000); document.addEventListener('visibilitychange', f);
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', f); };
+  }, []);
+  const now = d?.days[d.days.length - 1], was = d?.days[d.days.length - 2];
+  if (!now) return null;
+  return (
+    <button type="button" className="card day-box" onClick={onOpen}>
+      <span className="wide"><span>Bugungi savdo</span><strong className="tabular">{fmt(now.revenue)}</strong><span className="tabular">{tf('{0} ta zakaz', now.orders)}{was ? ' • ' + tf('kecha {0}', fmt(was.revenue)) : ''}</span></span>
+      <TIcon name="chevron-right" size={20} sw={2.2} />
+    </button>
+  );
+}
+
 /** "YETKAZGO sizga nima berdi" (055): shu oydagi haqiqiy raqamlar, taxmin yo'q */
 export function ProMonth() {
   const [d, setD] = useState<{ orders: number; revenue: number; customers: number } | null>(null);

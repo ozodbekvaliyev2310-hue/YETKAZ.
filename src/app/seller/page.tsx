@@ -20,7 +20,7 @@ import { CashBoard } from '@/components/panel/CashBoard';
 import { PanelTour } from '@/components/panel/PanelTour';
 import { InviteShop } from '@/components/panel/InviteShop';
 import { AlertSetup, OwnerAlerts } from '@/components/panel/AlertSetup';
-import { ProBoard, ProMonth, Reviews } from '@/components/panel/ProBoard';
+import { ProBoard, ProMonth, TodayBox, Reviews } from '@/components/panel/ProBoard';
 import { panelInfo } from '@/lib/panels';
 import { NEW_COUNT, OPEN_ORDERS, SoundButton } from '@/components/OrderBell';
 import { PlatformPay } from '@/components/PlatformPay';
@@ -202,6 +202,7 @@ export default function SellerPage() {
       {section === nav[0].key && isOwner && <OwnerNotice storeId={store.id} />}
       {section === (boss ? 'orders' : nav[0].key) && <AlertSetup place="bar" onOpen={() => { setSection('xabar'); window.scrollTo({ top: 0 }); }} />}
       {section === 'orders' && (boss ? <OrdersBoard store={store} onNewCount={setNewCount} onSelf={() => { setSection('delivery'); window.scrollTo({ top: 0 }); }} /> : <KitchenBoard store={store} />)}
+      {section === 'store' && isOwner && store.status === 'APPROVED' && <TodayBox onOpen={() => { setSection('stats'); window.scrollTo({ top: 0 }); }} />}
       {section === 'store' && boss && store.status === 'APPROVED' && <FirstSteps store={store} onGo={(k) => { setSection(k); window.scrollTo({ top: 0 }); }} />}
       {section === 'products' && !boss && <ProductsAdmin store={store} plan={plan} onStore={loadStore} />}
       {section === 'delivery' && <><DeliveryBoard store={store} />{!isOwner && <CashBoard />}</>}

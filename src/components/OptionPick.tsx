@@ -1,6 +1,6 @@
 'use client';
 
-import { tf, tj } from '@/lib/i18n';
+import { tj } from '@/lib/i18n';
 import { useEffect, useState } from 'react';
 import { fmt } from '@/lib/format';
 import { pickOf, type Picked } from '@/lib/options';
@@ -40,7 +40,7 @@ export function OptionPick({ p, left, onAdd }: { p: Product; left: number; onAdd
       <div className="opt-foot">
         <Stepper qty={n} onMinus={() => setQty(Math.max(1, n - 1))} onPlus={() => setQty(Math.min(left, n + 1))} />
         <button type="button" className="btn btn-primary" disabled={!cur || left <= 0} onClick={() => { if (cur) onAdd({ variant: v.variant, extras: cur.extras }, n); }}>
-          {left <= 0 ? 'Boshqa qolmagan' : !cur ? 'Porsiyani tanlang' : tf('Savatga — {0}', fmt(cur.price * n))}
+          {left <= 0 ? 'Boshqa qolmagan' : !cur ? 'Porsiyani tanlang' : <><span>Savatga</span><b className="tabular nowrap">{fmt(cur.price * n)}</b></>}
         </button>
       </div>
     </div>
