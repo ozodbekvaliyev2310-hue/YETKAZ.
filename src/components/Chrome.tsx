@@ -237,7 +237,10 @@ export function Footer() {
   useEffect(() => { const f = () => setGate(true); window.addEventListener(GATE, f); return () => window.removeEventListener(GATE, f); }, []);
   // Buyurtma berish bosqichlarida pastki qism chalg'itmasin (pastda to'lov tugmasi turadi)
   const path = usePathname();
-  if (path?.startsWith('/cart') || inPanel(path)) return null;
+  const hide = !!path?.startsWith('/cart') || inPanel(path);
+  // 076: ":has(+ .footer)" iPhone'da ba'zan ishlamay, pastda katta bo'sh joy qolardi
+  useEffect(() => { document.body.classList.toggle('has-foot', !hide); return () => document.body.classList.remove('has-foot'); }, [hide]);
+  if (hide) return null;
   return (
     <footer className="footer">
       <AdminGate open={gate} onClose={() => setGate(false)} />

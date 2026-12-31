@@ -1,5 +1,6 @@
 'use client';
 
+import { TIcon } from '@/components/Icons';
 import { tj } from '@/lib/i18n';
 import Link from 'next/link';
 import { OrderThumbs } from '@/components/OrderItems';
@@ -105,11 +106,14 @@ export default function OrdersPage() {
               ))}
             </div>
           )}
-          {!list.length && (
-            <Empty>
-              {orders.length ? 'Bu bo‘limda buyurtma yo‘q.' : <>{tj('Bu qurilmada buyurtma yo‘q. {0}', <Link href="/" style={{ color: 'var(--green-text)', fontWeight: 700 }}>Do‘konlarni ko‘rish</Link>)}</>}
-            </Empty>
-          )}
+          {!list.length && (orders.length ? <Empty>Bu bo‘limda buyurtma yo‘q.</Empty> : (
+            <div className="card nada">
+              <span className="empty-hero-ic"><TIcon name="receipt" size={32} sw={1.7} /></span>
+              <h2>Hali buyurtma yo‘q</h2>
+              <p>Buyurtma bersangiz, holati va kuryer qayerdaligi shu yerda ko‘rinadi.</p>
+              <Link href="/" className="btn btn-primary">Do‘konlarni ko‘rish</Link>
+            </div>
+          ))}
           <div className="col g-3">
             {list.map((o) => (
               <article key={o.id} className="card ord">
@@ -134,7 +138,7 @@ export default function OrdersPage() {
         </>
       )}
 
-      <details className="card ord-find" open={orders !== null && orders.length === 0 ? true : undefined}>
+      <details className="card ord-find">
       <summary>Boshqa buyurtmani raqami bilan topish</summary>
       <form className="col g-3" onSubmit={find}>
         <div className="grid-3" style={{ gap: 10 }}>

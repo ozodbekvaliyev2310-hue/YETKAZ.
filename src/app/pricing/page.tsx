@@ -272,7 +272,17 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
     open: '09:00', close: '22:00', dl: { fee: null, freeFrom: null, areas: [], mode: 'same' }, home: null, needCourier: false,
     logo: null, banner: null, storefront: null,
   });
-  const set = (patch: Partial<typeof f>) => { setErr(''); setF((x) => ({ ...x, ...patch })); };
+  const set = (patch: Partial<typeof f>) => { setErr(''); setFix(false); setF((x) => ({ ...x, ...patch })); };
+  // 076: hisob sinovdan oldin foydalangan bo'lsa, buni forma to'ldirilgandan keyin emas, boshidayoq aytamiz
+  const [used, setUsed] = useState(false);
+  const [fix, setFix] = useState(false); // xato yonida "Oylik bilan davom etish" tugmasi
+  const month = monthlyPlan(plans);
+  useEffect(() => {
+    let on = true;
+    supabase.rpc('trial_available', { p_phone: profile?.phone || '' }).then(({ data, error }) => { if (on && !error && data === false) setUsed(true); });
+    return () => { on = false; };
+  }, [profile?.phone]);
+  useEffect(() => { if (used && month) setF((x) => (plans.find((p) => p.id === x.plan)?.is_trial ? { ...x, plan: month.id } : x)); }, [used, month, plans]);
   const done = useRef(false);
   // Yangi bosqich doim tepasidan ochiladi: oyna oldingi bosqichning pastida qolib, birinchi maydonlar ko'rinmay qolardi
   const top = useRef<HTMLDivElement>(null);
@@ -320,7 +330,7 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
       setBusy(false);
       const now = n.error ? seats : Number(n.data); // sahifa ochiq turganda joy tugagan bo'lishi mumkin
       setSeats(now);
-      if (!error && data === false) { setErr('Bu raqam bilan sinov ishlatilgan. Yuqoridan “Oylik” tarifni tanlang'); return; }
+      if (!error && data === false) { setErr('Bu do‘kon raqami bilan sinovdan foydalanilgan. Oylik tarif bilan ochishingiz mumkin.'); setFix(!!month); return; }
       if (planShut(pl, now, plans)) { setErr(pl.price ? 'Hozir bepul joy bor: yuqoridan 7 kunlik bepul sinovni tanlang' : 'Bepul joylar tugadi. Yuqoridan “Sinov — 15 kun” yoki “Oylik” tarifni tanlang'); return; }
     }
     // Do‘kon o'z tumaniga yetkazadi deb belgilab qo'yamiz; boshqasini egasi o'zi tanlaydi
@@ -396,13 +406,14 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
   if (step === 1) body = (
     <div className="col g-3">
       <div className="plan-pick">
-        {plans.filter((p) => !p.is_custom && !planShut(p, seats, plans)).map((p) => (
+        {plans.filter((p) => !p.is_custom && !planShut(p, seats, plans) && !(used && p.is_trial)).map((p) => (
           <button key={p.id} type="button" className={'plan-opt' + (f.plan === p.id ? ' active' : '')} onClick={() => set({ plan: p.id })} aria-pressed={f.plan === p.id} disabled={planShut(p, seats, plans)}>
             <strong>{p.name}</strong><span className="tabular">{planShut(p, seats, plans) ? (p.price ? 'Bepul joy tugagach' : 'Joylar tugadi') : <>{planPrice(p).amount} {planPrice(p).per}</>}</span>
           </button>
         ))}
       </div>
-      <div><label className="field-label" htmlFor="wz-name">Do‘kon nomi</label><input id="wz-name" className="input" value={f.name} maxLength={80} onChange={(e) => set({ name: e.target.value })} placeholder="Masalan: Navbahor oshxonasi" autoFocus /></div>
+      {used && <p className="hint">Sinovdan avval foydalangansiz, shuning uchun oylik tarif tanlandi.</p>}
+      <div><label className="field-label" htmlFor="wz-name">Do‘kon nomi</label><input id="wz-name" className="input" value={f.name} maxLength={80} onChange={(e) => set({ name: e.target.value })} placeholder="Masalan: Navbahor oshxonasi" /></div>
       <div><label className="field-label" htmlFor="wz-cat">Turi</label>
         <select id="wz-cat" className="select" value={f.category} onChange={(e) => set({ category: e.target.value })}>{STORE_TYPES.map((c) => <option key={c}>{c}</option>)}</select>
       </div>
@@ -410,7 +421,7 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
         <div><label className="field-label" htmlFor="wz-owner">Egasining ismi va familiyasi</label><input id="wz-owner" className="input" value={f.owner} onChange={(e) => set({ owner: e.target.value })} placeholder="Ism Familiya" autoComplete="name" /></div>
         <div><label className="field-label" htmlFor="wz-phone">Do‘kon telefoni</label><PhoneInput id="wz-phone" value={f.phone} onChange={(phone) => set({ phone })} /><p className="hint">Mijozlar shu raqamga qo‘ng‘iroq qiladi</p></div>
       </div>
-      {keep && <p className="hint">{tj('Arizani boshqa telefon yoki brauzerda davom ettirsangiz, parolingiz: {0}', <strong className="tabular" data-raw="" style={{ userSelect: 'all' }}>{keep}</strong>)}</p>}
+      {keep && <details className="wz-keep"><summary>Boshqa telefonda davom ettirmoqchimisiz?</summary><p className="hint">{tj('Raqamingiz va shu parol bilan kiring: {0}', <strong className="tabular" data-raw="" style={{ userSelect: 'all' }}>{keep}</strong>)}</p></details>}
     </div>
   );
   else if (step === 2) body = (
@@ -468,7 +479,7 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
         <div className="steps" aria-hidden="true">{STEPS.map((_, i) => <span key={i} className={i < step ? 'on' : ''} />)}</div>
         <form className="col g-4" onSubmit={(e) => { e.preventDefault(); if (step < STEPS.length) next(); else submit(); }}>
           {body}
-          {err && <div className="notice red" role="alert">{err}</div>}
+          {err && <div className="notice red wz-err" role="alert"><span>{err}</span>{fix && month && <button type="button" className="btn btn-primary btn-sm" onClick={() => { set({ plan: month.id }); setStep(2); }}>Oylik tarif bilan davom etish</button>}</div>}
           <div className="grid-2 wz-acts">
             {step > 1 ? <button type="button" className="btn btn-outline" onClick={prev}>Orqaga</button> : <button type="button" className="btn btn-outline" onClick={cancel}>Keyinroq</button>}
             <button type="submit" className="btn btn-primary" disabled={busy || loading > 0}>{loading ? 'Rasm yuklanmoqda...' : step < STEPS.length ? (busy ? 'Tekshirilmoqda...' : 'Davom etish') : busy ? 'Yuborilmoqda...' : 'Arizani yuborish'}</button>

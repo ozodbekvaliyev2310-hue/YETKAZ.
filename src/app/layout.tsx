@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import { AppProvider } from '@/lib/app';
+import { Keyboard } from '@/components/Keyboard';
 import { FloatCart, Footer, Header, LocationModal, MobileNav } from '@/components/Chrome';
 import { LangGate } from '@/components/Lang';
 import { LANG_SCRIPT } from '@/lib/lang-script';
@@ -45,7 +46,7 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
-  themeColor: '#119B55',
+  themeColor: '#FFFFFF',
   colorScheme: 'only light', // telefon qora rejimda bo'lsa ham brauzer saytni o'zicha qoraytirmaydi
 };
 
@@ -68,6 +69,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <Resume />
           <TgShell />
           <Toasts />
+          <Keyboard />
           <OrderBell />
           <HelpNotice />
           <Header />

@@ -995,3 +995,9 @@ Ariza yuborilgach (`/pricing/` va `/panel/`) “Ilovani o‘rnating: yopiq bo‘
 - Telefonini almashtirgan doimiy mijoz: "Bonusni tiklash" (`restore_bonus`).
 - Savatning har bosqichida do'kon yopilgani aytiladi; "Xabar olish" tugmasi katta va tepada; eski qidiruv saqlanmaydi.
 - Sinov: sb/yangi75.py (80), wk75.py (Safari dvigateli).
+
+## 99. Oynalar va bo'sh joylar (31-dekabr)
+- Telefonda hamma oyna pastdan chiqadi, sarlavha va "Yopish" qotib turadi. `Keyboard.tsx`: klaviatura ochilsa oyna qolgan joyga sig'adi, yopilsa iPhone'da surilib qolmaydi.
+- `body.has-foot`: sahifa oxiridagi bo'sh joy endi `:has` ga bog'liq emas.
+- Ariza: sinovdan foydalangan hisobga boshidan oylik tanlanadi; raqam ishlatilgan bo'lsa xato yonida "Oylik tarif bilan davom etish".
+- Yuqori qator oq (theme-color). Sinov: sb/yangi76.py (20).

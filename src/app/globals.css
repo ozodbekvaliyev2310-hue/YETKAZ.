@@ -1283,6 +1283,7 @@ body { overflow: visible; }
 .fav-count { position: absolute; top: 3px; right: 2px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 999px; background: var(--ink); color: #fff; font-size: 10.5px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; }
 @media (max-width: 860px) {
   .header, .header-inner { height: 58px; }
+  .header { height: calc(58px + var(--sat)); }
   .header-inner { gap: 6px; }
   .header-inner > .row:last-child { flex: 1; min-width: 0; justify-content: flex-end; }
   .cart-top-btn { display: none; }
@@ -2175,7 +2176,7 @@ html:not([lang="uz"]) .panel-ttl { white-space: normal; line-height: 1.2; }
 }
 .pr-day { white-space: normal; }
 .foot-grid > .foot-install { text-align: center; }
-@media (max-width: 860px) { .foot-grid > :nth-child(3):nth-last-child(2), .foot-grid > :nth-child(3):last-child:not(.foot-install) { grid-column: 1 / -1; } }
+@media (max-width: 860px) { .foot-grid > :nth-child(3):nth-last-child(2):has(+ .foot-install), .foot-grid > :nth-child(3):last-child:not(.foot-install) { grid-column: 1 / -1; } }
 
 /* 045: video qo'llanma */
 .gv-open { width: 100%; max-width: 580px; margin: 0 auto; display: flex; align-items: center; gap: 14px; padding: 14px; font: inherit; color: var(--ink); text-align: left; cursor: pointer; background: var(--green-soft); border-color: var(--green-border); }
@@ -2442,3 +2443,28 @@ a.float-cart-inner { height: 80px; background: #0B5C36; color: #fff; padding: 0 
 @media (max-width: 360px) { .duty { grid-template-columns: auto minmax(0, 1fr); } .duty .btn { grid-column: 1 / -1; } }
 .oa.ask { border: 2px solid var(--green); } .oa.ask .oa-t strong { font-size: 17px; }
 .oa-b.col { flex-direction: column; } .oa-b.col .btn { flex: none; width: 100%; height: 54px; font-size: 17px; } .oa-b.col .auth-link { text-align: center; }
+
+/* 076: oynalar telefonda pastdan chiqadi, sarlavhasi va "Yopish" doim ko'rinadi, klaviaturaga moslashadi */
+.has-foot .main { padding-bottom: 36px; }
+.backdrop { top: var(--kb-t, 0px); bottom: auto; height: var(--kb-h, 100%); }
+.mh { margin-bottom: 14px; } .mh h3 { font-size: 19px; font-weight: 800; line-height: 1.25; } .mh p { font-size: 13px; color: var(--muted); }
+.mh > .btn { flex: none; min-height: 40px; }
+@keyframes yk-up { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (max-width: 640px) {
+  .backdrop { padding: 0; align-items: flex-end; box-shadow: 0 40vh 0 rgba(23, 33, 28, 0.56); }
+  .backdrop .modal { max-width: none; border: 0; border-radius: 22px 22px 0 0; max-height: calc(100% - var(--sat) - 12px); padding: 20px 18px calc(20px + var(--sab)); animation: yk-up 240ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .backdrop.closing .modal { transform: translateY(40px); }
+  .modal .mh { position: sticky; top: -20px; z-index: 5; margin: -20px -18px 14px; padding: 16px 18px 12px; background: var(--surface); border-bottom: 1px solid var(--line); }
+  .modal .opt-foot, .modal .pf-save { bottom: calc(-20px - var(--sab)); margin: 0 -18px calc(-20px - var(--sab)); padding: 12px 18px calc(14px + var(--sab)); }
+  .modal .qm-bar { bottom: calc(-20px - var(--sab)); margin-bottom: calc(-20px - var(--sab)); padding-bottom: calc(16px + var(--sab)); }
+  .backdrop .modal:has(> .mfs) { padding: 0; }
+  .mfs { max-height: calc(var(--kb-h, 100dvh) - var(--sat) - 12px); }
+}
+.nada { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; padding: 40px 20px; } .nada h2 { font-size: 20px; font-weight: 800; } .nada p { font-size: 14.5px; color: var(--muted); max-width: 320px; line-height: 1.45; } .nada .btn { margin-top: 8px; min-height: 48px; padding: 0 24px; }
+.ord-find summary, .wz-keep summary { list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; cursor: pointer; } .ord-find summary::-webkit-details-marker, .wz-keep summary::-webkit-details-marker { display: none; }
+.ord-find summary::after, .wz-keep summary::after { content: ''; flex: none; width: 8px; height: 8px; margin-right: 4px; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); } .ord-find[open] summary::after, .wz-keep[open] summary::after { transform: translateY(2px) rotate(-135deg); }
+.wz-keep summary { font-size: 13px; font-weight: 650; color: var(--ink-2); min-height: 36px; }
+.wz-err { display: grid; gap: 10px; } .wz-err .btn { justify-self: start; min-height: 42px; }
+.btn-telegram { box-shadow: none; }
+@media (max-width: 860px) { .plan-flow { width: 100%; max-width: none; } .help-list a.btn { max-width: none; } .textarea { resize: none; } }
+.mh { text-align: left; } .modal .col > .mh { margin-bottom: 0; }

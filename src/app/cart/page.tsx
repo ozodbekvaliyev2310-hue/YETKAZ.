@@ -314,11 +314,14 @@ export default function CartPage() {
 
   if (!cart.length) {
     return (
-      <div className="card col g-4" style={{ padding: '60px 20px', textAlign: 'center', alignItems: 'center' }}>
-        <div style={{ width: 68, height: 68, borderRadius: 20, background: 'var(--green-soft)', color: 'var(--green-text)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><IconCart size={32} sw={1.8} /></div>
-        <h2 style={{ fontSize: 22, fontWeight: 800 }}>Savatingiz bo‘sh</h2>
-        <p style={{ fontSize: 14, color: 'var(--muted)', maxWidth: 340 }}>Do‘konni tanlang va yoqqan mahsulotni savatga qo‘shing.</p>
-        <Link href="/" className="btn btn-primary">Do‘konlarni ko‘rish</Link>
+      <div className="col g-5">
+        <h1 style={{ fontSize: 24, fontWeight: 800 }}>Savat</h1>
+        <div className="card nada">
+          <span className="empty-hero-ic"><IconCart size={32} sw={1.8} /></span>
+          <h2>Savatingiz bo‘sh</h2>
+          <p>Do‘konni tanlang va yoqqan mahsulotni savatga qo‘shing.</p>
+          <Link href="/" className="btn btn-primary">Do‘konlarni ko‘rish</Link>
+        </div>
       </div>
     );
   }

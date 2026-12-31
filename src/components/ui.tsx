@@ -127,10 +127,10 @@ export function Modal({ open, onClose, wide, children }: { open: boolean; onClos
 
 export function ModalHead({ title, onClose, sub }: { title: string; onClose: () => void; sub?: string }) {
   return (
-    <div className="between" style={{ marginBottom: 14 }}>
+    <div className="between mh">
       <div style={{ minWidth: 0 }}>
-        <h3 style={{ fontSize: 18, fontWeight: 800 }}>{title}</h3>
-        {sub && <p style={{ fontSize: 12.5, color: 'var(--muted)' }}>{sub}</p>}
+        <h3>{title}</h3>
+        {sub && <p>{sub}</p>}
       </div>
       <button type="button" className="btn btn-outline btn-sm" onClick={onClose}>Yopish</button>
     </div>
