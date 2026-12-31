@@ -67,7 +67,7 @@ export function StoreCard({ s, eager }: { s: Store; eager?: boolean }) {
       <StoreLink slug={s.slug} store={s} className="sb-link">
         <StoreLook s={s} eager={eager} tag={open ? 'Ochiq' : nextOpenLabel(s)} off={!open} rating={s.rating_count ? (s.rating_sum / s.rating_count).toFixed(1) : 'Yangi'} line={<>
           {q.status !== 'ok' && s.pickup_enabled ? 'O‘zingiz olib ketasiz'
-            : q.status === 'off' ? <em>Yetkazish yoqilmagan</em>
+            : q.status === 'off' ? <em>Hozir yetkazmayapti</em>
               : q.status === 'outside' ? <em>{q.mfyMiss ? 'Mahallangizga yetkazmaydi' : 'Tumaningizga yetkazmaydi'}</em>
                 : q.areaFee ? tf('Yetkazish {0}', fmt(q.areaFee)) : 'Bepul yetkazish'}
           {open && s.real_minutes ? ' • ' + tf('~{0} daq', s.real_minutes) : null}</>} />

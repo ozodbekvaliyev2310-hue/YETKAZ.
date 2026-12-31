@@ -1014,3 +1014,10 @@ Ariza yuborilgach (`/pricing/` va `/panel/`) “Ilovani o‘rnating: yopiq bo‘
 - **Ovoz** (egasi tanladi, "A"): `src/lib/sound.ts` → `SCORE.order`, `BELL`. Bot ovozi `public/ovoz/yetkaz-kuy.mp3` (Telegram chegarasi: 5 soniya).
 - **Mahsulot**: joylashning 5-qadamida "Qanchada tayyor bo'ladi?" (suv, oziq-ovqat va boshqa buyumda "Tayyor turadi" oldindan). Mijoz oynasida "Tayyor bo'lishi" va "Ma'lumot" alohida katakda.
 - **Tezlik**: `public/sw.js` kod fayllarini telefonda saqlaydi; tarmoq 1,5 soniyada javob bermasa sahifaning oxirgi nusxasi chiqadi. Narx va zakaz saqlanmaydi. Kuryer va zakazlar panelida natija darrov ko'rinadi (`recall.ts`, qayta o'qish orqada).
+
+## 102. Qayta tekshiruv (077, 1-yanvar)
+- `stores_full()` kuryerga o'z do'konini ham beradi (074 dan beri bo'sh edi): panel tepasida do'kon nomi, muzlagan do'kon ekrani ishlaydi.
+- Kuryer qo'lida zakaz bilan dam olmoqchi bo'lsa, sayt va bot aytadi (`chat_open_orders`).
+- So'zlar: "Yetkaza olmayman" / "Zakazni bekor qilish", "Siz ishdasiz", "Tugadimi? Bosing", jurnalda "Zakaz / Kirim / Qaytdi". Yetkazmayotgan do'konda savatda bitta sabab.
+- Savatdagi − / + 36 px; rasmsiz buyumga quti belgisi (qoshiq-vilka emas).
+- Sinov: sb/kor79.py, kor79b.py, kor79c.py (hamma ekran surati), yangi75, yangi78, bot100.

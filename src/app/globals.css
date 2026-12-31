@@ -224,9 +224,9 @@ img { display: block; max-width: 100%; }
   border-radius: var(--r-pill); padding: 2px;
 }
 .stepper button {
-  width: 28px; height: 28px; border-radius: var(--r-pill);
+  width: 36px; height: 36px; border-radius: var(--r-pill);
   display: inline-flex; align-items: center; justify-content: center;
-  font-size: 15px; font-weight: 700;
+  font-size: 18px; font-weight: 700;
 }
 .stepper .st-minus { background: #FFFFFF; color: var(--ink); border: 1px solid var(--line); }
 .stepper .st-plus { background: var(--green-hover); color: #FFFFFF; }
@@ -2494,3 +2494,8 @@ body { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-are
 .pd-facts > div { display: flex; align-items: center; gap: 10px; padding: 12px 14px; background: var(--surface); font-size: 14.5px; color: var(--muted); }
 .pd-facts svg { flex: none; color: var(--green-text); } .pd-facts strong { margin-left: auto; color: var(--ink); font-weight: 700; text-align: right; }
 .pd-facts > .pd-text { display: block; } .pd-text b { display: block; margin-bottom: 3px; font-size: 13px; font-weight: 700; color: var(--ink); }
+
+/* 079: kuryer paneli pastidagi tugmalar bir xil enda; "O'chirish" saqlash qatoriga yopishmaydi */
+.kr-top { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 8px; }
+.kr-top > .btn { width: 100%; justify-content: center; }
+.pf-save + .btn-danger-soft { margin-top: 34px; }

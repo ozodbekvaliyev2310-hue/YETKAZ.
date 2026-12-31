@@ -15,6 +15,8 @@ const PALETTE: Record<string, [string, string, string]> = {
   'Non va somsa': ['#F8EEDD', '#B07A2A', '#664414'],
   Ichimliklar: ['#E3EEFB', '#2563C9', '#173E7E'],
   Shirinliklar: ['#FBE6EE', '#C93D72', '#741C40'],
+  'Oziq-ovqat': ['#E4F4EA', '#119B55', '#0B5E34'], 'Meva va sabzavot': ['#E9F5E0', '#4D9A26', '#2B5A13'], 'Sut mahsulotlari': ['#E3EEFB', '#2563C9', '#173E7E'], 'Go‘sht va kolbasa': ['#FDE8E1', '#C2412A', '#702214'], 'Non mahsulotlari': ['#F8EEDD', '#B07A2A', '#664414'],
+  Boshqa: ['#E9EEF1', '#4A6572', '#2B3D46'], Gigiyena: ['#E3EEFB', '#2563C9', '#173E7E'], 'Uy uchun': ['#E9EEF1', '#4A6572', '#2B3D46'],
 };
 const DEFAULT: [string, string, string] = ['#FCEEDC', '#C8641A', '#7A3A0C'];
 
@@ -22,6 +24,7 @@ const CATEGORY_ICON: Record<string, string> = {
   'Milliy taomlar': 'bowl-chopsticks', 'Fast food': 'burger', Kafe: 'coffee', Pitsa: 'pizza', Choyxona: 'cup', Qandolat: 'cake',
   'Birinchi taomlar': 'soup', 'Ikkinchi taomlar': 'bowl', Kaboblar: 'grill', Salatlar: 'salad',
   'Non va somsa': 'bread', Ichimliklar: 'bottle', Shirinliklar: 'cake',
+  'Oziq-ovqat': 'basket', 'Meva va sabzavot': 'apple', 'Sut mahsulotlari': 'milk', 'Go‘sht va kolbasa': 'meat', 'Non mahsulotlari': 'bread', Boshqa: 'package', Gigiyena: 'package', 'Uy uchun': 'package',
 };
 
 // Taom nomidagi so'z → ikonka

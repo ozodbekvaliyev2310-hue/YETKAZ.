@@ -81,7 +81,7 @@ export function CourierPanel({ me, tab, setTab, onCounts }: { me: Profile; tab: 
     window.dispatchEvent(new Event(ORDER_DONE));
     if (error) toast(errText(error), 'error'); else { // 078: natija darrov ko'rinadi, ro'yxat orqada yangilanadi
       setFree((l) => l && l.filter((x) => x.id !== o.id)); setMine((l) => [...l.filter((x) => x.id !== o.id), { ...o, courier_id: me.id, status: 'TAYYORLANMOQDA' }]);
-      toast(tf('{0} sizga biriktirildi', orderNo(o.id))); setTab('mine'); }
+      toast(tf('{0} sizniki. Do‘kondan olib, yetkazing', orderNo(o.id))); setTab('mine'); }
     setBusyId(null); load(true);
   };
   const setStatus = async (o: Order, s: OrderStatus) => {
@@ -92,7 +92,7 @@ export function CourierPanel({ me, tab, setTab, onCounts }: { me: Profile; tab: 
   };
 
   const giveUp = async (o: Order) => {
-    if (!(await ask(tf('{0} dan voz kechasizmi? Buyurtma boshqa kuryerlarga o‘tadi. Mahsulot sizda bo‘lsa, do‘konga qaytaring.', orderNo(o.id)), 'Voz kechish'))) return;
+    if (!(await ask(tf('{0}: yetkaza olmaysizmi? Zakaz boshqa kuryerlarga o‘tadi. Mahsulot sizda bo‘lsa, do‘konga qaytaring.', orderNo(o.id)), 'Ha, yetkaza olmayman'))) return;
     const { error } = await supabase.rpc('release_order', { p_order_id: o.id });
     if (error) toast(errText(error), 'error'); else toast(tf('{0}: boshqa kuryerga o‘tdi', orderNo(o.id)), 'info');
     load();
@@ -194,11 +194,9 @@ export function CourierPanel({ me, tab, setTab, onCounts }: { me: Profile; tab: 
     );
   };
 
-  const myRegion = regions.find((r) => r.id === me.region_id)?.name;
-
   return (
     <div className="col g-3">
-      <Duty />
+      <Duty open={mine.length} />
       {tab === 'free' && <PanelTour who="kuryer" />}
       {day && (day.n > 0 || tab === 'history') && <section className="card day-box" aria-label="Bugun"><div><strong className="tabular">{day.n}</strong><span>bugun yetkazdingiz</span></div><div className="wide"><strong className="tabular">{fmt(day.fee)}</strong><span>yetkazish puli</span></div></section>}
       {tab !== 'free' && cash && cash.amount > 0 && <div className="card cb-mine"><span>Do‘konga topshirasiz (naqd)</span><strong className="tabular">{fmt(cash.amount)}</strong><small>{tj('{0} ta zakaz. Pulni bergach, do‘kon “Oldim”ni bosadi va bu summa nolga tushadi.', cash.orders)}</small></div>}
@@ -210,7 +208,7 @@ export function CourierPanel({ me, tab, setTab, onCounts }: { me: Profile; tab: 
       {tab === 'mine' && (mine.length ? mine.map((o) => card(o, <>{o.status !== 'ON_THE_WAY'
         ? <button type="button" className="btn btn-primary kr-main" disabled={busyId === o.id} onClick={() => setStatus(o, 'ON_THE_WAY')}>Oldim — yo‘ldaman</button>
         : <button type="button" className="btn btn-primary kr-main" disabled={busyId === o.id} onClick={() => handOver(o)}>Yetkazildi</button>}
-        <div className="oc-more"><button type="button" onClick={() => giveUp(o)}>Voz kechish</button>{['TASDIQLANDI', 'TAYYORLANMOQDA'].includes(o.status) && <button type="button" className="red" onClick={() => setNo(o)}>Rad etish</button>}{o.status === 'ON_THE_WAY' && <button type="button" className="red" onClick={() => refused(o)}>Mijoz olmadi</button>}</div></>)) : <Empty>Faol yetkazishingiz yo‘q.</Empty>)}
+        <div className="oc-more"><button type="button" onClick={() => giveUp(o)}>Yetkaza olmayman</button>{['TASDIQLANDI', 'TAYYORLANMOQDA'].includes(o.status) && <button type="button" className="red" onClick={() => setNo(o)}>Zakazni bekor qilish</button>}{o.status === 'ON_THE_WAY' && <button type="button" className="red" onClick={() => refused(o)}>Mijoz olmadi</button>}</div></>)) : <Empty>Hozir qo‘lingizda zakaz yo‘q.</Empty>)}
       {tab === 'history' && (history.length ? (
         <div className="card kr-hist">
           {history.map((o) => (
@@ -237,7 +235,6 @@ export function CourierPanel({ me, tab, setTab, onCounts }: { me: Profile; tab: 
       </Modal>
       <FakeModal o={fk} onClose={() => setFk(null)} onDone={() => { window.dispatchEvent(new Event(ORDER_DONE)); load(true); }} />
       <div className="kr-top">
-        <span className="badge badge-green"><TIcon name="map-pin" size={13} sw={2.2} />{(myRegion || '').replace(/ viloyati$/, '')}</span>
         <SoundButton tune="order" />
         <Link className="btn btn-sm btn-soft" href="/yordam/"><TIcon name="message-circle" size={17} sw={2} />YETKAZGO’ga yozish</Link>
         <NotifyToggle testTitle="🛵 YETKAZGO kuryer" testUrl="/courier/" />

@@ -371,20 +371,23 @@ async function team(chat: number): Promise<void> {
     (miss ? '\n\n<b>Ulash:</b> u odam o‘z telefonida paneliga kiradi va “Telegramni ulash”ni bosadi. Ulangani shu yerda sizga ham aytiladi.' : ''), [[{ text: 'Do‘kon paneli', web_app: { url: SITE_URL + PANEL } }]]);
 }
 /** 075: kuryer ishda yoki dam olyapti */
-type Duty = { courier: boolean; on: boolean; closed: string[] };
-const dutyText = (d: Duty) => d.on ? '🟢 <b>Ishdasiz</b>\n\nYangi zakazlar shu yerga keladi. Dam olsangiz, pastdagi tugmani bosing.'
-  : '☕ <b>Dam olyapsiz</b>\n\nSizga zakaz kelmaydi.' + (d.closed.length ? ` Boshqa kuryer ishda emas: <b>${d.closed.map(esc).join(', ')}</b> hozir yetkazishga zakaz olmayapti.` : ' Zakazlar boshqa kuryerga boradi.') + '\n\nIshga chiqsangiz, “Ishdaman”ni bosing.';
+type Duty = { courier: boolean; on: boolean; closed: string[]; left?: number };
+const openLeft = async (chat: number) => Number((await db.rpc('chat_open_orders', { p_chat: chat })).data) || 0;
+const dutyText = (d: Duty) => d.on ? '🟢 <b>Siz ishdasiz</b>\n\nYangi zakazlar shu yerga keladi. Dam olsangiz, pastdagi tugmani bosing.'
+  : '☕ <b>Siz dam olyapsiz</b>\n\nSizga yangi zakaz kelmaydi.' + (d.left ? ` Qo‘lingizda <b>${d.left} ta zakaz</b> bor: uni yetkazib qo‘ying.` : '') + (d.closed.length ? ` Boshqa kuryer ishda emas: <b>${d.closed.map(esc).join(', ')}</b> hozir yetkazishga zakaz olmayapti.` : ' Zakazlar boshqa kuryerga boradi.') + '\n\nIshga chiqsangiz, “Ishdaman”ni bosing.';
 const dutyKeys = (d: Duty): Btn[][] => [[d.on ? { text: '☕ Dam olaman', callback_data: 'kd:0' } : { text: '🟢 Ishdaman', callback_data: 'kd:1' }]];
 async function duty(chat: number): Promise<void> {
   const { data, error } = await db.rpc('bot_duty', { p_chat: chat });
   const d = data as Duty | null;
+  if (d?.courier && !d.on) d.left = await openLeft(chat);
   await say(chat, error || !d ? BUSY : d.courier ? dutyText(d) : 'Bu bo‘lim faqat kuryer uchun.', d?.courier ? dutyKeys(d) : undefined);
 }
 async function onDuty(q: NonNullable<Update['callback_query']>, on: boolean) {
   const { data, error } = await db.rpc('bot_duty', { p_chat: q.message!.chat.id, p_on: on });
   const d = data as Duty | null;
   if (error || !d?.courier) { await tg('answerCallbackQuery', { callback_query_id: q.id, text: error || !d ? 'Hozir bo‘lmadi. Yana bosing.' : 'Bu tugma faqat kuryer uchun', show_alert: true }); return json({ ok: false }); }
-  await Promise.all([tg('answerCallbackQuery', { callback_query_id: q.id, text: d.on ? 'Ishdasiz' : 'Dam oling' }),
+  if (!d.on) d.left = await openLeft(q.message!.chat.id);
+  await Promise.all([tg('answerCallbackQuery', { callback_query_id: q.id, text: d.on ? 'Siz ishdasiz' : d.left ? `Qo‘lingizda ${d.left} ta zakaz bor` : 'Dam oling' }),
     tg('editMessageText', { chat_id: q.message!.chat.id, message_id: q.message!.message_id, text: dutyText(d), parse_mode: 'HTML', reply_markup: { inline_keyboard: dutyKeys(d) } })]);
   return json({ ok: true });
 }

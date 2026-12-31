@@ -32,7 +32,7 @@ export function CashBoard() {
       {!d.now.length && <p className="hint">Hamma pul topshirilgan.</p>}
       {d.now.map((r) => (
         <div key={(r.courier_id || '') + r.name} className="cb-row">
-          <div><strong>{r.name}</strong><span>{tj('{0} ta zakaz, {1} dan beri', r.orders, dateTimeLabel(r.since))}</span></div>
+          <div><strong>{r.name}</strong><span>{tj('{0} ta zakaz. Birinchisi: {1}', r.orders, dateTimeLabel(r.since))}</span></div>
           <b className="tabular">{fmt(r.amount)}</b>
           <button type="button" className="btn btn-primary btn-sm" disabled={busy === r.name} onClick={() => take(r)}>Oldim</button>
         </div>

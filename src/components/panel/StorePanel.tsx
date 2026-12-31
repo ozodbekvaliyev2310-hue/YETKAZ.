@@ -287,7 +287,7 @@ export function OrdersBoard({ store, onNewCount, onSelf }: { store: Store; onNew
           {!!lost[o.id] && <div className="notice oc-call"><span>{tj('Doimiy mijoz yangi telefondan yozgan: {0} ta eski zakazi bonusga sanalmayapti.', lost[o.id])}</span><button type="button" className="btn btn-outline btn-sm" disabled={busyId === o.id} onClick={() => restore(o)}>Bonusni tiklash</button></div>}
           {o.pickup && isNew(o) && <p className="oc-tip">Yangi mijoz: avval qo‘ng‘iroq qilib, buyurtmani so‘rang.</p>}
 
-          {!o.pickup && !GROUPS.done.includes(o.status) && <p className="oc-tip">{o.status === 'YANGI' ? 'Kuryer qabul qilishi kutilmoqda.' : o.courier_name ? tf('Zakaz kuryerda: {0}', o.courier_name) : 'Kuryer kutilmoqda.'}{!o.courier_id && <button type="button" className="warn-link" onClick={onSelf}>Kuryer bo‘lmasa, o‘zim bajaraman</button>}</p>}
+          {!o.pickup && !GROUPS.done.includes(o.status) && <p className="oc-tip">{o.status === 'YANGI' ? 'Kuryer qabul qilishi kutilmoqda.' : o.courier_name ? o.courier_name === 'Kuryer' ? 'Zakaz kuryerda' : tf('Zakaz kuryerda: {0}', o.courier_name) : 'Kuryer kutilmoqda.'}{!o.courier_id && <button type="button" className="warn-link" onClick={onSelf}>Kuryer bo‘lmasa, o‘zim bajaraman</button>}</p>}
           <div className="oc-main">
             <a className="btn btn-soft" href={'tel:' + o.customer_phone}>{tj('{0}Qo‘ng‘iroq', <TIcon name="phone" size={18} sw={2} />)}</a>
             {o.pickup && isNew(o) && <button type="button" className="btn btn-primary" disabled={busyId === o.id || rest} onClick={() => confirmCall(o)}>Gaplashdim, tasdiqlash</button>}
@@ -537,7 +537,7 @@ export function ProductsAdmin({ store, plan, onStore }: { store: Store; plan?: P
                 </div>
                 <button type="button" className={'so-btn' + (off ? ' off' : '')} aria-pressed={off} disabled={pending === p.id}
                   onClick={() => (none ? addStock(p, 10, tf('{0}: yana 10 ta qo‘shildi', p.name)) : patch(p, { sold_out: !p.sold_out }, p.sold_out ? tf('{0} yana sotuvda', p.name) : p.stock_mode === 'QOLDIQ' ? tf('{0} — “Tugadi” qilindi', p.name) : tf('{0} — “Tugadi” qilindi. Ertalab 05:00 da o‘zi ochiladi', p.name)))}>
-                  <span>{off ? 'Tugab qolgan' : 'Sotuvda'}</span><small>{none ? '+10 ta qo‘shish' : off ? 'Sotuvga qaytarish' : 'Tugadi'}</small>
+                  <span>{off ? 'Tugab qolgan' : 'Sotuvda'}</span><small>{none ? '+10 ta qo‘shish' : off ? 'Sotuvga qaytarish' : 'Tugadimi? Bosing'}</small>
                 </button>
                 <div className="pr-foot">
                   <div className="row g-2">
@@ -931,7 +931,7 @@ export function StoreSettings({ store, part, onSaved }: { store: Store; part: Se
           <div className="grid-2">
             <div>
               <label className="field-label" htmlFor="set-promo">E’lon matni</label>
-              <input id="set-promo" className="input" value={f.promo} maxLength={80} placeholder="Masalan: Bugun osh -20% yoki 2 ta lag‘mon olsangiz choy bepul"
+              <input id="set-promo" className="input" value={f.promo} maxLength={80} placeholder="Masalan: Bugun hammasi -20%"
                 onChange={(e) => setF({ ...f, promo: e.target.value })} />
             </div>
             <div>
@@ -988,6 +988,8 @@ export function StoreSettings({ store, part, onSaved }: { store: Store; part: Se
 /* ------------------------------------------------------------------ */
 /* Do‘kon kartasi — mijoz "Do‘kon kartasiga o'tkazma" tanlasa, buyurtmadan keyin shu karta ko'rsatiladi */
 /* ------------------------------------------------------------------ */
+/** Ombor jurnali yozuvining odamga tushunarli nomi */
+const LOG: Record<string, string> = { BAND: 'Zakaz', QAYTIM: 'Qaytdi', KIRIM: 'Kirim', TAHRIR: 'O‘zgardi' };
 /** “Tushum” bo'limida: kartani do'kon egasigina ko'radi va o'zgartiradi */
 export function PayoutSettings({ storeId }: { storeId: string }) {
   const { toast, ask } = useApp();
@@ -1113,9 +1115,9 @@ export function PromosAdmin({ store }: { store: Store }) {
         <div className="promo-form">
           <div><label className="field-label">Kod</label><input aria-label="Kod" className="input" value={np.code} maxLength={20} onChange={(e) => setNp({ ...np, code: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '') })} placeholder="NAVBAHOR10" /></div>
           <div><label className="field-label">Chegirma, %</label><input aria-label="Chegirma, %" className="input tabular" type="number" min={1} max={90} value={np.pct} onChange={(e) => setNp({ ...np, pct: e.target.value })} /></div>
-          <div><label className="field-label">Min. buyurtma, so‘m</label><MoneyInput label="Min. buyurtma, so‘m" value={np.min === '' ? null : Number(np.min)} onChange={(v) => setNp({ ...np, min: v === null ? '' : String(v) })} /></div>
-          <div><label className="field-label">Necha marta (ixt.)</label><input aria-label="Necha marta (ixt.)" className="input tabular" type="number" min={1} value={np.max} onChange={(e) => setNp({ ...np, max: e.target.value })} placeholder="Cheksiz" /></div>
-          <div><label className="field-label">Tugash sanasi (ixt.)</label><input aria-label="Tugash sanasi (ixt.)" className="input" type="date" value={np.until} onChange={(e) => setNp({ ...np, until: e.target.value })} /></div>
+          <div><label className="field-label">Eng kam buyurtma, so‘m</label><MoneyInput label="Eng kam buyurtma, so‘m" value={np.min === '' ? null : Number(np.min)} onChange={(v) => setNp({ ...np, min: v === null ? '' : String(v) })} /></div>
+          <div><label className="field-label">Necha marta (ixtiyoriy)</label><input aria-label="Necha marta (ixtiyoriy)" className="input tabular" type="number" min={1} value={np.max} onChange={(e) => setNp({ ...np, max: e.target.value })} placeholder="Cheksiz" /></div>
+          <div><label className="field-label">Tugash sanasi (ixtiyoriy)</label><input aria-label="Tugash sanasi (ixtiyoriy)" className="input" type="date" value={np.until} onChange={(e) => setNp({ ...np, until: e.target.value })} /></div>
         </div>
         <button type="button" className="btn btn-primary" style={{ width: 'fit-content' }} disabled={busy} onClick={add}>Promokod qo‘shish</button>
       </div>
@@ -1164,7 +1166,7 @@ export function InventoryLog({ store }: { store: Store }) {
           {rows.map((l) => (
             <div key={l.id} className="row g-2 wrap" style={{ fontSize: 12, padding: '7px 0', borderTop: '1px solid var(--line)' }}>
               <strong style={{ fontFamily: 'monospace' }}>{dateTimeLabel(l.created_at)}</strong>
-              <span className={'badge ' + (l.type === 'BAND' ? 'badge-amber' : l.type === 'QAYTIM' ? 'badge-ink' : 'badge-green')}>{l.type}</span>
+              <span className={'badge ' + (l.type === 'BAND' ? 'badge-amber' : l.type === 'QAYTIM' ? 'badge-ink' : 'badge-green')}>{LOG[l.type] || l.type}</span>
               <span>{tm(uz(orderNoText(l.text)))}</span>
             </div>
           ))}

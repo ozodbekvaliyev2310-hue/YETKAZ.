@@ -104,10 +104,10 @@ function TransferInfo({ o, onDone }: { o: Order; onDone: () => void }) {
   return o.status === 'YETKAZILDI' && !o.payout ? null : <PayoutBox o={o} onDone={onDone} />;
 }
 
-const STEP_ICONS = ['circle-check', 'chef-hat', 'motorbike', 'home'];
+const STEP_ICONS = ['circle-check', 'package', 'motorbike', 'home'];
 /** Har bosqich qaysi holat yozilganda boshlangan */
 const STEP_EVENTS: OrderStatus[][] = [['TASDIQLANDI'], ['TAYYORLANMOQDA'], ['ON_THE_WAY'], ['YETKAZILDI']];
-const PICKUP_ICONS = ['circle-check', 'chef-hat', 'building-store', 'home'];
+const PICKUP_ICONS = ['circle-check', 'package', 'building-store', 'home'];
 const PICKUP_EVENTS: OrderStatus[][] = [['TASDIQLANDI'], ['TAYYORLANMOQDA'], ['TAYYOR'], ['YETKAZILDI']];
 
 /** Tayyor bo'lish vaqti do‘kon tasdiqlagan paytdan hisoblanadi; yetkazish bunga kirmaydi */

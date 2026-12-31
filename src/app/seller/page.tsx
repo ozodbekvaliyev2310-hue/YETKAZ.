@@ -22,7 +22,7 @@ import { InviteShop } from '@/components/panel/InviteShop';
 import { AlertSetup, OwnerAlerts } from '@/components/panel/AlertSetup';
 import { ProBoard, ProMonth, TodayBox, Reviews } from '@/components/panel/ProBoard';
 import { panelInfo } from '@/lib/panels';
-import { NEW_COUNT, OPEN_ORDERS, SoundButton } from '@/components/OrderBell';
+import { NEW_COUNT, OPEN_ORDERS } from '@/components/OrderBell';
 import { PlatformPay } from '@/components/PlatformPay';
 import { FrozenScreen, useFrozen } from '@/components/panel/Frozen';
 import { DeliveryBoard } from '@/components/panel/DeliveryBoard';
@@ -166,7 +166,7 @@ export default function SellerPage() {
       row('vaqt', 'clock', hoursLabel(store)),
       row('yetkaz', 'truck-delivery', areas.length ? tf('{0} ta tuman', areas.length) : store.delivery_fee === null ? 'Narx yozilmagan' : fmt(store.delivery_fee)),
       row('nom', 'edit', [store.name, prettyPhone(store.phone)].filter(Boolean).join(' • ')),
-      row('rasm', 'layout-grid', store.banner_url ? 'Do‘kon rasmi, logo, mahsulotlar ko‘rinishi' : 'Do‘kon rasmi yo‘q'),
+      row('rasm', 'layout-grid', store.banner_url ? 'Do‘kon rasmi va logotipi' : 'Do‘kon rasmi yo‘q'),
       row('manzil', 'map-pin', [store.district, store.mfy].filter(Boolean).join(', ')),
     ] },
     ...(isOwner ? [{ title: 'Bonus', rows: [row('dost', 'discount', '2 ta do‘kon olib keling')] }] : []),
@@ -216,7 +216,7 @@ export default function SellerPage() {
 
       {part && <div className="col g-4">
         {part === 'rasm' && <LayoutCard key={'k' + store.layout} store={store} onSaved={loadStore} />}
-        {part === 'xabar' && <><AlertSetup place="top" /><AlertSetup place="bottom" /><section className="card al-tools"><SoundButton tune="order" /></section><PaperPick />{boss && <OwnerAlerts slug={store.slug} />}</>}
+        {part === 'xabar' && <><AlertSetup place="top" /><AlertSetup place="bottom" /><PaperPick />{boss && <OwnerAlerts slug={store.slug} />}</>}
         {(part !== 'xabar' || (isOwner && store.daily_report !== undefined)) && <StoreSettings key={store.id + part} store={store} part={part} onSaved={saved} />}
       </div>}
       {section === 'havola' && <div className="col g-4"><LinkCard store={store} /><QrOpen store={store} duty={boss} /></div>}

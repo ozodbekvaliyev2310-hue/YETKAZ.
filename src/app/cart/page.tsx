@@ -393,7 +393,7 @@ export default function CartPage() {
               </div>
               <span className="badge badge-green tabular">{tj('{0} tur', cart.length)}</span>
             </div>
-            {!open && <div className="notice red">{tj('Do‘kon hozir yopiq — {0}. Bugungi ish vaqti: {1}', nextOpenShort(store), todayHours(store))}</div>}
+            {!open && quote.status !== 'off' && <div className="notice red">{tj('Do‘kon hozir yopiq — {0}. Bugungi ish vaqti: {1}', nextOpenShort(store), todayHours(store))}</div>}
             {soon && <div className="notice red">{tf('Do‘kon {0} daqiqadan keyin yopiladi, tayyorlashga {1} daqiqa kerak. Savatingiz saqlanadi: do‘kon ochilganda buyurtma berasiz.', soon.left, soon.need)}</div>}
             {minOrder > 0 && short > 0 && (
               <div className="col g-1">
@@ -436,7 +436,7 @@ export default function CartPage() {
             <div className="co-rows">
               <div className="between"><span>Mahsulotlar</span><strong className="tabular">{fmt(subtotal)}</strong></div>
               {discount > 0 && <div className="between co-green"><span>{byBonus ? tf('Bonus ({0}%)', loyalty?.pct) : 'Chegirma'}</span><strong className="tabular">-{fmt(discount)}</strong></div>}
-              {pickup ? <div className="between"><span>Olib ketish</span><strong className="co-green">0 so‘m</strong></div> : <div className="between"><span>{tj('Yetkazish{0}', quote.status === 'ok' ? ' — ' + location.city : '')}</span><strong className={'tabular' + (quote.status === 'ok' && !quote.fee ? ' co-green' : '')}>{quote.status !== 'ok' ? 'joyni tanlang' : needMfy ? 'mahallani tanlang' : quote.fee ? fmt(quote.fee) : 'Bepul'}</strong></div>}
+              {pickup ? <div className="between"><span>Olib ketish</span><strong className="co-green">0 so‘m</strong></div> : <div className="between"><span>{tj('Yetkazish{0}', quote.status === 'ok' ? ' — ' + location.city : '')}</span><strong className={'tabular' + (quote.status === 'ok' && !quote.fee ? ' co-green' : '')}>{quote.status !== 'ok' ? quote.status === 'off' ? '—' : 'joyni tanlang' : needMfy ? 'mahallani tanlang' : quote.fee ? fmt(quote.fee) : 'Bepul'}</strong></div>}
               {service > 0 && <div className="between"><span>Xizmat haqi</span><strong className="tabular">{fmt(service)}</strong></div>}
             </div>
             <div className="co-total between"><strong>{sumLabel}</strong><strong className="tabular">{fmt(total)}</strong></div>

@@ -48,7 +48,7 @@ export function ScheduleEditor({ value, onChange }: { value: DaySchedule[]; onCh
   return (
     <div className="col g-3">
       <div className="row g-2 wrap">
-        <button type="button" className="btn btn-soft btn-sm" onClick={copyFirst}>Dushanbadagini hamma kunga</button>
+        <button type="button" className="btn btn-soft btn-sm" onClick={copyFirst}>Hamma kun dushanbadagidek</button>
         <button type="button" className="btn btn-outline btn-sm" onClick={allDay}>Har kuni 24 soat</button>
       </div>
       <div className="sched">

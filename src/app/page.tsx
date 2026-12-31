@@ -180,7 +180,7 @@ export default function HomePage() {
       {!q && !favOnly && <LangBar />}
       <div className="sa-search">
         <IconSearch size={18} />
-        <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Osh, lavash, pitsa, do‘kon nomi..." aria-label="Qidirish" />
+        <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Mahsulot yoki do‘kon nomi" aria-label="Qidirish" />
       </div>
 
       {favOnly && (
