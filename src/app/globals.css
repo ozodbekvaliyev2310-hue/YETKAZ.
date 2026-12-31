@@ -2426,9 +2426,6 @@ a.float-cart-inner { height: 80px; background: #0B5C36; color: #fff; padding: 0 
 .area-ask .select { height: 50px; font-size: 16px; }
 @media (min-width: 720px) { .area-ask { max-width: 560px; } }
 .fk-row { text-align: left; border: 1.5px solid var(--line-strong); border-radius: 14px; padding: 13px 14px; background: #fff; display: grid; gap: 3px; } .fk-row strong { font-size: 15px; } .fk-row span { font-size: 13px; color: var(--muted); } .fk-row.red strong { color: var(--red); } .fk-row:disabled { opacity: .6; }
-.kd-in { height: 66px; font-size: 34px; font-weight: 800; letter-spacing: 14px; text-align: center; padding-left: 26px; }
-.tr-code { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-radius: 14px; background: var(--surface-alt); border: 1.5px dashed var(--line-strong); } .tr-code.on { background: var(--green-soft); border-color: var(--green); }
-.tr-code strong { display: block; font-size: 14.5px; } .tr-code small { font-size: 12.5px; color: var(--muted); } .tr-code b { font-size: 28px; letter-spacing: 4px; flex: none; }
 .nk { padding: 15px; display: grid; gap: 10px; margin-bottom: 12px; } .nk ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 14px; }
 .wd { padding: 14px; box-shadow: none; } .wd-row { display: grid; grid-template-columns: 44px minmax(0, 1fr) 20px; gap: 12px; align-items: center; text-align: left; padding: 8px; border-radius: 12px; background: var(--surface-alt); } .wd-row strong { display: block; } .wd-row small { color: var(--muted); font-size: 12.5px; } .wd-logo { width: 44px; height: 44px; border-radius: 12px; object-fit: cover; font-size: 16px; }
 
@@ -2490,3 +2487,10 @@ body { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-are
   .co-bar { padding-top: 6px; padding-bottom: 6px; } .co-bar .btn { min-height: 42px; height: 42px; }
   .backdrop .modal { max-height: calc(100% - 12px); }
 }
+
+/* 078: yuklanayotganda pastki qism ekranga chiqib, keyin surilib ketmaydi */
+.main:has(.skel) { min-height: 100vh; }
+.pd-facts { display: grid; gap: 1px; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--line); }
+.pd-facts > div { display: flex; align-items: center; gap: 10px; padding: 12px 14px; background: var(--surface); font-size: 14.5px; color: var(--muted); }
+.pd-facts svg { flex: none; color: var(--green-text); } .pd-facts strong { margin-left: auto; color: var(--ink); font-weight: 700; text-align: right; }
+.pd-facts > .pd-text { display: block; } .pd-text b { display: block; margin-bottom: 3px; font-size: 13px; font-weight: 700; color: var(--ink); }

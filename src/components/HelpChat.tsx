@@ -37,7 +37,7 @@ export function HelpInput({ onSend, label }: { onSend: (t: string) => Promise<bo
 /** Yordam sahifasi tepasida: hamma muammosini yozadi, YETKAZGO shu yerda javob beradi. Suhbatni faqat yozgan odam ko'radi */
 export function HelpChat() {
   const { ready, session, profile, guest, toast } = useApp();
-  const [th, setTh] = useState<HelpThread | null | undefined>(undefined);
+  const [th, setTh] = useState<HelpThread | null | undefined>(null);
   const [failed, setFailed] = useState(false);
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('+998 ');
@@ -54,7 +54,7 @@ export function HelpChat() {
     setFailed(false); setTh((data as HelpThread) || null);
     if (data) window.dispatchEvent(new Event(HELP_SEEN));
   }, [uid]);
-  useEffect(() => { if (ready && !sup) { setTh(undefined); load(); } }, [ready, sup, load]);
+  useEffect(() => { if (ready && !sup) { if (uid || helpKey()) setTh((x) => x || undefined); load(); } }, [ready, sup, load, uid]);
   const open = !!th;
   useEffect(() => {
     if (!open) return;

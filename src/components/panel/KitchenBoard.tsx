@@ -44,7 +44,7 @@ export function KitchenBoard({ store }: { store: Store }) {
     setBusy(o.id);
     const { error } = s === 'TASDIQLANDI' && call.includes(o.id) ? await supabase.rpc('confirm_call', { p_order_id: o.id }) : await supabase.rpc('set_order_status', { p_order_id: o.id, p_status: s, p_reason: s === 'RAD_ETILDI' && o.status !== 'TAYYOR' ? 'Do‘kon qabul qila olmadi' : null });
     setBusy(null);
-    if (error) toast(errText(error), 'error'); else toast(orderNo(o.id) + ' → ' + tr(statusOf(o, s)));
+    if (error) toast(errText(error), 'error'); else { setList((l) => l && (['YETKAZILDI', 'RAD_ETILDI'].includes(s) ? l.filter((x) => x.id !== o.id) : l.map((x) => (x.id === o.id ? { ...x, status: s } : x)))); toast(orderNo(o.id) + ' → ' + tr(statusOf(o, s))); }
     load(); window.dispatchEvent(new Event(ORDER_DONE));
   };
   if (!list) return bad ? <ErrorBox text={bad} onRetry={load} /> : <Loader kind="list" />;

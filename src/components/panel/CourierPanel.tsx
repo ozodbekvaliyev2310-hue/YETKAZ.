@@ -2,7 +2,8 @@
 
 import { tf, tj, tr } from '@/lib/i18n';
 import { OrderItems } from '@/components/OrderItems';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import { keepIn, recall } from '@/lib/recall';
 import { useApp } from '@/lib/app';
 import { supabase, errText } from '@/lib/supabase';
 import { orderNo, PAY_LABEL, STATUS_LABEL, statusOf, dateTimeLabel, fmt, prettyPhone, tashkentDate } from '@/lib/format';
@@ -13,7 +14,6 @@ import { RouteLink } from '../RouteLink';
 import { AlertSetup } from './AlertSetup';
 import { PanelTour } from './PanelTour';
 import { NotifyToggle } from './NotifyToggle';
-import { CodeModal } from './CodeModal';
 import { Duty } from './Duty';
 import { setSkipped, skipped } from '@/lib/duty';
 import { FakeModal } from './FakeModal';
@@ -28,6 +28,7 @@ export function CourierPanel({ me, tab, setTab, onCounts }: { me: Profile; tab: 
   const [all, setFree] = useState<Order[] | null>(null);
   const [skip, setSkip] = useState<number[]>([]); // “Men ololmayman” degani: boshqa kuryerlarda turadi (075)
   useEffect(() => { setSkip(skipped()); }, []);
+  useLayoutEffect(() => { const d = recall<{ n: number; fee: number; k: string }>('kun_' + me.id), c = recall<{ orders: number; amount: number }>('naqd_' + me.id); if (d?.k === tashkentDate()) setDay(d); if (c) setCash(c); }, [me.id]); // sahifa sakramasin
   const free = useMemo(() => all && all.filter((o) => !skip.includes(o.id)), [all, skip]);
   const hidden = (all?.length || 0) - (free?.length || 0);
   const [bad, setBad] = useState('');
@@ -47,9 +48,9 @@ export function CourierPanel({ me, tab, setTab, onCounts }: { me: Profile; tab: 
     if (a.error || b.error) { setBad(errText(a.error || b.error)); if (!quiet) toast(errText(a.error || b.error), 'error'); return; } // uzilganda ochiq ro'yxat o'chib ketmaydi
     setBad('');
     supabase.rpc('courier_need_calls').then(({ data, error }) => { if (!error) setCalls(((data as (number | string)[]) || []).map(Number)); });
-    supabase.rpc('my_cash').then(({ data, error }) => { if (!error) setCash(data as { orders: number; amount: number }); });
+    supabase.rpc('my_cash').then(({ data, error }) => { if (!error) { setCash(data as { orders: number; amount: number }); keepIn('naqd_' + me.id, data); } });
     supabase.from('orders').select('delivery_fee').eq('courier_id', me.id).eq('status', 'YETKAZILDI').gte('status_at', tashkentDate() + 'T00:00:00+05:00').limit(500)
-      .then(({ data, error }) => { if (!error) setDay({ n: data.length, fee: (data as { delivery_fee: number }[]).reduce((s, x) => s + x.delivery_fee, 0) }); });
+      .then(({ data, error }) => { if (!error) { const d = { n: data.length, fee: (data as { delivery_fee: number }[]).reduce((s, x) => s + x.delivery_fee, 0) }; setDay(d); keepIn('kun_' + me.id, { ...d, k: tashkentDate() }); } });
     const f = (a.data as Order[]) || [], m = (b.data as Order[]) || [];
     setFree(f); setMine(m); if (!c.error) setHistory((c.data as Order[]) || []);
     const ids = Array.from(new Set([...f, ...m].map((o) => o.store_id)));
@@ -78,14 +79,16 @@ export function CourierPanel({ me, tab, setTab, onCounts }: { me: Profile; tab: 
     setBusyId(o.id);
     const { error } = await supabase.rpc('courier_accept', { p_order_id: o.id, p_called: calls.includes(o.id) });
     window.dispatchEvent(new Event(ORDER_DONE));
-    if (error) toast(errText(error), 'error'); else { toast(tf('{0} sizga biriktirildi', orderNo(o.id))); setTab('mine'); }
-    await load(true); setBusyId(null);
+    if (error) toast(errText(error), 'error'); else { // 078: natija darrov ko'rinadi, ro'yxat orqada yangilanadi
+      setFree((l) => l && l.filter((x) => x.id !== o.id)); setMine((l) => [...l.filter((x) => x.id !== o.id), { ...o, courier_id: me.id, status: 'TAYYORLANMOQDA' }]);
+      toast(tf('{0} sizga biriktirildi', orderNo(o.id))); setTab('mine'); }
+    setBusyId(null); load(true);
   };
   const setStatus = async (o: Order, s: OrderStatus) => {
     setBusyId(o.id);
     const { error } = await supabase.rpc('set_order_status', { p_order_id: o.id, p_status: s });
-    if (error) toast(errText(error), 'error'); else toast(orderNo(o.id) + ' → ' + tr(STATUS_LABEL[s]));
-    await load(true); setBusyId(null);
+    if (error) toast(errText(error), 'error'); else { setMine((l) => s === 'YETKAZILDI' ? l.filter((x) => x.id !== o.id) : l.map((x) => (x.id === o.id ? { ...x, status: s } : x))); toast(orderNo(o.id) + ' → ' + tr(STATUS_LABEL[s])); }
+    setBusyId(null); load(true);
   };
 
   const giveUp = async (o: Order) => {
@@ -113,7 +116,10 @@ export function CourierPanel({ me, tab, setTab, onCounts }: { me: Profile; tab: 
     window.dispatchEvent(new Event(ORDER_DONE));
   };
   const [no, setNo] = useState<Order | null>(null);
-  const [hand, setHand] = useState<Order | null>(null); // topshirish: mijozdagi kod
+  const handOver = async (o: Order) => {
+    const cash = o.payment_method === 'CASH' && o.payment_status !== 'PAID';
+    if (await ask(cash ? tf('{0}: mijozga topshirdingizmi? Undan {1} naqd oling.', orderNo(o.id), fmt(o.total)) : tf('{0}: mijozga topshirdingizmi?', orderNo(o.id)), 'Ha, topshirdim')) setStatus(o, 'YETKAZILDI');
+  };
   const [fk, setFk] = useState<Order | null>(null);
   const refused = async (o: Order) => {
     if (!(await ask(tf('{0}: mijoz olmadimi? Avval unga qo‘ng‘iroq qiling. Mahsulotni do‘konga qaytarasiz.', orderNo(o.id)), 'Ha, olmadi'))) return;
@@ -203,7 +209,7 @@ export function CourierPanel({ me, tab, setTab, onCounts }: { me: Profile; tab: 
       {tab === 'free' && hidden > 0 && <button type="button" className="auth-link" onClick={() => { setSkipped([]); setSkip([]); }}>{tf('“Ololmayman” deganingiz: {0} ta. Ko‘rsatish', hidden)}</button>}
       {tab === 'mine' && (mine.length ? mine.map((o) => card(o, <>{o.status !== 'ON_THE_WAY'
         ? <button type="button" className="btn btn-primary kr-main" disabled={busyId === o.id} onClick={() => setStatus(o, 'ON_THE_WAY')}>Oldim — yo‘ldaman</button>
-        : <button type="button" className="btn btn-primary kr-main" disabled={busyId === o.id} onClick={() => setHand(o)}>Yetkazildi</button>}
+        : <button type="button" className="btn btn-primary kr-main" disabled={busyId === o.id} onClick={() => handOver(o)}>Yetkazildi</button>}
         <div className="oc-more"><button type="button" onClick={() => giveUp(o)}>Voz kechish</button>{['TASDIQLANDI', 'TAYYORLANMOQDA'].includes(o.status) && <button type="button" className="red" onClick={() => setNo(o)}>Rad etish</button>}{o.status === 'ON_THE_WAY' && <button type="button" className="red" onClick={() => refused(o)}>Mijoz olmadi</button>}</div></>)) : <Empty>Faol yetkazishingiz yo‘q.</Empty>)}
       {tab === 'history' && (history.length ? (
         <div className="card kr-hist">
@@ -229,7 +235,6 @@ export function CourierPanel({ me, tab, setTab, onCounts }: { me: Profile; tab: 
           {['Mahsulot tugagan', 'Mijoz fikridan qaytdi', 'Mijoz telefonni olmadi'].map((r) => <button key={r} type="button" className="btn btn-outline" disabled={busyId === no.id} onClick={() => reject(no, r)}>{r}</button>)}
           {me.store_id === no.store_id && <button type="button" className="btn btn-danger-soft" disabled={busyId === no.id} onClick={() => { setFk(no); setNo(null); }}>Soxta buyurtma</button>}</div>}
       </Modal>
-      <CodeModal o={hand} onClose={() => setHand(null)} onDone={() => load(true)} />
       <FakeModal o={fk} onClose={() => setFk(null)} onDone={() => { window.dispatchEvent(new Event(ORDER_DONE)); load(true); }} />
       <div className="kr-top">
         <span className="badge badge-green"><TIcon name="map-pin" size={13} sw={2.2} />{(myRegion || '').replace(/ viloyati$/, '')}</span>

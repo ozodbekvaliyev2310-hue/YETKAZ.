@@ -9,15 +9,18 @@ export type Tune = 'order' | 'ready' | 'ok' | 'soft' | 'welcome';
 type AC = AudioContext;
 /** [boshlanishi (s), nota (Hz), balandligi, davomi] — marimba tovushi */
 const SCORE: Record<Tune, [number, number, number, number][]> = {
-  // yangi buyurtma: ikki ohangli o'tkir signal, roppa-rosa 10 soniya tanaffussiz (egasi tanlagan, 28.12.2026)
-  order: Array.from({ length: 10 }, (_, i) => i).flatMap((s): [number, number, number, number][] => [[s, 1480, 1, 0.24], [s + 0.25, 1975.5, 1, 0.24], [s + 0.5, 1480, 1, 0.24], [s + 0.75, 1975.5, 1, 0.24]]),
+  // yangi buyurtma: yumshoq kuy, 10 soniya (egasi tanlagan "A", 31.12.2026)
+  order: [0, 2, 4, 6, 8].flatMap((s): [number, number, number, number][] => [[s, 784, 0.9, 0.7], [s + 0.16, 987.8, 0.9, 0.7], [s + 0.32, 1174.7, 0.95, 0.7], [s + 0.48, 1568, 1, 1.1], [s + 0.84, 1174.7, 0.9, 0.7], [s + 1, 1568, 1, 1]]),
   // kuryerga tayyor buyurtma: boshqacha ohang, chalkashmaydi
-  ready: Array.from({ length: 12 }, (_, i) => i * 0.82).flatMap((s): [number, number, number, number][] => [[s, 1760, 1, 0.3], [s + 0.14, 1318.5, 1, 0.3], [s + 0.28, 1760, 1, 0.3], [s + 0.42, 2349.3, 1, 0.38]]),
+  ready: [0, 2, 4, 6, 8].flatMap((s): [number, number, number, number][] => [[s, 1568, 0.95, 0.7], [s + 0.2, 1174.7, 0.95, 0.7], [s + 0.4, 1318.5, 1, 1], [s + 0.9, 1568, 0.95, 0.7], [s + 1.1, 1318.5, 1, 0.9]]),
   // saytga kirganda: iliq, sekin ochiladigan akkord (Do-major 9)
   welcome: [[0, 261.63, 0.5, 2.6], [0, 392, 0.35, 2.4], [0.1, 523.25, 0.55, 2], [0.24, 659.25, 0.55, 2], [0.38, 783.99, 0.6, 2], [0.54, 987.77, 0.55, 2], [0.74, 1174.66, 0.6, 2.4], [1, 1567.98, 0.4, 2.4]],
   ok: [[0, 783.99, 0.55, 0.6], [0.11, 987.77, 0.6, 0.6], [0.22, 1318.5, 0.7, 1.1]],
   soft: [[0, 987.77, 0.5, 0.6], [0.14, 1318.5, 0.55, 1]],
 };
+
+/** Qo'ng'iroq tovushi: [necha barobar yuqori, kuchi, davomi]. Yumshoq, lekin telefon karnayida aniq eshitiladi */
+const BELL: [number, number, number][] = [[1, 0.75, 1], [2, 0.28, 0.6], [4, 0.2, 0.25]];
 
 let ctx: AC | null = null;
 let out: AudioNode | null = null;
@@ -43,15 +46,15 @@ function wav(tune: Tune | 'jim', short = false): string {
   if (wavs[key]) return wavs[key];
   const rate = 22050, notes = tune === 'jim' ? [] : SCORE[tune].filter((n) => !short || n[0] <= 2.4), bell = tune === 'order' || tune === 'ready';
   const n = Math.ceil(rate * (Math.max(1, ...notes.map((x) => x[0] + x[3])) + 0.05)), mix = new Float32Array(n);
-  for (const [at, hz, v, len] of notes) for (const [mul, amp, dur] of bell ? [[1, 1, len], [2, 0.55, len], [3, 0.35, len]] : [[1, 0.42, len], [2, 0.09, len * 0.6], [4, 0.08, 0.14]]) {
-    const a = Math.floor(at * rate), m = Math.floor(dur * rate), w = (2 * Math.PI * hz * mul) / rate, fall = Math.log(bell ? 0.3 : 0.001);
-    for (let i = 0; i < m && a + i < n; i++) mix[a + i] += Math.sin(w * i) * v * amp * Math.min(1, i / 130) * Math.exp((fall * i) / m) * Math.min(1, (m - i) / 400);
+  for (const [at, hz, v, len] of notes) for (const [mul, amp, dur] of bell ? BELL.map(([m, a, d]) => [m, a, len * d]) : [[1, 0.42, len], [2, 0.09, len * 0.6], [4, 0.08, 0.14]]) {
+    const a = Math.floor(at * rate), m = Math.floor(dur * rate), w = (2 * Math.PI * hz * mul) / rate, fall = Math.log(bell ? 0.002 : 0.001);
+    for (let i = 0; i < m && a + i < n; i++) mix[a + i] += Math.sin(w * i) * v * amp * Math.min(1, i / 90) * Math.exp((fall * i) / m) * Math.min(1, (m - i) / 400);
   }
   const b = new DataView(new ArrayBuffer(44 + n * 2));
   const put = (at: number, t: string) => { for (let i = 0; i < t.length; i++) b.setUint8(at + i, t.charCodeAt(i)); };
   put(0, 'RIFF'); b.setUint32(4, 36 + n * 2, true); put(8, 'WAVE'); put(12, 'fmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true);
   b.setUint32(24, rate, true); b.setUint32(28, rate * 2, true); b.setUint16(32, 2, true); b.setUint16(34, 16, true); put(36, 'data'); b.setUint32(40, n * 2, true);
-  for (let i = 0; i < n; i++) b.setInt16(44 + i * 2, Math.round(32000 * (bell ? Math.tanh(mix[i] * 1.6) : Math.max(-1, Math.min(1, mix[i] * 0.95)))), true);
+  for (let i = 0; i < n; i++) b.setInt16(44 + i * 2, Math.round(32000 * (bell ? Math.tanh(mix[i] * 1.35) : Math.max(-1, Math.min(1, mix[i] * 0.95)))), true);
   if (inline) {
     const u = new Uint8Array(b.buffer); let t = '';
     for (let i = 0; i < u.length; i += 8192) t += String.fromCharCode(...u.subarray(i, i + 8192));
@@ -220,15 +223,14 @@ function ring(tune: Tune, short = false) {
     const t0 = c.currentTime + 0.03;
     for (const [at, hz, v, len] of SCORE[tune]) {
       if (short && at > 2.4) break;
-      for (const [mul, amp] of [[1, 1], [2, 0.55], [3, 0.35]] as const) {
-        const osc = c.createOscillator(), g = c.createGain(), t = t0 + at;
+      for (const [mul, amp0, dur] of BELL) {
+        const amp = amp0 * 0.82, osc = c.createOscillator(), g = c.createGain(), t = t0 + at;
         osc.type = 'sine'; osc.frequency.value = hz * mul;
         g.gain.setValueAtTime(0.0001, t);
-        g.gain.exponentialRampToValueAtTime(v * amp, t + 0.005);
-        g.gain.exponentialRampToValueAtTime(v * amp * 0.3, t + len - 0.03);
-        g.gain.linearRampToValueAtTime(0.0001, t + len);
+        g.gain.exponentialRampToValueAtTime(v * amp, t + 0.004);
+        g.gain.exponentialRampToValueAtTime(0.001, t + len * dur);
         osc.connect(g); g.connect(h);
-        osc.start(t); osc.stop(t + len + 0.02);
+        osc.start(t); osc.stop(t + len * dur + 0.02);
         ringing.push(osc);
       }
     }

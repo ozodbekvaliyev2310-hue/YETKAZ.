@@ -18,7 +18,7 @@ export const PICKUP_STEPS = ['Qabul qilindi', 'Tayyorlanmoqda', 'Tayyor', 'Olib 
 export function trackState(status: OrderStatus, courier?: string | null, pickup?: boolean, reason?: string | null): { step: number; title: string; sub: string } {
   if (pickup) {
     if (status === 'TAYYOR') return { step: 3, title: 'Tayyor', sub: 'Kelib olib ketishingiz mumkin' };
-    if (status === 'YETKAZILDI') return { step: 4, title: 'Olib ketildi', sub: 'Yoqimli ishtaha!' };
+    if (status === 'YETKAZILDI') return { step: 4, title: 'Olib ketildi', sub: 'Xaridingiz uchun rahmat!' };
     if (status === 'RAD_ETILDI' && /olib ketmadi/.test(reason || '')) return { step: -1, title: 'Olib ketilmadi', sub: '' };
   }
   switch (status) {
@@ -28,7 +28,7 @@ export function trackState(status: OrderStatus, courier?: string | null, pickup?
     case 'TAYYORLANMOQDA': return { step: 2, title: 'Tayyorlanmoqda', sub: 'Do‘kon buyurtmangizni tayyorlayapti' };
     case 'TAYYOR': return { step: 2, title: 'Buyurtma tayyor', sub: courier ? tf('Kuryer {0} do‘kondan olib ketadi', courier) : 'Kuryer olib ketishini kutyapti' };
     case 'ON_THE_WAY': return { step: 3, title: 'Kuryerda', sub: courier ? tf('{0} sizga olib boryapti', courier) : 'Kuryer sizga olib boryapti' };
-    case 'YETKAZILDI': return { step: 4, title: 'Yetkazildi', sub: 'Yoqimli ishtaha!' };
+    case 'YETKAZILDI': return { step: 4, title: 'Yetkazildi', sub: 'Xaridingiz uchun rahmat!' };
     case 'BEKOR': return { step: -1, title: 'Bekor qilindi', sub: '' };
     default: return { step: -1, title: /^Mijoz buyurtmani olmadi/.test(reason || '') ? 'Buyurtma topshirilmadi' : /natijasini belgilamadi/.test(reason || '') ? 'Buyurtma yopildi' : 'Do‘kon qabul qila olmadi', sub: '' };
   }

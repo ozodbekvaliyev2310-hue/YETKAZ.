@@ -1007,3 +1007,10 @@ Ariza yuborilgach (`/pricing/` va `/panel/`) “Ilovani o‘rnating: yopiq bo‘
 - Fon: `body` oq (iPhone soat qatori uchun), kulrang faqat `.main` da. Yuqori va pastki qatorlar shaffof emas.
 - `.slim` keng ekranda 760 px; tariflar ustunlari teng; yotiq iPhone'da `safe-area-inset-left/right`.
 - Sinov: sb/qurilma.py (12 qurilma, 300 ekran), uzil.py, maymun.py.
+
+## 101. Kodsiz topshirish, yumshoq kuy, tayyor bo'lish vaqti, tezlik (076, 31-dekabr)
+
+- **Kod yo'q** (egasi tanladi): kuryer "Yetkazildi" → "Ha, topshirdim". `076_kodsiz.sql`: `place_order` kod yaratmaydi, `courier_deliver` kodni tekshirmaydi (ochiq qolgan eski oyna uchun turibdi). `order_codes` jadvali va `no_code` ustuni eski yozuvlar uchun.
+- **Ovoz** (egasi tanladi, "A"): `src/lib/sound.ts` → `SCORE.order`, `BELL`. Bot ovozi `public/ovoz/yetkaz-kuy.mp3` (Telegram chegarasi: 5 soniya).
+- **Mahsulot**: joylashning 5-qadamida "Qanchada tayyor bo'ladi?" (suv, oziq-ovqat va boshqa buyumda "Tayyor turadi" oldindan). Mijoz oynasida "Tayyor bo'lishi" va "Ma'lumot" alohida katakda.
+- **Tezlik**: `public/sw.js` kod fayllarini telefonda saqlaydi; tarmoq 1,5 soniyada javob bermasa sahifaning oxirgi nusxasi chiqadi. Narx va zakaz saqlanmaydi. Kuryer va zakazlar panelida natija darrov ko'rinadi (`recall.ts`, qayta o'qish orqada).

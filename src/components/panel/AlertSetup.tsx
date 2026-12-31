@@ -1,7 +1,8 @@
 'use client';
 
 import { tf, tj } from '@/lib/i18n';
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useState, useSyncExternalStore, useLayoutEffect } from 'react';
+import { keepIn, recall } from '@/lib/recall';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { useApp } from '@/lib/app';
@@ -50,11 +51,12 @@ export function AlertSetup({ place, courier = false, onOpen }: { place: 'top' | 
   const kind = useInstall();
   const linked = !!profile?.telegram_id;
 
+  useLayoutEffect(() => { const s = recall<State>('ulangan_' + (profile?.id || '')); if (s) setSt((x) => x || s); }, [profile?.id]);
   const load = useCallback(async () => {
     setPerm(notifyState());
     const { data, error } = await supabase.rpc('alert_state');
-    if (!error) { setSt(data as State); setOld(false); } else if (error.code === 'PGRST202') setOld(true);
-  }, []);
+    if (!error) { setSt(data as State); keepIn('ulangan_' + (profile?.id || ''), data); setOld(false); } else if (error.code === 'PGRST202') setOld(true);
+  }, [profile?.id]);
   useEffect(() => {
     (async () => { if (notifyState() === 'granted') await pushOn().catch(() => undefined); await load(); })();
     const back = () => { if (!document.hidden) load(); };

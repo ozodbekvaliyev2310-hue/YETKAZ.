@@ -286,7 +286,7 @@ const TITLE: Record<string, string> = { super: 'YETKAZGO boshqaruvi', pro: 'Egas
 const accLine = (a: Account) => `<b>${TITLE[a.kind] || 'YETKAZGO'}</b>${a.store && a.kind !== 'super' ? ' • ' + esc(a.store) : ''}\nKeladi: ${GETS[a.kind] || 'xabarlar'}`;
 /** Baland qo'ng'iroq: Telegram shu chatga 5 soniyagacha o'z ovozini qo'yishga ruxsat beradi */
 async function sendTone(chat: number) {
-  await tg('sendAudio', { chat_id: chat, audio: SITE_URL + '/ovoz/yetkaz-qongiroq.mp3', title: 'YETKAZGO qo‘ng‘iroq', performer: 'Zakaz ovozi', parse_mode: 'HTML',
+  await tg('sendAudio', { chat_id: chat, audio: SITE_URL + '/ovoz/yetkaz-kuy.mp3', title: 'YETKAZGO qo‘ng‘iroq', performer: 'Zakaz ovozi', parse_mode: 'HTML',
     caption: '🔊 <b>Zakaz baland ovoz bilan kelsin</b>\n\n1. Shu ovoz ustiga bosib turing → <b>Save for Notifications</b> (Сохранить для уведомлений).\n2. Tepadagi bot nomini bosing → <b>Mute</b> (Звук / Уведомления) → <b>Customize</b> → <b>Sound</b>.\n3. Ro‘yxatdan <b>YETKAZGO qo‘ng‘iroq</b>ni tanlang va saqlang.\n\nTelefon ovozini oxirigacha ko‘taring, “Ovozsiz” va “Bezovta qilmang” rejimlarini o‘chiring.' });
 }
 const HELP = 'Bu <b>YETKAZGO</b> boti. Yangi buyurtma, buyurtma holati, ariza va tarif xabarlari shu yerga keladi.\n\n<b>Ulash:</b> saytda o‘z panelingizga kiring va “Telegramni ulash”ni bosing. Bitta Telegramga bir nechta panel ulash mumkin.\n\n/menu — bo‘limlar\n/holat — qayerga ulangansiz\n/ovoz — baland qo‘ng‘iroq ovozi\n/ish — kuryer: ishdaman yoki dam olaman\n/stop — xabarlarni to‘xtatish';

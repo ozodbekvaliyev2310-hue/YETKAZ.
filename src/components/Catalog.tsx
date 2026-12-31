@@ -124,7 +124,7 @@ export function ProductCard({ p, storeName, storePrep, layout, demo, top }: { p:
   const out = p.stock <= 0 || !!p.sold_out;
   const big = layout === 'A';
   const urls = photosOf(p);
-  const time = prepLabel(prepOf(p.prep_minutes, storePrep));
+  const prep = prepOf(p.prep_minutes, storePrep), time = prepLabel(prep);
   const show = () => { if (!demo) setOpen(true); };
   const plus = () => { if (demo) return; if (opts) setOpen(true); else add(p, storeName); };
 
@@ -164,11 +164,13 @@ export function ProductCard({ p, storeName, storePrep, layout, demo, top }: { p:
               <strong style={{ fontSize: 22 }}>{priceText(p)}</strong>
               {p.old_price ? <span className="pc-old" style={{ fontSize: 13 }}>{fmt(p.old_price)}</span> : null}
               <div style={{ fontSize: 12.5, color: 'var(--muted)' }}>{p.unit}</div>
-              {time && <div className="pc-time"><TIcon name="clock" size={14} sw={2.2} />{time}</div>}
             </div>
             <span className={'badge tabular ' + (!out ? 'badge-green' : 'badge-red')}>{out ? 'Tugadi' : p.stock_mode === 'CHEKSIZ' ? 'Sotuvda' : tf('Zaxirada: {0} ta', p.stock)}</span>
           </div>
-          {p.description && <p className="pd-info">{p.description}</p>}
+          {(time || p.description) && <div className="pd-facts">
+            {time && <div><TIcon name="clock" size={18} sw={2} />Tayyor bo‘lishi<strong className="tabular">{prep === 0 ? 'Tayyor turadi' : tf('~{0} daqiqa', prep)}</strong></div>}
+            {p.description && <div className="pd-text"><b>Ma’lumot</b><p className="pd-info">{p.description}</p></div>}
+          </div>}
           {opts && !out && <OptionPick p={p} left={p.stock - picked} onAdd={(v, n) => { if (add(p, storeName, false, v, n) !== 'nostock') setOpen(false); }} />}
           {/* Hali qo'shilmagan taomda asosiy tugma bitta — qo'shish; savatga o'tish qo'shilgandan keyin chiqadi */}
           {!opts && (inC ? (

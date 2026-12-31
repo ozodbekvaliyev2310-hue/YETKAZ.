@@ -230,11 +230,8 @@ export interface Order {
   /** Buyurtma paytidagi tayyor bo'lish vaqti (eng uzoq taom) */
   prep_minutes?: number | null;
   payment_method: PaymentMethod;
-  /** 074: topshirish kodi (faqat mijozga, track_order) va kodsiz topshirilgani (do'konga) */
-  code?: string | null;
   /** 075: holat xabari telefon yoki Telegramga boradi */
   told?: boolean;
-  no_code?: boolean;
   payment_status: PaymentStatus;
   reject_reason: string | null;
   rating: number | null;
