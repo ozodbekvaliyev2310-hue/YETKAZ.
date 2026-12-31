@@ -58,11 +58,11 @@ export function CourierPanel({ me, tab, setTab, onCounts }: { me: Profile; tab: 
   useEffect(() => {
     let on = false; // jonli aloqa ishlasa zaxira so'rov daqiqada 1 marta
     const ch = supabase.channel('courier-orders-' + me.id)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => load(true))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'orders', ...(me.store_id ? { filter: `store_id=eq.${me.store_id}` } : {}) }, () => load(true)) // boshqa do'kon zakazi bu telefonni bezovta qilmaydi
       .subscribe((s) => { on = s === 'SUBSCRIBED'; });
     let n = 0; const t = setInterval(() => { if (document.hidden) return; if (!on || ++n % 3 === 0) load(true); }, 20000);
     return () => { supabase.removeChannel(ch); clearInterval(t); };
-  }, [me.id, load]);
+  }, [me.id, me.store_id, load]);
 
   useEffect(() => { onCounts(free?.length || 0, mine.length); }, [free, mine, onCounts]);
   const [busyId, setBusyId] = useState<number | null>(null); // bir bosish — bir amal

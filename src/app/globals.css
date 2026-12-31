@@ -2379,3 +2379,18 @@ a.float-cart-inner { height: 80px; background: #0B5C36; color: #fff; padding: 0 
 .day-box { display: flex; align-items: center; gap: 18px; width: 100%; padding: 14px 16px; text-align: left; color: var(--ink); margin-bottom: 12px; } .col > .day-box { margin-bottom: 0; }
 .day-box > div, .day-box > .wide { display: flex; flex-direction: column; gap: 2px; min-width: 0; } .day-box > .wide { flex: 1; } .day-box strong { font-size: 24px; font-weight: 800; line-height: 1.2; color: var(--green-text); } .day-box span span, .day-box div span { font-size: 14px; color: var(--muted); }
 @media (prefers-reduced-motion: reduce) { .st-val { animation: none; } }
+
+/* 069: "Eng ko'p olinadi" kartasi (egasi tanlagan B) */
+.pc-top { flex-direction: row; border-color: var(--green-border); } .pc-top > .media-prod { width: 42%; flex: none; aspect-ratio: auto; min-height: 168px; } .pc-top .pc-body { min-width: 0; padding: 14px; gap: 6px; }
+.pc-top .pc-tag { order: -2; display: inline-flex; align-items: center; gap: 5px; font-size: 14px; font-weight: 700; color: #B45309; } .pc-top .pc-name { font-size: 18px; } .pc-top .pc-price { font-size: 20px; }
+@media (min-width: 861px) { .pc-top { max-width: 620px; } .pc-top > .media-prod { min-height: 200px; } }
+/* 069: zakaz berilgandagi "Rahmat!" */
+.ty { position: fixed; inset: 0; z-index: 390; display: grid; place-items: center; padding: 20px; background: rgba(11, 60, 36, .5); animation: ty-in .2s ease-out; }
+.ty-card { width: min(100%, 380px); display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 46px 22px 22px; border-radius: 24px; background: var(--surface); text-align: center; animation: ty-up .38s cubic-bezier(.2, .9, .3, 1.2); }
+.ty-card h2 { font-size: 30px; font-weight: 800; } .ty-card p { font-size: 17px; line-height: 1.45; color: var(--ink-2); overflow-wrap: anywhere; } .ty-card .btn { width: 100%; margin-top: 8px; }
+.ty-ring { position: relative; width: 104px; height: 104px; margin-bottom: 14px; } .ty-ring svg { position: relative; z-index: 1; display: block; }
+.ty-ring circle { fill: var(--green-hover); } .ty-ring path { fill: none; stroke: #fff; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 40; stroke-dashoffset: 0; animation: ty-draw .45s .22s ease-out backwards; }
+.ty-ring i { position: absolute; left: 47px; top: 47px; width: 10px; height: 10px; border-radius: 3px; background: var(--green); opacity: 0; animation: ty-fly .95s .2s cubic-bezier(.15, .7, .3, 1); } .ty-ring i:nth-of-type(3n) { background: #FFC62E; border-radius: 50%; } .ty-ring i:nth-of-type(3n+1) { background: #F97316; width: 7px; height: 12px; }
+@keyframes ty-in { from { opacity: 0; } } @keyframes ty-up { from { opacity: 0; transform: translateY(26px) scale(.94); } } @keyframes ty-draw { from { stroke-dashoffset: 40; } }
+@keyframes ty-fly { 0% { opacity: 0; transform: rotate(var(--a)) translateX(30px) scale(.6); } 25% { opacity: 1; } 100% { opacity: 0; transform: rotate(var(--a)) translateX(var(--d)) scale(1); } }
+@media (prefers-reduced-motion: reduce) { .ty, .ty-card, .ty-ring path, .ty-ring i { animation: none; } }

@@ -16,6 +16,7 @@ import { LoyaltyNote, useLoyalty } from '@/components/Loyalty';
 import { OrderAlerts } from '@/components/OrderAlerts';
 import { notifyState, showNotify } from '@/lib/notify';
 import { TelegramReminders } from '@/components/panel/TelegramReminders';
+import { Thanks } from '@/components/Thanks';
 import { RateCard, RateModal, TrackingCard, fromTrack, type CourierLoc } from '@/components/Tracking';
 
 function TrackInner() {
@@ -79,6 +80,7 @@ function TrackInner() {
 
   return (
     <div className="col g-4">
+      {params.get('yangi') && order.status === 'YANGI' && <Thanks no={orderNo(order.id)} store={order.store_name} />}
       <div className="between wrap">
         <h1 style={{ fontSize: 24, fontWeight: 800 }}>{tj('Buyurtma {0}', orderNo(order.id))}</h1>
       </div>

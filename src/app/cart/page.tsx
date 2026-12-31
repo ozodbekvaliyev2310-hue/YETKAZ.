@@ -286,7 +286,7 @@ export default function CartPage() {
     clearCart(); clearDraft('savat');
     if (pay === 'CASH' || pay === 'TRANSFER') {
       app.chime('ok'); toast(tf('Buyurtma {0} do‘konga yuborildi', orderNo(res.id)));
-      router.push('/track/?t=' + res.token);
+      router.push('/track/?t=' + res.token + '&yangi=1');
       return;
     }
     const { data: tr } = await supabase.rpc('track_order', { p_token: res.token });

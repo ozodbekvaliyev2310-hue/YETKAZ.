@@ -34,6 +34,7 @@ export function OrderBell() {
   // Panellar aralashmaydi: "7" da faqat yangi ariza, do'kon panelida faqat shu do'kon zakazi jiringlaydi
   const sup = profile?.role === 'super_admin';
   const store = profile && (['manager', 'seller'].includes(profile.role) || (sup && !path.startsWith('/admin'))) ? profile.store_id || null : null; // Sotuvchi va egasi (062)
+  const mine = store || (courier && profile?.store_id) || null; // jonli aloqa faqat o'z do'koni zakazlarini oladi
   const boss = sup && !path.startsWith('/seller');
   const me = courier || store || boss ? profile?.id : undefined;
   const [show, setShow] = useState<Row | null>(null);
@@ -85,7 +86,7 @@ export function OrderBell() {
     const pull = () => { last = Date.now(); load(); };
     pull();
     const ch = supabase.channel('qongiroq-' + me)
-      .on('postgres_changes', store ? { event: '*', schema: 'public', table: 'orders', filter: tf('store_id=eq.{0}', store) } : { event: '*', schema: 'public', table: 'orders' }, () => pull())
+      .on('postgres_changes', mine ? { event: '*', schema: 'public', table: 'orders', filter: `store_id=eq.${mine}` } : { event: '*', schema: 'public', table: 'orders' }, () => pull())
       .subscribe((s) => { on = s === 'SUBSCRIBED'; });
     const t = setInterval(() => { if (Date.now() - last > (on ? 29000 : 9000)) pull(); }, 10000);
     const again = setInterval(() => {

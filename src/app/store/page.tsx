@@ -154,7 +154,16 @@ function StoreInner() {
     return bundle.products.filter((p) => (cat === 'Barchasi' || groupOf(p.category).key === cat) && (!t || fold(p.name).includes(t))).map((p, i) => ({ p, i, r: rank(p) })).sort((a, b) => a.r - b.r || a.i - b.i).map((x) => x.p);
   }, [whole, bundle, cat, q, groups]);
   useEffect(() => { setShown(PAGE); }, [q]);
-  const list = whole ? local.slice(0, shown) : products;
+  // 069: tepadagi bitta mahsulot — haqiqiy savdodan (30 kun), hali savdo kam bo'lsa do'kon "Ommabop" deb belgilagani
+  const hero = useMemo(() => {
+    const ok = (p: Product) => p.stock > 0 && !p.sold_out;
+    if (!bundle || bundle.products.length < 4) return null;
+    const sold = bundle.products.find((p) => p.id === bundle.store?.top_product && ok(p));
+    const best = sold || bundle.products.find((p) => p.popular && ok(p));
+    return best ? { p: best, text: sold ? 'Eng ko‘p olinadi' : 'Do‘kon tavsiyasi' } : null;
+  }, [bundle]);
+  const lead = hero && cat === 'Barchasi' && !q.trim() ? hero : null;
+  const list = (whole ? local.slice(0, shown) : products).filter((p) => p.id !== lead?.p.id);
   const waiting = !bundle || (!whole && busy);
   const end = whole ? shown >= local.length : done;
 
@@ -273,6 +282,7 @@ function StoreInner() {
         </div>
       )}
 
+      {lead && <ProductCard p={lead.p} storeName={store.name} layout="B" top={lead.text} />}
       <h2 className="sr-only">{tj('Menyu{0}', total > 0 ? <span className="tabular">{tj('{0} ta', total)}</span> : null)}</h2>
       {groups.length > 1 && !q.trim() && (
         <div id="menyu" className="jts" role="group" aria-label="Bo‘limlar">

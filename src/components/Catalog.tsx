@@ -98,7 +98,7 @@ function ConflictModal({ c, onClose, onConfirm }: { c: { p: Product; storeName: 
 }
 
 /** layout: A — katta rasm (qatorda 1 ta), B — qatorda 2 ta. storePrep — do‘konning umumiy vaqti. demo — sotuvchi oynasidagi namuna (bosilmaydi) */
-export function ProductCard({ p, storeName, storePrep, layout, demo }: { p: Product; storeName: string; storePrep?: number | null; layout?: StoreLayout | null; demo?: boolean }) {
+export function ProductCard({ p, storeName, storePrep, layout, demo, top }: { p: Product; /** 069: do'kon sahifasining tepasidagi katta karta yozuvi */ top?: string; storeName: string; storePrep?: number | null; layout?: StoreLayout | null; demo?: boolean }) {
   const { cart, setQty } = useApp();
   const { add: put, conflict, setConflict } = useAdd();
   const [open, setOpen] = useState(false);
@@ -118,7 +118,7 @@ export function ProductCard({ p, storeName, storePrep, layout, demo }: { p: Prod
   const plus = () => { if (demo) return; if (opts) setOpen(true); else add(p, storeName); };
 
   return (
-    <article ref={card} className={'card pc' + (big ? ' pc-big' : layout ? ' pc-b' : '')} style={{ opacity: out ? 0.6 : 1 }}>
+    <article ref={card} className={'card pc' + (top ? ' pc-b pc-top' : big ? ' pc-big' : layout ? ' pc-b' : '')} style={{ opacity: out ? 0.6 : 1 }}>
       <Gallery small urls={urls} alt={p.name} fallback={fb} onOpen={show}>
         {pct > 0 && <span className="badge badge-red" style={{ position: 'absolute', top: 8, left: 8 }}>-{pct}%</span>}
         {!out && p.stock <= 5 && <span className="badge badge-amber tabular" style={{ position: 'absolute', bottom: 8, left: 8, fontSize: 10.5 }}>{tj('{0} ta qoldi', p.stock)}</span>}
@@ -128,6 +128,7 @@ export function ProductCard({ p, storeName, storePrep, layout, demo }: { p: Prod
         <button type="button" className="pc-add" onClick={plus} aria-label={tf('{0} savatga qo‘shish', p.name)}>{picked || '+'}</button>
       )}
       <div className="pc-body">
+        {top && <span className="pc-tag"><TIcon name="flame" size={16} sw={2} />{top}</span>}
         <div className="tabular"><span className="pc-price">{priceText(p)}</span>{p.old_price ? <span className="pc-old">{fmt(p.old_price)}</span> : null}</div>
         <button type="button" className="pc-name" onClick={show}>{p.name}</button>
         {(!layout || (p.unit && !/^1 (dona|porsiya)$/.test(p.unit))) && <div className="pc-meta truncate">{p.unit}{storeName && !layout ? ' • ' + storeName : ''}</div>}

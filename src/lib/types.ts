@@ -125,6 +125,8 @@ export interface Store {
   sale_pct?: number | null;
   /** 067: buyurtmadan eshikkacha haqiqiy o'rtacha vaqt; 3 ta yetkazilgandan keyin chiqadi */
   real_minutes?: number | null;
+  /** 069: oxirgi 30 kunda eng ko'p zakazga tushgan mahsulot */
+  top_product?: string | null;
   custom_max_products?: number | null;
   custom_max_staff?: number | null;
   banner_url: string | null;

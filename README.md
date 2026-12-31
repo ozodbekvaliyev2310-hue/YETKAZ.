@@ -936,3 +936,9 @@ Ariza yuborilgach (`/pricing/` va `/panel/`) “Ilovani o‘rnating: yopiq bo‘
 - Porsiya yoki qo‘shimcha nomiga narx yozilsa saqlanmaydi (`readRows`), 5 mln dan katta narxda bir marta so‘raladi (`BIG_PRICE`).
 - `NewPasswords`: oldin ochilgan akkauntda “Yangi parol yaratish” bor, shunda nusxaga 3 ta panel ham paroli bilan tushadi.
 - Egasi panelida “Bugungi savdo” (`TodayBox`), kuryerda bugun yetkazgani va yetkazish puli.
+
+## 92. “Eng ko‘p olinadi”, “Rahmat!” va 100 do‘konlik yuk (069, 31-dekabr)
+- `stores.top_product`: oxirgi 30 kunda kamida 3 ta yetkazilgan zakazga tushgan mahsulot (`store_real_time` triggeri). Do‘kon sahifasi tepasida chiqadi; hali yo‘q bo‘lsa “Ommabop” belgilangani “Do‘kon tavsiyasi” bo‘ladi. Menyuda 4 tadan kam bo‘lsa chiqmaydi.
+- `Thanks.tsx`: zakaz berilgach `&yangi=1` bilan ochiladi, 4 soniyada yopiladi, qayta chiqmaydi.
+- Kuryer jonli aloqasi faqat o‘z do‘koni zakazlarini oladi. `courier_need_calls` 128 ms dan 2 ms ga tushdi.
+- Yuk sinovi (2 yadroli sinov serveri): 200 do‘kon, 20 000 taom — 18/18; 300 000 zakazli bazada 100 do‘kon paneli + 300 mijoz: 25 820 so‘rov, xato 0, zakaz berish o‘rtacha 42 ms.
