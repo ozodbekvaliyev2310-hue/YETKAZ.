@@ -8,6 +8,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { timingSafeEqual } from 'node:crypto';
 import { no } from '../_shared/raqam.ts';
+import { call, long, sender } from '../_shared/tg.ts';
 import * as webpush from 'npm:web-push@4.0.0';
 
 const BOT_TOKEN = Deno.env.get('TELEGRAM_BOT_TOKEN') ?? '';
@@ -17,6 +18,8 @@ const SITE_URL = (Deno.env.get('SITE_URL') || 'https://yetkazgo.com').replace(/\
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
   auth: { persistSession: false, autoRefreshToken: false },
 });
+
+const post = sender(db);
 
 type Payload = {
   id: number; status: string; courier_id: string | null; store_name: string; district: string | null; mfy: string | null;
@@ -198,39 +201,18 @@ async function pushTo(list: Dev[], m: Msg): Promise<number> {
   return done.reduce((x: number, y: number) => x + y, 0);
 }
 
-async function sendTelegram(chats: (number | string)[] | null, text: string | null, url?: string, map?: string | null): Promise<number> {
+/** opt: zakaz va holat — Telegram hozir ololmasa xabar navbatda kutadi, zakaz holati o'zgarsa ketmaydi. Qaytadi: yetgan (yoki navbatga olingan) chatlar soni */
+async function sendTelegram(chats: (number | string)[] | null, text: string | null, url?: string, map?: string | null, opt: { order?: number; need?: string | null } = {}): Promise<number> {
   if (!BOT_TOKEN || !text || !chats?.length) return 0;
   const body = { text, parse_mode: 'HTML', disable_web_page_preview: true, ...(url ? { reply_markup: { inline_keyboard: [[{ text: btnText(url), url: SITE_URL + url }], ...(map ? [[{ text: MAP_BTN, url: map }]] : [])] } } : {}) };
-  const done = await Promise.all(chats.map(async (chat) => {
-    const send = () => fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chat_id: chat, ...body }),
-    });
-    try {
-      let r = await send();
-      if (r.status === 429 || r.status >= 500) {
-        const wait = r.status === 429 ? Number((await r.json().catch(() => null))?.parameters?.retry_after) || 1 : 1;
-        if (wait <= 5) { await new Promise((z) => setTimeout(z, wait * 1000)); r = await send(); }
-      }
-      // odam botni bloklagan yoki Telegram hisobini o'chirgan: ulanish uziladi, panelda "Telegramni ulash" yana chiqadi
-      if (r.status === 403) await db.rpc('bot_unlink_chat', { p_chat: chat });
-      return r.ok ? 1 : 0;
-    } catch { return 0; }
-  }));
-  return done.reduce((x: number, y: number) => x + y, 0);
+  const done = await Promise.all([...new Set(chats.map(Number))].map((chat) => post.send(chat, body, opt).catch(() => null)));
+  return done.filter((r) => r && (r.ok || r.queued)).length;
 }
 
 const storeChats = async (store: string, who: 'egasi' | 'admin') => ((await db.rpc('store_chats', { p_store: store, p_who: who })).data as number[] | null) || [];
 
 /* ---------------- 035: qabul qilinmaguncha takrorlanadi ---------------- */
-async function tgCall(method: string, body: Record<string, unknown>): Promise<{ ok: boolean; status: number; id?: number }> {
-  if (!BOT_TOKEN) return { ok: false, status: 0 };
-  try {
-    const r = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/${method}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-    const d = await r.json().catch(() => null);
-    return { ok: r.ok, status: r.status, id: d?.result?.message_id };
-  } catch { return { ok: false, status: 0 }; }
-}
-const drop = (chat: number, message: number) => tgCall('deleteMessage', { chat_id: chat, message_id: message });
+const drop = (chat: number, message: number) => call('deleteMessage', { chat_id: chat, message_id: message });
 
 const MAP_BTN = '📍 Mijoz joyi: aniq nuqta';
 type Ring = { order_id: number; kind: 'new' | 'ready'; since: string; cnt: number };
@@ -244,30 +226,45 @@ async function ringOne(r: Ring): Promise<number> {
   const m: Msg = r.kind === 'new'
     ? { title: `🔔 QABUL QILING: ${no(o.id)}${more} — ${som(o.total)}`, body: `${min ? min + ' daqiqadan beri' : 'Mijoz'} kutyapti.\n${when(o)}${items(o)}`, url: '/panel/', tag: 'yk-' + o.id, urgent: true }
     : { title: `🛵 OLIB KETING: ${no(o.id)}${more}`, body: `${when(o)}${o.store_name} → ${place(o)}\n${min ? min + ' daqiqadan beri' : 'Taom tayyor,'} kuryer kutyapti.`, url: '/courier/', tag: 'yk-' + o.id, urgent: true };
+  if ((await db.rpc('ring_claim', { p_order: o.id, p_kind: r.kind })).data === false) return 0; // boshqa chaqiruv hozirgina yubordi
   const map = await pinOf(o.id);
   const tg = (o.chats || []).map(async (c) => {
     const chat = Number(c);
     const { data: old } = await db.from('tg_rings').select('message_id').eq('order_id', o.id).eq('chat_id', chat).maybeSingle();
-    const s = await tgCall('sendMessage', { chat_id: chat, text: plain(m), parse_mode: 'HTML', reply_markup: { inline_keyboard: [[{ text: btnText(m.url), url: SITE_URL + m.url }], ...(map ? [[{ text: MAP_BTN, url: map }]] : [])] } });
-    if (s.status === 403) await db.rpc('bot_unlink_chat', { p_chat: chat });
+    const s = await post.send(chat, { ring: 1, text: plain(m), parse_mode: 'HTML', reply_markup: { inline_keyboard: [[{ text: btnText(m.url), url: SITE_URL + m.url }], ...(map ? [[{ text: MAP_BTN, url: map }]] : [])] } }, { order: o.id, need: o.status });
+    if (s.queued) return 1;
     if (!s.ok || !s.id) return 0;
     await db.from('tg_rings').upsert({ order_id: o.id, chat_id: chat, message_id: s.id, created_at: new Date().toISOString() });
     if (old) await drop(chat, (old as { message_id: number }).message_id);
     return 1;
   });
   const [push, ...sent] = await Promise.all([sendPush(r.kind, m, o.id), ...tg]);
-  const n = push + sent.reduce((a, b) => a + b, 0);
+  const n = push + sent.reduce((a: number, b: number) => a + b, 0);
   await mark(o.id, r.kind, n, true);
   return n;
 }
+/** Hammasi birdan emas: 8 tadan navbat bilan, 45 soniyagacha. Ulgurmagani 15 soniyadan keyingi chaqiruvda ketadi */
+async function each<T>(list: T[], n: number, end: number, f: (x: T) => Promise<number>): Promise<number[]> {
+  const out: number[] = []; let i = 0;
+  await Promise.all(Array.from({ length: Math.min(n, list.length) }, async () => { while (i < list.length && Date.now() < end) { const x = list[i++]; out.push(await f(x).catch(() => 0)); } }));
+  return out;
+}
 async function onRing() {
-  const [{ data: list }, { data: stale }] = await Promise.all([db.rpc('ring_list'), db.rpc('ring_stale')]);
-  const sent = await Promise.all(((list as Ring[]) || []).map((r) => ringOne(r).catch(() => 0)));
-  await Promise.all(((stale as { order_id: number; chat_id: number; message_id: number }[]) || []).map(async (s) => {
-    await drop(s.chat_id, s.message_id);
-    await db.from('tg_rings').delete().eq('order_id', s.order_id).eq('chat_id', s.chat_id);
-  }));
-  return json({ ring: sent.length, sent: sent.reduce((a, b) => a + b, 0), cleaned: (stale as unknown[] | null)?.length || 0 });
+  if ((await db.rpc('bot_lease', { p_name: 'ring', p_sec: 90 })).data === false) return { ring: 0, sent: 0, cleaned: 0, busy: true };
+  try {
+    const end = Date.now() + 45000;
+    const [{ data: list }, { data: stale }] = await Promise.all([db.rpc('ring_list'), db.rpc('ring_stale')]);
+    // eng ko'p kutgan mijoz birinchi
+    const rings = ((list as Ring[]) || []).sort((a, b) => a.since < b.since ? -1 : 1);
+    const [sent, cleaned] = await Promise.all([each(rings, 8, end, ringOne),
+      each((stale as { order_id: number; chat_id: number; message_id: number }[]) || [], 8, end, async (s) => {
+        const d = await drop(s.chat_id, s.message_id);
+        if (d.status === 429 || d.status === 0) return 0; // keyingi safar o'chadi
+        await db.from('tg_rings').delete().eq('order_id', s.order_id).eq('chat_id', s.chat_id);
+        return 1;
+      })]);
+    return { ring: sent.length, sent: sent.reduce((a, b) => a + b, 0), cleaned: cleaned.reduce((a, b) => a + b, 0) };
+  } finally { await db.rpc('bot_lease', { p_name: 'ring', p_sec: 0 }); }
 }
 
 /** Xodim "Sinab ko'rish"ni bosdi: 8 soniyadan keyin 3 marta — telefonni qulflab ulguradi */
@@ -283,7 +280,7 @@ async function onTest(user: string) {
       const [{ data: devs }, { data: links }] = await Promise.all([db.from('push_devices').select('endpoint,p256dh,auth').eq('user_id', user), db.from('tg_links').select('chat_id').eq('user_id', user)]);
       const next: Record<number, number> = {};
       await Promise.all([pushTo((devs as Dev[]) || [], m), ...((links as { chat_id: number }[]) || []).map(async ({ chat_id }) => {
-        const s = await tgCall('sendMessage', { chat_id, text: plain(m), parse_mode: 'HTML' });
+        const s = await call('sendMessage', { chat_id, text: plain(m), parse_mode: 'HTML' });
         if (s.id) next[chat_id] = s.id;
         if (last[chat_id]) await drop(chat_id, last[chat_id]);
       })]);
@@ -364,6 +361,9 @@ async function onApp(event: string, b: Record<string, unknown>) {
   return json({ sent: push + telegram, push, telegram });
 }
 
+/** Xabar navbatda qolsa: zakaz shu holatdan o'tgach u eskirgan bo'ladi va yuborilmaydi */
+const NEED = (event: string, status: string) => ['new', 'waiting', 'late', 'slow'].includes(event) ? 'YANGI' : ['ready', 'nocourier'].includes(event) ? 'TAYYOR' : event === 'customer' ? status : null;
+
 Deno.serve(async (req) => {
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
   if (!(await allowed(req.headers.get('x-cron-secret') ?? ''))) return json({ error: 'Ruxsat yo‘q' }, 401);
@@ -371,7 +371,8 @@ Deno.serve(async (req) => {
   try { b = await req.json(); } catch { /* */ }
   const event = String(b.event || ''), status = String(b.status || ''), orderId = Number(b.order_id);
   if (event === 'setup') return setup();
-  if (event === 'ring') return onRing();
+  if (event === 'ring') return json(await long(onRing));
+  if (event === 'outbox') return json(await long(post.outbox));
   if (event === 'test') return onTest(String(b.user_id || ''));
   if (event === 'help_reply') return onHelpReply(String(b.thread || ''));
   if (event === 'released') return onReleased(orderId, String(b.user_id || ''));
@@ -401,7 +402,7 @@ Deno.serve(async (req) => {
   const call = (event === 'new' || event === 'waiting') && (await db.rpc('order_new_phone', { p_order: orderId })).data === true;
   if (call) m.body = m.body.replace(/(Mijoz kutyapti|Hali qabul qilinmadi)\.$/, 'Yangi raqam: avval qo‘ng‘iroq qiling.');
   const text = event === 'new' ? (call ? newOrderText(o).replace('Mijoz kutyapti.', '📞 Yangi raqam: avval qo‘ng‘iroq qiling.') : newOrderText(o)) : event === 'ready' ? readyText(o) : event === 'customer' ? customerText(o, status || o.status) : plain(m);
-  const [push, telegram] = await Promise.all([sendPush(event === 'slow' ? 'customer' : event, m, orderId), sendTelegram(o.chats, text, m.url, event === 'new' || event === 'ready' ? await pinOf(orderId) : null)]);
+  const [push, telegram] = await Promise.all([sendPush(event === 'slow' ? 'customer' : event, m, orderId), sendTelegram(o.chats, text, m.url, event === 'new' || event === 'ready' ? await pinOf(orderId) : null, { order: orderId, need: NEED(event, status || o.status) })]);
   if (event === 'new' || event === 'ready') await mark(orderId, event, push + telegram);
   return json({ sent: push + telegram, push, telegram });
 });

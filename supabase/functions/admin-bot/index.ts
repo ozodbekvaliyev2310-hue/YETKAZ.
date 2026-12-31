@@ -19,6 +19,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { no as orderNo } from '../_shared/raqam.ts';
+import { call, esc, sender, teamLine, type News, type State } from '../_shared/tg.ts';
 
 const BOT_TOKEN = Deno.env.get('TELEGRAM_BOT_TOKEN') ?? '';
 const SITE_URL = (Deno.env.get('SITE_URL') || 'https://yetkazgo.com').replace(/\/$/, '');
@@ -28,6 +29,8 @@ const SUPABASE_URL = (Deno.env.get('SUPABASE_URL') ?? '').replace(/\/$/, '');
 const db = createClient(SUPABASE_URL, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
   auth: { persistSession: false, autoRefreshToken: false },
 });
+
+const post = sender(db);
 
 let kept = ''; // bazadagi maxfiy so'z (har chaqiruvda qayta o'qilmasin)
 async function dbSecret(fresh = false): Promise<string> {
@@ -57,7 +60,6 @@ function same(given: string, want: string): boolean {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const som = (n: number) => new Intl.NumberFormat('ru-RU').format(n).replace(/\u00a0/g, ' ') + ' so‘m';
 const code = (a: App) => '#' + (a.app_no ?? a.id.replace(/-/g, '').slice(0, 6).toUpperCase());
 const phone = (p: string) => { const d = p.replace(/\D/g, ''); return d.length === 12 ? `+${d.slice(0, 3)} ${d.slice(3, 5)} ${d.slice(5, 8)} ${d.slice(8, 10)} ${d.slice(10)}` : p; };
@@ -68,21 +70,13 @@ const day = (iso: string) => { const d = tash(iso); return `${d.getUTCDate()}-${
 const when = (iso: string) => { const d = tash(iso); return `${day(iso)}, ${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`; };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
-async function tg(method: string, body: Record<string, unknown>): Promise<Response | null> {
-  try {
-    return await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/${method}`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
-    });
-  } catch { return null; }
-}
+const tg = (method: string, body: Record<string, unknown>) => call(method, body);
 
-/** Xabar yuborish. Odam botni bloklagan bo'lsa — ulanishi uziladi */
-async function say(chat: number | string, text: string, keys?: Btn[][]): Promise<boolean> {
-  const body = { chat_id: chat, text, parse_mode: 'HTML', disable_web_page_preview: true, ...(keys ? { reply_markup: { inline_keyboard: keys } } : {}) };
-  let r = await tg('sendMessage', body);
-  if (!r || r.status === 429 || r.status >= 500) { await new Promise((z) => setTimeout(z, 1000)); r = await tg('sendMessage', body); }
-  if (r?.status === 403) await db.rpc('bot_unlink_chat', { p_chat: chat });
-  return !!r?.ok;
+type Keyboard = { keyboard: { text: string }[][]; resize_keyboard: true; is_persistent: true } | { remove_keyboard: true };
+/** Xabar yuborish. keys — xabar ostidagi tugmalar yoki pastdagi doimiy menyu. Telegram hozir ololmasa navbatda kutadi */
+async function say(chat: number | string, text: string, keys?: Btn[][] | Keyboard): Promise<boolean> {
+  const r = await post.send(chat, { text, parse_mode: 'HTML', disable_web_page_preview: true, ...(keys ? { reply_markup: Array.isArray(keys) ? { inline_keyboard: keys } : keys } : {}) });
+  return r.ok || !!r.queued;
 }
 
 async function loadApp(storeId: string): Promise<App | null> {
@@ -201,10 +195,8 @@ const joined = (m?: Member | null) => !!m && (IN.includes(m.status) || (m.status
 async function subscribed(user: number): Promise<boolean | null> {
   if ((seen.get(user) || 0) > Date.now()) return true;
   const r = await tg('getChatMember', { chat_id: '@' + CHANNEL, user_id: user });
-  const d = await r?.json().catch(() => null) as { ok: boolean; result?: Member; description?: string } | null;
-  if (!d) return null;
-  if (!d.ok) return /user not found|participant_id_invalid|user_id_invalid/i.test(d.description || '') ? false : null;
-  const yes = joined(d.result);
+  if (!r.ok) return /user not found|participant_id_invalid|user_id_invalid/i.test(r.why || '') ? false : null;
+  const yes = joined(r.result as Member);
   if (yes) seen.set(user, Date.now() + 10 * 60000); else seen.delete(user);
   return yes;
 }
@@ -216,7 +208,7 @@ async function askJoin(chat: number, payload: string): Promise<boolean> {
   const r = await tg('sendMessage', { chat_id: chat, parse_mode: 'HTML', disable_web_page_preview: true,
     text: '📢 <b>Avval kanalimizga obuna bo‘ling</b>\n\nPastdagi tugmani bosib qo‘shiling. Obuna bo‘lishingiz bilan bot o‘zi davom etadi.',
     reply_markup: { inline_keyboard: [[{ text: '📢 Kanalga obuna bo‘lish', url: CHANNEL_URL }], [{ text: '✅ Obuna bo‘ldim', callback_data: 'sub' }]] } });
-  const id = (await r?.json().catch(() => null))?.result?.message_id;
+  const id = r.id;
   if (!id) return false;
   await db.from('tg_gate').update({ message_id: id }).eq('chat_id', chat);
   const before = (old as { message_id: number | null } | null)?.message_id;
@@ -234,11 +226,10 @@ async function passJoin(chat: number): Promise<boolean> {
 }
 /** Kanal holati: setup javobida va Super Admin /holat yozganda ko'rinadi */
 async function channelState(): Promise<{ title: string | null; type: string | null; admin: boolean; error?: string }> {
-  const get = async (r: Response | null) => r ? await r.json().catch(() => null) : null;
-  const c = await get(await tg('getChat', { chat_id: '@' + CHANNEL }));
-  const me = await get(await tg('getMe', {}));
-  const m = await get(await tg('getChatMember', { chat_id: '@' + CHANNEL, user_id: me?.result?.id }));
-  return { title: c?.result?.title ?? null, type: c?.result?.type ?? null, admin: m?.result?.status === 'administrator', ...(m?.ok ? {} : { error: String(m?.description || c?.description || '').slice(0, 120) }) };
+  const c = await tg('getChat', { chat_id: '@' + CHANNEL });
+  const me = await tg('getMe', {});
+  const m = await tg('getChatMember', { chat_id: '@' + CHANNEL, user_id: me.result?.id });
+  return { title: c.result?.title ?? null, type: c.result?.type ?? null, admin: m.result?.status === 'administrator', ...(m.ok ? {} : { error: String(m.why || c.why || '').slice(0, 120) }) };
 }
 const channelLine = (admin: boolean) => admin ? `📢 Kanal obunasi: <b>yoqiq</b> (@${CHANNEL})`
   : `⚠️ Kanal obunasi hali <b>ishlamayapti</b>. @${CHANNEL} kanalida: Administratorlar → Admin qo‘shish → shu botni tanlang → Saqlash. Keyin o‘zi yoqiladi.`;
@@ -246,16 +237,18 @@ const admins = async () => ((await db.rpc('admin_telegram_chats')).data as (numb
 
 /** Botni ishga tushirish: webhook, menyu, tavsif. Hammasi joyida bo'lgandagina bot nomi bazaga yoziladi va saytda tugma chiqadi */
 async function setup() {
-  const get = async (r: Response | null) => r ? await r.json().catch(() => null) : null;
-  const me = await get(await tg('getMe', {}));
-  const name = me?.result?.username as string | undefined;
+  const me = await tg('getMe', {});
+  const name = me.result?.username as string | undefined;
   if (!name) return json({ ok: false, error: 'Bot kaliti noto‘g‘ri yoki Telegram javob bermadi' }, 502);
-  const hook = await get(await tg('setWebhook', {
+  const hook = await tg('setWebhook', {
     url: SUPABASE_URL + '/functions/v1/admin-bot', secret_token: tgSecretOf(await dbSecret(true)),
     allowed_updates: ['callback_query', 'message', 'chat_member', 'my_chat_member'], max_connections: 40,
-  }));
-  if (!hook?.ok) return json({ ok: false, error: 'Webhook ulanmadi', telegram: hook?.description }, 502);
+  });
+  if (!hook.ok) return json({ ok: false, error: 'Webhook ulanmadi', telegram: hook.why }, 502);
   await tg('setMyCommands', { commands: [
+    { command: 'menu', description: 'Bo‘limlar' },
+    { command: 'zakaz', description: 'Ochiq zakazlar' },
+    { command: 'bugun', description: 'Bugungi hisob' },
     { command: 'holat', description: 'Qaysi panellarga ulangan' },
     { command: 'ovoz', description: 'Baland qo‘ng‘iroq ovozi' },
     { command: 'yordam', description: 'Bot nima qiladi' },
@@ -288,7 +281,123 @@ async function sendTone(chat: number) {
   await tg('sendAudio', { chat_id: chat, audio: SITE_URL + '/ovoz/yetkaz-qongiroq.mp3', title: 'YETKAZGO qo‘ng‘iroq', performer: 'Zakaz ovozi', parse_mode: 'HTML',
     caption: '🔊 <b>Zakaz baland ovoz bilan kelsin</b>\n\n1. Shu ovoz ustiga bosib turing → <b>Save for Notifications</b> (Сохранить для уведомлений).\n2. Tepadagi bot nomini bosing → <b>Mute</b> (Звук / Уведомления) → <b>Customize</b> → <b>Sound</b>.\n3. Ro‘yxatdan <b>YETKAZGO qo‘ng‘iroq</b>ni tanlang va saqlang.\n\nTelefon ovozini oxirigacha ko‘taring, “Ovozsiz” va “Bezovta qilmang” rejimlarini o‘chiring.' });
 }
-const HELP = 'Bu <b>YETKAZGO</b> boti. Yangi buyurtma, tayyor taom, ariza va tarif xabarlari shu yerga keladi.\n\n<b>Ulash:</b> saytda o‘z panelingizga kiring va “Telegramni ulash”ni bosing. Bitta Telegramga bir nechta panel ulash mumkin.\n\n/holat — qayerga ulangansiz\n/ovoz — baland qo‘ng‘iroq ovozi\n/stop — xabarlarni to‘xtatish';
+const HELP = 'Bu <b>YETKAZGO</b> boti. Yangi buyurtma, tayyor taom, ariza va tarif xabarlari shu yerga keladi.\n\n<b>Ulash:</b> saytda o‘z panelingizga kiring va “Telegramni ulash”ni bosing. Bitta Telegramga bir nechta panel ulash mumkin.\n\n/menu — bo‘limlar\n/holat — qayerga ulangansiz\n/ovoz — baland qo‘ng‘iroq ovozi\n/stop — xabarlarni to‘xtatish';
+
+/* ---------------- 070: bo'limlar (pastdagi doimiy tugmalar). Har kim faqat o'z panelidagini ko'radi ---------------- */
+type Section = 'zakaz' | 'bugun' | 'jamoa' | 'ariza' | 'panel' | 'ovoz' | 'holat' | 'yordam' | 'menu';
+const LABEL: Record<Exclude<Section, 'menu'>, string> = { zakaz: '📦 Zakazlar', bugun: '📊 Bugun', jamoa: '👥 Jamoa', ariza: '🆕 Arizalar', panel: '🖥 Panelni ochish', ovoz: '🔊 Zakaz ovozi', holat: '🔗 Qayerga ulangan', yordam: '❓ Yordam' };
+const sectionOf = (t: string): Section | null => {
+  const c = /^\/(menu|zakaz|bugun|jamoa|ariza|panel|ovoz|holat|yordam|help)\b/.exec(t)?.[1];
+  return c ? (c === 'help' ? 'yordam' : c as Section) : (Object.keys(LABEL) as (keyof typeof LABEL)[]).find((k) => LABEL[k] === t) ?? null;
+};
+const STAFF = ['pro', 'admin', 'sotuvchi', 'kuryer'];
+/** Rolga qarab menyu. Bir odam bir nechta panelga ulangan bo'lsa hammasi qo'shiladi */
+function menuFor(list: Account[]): Keyboard {
+  const has = (...k: string[]) => list.some((a) => k.includes(a.kind));
+  const all: (keyof typeof LABEL)[] = [];
+  if (has('super')) all.push('ariza');
+  if (has(...STAFF) || !has('super')) all.push('zakaz');
+  if (has('super', ...STAFF)) all.push('bugun');
+  if (has('pro')) all.push('jamoa');
+  if (list.length) all.push('panel');
+  if (has('super', ...STAFF)) all.push('ovoz');
+  if (list.length) all.push('holat');
+  all.push('yordam');
+  const rows: { text: string }[][] = [];
+  for (let i = 0; i < all.length; i += 2) rows.push(all.slice(i, i + 2).map((k) => ({ text: LABEL[k] })));
+  return { keyboard: rows, resize_keyboard: true, is_persistent: true };
+}
+/** null — baza javob bermadi: "ulanmagansiz" deb yolg'on aytilmaydi */
+const accounts = async (chat: number): Promise<Account[] | null> => { const { data, error } = await db.rpc('bot_chat_accounts', { p_chat: chat }); return error ? null : (data as Account[] | null) || []; };
+const PANEL_URL: Record<string, string> = { super: '/admin/', pro: '/panel/', admin: '/panel/', sotuvchi: '/panel/', kuryer: '/courier/', ariza: '/panel/', mijoz: '/orders/' };
+const panelKeys = (list: Account[]): Btn[][] => {
+  const seenUrl = new Set<string>();
+  return list.filter((a) => !seenUrl.has(PANEL_URL[a.kind]) && seenUrl.add(PANEL_URL[a.kind])).map((a) => [{ text: a.kind === 'super' ? 'Admin panel' : a.kind === 'kuryer' ? 'Kuryer paneli' : a.kind === 'mijoz' ? 'Buyurtmalarim' : 'Do‘kon paneli', url: SITE_URL + (PANEL_URL[a.kind] || '/') }]);
+};
+const STATUS: Record<string, string> = { YANGI: '🔔 Yangi, qabul qilinmagan', TASDIQLANDI: '✅ Qabul qilingan', TAYYORLANMOQDA: '👨‍🍳 Tayyorlanmoqda', TAYYOR: '🛍 Tayyor', ON_THE_WAY: '🛵 Yo‘lda' };
+const PAY: Record<string, string> = { CASH: 'Naqd', TRANSFER: 'Kartaga o‘tkazma', CLICK: 'Click', PAYME: 'Payme' };
+const ago = (iso: string) => { const m = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 60000)); return m < 1 ? 'hozirgina' : m < 60 ? `${m} daqiqa oldin` : m < 1440 ? `${Math.floor(m / 60)} soat oldin` : day(iso); };
+type Open = { id: number; who: 'dokon' | 'menda' | 'yangi' | 'mijoz'; status: string; store: string; total: number; pickup: boolean; pay: string; paid: boolean; courier: string | null; at: string; place: string; token: string | null; items: string | null };
+type Today = {
+  owner: { store: string; sum: number; n: number; was: number; open: number; until: string | null }[]; seller: { store: string; done: number; open: number; out: number }[];
+  courier: { store: string; done: number; fee: number; cash: number }[]; super: { stores: number; apps: number; orders: number; done: number; nolink: number } | null;
+};
+const BUSY = 'Hozir ma’lumot olib bo‘lmadi. Bir daqiqadan keyin yana bosing.';
+
+async function openOrders(chat: number, list: Account[]): Promise<void> {
+  const { data, error } = await db.rpc('bot_open_orders', { p_chat: chat });
+  if (error) { await say(chat, BUSY); return; }
+  const d = data as { total: number; list: Open[] };
+  if (!d.total) { await say(chat, list.some((a) => STAFF.includes(a.kind)) ? '📦 <b>Ochiq zakaz yo‘q</b>\n\nYangi zakaz tushsa, shu yerga darrov xabar keladi.' : '📦 <b>Hozir ochiq buyurtmangiz yo‘q</b>\n\nBuyurtma sahifasidagi “Telegramda” tugmasini bossangiz, holati shu yerga keladi.'); return; }
+  const text = `📦 <b>Ochiq zakazlar: ${d.total} ta</b>\n\n` + d.list.map((o) =>
+    `<b>${orderNo(o.id)}</b> • ${ago(o.at)}\n${o.who === 'yangi' ? '🟢 Kuryer kutyapti' : STATUS[o.status] || o.status}${o.who === 'menda' ? ' (sizda)' : o.who === 'dokon' && o.courier ? ' • ' + esc(o.courier) : ''}\n` +
+    (o.items ? esc(o.items.slice(0, 160)) + '\n' : '') + `${som(o.total)} • ${o.paid ? 'To‘langan' : PAY[o.pay] || o.pay}` +
+    (o.who === 'mijoz' ? `\n${esc(o.store)}` : `\n${o.pickup ? '🏪 Olib ketish' : '📍 ' + esc(o.place || '—')}`)).join('\n\n') +
+    (d.total > d.list.length ? `\n\nYana ${d.total - d.list.length} ta. Hammasi panelda.` : '');
+  const mine = d.list.filter((o) => o.token).map((o) => [{ text: `${orderNo(o.id)} ni ko‘rish`, url: `${SITE_URL}/track/?t=${o.token}` }]);
+  await say(chat, text, [...panelKeys(list.filter((a) => STAFF.includes(a.kind))), ...mine]);
+}
+async function today(chat: number): Promise<void> {
+  const { data, error } = await db.rpc('bot_today', { p_chat: chat });
+  if (error) { await say(chat, BUSY); return; }
+  const t = data as Today, out: string[] = [];
+  if (t.super) out.push(`<b>YETKAZGO</b>\nIshlayotgan do‘kon: <b>${t.super.stores}</b>\nKutayotgan ariza: <b>${t.super.apps}</b>\nBugungi zakaz: <b>${t.super.orders}</b>, yetkazildi: <b>${t.super.done}</b>` + (t.super.nolink ? `\n⚠️ Kuryeriga xabar bormaydigan do‘kon: <b>${t.super.nolink}</b>` : ''));
+  for (const o of t.owner) out.push(`<b>${esc(o.store)}</b> • Egasi\n💰 Savdo: <b>${som(o.sum)}</b>\n✅ Yetkazildi: ${o.n} ta\n⏳ Ochiq zakaz: ${o.open} ta\nKecha: ${som(o.was)}` + (o.until ? `\nTarif: ${day(o.until)} gacha` : ''));
+  for (const o of t.seller) out.push(`<b>${esc(o.store)}</b> • Sotuvchi\n✅ Yetkazildi: ${o.done} ta\n⏳ Ochiq zakaz: ${o.open} ta` + (o.out ? `\n⚠️ Tugagan mahsulot: ${o.out} ta. Panelda yangilang.` : ''));
+  for (const o of t.courier) out.push(`${o.store ? `<b>${esc(o.store)}</b> • ` : ''}Kuryer\n✅ Yetkazdingiz: <b>${o.done} ta</b>\n🛵 Yetkazish puli: ${som(o.fee)}` + (o.cash ? `\n💵 Do‘konga topshiriladigan naqd: <b>${som(o.cash)}</b>` : ''));
+  await say(chat, out.length ? '📊 <b>Bugun</b>\n\n' + out.join('\n\n') : 'Bu bo‘lim panelga ulanganlar uchun. Saytda o‘z panelingizga kiring va “Telegramni ulash”ni bosing.');
+}
+async function team(chat: number): Promise<void> {
+  const { data, error } = await db.rpc('bot_team', { p_chat: chat });
+  if (error) { await say(chat, BUSY); return; }
+  const list = (data as State[]) || [];
+  if (!list.length) { await say(chat, 'Bu bo‘lim faqat do‘kon egasi uchun.'); return; }
+  const miss = list.some((s) => !s.sotuvchi || !s.kuryer);
+  await say(chat, '👥 <b>Jamoa: kimga zakaz xabari boradi</b>\n\n' + list.map((s) => `<b>${esc(s.store)}</b>\n${teamLine(s)}`).join('\n\n') +
+    (miss ? '\n\n<b>Ulash:</b> u odam o‘z telefonida paneliga kiradi va “Telegramni ulash”ni bosadi. Ulangani shu yerda sizga ham aytiladi.' : ''), [[{ text: 'Do‘kon paneli', url: SITE_URL + '/panel/' }]]);
+}
+/** Kutayotgan arizalar: har biri o'z tugmalari bilan */
+async function pending(chat: number): Promise<void> {
+  if (!(await admins()).map(Number).includes(chat)) { await say(chat, 'Bu bo‘lim faqat YETKAZGO boshqaruvi uchun.'); return; }
+  const { data, count, error } = await db.from('stores').select('id', { count: 'exact' }).eq('status', 'PENDING').order('created_at').limit(5);
+  if (error) { await say(chat, BUSY); return; }
+  const ids = (data as { id: string }[]) || [];
+  if (!ids.length) { await say(chat, '🆕 <b>Kutayotgan ariza yo‘q</b>\n\nYangi ariza kelsa, shu yerga darrov xabar keladi.'); return; }
+  for (const { id } of ids) { const a = await loadApp(id); if (a) await say(chat, appText(a), appKeyboard(id)); }
+  if ((count || 0) > ids.length) await say(chat, `Yana ${(count || 0) - ids.length} ta ariza bor.`, [[{ text: 'Hammasini ko‘rish', url: SITE_URL + '/admin/?b=apps' }]]);
+}
+async function section(chat: number, k: Section): Promise<void> {
+  if (k === 'ovoz') return sendTone(chat);
+  const list = await accounts(chat);
+  if (!list) { await say(chat, BUSY); return; }
+  if (k === 'zakaz') return openOrders(chat, list);
+  if (k === 'bugun') return today(chat);
+  if (k === 'jamoa') return team(chat);
+  if (k === 'ariza') return pending(chat);
+  if (k === 'panel') { await say(chat, list.length ? '🖥 Qaysi panelni ochamiz?' : HELP, list.length ? panelKeys(list) : [[{ text: 'YETKAZGO’ni ochish', url: SITE_URL + '/' }]]); return; }
+  if (k === 'yordam') { await say(chat, HELP, menuFor(list)); return; }
+  await say(chat, list.length ? '<b>Ulangan:</b>\n\n' + list.map(accLine).join('\n\n') : k === 'holat' ? 'Hali ulanmagansiz. Saytda o‘z panelingizga kiring va “Telegramni ulash”ni bosing.' : HELP, menuFor(list));
+  if (k === 'holat' && list.some((a) => a.kind === 'super')) await say(chat, channelLine((await channelState()).admin));
+}
+/** Ulandi: rahmat, nima kelishi va (egasiga) jamoasidan kim ulanmagani */
+async function thanks(chat: number, r: Linked): Promise<void> {
+  const a = r.account!, list = (await accounts(chat)) || [a];
+  const name = r.name && !/^(sotuvchi|kuryer|admin|egasi)\b/i.test(r.name) ? ', ' + esc(r.name.trim().split(/\s+/)[0]) : '';
+  const what: Record<string, string[]> = {
+    super: ['yangi do‘kon arizalari (shu yerda tasdiqlaysiz)', '10 daqiqa qabul qilinmagan zakazlar', 'mijoz va do‘kon murojaatlari'], pro: ['har yangi zakaz', 'har kuni kechqurun savdo hisoboti', 'tarif eslatmasi'],
+    admin: ['har yangi zakaz', 'kuryer bo‘lmoqchi bo‘lganlar arizasi'], sotuvchi: ['har yangi zakaz', 'zakaz bekor bo‘lsa yoki turib qolsa'], kuryer: ['har yangi zakaz, manzili va xaritasi bilan', 'zakaz bekor bo‘lsa yoki sizdan olinsa'],
+    ariza: ['arizangiz javobi', 'tasdiqlangach har yangi zakaz'], mijoz: ['buyurtmangiz holati'],
+  };
+  let text = `🎉 <b>Rahmat${name}! Ulandingiz</b>\n\n<b>${TITLE[a.kind] || 'YETKAZGO'}</b>${a.store && a.kind !== 'super' ? ' • ' + esc(a.store) : ''}\n\nEndi shu yerga keladi:\n${(what[a.kind] || ['xabarlar']).map((x) => '• ' + x).join('\n')}\n\nSayt yopiq bo‘lsa ham keladi. Bu chat ovozini o‘chirmang.`;
+  if (a.kind === 'pro') {
+    const { data } = await db.rpc('bot_team', { p_chat: chat });
+    const t = ((data as State[]) || []).filter((s) => s.store === a.store);
+    if (t.length) text += `\n\n👥 <b>Jamoangiz</b>\n${teamLine(t[0])}`;
+  }
+  await say(chat, text + '\n\nPastdagi tugmalar — bo‘limlar 👇', menuFor(list));
+  if (['sotuvchi', 'kuryer'].includes(a.kind)) await sendTone(chat);
+}
+type Linked = { ok: boolean; why?: string; account?: Account; name?: string | null; fresh?: boolean; news?: News | null };
 const uuidOf = (hex: string) => hex.replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5');
 
 async function onTelegram(u: Update) {
@@ -306,31 +415,25 @@ async function onTelegram(u: Update) {
   if (u.message && u.message.chat.type !== 'private') return json({ ok: true }); // guruhda jim turadi
   if (u.message && await helpReply(u.message, text)) return json({ ok: true }); // 063
   // 060: avval kanal. /stop doim ishlaydi; allaqachon ulanganlarga zakaz xabari obunasiz ham boraveradi
-  if (u.message && !/^\/stop\b/.test(text) && (await subscribed(u.message.chat.id)) === false && await askJoin(u.message.chat.id, /^\/(start|holat|ovoz|yordam)\b/.test(text) ? text : '')) return json({ ok: true });
+  if (u.message && !/^\/stop\b/.test(text) && (await subscribed(u.message.chat.id)) === false && await askJoin(u.message.chat.id, /^\/start\b/.test(text) || sectionOf(text) ? text : '')) return json({ ok: true });
   // Panel: "Telegramni ulash" → /start u<bir martalik kod>
   const link = /^\/start u([0-9a-f]{32})$/.exec(text)?.[1];
   if (u.message && link) {
     const { data, error } = await db.rpc('bot_link_account', { p_code: uuidOf(link), p_chat: u.message.chat.id });
-    const r = data as { ok: boolean; why?: string; account?: Account } | null;
-    await say(u.message.chat.id, error || !r ? 'Hozir ulab bo‘lmadi. Bir daqiqadan keyin saytdagi tugmani yana bosing.'
-      : r.ok ? `✅ <b>Ulandi!</b>\n\n${accLine(r.account!)}\n\nEndi sayt yopiq bo‘lsa ham xabar shu yerga keladi. Bu chat ovozini o‘chirib qo‘ymang.`
-      : r.why === 'many' ? 'Bu panelga 5 ta Telegram ulangan. Avval birida /stop yozing.'
-      : 'Havola eskirgan. Saytga qayting, sahifani yangilang va “Telegramni ulash”ni yana bosing.');
-    if (r?.ok && ['sotuvchi', 'kuryer'].includes(r.account!.kind)) await sendTone(u.message.chat.id);
+    const r = data as Linked | null, chat = u.message.chat.id;
+    if (error || !r) await say(chat, 'Hozir ulab bo‘lmadi. Bir daqiqadan keyin saytdagi tugmani yana bosing.');
+    else if (!r.ok) await say(chat, r.why === 'many' ? 'Bu panelga 5 ta Telegram ulangan. Avval birida /stop yozing.' : 'Havola eskirgan. Saytga qayting, sahifani yangilang va “Telegramni ulash”ni yana bosing.');
+    else if (r.fresh === false) await say(chat, `✅ <b>Siz allaqachon ulangansiz</b>\n\n${accLine(r.account!)}`, menuFor((await accounts(chat)) || [r.account!]));
+    else { await thanks(chat, r); if (r.news) await post.tellOwner(r.news, true); }
     return json({ ok: true });
   }
-  if (u.message && /^\/ovoz\b/.test(text)) { await sendTone(u.message.chat.id); return json({ ok: true }); }
   if (u.message && /^\/stop\b/.test(text)) {
-    const { data, error } = await db.rpc('bot_unlink_chat', { p_chat: u.message.chat.id });
-    await say(u.message.chat.id, error ? 'Hozir bajarilmadi. Birozdan keyin yana yozing.' : Number(data) > 0 ? 'Xabarlar to‘xtatildi. Qayta yoqish: paneldagi “Telegramni ulash”.' : 'Siz hech qaysi panelga ulanmagansiz.');
+    const n = await post.lost(u.message.chat.id);
+    await say(u.message.chat.id, n === null ? 'Hozir bajarilmadi. Birozdan keyin yana yozing.' : n > 0 ? 'Xabarlar to‘xtatildi. Qayta yoqish: paneldagi “Telegramni ulash”.' : 'Siz hech qaysi panelga ulanmagansiz.', n ? { remove_keyboard: true } : undefined);
     return json({ ok: true });
   }
   if (u.message && !/^\/start [0-9a-f]{32}$/.test(text)) {
-    const { data } = await db.rpc('bot_chat_accounts', { p_chat: u.message.chat.id });
-    const list = (data as Account[] | null) || [];
-    await say(u.message.chat.id, list.length && /^\/(holat|start)\b/.test(text) ? '<b>Ulangan:</b>\n\n' + list.map(accLine).join('\n\n') : /^\/holat\b/.test(text) ? 'Hali ulanmagansiz. Saytda o‘z panelingizga kiring va “Telegramni ulash”ni bosing.' : HELP,
-      [[{ text: 'YETKAZGO’ni ochish', url: SITE_URL + '/' }]]);
-    if (/^\/holat\b/.test(text) && (await admins()).map(Number).includes(u.message.chat.id)) await say(u.message.chat.id, channelLine((await channelState()).admin));
+    await section(u.message.chat.id, sectionOf(text) || 'menu');
     return json({ ok: true });
   }
   // Mijoz: buyurtma sahifasidagi "Telegramda" → /start <buyurtma kaliti>

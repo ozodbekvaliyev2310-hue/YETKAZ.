@@ -6,6 +6,7 @@
 // Qo'lda sinash: body {"day":"2026-12-22"} — o'sha kun uchun (har do‘konga kuniga bitta xabar).
 // =====================================================================
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { esc, long, sender } from '../_shared/tg.ts';
 import { timingSafeEqual } from 'node:crypto';
 
 const BOT_TOKEN = Deno.env.get('TELEGRAM_BOT_TOKEN') ?? '';
@@ -30,7 +31,6 @@ async function allowed(given: string): Promise<boolean> {
   return b.length > 0 && a.length === b.length && timingSafeEqual(a, b);
 }
 
-const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const num = (n: number) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 const som = (n: number) => num(n) + ' so‘m';
 const MONTHS = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'];
@@ -61,24 +61,7 @@ export function reportText(r: Row, day: string): string {
     `\nBatafsil: ${SITE_URL}/seller/`;
 }
 
-/** Telegram band (429), ishlamayotgan (5xx) yoki aloqa uzilgan bo'lsa — yana 2 marta uriniladi */
-async function send(chat: number | string, text: string): Promise<'ok' | 'blocked' | 'no' | 'down'> {
-  for (let i = 0; i < 3; i++) {
-    let wait = 1 + i;
-    try {
-      const r = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ chat_id: chat, text, parse_mode: 'HTML', disable_web_page_preview: true }),
-      });
-      if (r.ok) return 'ok';
-      if (r.status === 403) return 'blocked';
-      if (r.status !== 429 && r.status < 500) return 'no';
-      if (r.status === 429) wait = Math.min(10, Number((await r.json().catch(() => null))?.parameters?.retry_after) || wait);
-    } catch { /* aloqa uzildi */ }
-    if (i < 2) await new Promise((z) => setTimeout(z, wait * 1000));
-  }
-  return 'down';
-}
+const post = sender(db);
 
 Deno.serve(async (req) => {
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
@@ -97,16 +80,21 @@ Deno.serve(async (req) => {
   const { data, error } = await db.rpc('daily_report_payload', { p_day: day });
   if (error) return json({ error: 'Bazadan o‘qib bo‘lmadi' }, 500);
   const rows = (data as Row[]) || [];
-  let sent = 0, failed = 0;
-  for (const r of rows) {
-    const text = reportText(r, day);
-    let got = 0, down = 0;
-    for (const chat of r.chats || []) {
-      const s = await send(chat, text);
-      if (s === 'ok') { sent++; got++; } else if (s === 'down') down++; else if (s === 'blocked') await db.rpc('bot_unlink_chat', { p_chat: chat });
-    }
-    // Telegram umuman javob bermagan bo'lsa "yuborildi" deb belgilanmaydi. Boshqa holatda bir kunga bitta hisobot
-    if (got || !down) await db.rpc('mark_daily_report', { p_store: r.store_id, p_day: day }); else failed++;
-  }
-  return json({ day, stores: rows.length, sent, failed });
+  // 10 tadan navbat bilan: minglab do'konda ham ulguradi. Telegram ololmagani navbatda qoladi va o'zi qayta ketadi
+  return json(await long(async () => {
+    let sent = 0, failed = 0, i = 0;
+    await Promise.all(Array.from({ length: Math.min(10, rows.length) }, async () => {
+      while (i < rows.length) {
+        const r = rows[i++], text = reportText(r, day);
+        let got = 0, down = 0;
+        for (const chat of r.chats || []) {
+          const s = await post.send(chat, { text, parse_mode: 'HTML', disable_web_page_preview: true });
+          if (s.ok) { sent++; got++; } else if (s.queued) got++; else if (s.status === 0 || s.status === 429 || s.status >= 500) down++;
+        }
+        // Telegram ham, navbat ham ishlamagan bo'lsa "yuborildi" deb belgilanmaydi. Boshqa holatda bir kunga bitta hisobot
+        if (got || !down) await db.rpc('mark_daily_report', { p_store: r.store_id, p_day: day }); else failed++;
+      }
+    }));
+    return { day, stores: rows.length, sent, failed };
+  }));
 });

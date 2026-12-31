@@ -942,3 +942,10 @@ Ariza yuborilgach (`/pricing/` va `/panel/`) “Ilovani o‘rnating: yopiq bo‘
 - `Thanks.tsx`: zakaz berilgach `&yangi=1` bilan ochiladi, 4 soniyada yopiladi, qayta chiqmaydi.
 - Kuryer jonli aloqasi faqat o‘z do‘koni zakazlarini oladi. `courier_need_calls` 128 ms dan 2 ms ga tushdi.
 - Yuk sinovi (2 yadroli sinov serveri): 200 do‘kon, 20 000 taom — 18/18; 300 000 zakazli bazada 100 do‘kon paneli + 300 mijoz: 25 820 so‘rov, xato 0, zakaz berish o‘rtacha 42 ms.
+
+## 93. Bot: rahmat, bo‘limlar va yo‘qolmaydigan xabar (070, 31-dekabr)
+- Ulanganda bot ism, panel va do‘kon nomi bilan rahmat aytadi. Xodim ulansa yoki uzilsa (/stop, blok), do‘kon egasiga xabar boradi.
+- Pastdagi doimiy bo‘limlar rolga qarab chiqadi: Zakazlar, Bugun, Jamoa (faqat egasi), Arizalar (faqat boshqaruv), Panel, Ovoz, Qayerga ulangan, Yordam. Ma’lumot faqat o‘sha Telegram ulangan paneldan olinadi (`bot_open_orders`, `bot_today`, `bot_team`).
+- Yuborishning yagona yo‘li `supabase/functions/_shared/tg.ts`: butun bot sekundiga 25 ta (`tg_turn`), 429/5xx/uzilishda navbat (`tg_outbox`), zakaz holati o‘zgarsa eskirgan xabar ketmaydi.
+- Baza chaqirig‘i 5xx bo‘lsa yoki ulanmasa qayta boradi (`notify_calls`, `notify_retry`). Jiringlash bir vaqtda bitta joyda ishlaydi (`tg_lease`, `ring_claim`).
+- Sinov: 100 do‘kon, 275 telefon, soxta Telegram (429, 500, uzilish, blok) — 49/49. Baza savollari 10 000 do‘konda ham 50 ms dan tez.
