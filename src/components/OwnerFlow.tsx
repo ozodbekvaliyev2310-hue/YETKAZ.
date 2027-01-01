@@ -1,6 +1,9 @@
 'use client';
 
+import { useApp } from '@/lib/app';
 import { nowMs } from '@/lib/clock';
+import { freeTrial } from '@/lib/format';
+import { tf } from '@/lib/i18n';
 import { TIcon } from './Icons';
 import type { Store } from '@/lib/types';
 
@@ -27,13 +30,14 @@ const STEPS: [string, string][] = [
 
 /** Do‘kon egasi hozir qaysi bosqichda ekani */
 export function OwnerSteps({ store, free }: { store: Store; free?: boolean }) {
+  const { plans } = useApp();
   const now = store.status === 'APPROVED' && isPaid(store) ? 3 : 2;
   return (
     <ol className="ow-steps">
       {STEPS.map(([t, d], i) => (
         <li key={t} className={i < now ? 'done' : i === now ? 'now' : ''} aria-current={i === now ? 'step' : undefined}>
           <span className="ow-dot">{i < now ? <TIcon name="check" size={14} sw={3} /> : i + 1}</span>
-          <div><strong>{free && i === 2 ? 'Telegramga yuborasiz' : t}</strong><span>{free && i === 2 ? 'Joylashuv, mahsulotlar, yetkazish, rasm va video. To‘lov kerak emas: mahsulot joylab, kuryer ulagach 7 kun bepul ishlaydi' : d}</span></div>
+          <div><strong>{free && i === 2 ? 'Telegramga yuborasiz' : t}</strong><span>{free && i === 2 ? tf('Joylashuv, mahsulotlar, yetkazish, rasm va video. To‘lov kerak emas: birinchi mahsulotdan {0} kun bepul ishlaydi', freeTrial(plans)?.period_days ?? 10) : d}</span></div>
         </li>
       ))}
     </ol>

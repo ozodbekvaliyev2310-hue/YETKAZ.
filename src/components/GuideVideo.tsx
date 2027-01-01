@@ -7,7 +7,7 @@ import { TIcon } from './Icons';
 import { Modal, ModalHead } from './ui';
 
 /** Video almashsa: fayl nomidagi raqam oshiriladi, uzunligi va bo'lim soniyalari shu yerda yangilanadi */
-const VIDEO = '/qollanma/dokon-ochish-10.mp4', POSTER = '/qollanma/dokon-ochish-10.jpg', LENGTH = '4:10';
+const VIDEO = '/qollanma/dokon-ochish-11.mp4', POSTER = '/qollanma/dokon-ochish-11.jpg', LENGTH = '4:10';
 const PARTS: [number, string][] = [
   [12, 'Tarif tanlash'], [30, 'Ro‘yxatdan o‘tish'], [37.5, 'Do‘kon ma’lumotlari'], [59, 'Rasm yuklash'], [69.3, 'Yetkazish narxi'], [82.3, 'Do‘kon shartlari'],
   [92.6, 'Parollar'], [103.1, 'Telegramga yuborish'], [129.6, 'Mahsulot qo‘shish'], [151.1, 'Kuryerni ulash'], [175.2, 'Kuryer zakazni qabul qiladi'], [194.6, 'Yetkazib berish'], [203, 'QR kodlar'], [222.2, 'Sozlama va tushum'],

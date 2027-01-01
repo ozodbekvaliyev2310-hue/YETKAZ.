@@ -10,7 +10,7 @@ import { isPinned, pointOn } from '@/lib/joy';
 import { copyText } from '@/lib/copy';
 import { useApp } from '@/lib/app';
 import { supabase, errText } from '@/lib/supabase';
-import { statusOf, roleName, uz, longPlan, monthlyPlan, monthPrice, payTotal, promoLeft, planDue, trialWaits, orderNo, orderNoText, COURIER_HOURS, COURIER_TRANSPORT, PAY_LABEL, PAY_STATUS_LABEL, ROLE_LABEL, STATUS_LABEL, WEEKDAYS_SHORT, dateTimeLabel, dayLabel, fmt, isFinalStatus, prettyPhone, svgFallback, tashkentDate, areasLabel, freeLabel, fullDateTime, agoLabel, dateLabel, loginPhone, normalizePhone, phoneEmail, hoursLabel, appCode } from '@/lib/format';
+import { statusOf, roleName, uz, longPlan, entryUsed, monthlyPlan, monthPrice, payTotal, promoLeft, planDue, trialWaits, orderNo, orderNoText, COURIER_HOURS, COURIER_TRANSPORT, PAY_LABEL, PAY_STATUS_LABEL, ROLE_LABEL, STATUS_LABEL, WEEKDAYS_SHORT, dateTimeLabel, dayLabel, fmt, isFinalStatus, prettyPhone, svgFallback, tashkentDate, areasLabel, freeLabel, fullDateTime, agoLabel, dateLabel, loginPhone, normalizePhone, phoneEmail, hoursLabel, appCode } from '@/lib/format';
 import { useSection } from '@/lib/resume';
 import type { CourierApplication, Order, OrderStatus, Plan, Profile, Role, Settings, Store } from '@/lib/types';
 import { Empty, ErrorBox, Img, Loader, Modal, ModalHead, StatCard } from '../ui';
@@ -181,18 +181,18 @@ export function ApproveModal({ s, onClose, onDone }: { s: StoreRow; onClose: () 
   const own = plans.find((p: Plan) => p.id === s.plan_id);
   const month = own?.is_custom ? own : monthlyPlan(plans), long = own?.is_custom || s.custom_price != null ? undefined : longPlan(plans);
   // To'lov: [tarif, necha oy]. Do'kon tanlagan tarif tayyor turadi
-  const pays: [Plan, number][] = [...(month ? [1, 2, 3, 6, 12].map((m): [Plan, number] => [month, m]) : []), ...(long ? [1, 2, 4].map((k): [Plan, number] => [long, k * (long.months ?? 3)]) : [])];
-  const [pay, setPay] = useState(Math.max(0, pays.findIndex(([p]) => p.id === s.plan_id)));
+  const pays: [Plan, number][] = [...(month ? (month.is_custom || s.custom_price != null ? [1, 2, 3, 6, 12] : [1, 2]).map((m): [Plan, number] => [month, m]) : []), ...(long ? [1, 2, 4].map((k): [Plan, number] => [long, k * (long.months ?? 3)]) : [])];
+  const [pay, setPay] = useState(Math.max(0, pays.findIndex(([p]) => p.id === (s.next_plan ?? s.plan_id))));
   const [payPlan, months] = pays[pay] || [month, 1];
   const [busy, setBusy] = useState(false);
   const [seen, setSeen] = useState(false); // sinov: Telegramdagi joylashuv, taom, yetkazish, rasm va video ko'rilgan
   const pl = own;
   // Sinov (bepul yoki to'lovli): raqam oldin ishlatmagan bo'lsa beriladi; ishlatgan bo'lsa — oylik to'lov (server ham tekshiradi)
-  const [trial, setTrial] = useState<boolean | null>(pl?.is_trial ? (s.trial_used ? false : null) : false);
+  const [trial, setTrial] = useState<boolean | null>(pl?.is_trial ? (entryUsed(s) ? false : null) : false);
   useEffect(() => {
-    if (!pl?.is_trial || s.trial_used) return;
+    if (!pl?.is_trial || entryUsed(s)) return;
     supabase.rpc('admin_trial_free', { p_store: s.id }).then(({ data, error }) => { if (error) toast(errText(error), 'error'); else setTrial(data === true); });
-  }, [pl?.is_trial, s.id, s.trial_used, toast]);
+  }, [pl?.is_trial, s.id, s.trial_used, s.first_used, toast]);
   const free = !!trial && !pl?.price;
   const due = pl?.is_trial && !trial ? monthlyPlan(plans) : pl;
   const price = s.custom_price ?? (due ? monthPrice(s, due) : 0);
@@ -203,19 +203,19 @@ export function ApproveModal({ s, onClose, onDone }: { s: StoreRow; onClose: () 
       : await supabase.rpc('admin_pay', { p_store: s.id, p_plan: payPlan?.is_custom ? null : payPlan?.id, p_months: months });
     setBusy(false);
     if (error) { toast(errText(error), 'error'); return; }
-    toast(free ? tf('{0} — ochildi. {1} kun bepul muddat do‘kon tayyor bo‘lgach boshlanadi', s.name, pl?.period_days || 7) : trial ? tf('{0} — to‘lov qabul qilindi. {1} kunlik sinov do‘kon tayyor bo‘lgach boshlanadi', s.name, pl?.period_days || 15) : tf('{0} — to‘lov qabul qilindi, do‘kon ishga tushdi', s.name));
+    toast(free ? tf('{0} — ochildi. {1} kun bepul muddat birinchi mahsulotdan boshlanadi', s.name, pl?.period_days || 10) : trial ? tf('{0} — to‘lov qabul qilindi. {1} kun birinchi mahsulotdan boshlanadi', s.name, pl?.period_days || 15) : tf('{0} — to‘lov qabul qilindi, do‘kon ishga tushdi', s.name));
     if (s.owner_id === profile?.id) refreshProfile(); // admin o'z do'konini ochdi — “Do‘konim” tugmasi darrov chiqadi
     onDone();
   };
   return (
     <Modal open onClose={onClose}>
       <div className="col g-3">
-        <ModalHead title={s.name} sub={appCode(s) + ' • ' + tr(s.status === 'APPROVED' ? 'Tarif muddatini uzaytirish' : free ? 'Bepul sinovni boshlash' : 'To‘lovni qabul qilish va tasdiqlash')} onClose={onClose} />
-        {trial === null ? <Loader kind="inline" /> : trial && !free ? <div className="notice green">{tj('To‘lov: {0}. {1} kun do‘kon tayyor bo‘lgach (mahsulot va kuryer bor) boshlanadi, ko‘pi bilan 7 kun kutiladi.', <strong className="tabular">{fmt(price)}</strong>, pl?.period_days)}</div> : free ? <div className="notice green">{tj('{0} To‘lov olinmaydi. Muddat do‘kon tayyor bo‘lgach (mahsulot va kuryer bor) boshlanadi, ko‘pi bilan 7 kun kutiladi.', <strong>{tj('{0} kun bepul.', pl?.period_days)}</strong>)}</div> : <>
-          {pl?.is_trial && s.status === 'PENDING' && <div className="notice red">Sinov bu do‘konga berilmaydi: raqami ishlatgan yoki bepul joylar tugagan. Oylik to‘lov bilan ochiladi.</div>}
-          <label className="field-label" htmlFor="ap-months">Necha oy to‘landi?</label>
+        <ModalHead title={s.name} sub={appCode(s) + ' • ' + tr(s.status === 'APPROVED' ? 'Tarif muddatini uzaytirish' : free ? 'Bepul muddatni boshlash' : 'To‘lovni qabul qilish va tasdiqlash')} onClose={onClose} />
+        {trial === null ? <Loader kind="inline" /> : trial && !free ? <div className="notice green">{tj('To‘lov: {0}. {1} kun birinchi mahsulot joylangach boshlanadi, ko‘pi bilan 7 kun kutiladi.', <strong className="tabular">{fmt(price)}</strong>, pl?.period_days)}</div> : free ? <div className="notice green">{tj('{0} To‘lov olinmaydi. Muddat birinchi mahsulot joylangach boshlanadi, ko‘pi bilan 7 kun kutiladi.', <strong>{tj('{0} kun bepul.', pl?.period_days)}</strong>)}</div> : <>
+          {pl?.is_trial && s.status === 'PENDING' && <div className="notice red">Kirish tarifi bu do‘konga berilmaydi: raqami ishlatgan yoki bepul joylar to‘lgan. 30 yoki 90 kunlik bilan ochiladi.</div>}
+          <label className="field-label" htmlFor="ap-months">Nima to‘landi?</label>
           <select id="ap-months" className="select" value={pay} onChange={(e) => setPay(Number(e.target.value))}>
-            {pays.map(([p, m], i) => <option key={p.id + m} value={i}>{tf('{0}: {1} oy — {2}', tr(p.name), m, fmt(payTotal(s, plans, p, m)))}</option>)}
+            {pays.map(([p, m], i) => <option key={p.id + m} value={i}>{p.is_custom || s.custom_price != null ? tf('{0}: {1} oy — {2}', tr(p.name), m, fmt(payTotal(s, plans, p, m))) : tf('{0} kun — {1}', m * 30, fmt(payTotal(s, plans, p, m))) + (m > (p.months ?? 1) ? ' (' + tr(p.name) + ' × ' + m / (p.months ?? 1) + ')' : '')}</option>)}
           </select>
           <div style={{ fontSize: 12.5, color: 'var(--muted)' }}>{tj('To‘lashi kerak: {0}', <strong className="tabular">{fmt(payTotal(s, plans, payPlan, months))}</strong>)}{!payPlan?.is_custom && promoLeft(payPlan, s) ? ' • ' + tf('{0} narxi yana {1} oy', fmt(payPlan?.first_price ?? 0), promoLeft(payPlan, s)) : ''}</div>
         </>}
@@ -290,14 +290,15 @@ export function CourierApplications({ onChange }: { onChange: () => void }) {
 }
 
 export function StoreApplications({ onChange }: { onChange?: () => void }) {
-  const { toast, plans, regions, districts, ask } = useApp();
+  const { settings, toast, plans, regions, districts, ask } = useApp();
   const [rows, setRows] = useState<StoreRow[] | null>(null);
   const [act, setAct] = useState<StoreRow | null>(null);
   const [view, setView] = useState<StoreRow | null>(null);
   const [, tick] = useState(0);
   const [find, setFind] = useState('');
   const [bad, setBad] = useState('');
-  const [left, setLeft] = useState<number | null>(null); // bepul sinov: qolgan joy
+  const [left, setLeft] = useState<number | null>(null); // bepul: qolgan joy
+  const slots = settings.trial_slots ?? 5;
 
   const load = useCallback(async () => {
     const { data, error } = await supabase.rpc('stores_full').select('*, owner:profiles!stores_owner_id_fkey(email,full_name,phone)')
@@ -332,7 +333,7 @@ export function StoreApplications({ onChange }: { onChange?: () => void }) {
         <div className="row g-2 wrap"><NotifyToggle testTitle="YETKAZGO admin" testUrl="/admin/?b=apps" /><button type="button" className="btn btn-outline btn-sm" onClick={load}>Yangilash</button></div>
       </div>
       <TelegramReminders hideWhenLinked kind="super" />
-      {left !== null && <div className={'notice ' + (left ? 'green' : 'red')}>{left ? tj('Bepul sinov: {0} ta joy qoldi. Joy do‘konni ochganingizda band bo‘ladi.', <strong className="tabular">{left}</strong>) : 'Bepul joylar tugadi. Yangi do‘konlar 15 kunlik sinov yoki oylik tarif bilan ochiladi. Joylar soni: Profil → Sayt sozlamalari → Tarif narxlari.'}</div>}
+      {left !== null && <div className={'notice ' + (left ? 'green' : 'red')}>{left ? tj('{0}. Joy do‘konni ochganingizda band bo‘ladi.', <strong className="tabular">{tf('Bepul: {0}/{1} band', Math.max(0, slots - left), slots)}</strong>) : tj('{0}. Bepul yopildi: yangi do‘konlarga 15 kunlik chiqadi.', <strong className="tabular">{tf('Bepul: {0}/{1} band', slots, slots)}</strong>)}</div>}
       {rows.length > 0 && <div className="notice">{tj('Bepul ariza: Telegramdagi rasm va videoni ko‘rib, tasdiqlang. To‘lovli ariza: chekdagi raqamni (masalan {0}) qidirib, tasdiqlang.', <span className="app-code">#7676</span>)}</div>}
       {rows.length > 0 && (
         <input className="input" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Ariza raqami, do‘kon nomi yoki telefon — masalan 7676" aria-label="Arizani qidirish" />
@@ -349,7 +350,7 @@ export function StoreApplications({ onChange }: { onChange?: () => void }) {
                 <strong className="app-name">{s.name}</strong>
                 <span className="app-sub"><span className="app-code">{appCode(s)}</span> {s.category}</span>
               </div>
-              <span className={'badge ' + (free ? 'badge-green' : 'badge-amber')}>{free ? 'Bepul sinov' : 'To‘lov kutilmoqda'}</span>
+              <span className={'badge ' + (free ? 'badge-green' : 'badge-amber')}>{free ? 'Bepul' : 'To‘lov kutilmoqda'}</span>
             </div>
             <div className="app-time">
               <TIcon name="clock" size={15} sw={2} />
@@ -415,7 +416,7 @@ export function AdminStores({ canEdit }: { canEdit: boolean }) {
   const saveCustom = () => {
     if (!custom) return;
     const price = Math.round(Number(custom.price)); const products = Math.round(Number(custom.products));
-    if (!custom.price.trim() || !(price >= 0)) { toast('Kelishilgan oylik narxni kiriting', 'error'); return; }
+    if (!custom.price.trim() || !(price >= 0)) { toast('Kelishilgan 1 oy narxini kiriting', 'error'); return; }
     if (!(products >= 1 && products <= 100000)) { toast('Mahsulot limiti 1 – 100 000', 'error'); return; }
     const pl = plans.find((p) => p.is_custom);
     if (pl) changePlan(custom.s, pl.id, { price, products, staff: pl.max_staff }); // xodim soniga cheklov yo'q (012)
@@ -452,10 +453,10 @@ export function AdminStores({ canEdit }: { canEdit: boolean }) {
                     <td data-l="Egasi"><div>{s.owner?.full_name}<div style={{ fontSize: 11, color: 'var(--muted)' }}>{ownerPhone(s)}{ownerPhone(s) !== prettyPhone(s.phone) ? tf(' • do‘kon: {0}', prettyPhone(s.phone)) : ''}</div></div></td>
                     <td data-l="Tarif"><div>{canEdit ? (
                       <select className="select" style={{ height: 32, width: 'auto' }} value={s.plan_id} onChange={(e) => changePlan(s, e.target.value)}>
-                        {plans.map((p) => <option key={p.id} value={p.id} disabled={p.is_trial && !!s.trial_used && s.plan_id !== p.id}>{p.name}{p.is_trial && s.trial_used ? ' (ishlatilgan)' : ''}</option>)}
+                        {plans.map((p) => <option key={p.id} value={p.id} disabled={p.is_trial && entryUsed(s) && s.plan_id !== p.id}>{p.name}{p.is_trial && entryUsed(s) ? ' (ishlatilgan)' : ''}</option>)}
                       </select>) : plans.find((p) => p.id === s.plan_id)?.name || s.plan_id}
                       {s.custom_price != null && <div style={{ fontSize: 11, color: 'var(--muted)' }} className="tabular">{tj('{0} / oy • {1} mahsulot', fmt(s.custom_price), s.custom_max_products)}</div>}</div></td>
-                    <td data-l="To‘langan"><span className={'badge ' + (active ? 'badge-green' : 'badge-amber')}>{trialWaits(s) ? 'sinov kutyapti' : paid ? dateLabel(paid) : 'yo‘q'}</span></td>
+                    <td data-l="To‘langan"><span className={'badge ' + (active ? 'badge-green' : 'badge-amber')}>{trialWaits(s) ? 'mahsulot kutilyapti' : paid ? dateLabel(paid) : 'yo‘q'}</span></td>
                     {canEdit && (
                       <td className="td-act">
                         <div className="row g-2 wrap">
@@ -480,7 +481,7 @@ export function AdminStores({ canEdit }: { canEdit: boolean }) {
         {custom && (
           <form className="col g-3" onSubmit={(e) => { e.preventDefault(); saveCustom(); }}>
             <ModalHead title="Individual tarif" sub={tf('{0} — kelishilgan shartlar', custom.s.name)} onClose={() => setCustom(null)} />
-            <div><label className="field-label" htmlFor="ind-price">Oylik narx (so‘m)</label><input id="ind-price" className="input tabular" inputMode="numeric" value={custom.price} onChange={(e) => setCustom({ ...custom, price: e.target.value.replace(/\D/g, '') })} placeholder="Masalan: 450000" /></div>
+            <div><label className="field-label" htmlFor="ind-price">1 oy narxi (so‘m)</label><input id="ind-price" className="input tabular" inputMode="numeric" value={custom.price} onChange={(e) => setCustom({ ...custom, price: e.target.value.replace(/\D/g, '') })} placeholder="Masalan: 450000" /></div>
             <div className="grid-2">
               <div><label className="field-label" htmlFor="ind-prod">Mahsulot limiti</label><input id="ind-prod" className="input tabular" inputMode="numeric" value={custom.products} onChange={(e) => setCustom({ ...custom, products: e.target.value.replace(/\D/g, '') })} /></div>
             </div>
@@ -682,7 +683,7 @@ export function AdminSettings() {
     if (error) toast(errText(error), 'error'); else toast(tf('{0} saqlandi', p.name));
   };
   const num = (k: keyof Settings) => (
-    <input aria-label="Bepul sinov: nechta do‘konga" className="input tabular" type="number" min={0} value={Number(s[k])} onChange={(e) => setS({ ...s, [k]: Number(e.target.value) })} />
+    <input aria-label="Bepul: nechta do‘konga" className="input tabular" type="number" min={0} value={Number(s[k])} onChange={(e) => setS({ ...s, [k]: Number(e.target.value) })} />
   );
 
   return (
@@ -692,7 +693,7 @@ export function AdminSettings() {
         <label className="check-row">{tj('{0} Xizmat haqi faol', <input type="checkbox" checked={s.service_fee_enabled} onChange={(e) => setS({ ...s, service_fee_enabled: e.target.checked })} />)}</label>
         <div className="grid-3">
           <div><label className="field-label">Xizmat haqi (so‘m, har buyurtmaga)</label><MoneyInput label="Xizmat haqi (so‘m, har buyurtmaga)" value={s.service_fee_amount} onChange={(v) => setS({ ...s, service_fee_amount: v ?? 0 })} /></div>
-          <div><label className="field-label">Bepul sinov: nechta do‘konga</label>{num('trial_slots')}</div>
+          <div><label className="field-label">Bepul: nechta do‘konga</label>{num('trial_slots')}</div>
           <div><label className="field-label" htmlFor="st-legal">YaTT yoki MChJ nomi</label><input id="st-legal" className="input" maxLength={120} value={s.legal_name || ''} placeholder="Shartlar sahifasida chiqadi" onChange={(e) => setS({ ...s, legal_name: e.target.value })} /></div>
           <div><label className="field-label" htmlFor="st-stir">STIR</label><input id="st-stir" className="input tabular" inputMode="numeric" maxLength={9} value={s.legal_stir || ''} placeholder="9 ta raqam" onChange={(e) => setS({ ...s, legal_stir: e.target.value.replace(/\D/g, '') })} /></div>
         </div>
@@ -711,7 +712,7 @@ export function AdminSettings() {
               <span style={{ fontSize: 12.5, color: 'var(--muted)' }}>Narx va limit har do‘kon uchun alohida: Do‘konlar → Tarif → Individual. Quyidagilar — yangi individual do‘kon uchun boshlang‘ich qiymat.</span>
             ) : (
             <>
-            <label className="field-label">{tj('Narx / {0}{1}', p.period_days ? tf('{0} kun', p.period_days) : (p.months ?? 1) > 1 ? tf('{0} oy', p.months) : 'oy', p.is_trial ? ' (sinov, 1 marta)' : '')}</label>
+            <label className="field-label">{tj('Narx / {0}{1}', p.period_days ? tf('{0} kun', p.period_days) : (p.months ?? 1) > 1 ? tf('{0} oy', p.months) : 'oy', p.is_trial ? ' (1 marta)' : '')}</label>
             <MoneyInput label={tf('{0} narxi', p.name)} value={p.price} onChange={(v) => setPlans(plans.map((x, j) => (j === i ? { ...x, price: v ?? 0 } : x)))} />
             {p.first_price != null && <><label className="field-label">Birinchi oylar narxi</label>
             <MoneyInput label="Birinchi oylar narxi" value={p.first_price} onChange={(v) => setPlans(plans.map((x, j) => (j === i ? { ...x, first_price: v ?? 0 } : x)))} />

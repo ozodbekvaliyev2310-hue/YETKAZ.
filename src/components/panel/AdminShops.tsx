@@ -93,11 +93,12 @@ export function AdminShops() {
                 <strong>{s.name}</strong>
                 <span>{s.owner?.full_name || 'Egasi'} • {plans.find((p) => p.id === s.plan_id)?.name || s.plan_id}</span>
               </div>
-              <span className={'badge ' + (ice ? 'badge-red' : left <= 3 * DAY ? 'badge-amber' : 'badge-green')}>{ice ? (s.status === 'BLOCKED' && !s.approved_at ? 'Rad etilgan' : 'Muzlagan') : trialWaits(s) ? 'Sinov kutyapti' : tf('{0} kun qoldi', days)}</span>
+              <span className={'badge ' + (ice ? 'badge-red' : left <= 3 * DAY ? 'badge-amber' : 'badge-green')}>{ice ? (s.status === 'BLOCKED' && !s.approved_at ? 'Rad etilgan' : 'Muzlagan') : trialWaits(s) ? 'Mahsulot kutilyapti' : tf('{0} kun qoldi', days)}</span>
             </div>
             <div className="shop-when">
-              {trialWaits(s) ? <>{tj('Sinov boshlanmagan: mahsulot va kuryer kutilyapti, {0} gacha', <strong>{expiryWhen(s.trial_wait_until as string)}</strong>)}</> : s.plan_paid_until ? <>{tj('Tarif {0}: {1}', over ? 'tugagan' : 'tugaydi', <strong>{expiryWhen(s.plan_paid_until)}</strong>)}</> : 'Tarif to‘lanmagan'}
+              {trialWaits(s) ? <>{tj('Muddat boshlanmagan: birinchi mahsulot kutilyapti, {0} gacha', <strong>{expiryWhen(s.trial_wait_until as string)}</strong>)}</> : s.plan_paid_until ? <>{tj('Tarif {0}: {1}', over ? 'tugagan' : 'tugaydi', <strong>{expiryWhen(s.plan_paid_until)}</strong>)}</> : 'Tarif to‘lanmagan'}
               {(() => { const d = planDue({ ...s, status: 'APPROVED' }, plans); return d.amount !== null ? <span>{tj('Keyingi to‘lov: {0}', <strong className="tabular">{fmt(d.amount)} ({d.name})</strong>)}</span> : null; })()}
+              <span>{tj('15 kunlik ishlatilgan: {0}', <strong>{s.used15 ? 'ha' : 'yo‘q'}</strong>)}</span>
               {!ice && <span>{tj('QR shartlari: {0}', <strong>{([['joy', 'eshik va kassa'], ['stol', 'stollar'], ['vizitka', 'vizitka']] as const).map(([k, l]) => ((s.qr_done || []).includes(k) ? '✓ ' : '✕ ') + tr(l)).join(' • ')}</strong>)}</span>}
               {sent[s.id] && <span>{tj('Oxirgi eslatma: {0}', agoLabel(sent[s.id]))}</span>}
             </div>

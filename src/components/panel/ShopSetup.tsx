@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useApp } from '@/lib/app';
+import { entryUsed } from '@/lib/format';
 import { tf } from '@/lib/i18n';
 import { supabase, errText } from '@/lib/supabase';
 import type { Store } from '@/lib/types';
@@ -17,7 +18,7 @@ export function ShopSetup({ s, onClose, onDone }: { s: Store; onClose: () => voi
   const pl = plans.find((p) => p.id === plan);
   const terms = !!pl?.is_custom && (Number(price) !== s.custom_price || Number(products) !== s.custom_max_products);
   const go = async () => {
-    if (pl?.is_custom && !price) { toast('Kelishilgan oylik narxni kiriting', 'error'); return; }
+    if (pl?.is_custom && !price) { toast('Kelishilgan 1 oy narxini kiriting', 'error'); return; }
     if (pl?.is_custom && !(Number(products) >= 1 && Number(products) <= 100000)) { toast('Mahsulot limiti 1 – 100 000', 'error'); return; }
     setBusy(true);
     if (plan !== s.plan_id || terms) {
@@ -33,10 +34,10 @@ export function ShopSetup({ s, onClose, onDone }: { s: Store; onClose: () => voi
         <ModalHead title="Tarif" sub={s.name} onClose={onClose} />
         <div><label className="field-label" htmlFor="ss-plan">Tarif</label>
           <select id="ss-plan" className="select" value={plan} onChange={(e) => setPlan(e.target.value)}>
-            {plans.map((p) => <option key={p.id} value={p.id} disabled={p.is_trial && !!s.trial_used && s.plan_id !== p.id}>{p.name}</option>)}
+            {plans.map((p) => <option key={p.id} value={p.id} disabled={p.is_trial && entryUsed(s) && s.plan_id !== p.id}>{p.name}</option>)}
           </select></div>
         {pl?.is_custom && <div className="grid-2">
-          <div><label className="field-label" htmlFor="ss-price">Oylik narx (so‘m)</label><input id="ss-price" className="input tabular" inputMode="numeric" value={price} onChange={(e) => setPrice(e.target.value.replace(/\D/g, '').slice(0, 9))} placeholder="Masalan: 450000" /></div>
+          <div><label className="field-label" htmlFor="ss-price">1 oy narxi (so‘m)</label><input id="ss-price" className="input tabular" inputMode="numeric" value={price} onChange={(e) => setPrice(e.target.value.replace(/\D/g, '').slice(0, 9))} placeholder="Masalan: 450000" /></div>
           <div><label className="field-label" htmlFor="ss-prod">Mahsulot limiti</label><input id="ss-prod" className="input tabular" inputMode="numeric" value={products} onChange={(e) => setProducts(e.target.value.replace(/\D/g, '').slice(0, 6))} /></div>
         </div>}
         <button type="button" className="btn btn-primary" disabled={busy} onClick={go}>{busy ? 'Saqlanmoqda...' : 'Saqlash'}</button>

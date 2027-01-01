@@ -146,8 +146,8 @@ export default function SellerPage() {
   const pay = <a href={SUPPORT_TG_URL} target="_blank" rel="noopener noreferrer" className="warn-link">{SUPPORT_TG}</a>;
   const waits = trialWaits(store); // sinov hali boshlanmagan (078)
   const warn = store.status === 'BLOCKED' ? 'Do‘kon muzlatilgan. Oxirgi zakazlarni tugating, keyin panel yopiladi.'
-    : waits ? <>{tj('{0} Mahsulot joylang va kuryerni ulang: {1} kun shundan keyin sanaladi. Ko‘pi bilan {2} gacha kutamiz.', <strong>Sinov hali boshlanmadi.</strong>, plan?.period_days ?? 7, expiryWhen(store.trial_wait_until as string))}</>
-    : !paid || left <= 0 ? <>{tj('{0} tugagan — do‘kon mijozlarga ko‘rinmaydi. Oxirgi zakazlarni tugating, keyin panel muzlaydi. To‘lov: {1}', plan?.is_trial ? 'Sinov muddati' : 'Tarif muddati', pay)}</>
+    : waits ? <>{tj('{0} Birinchi mahsulotni joylang: {1} kun shundan keyin sanaladi. Ko‘pi bilan {2} gacha kutamiz.', <strong>Muddat hali boshlanmadi.</strong>, plan?.period_days ?? 10, expiryWhen(store.trial_wait_until as string))}</>
+    : !paid || left <= 0 ? <>{tj('{0} tugagan — do‘kon mijozlarga ko‘rinmaydi. Oxirgi zakazlarni tugating, keyin panel muzlaydi. To‘lov: {1}', 'Tarif muddati', pay)}</>
       : left <= 864e5 ? <>{tj('{0} — tarif {1} da tugaydi, keyin do‘kon muzlaydi. To‘lov: {2}', <strong>Obunani uzaytiring</strong>, expiryWhen(store.plan_paid_until as string), pay)}</>
         : left <= 3 * 864e5 ? <>{tj('Tarif {0} da tugaydi. Uzaytirish: {1}', expiryWhen(store.plan_paid_until as string), pay)}</> : null;
   const live = left > 0;
@@ -187,7 +187,7 @@ export default function SellerPage() {
     ] },
     { title: 'Boshqa', rows: [
       row('xabar', 'bell', 'Zakaz ovozi, xabar, chek qog‘ozi'),
-      ...(isOwner ? [row('tarif', 'credit-card', waits ? 'Sinov hali boshlanmadi' : paid ? tf('{0} gacha', dateLabel(paid)) : 'To‘lanmagan')] : []),
+      ...(isOwner ? [row('tarif', 'credit-card', waits ? 'Muddat hali boshlanmadi' : paid ? tf('{0} gacha', dateLabel(paid)) : 'To‘lanmagan')] : []),
       ...site,
     ] },
   ] : [{ title: 'Yana', rows: [
@@ -231,8 +231,8 @@ export default function SellerPage() {
       {section === 'dost' && <InviteShop store={store} />}
       {section === 'tarif' && <div className="col g-4">
         <div className="card col g-1" style={{ padding: 15, fontSize: 14 }}>
-          <div>{tj('Tarif: {0}{1}', <strong>{plan?.name || store.plan_id}</strong>, plan ? ' — ' + (!plan.is_trial && due.amount !== null ? fmt(due.amount) : planPrice(plan, store.custom_price, store.launch_price).amount) + ' ' + planPrice(plan, store.custom_price, store.launch_price).per : '')}</div>
-          <div>{tj('To‘langan muddat: {0}', <strong>{waits ? 'sinov hali boshlanmadi' : paid ? dateLabel(paid) : 'to‘lanmagan'}</strong>)}</div>
+          <div>{tj('Tarif: {0}{1}', <strong>{plan?.name || store.plan_id}</strong>, plan ? ' — ' + planPrice(plan, store.custom_price, store.launch_price).amount + ' ' + planPrice(plan, store.custom_price, store.launch_price).per : '')}</div>
+          <div>{tj('To‘langan muddat: {0}', <strong>{waits ? 'hali boshlanmadi' : paid ? dateLabel(paid) : 'to‘lanmagan'}</strong>)}</div>
           {due.amount !== null && <div>{tj('Keyingi to‘lov: {0}', <strong className="tabular">{due.was ? <s className="was">{fmt(due.was)}</s> : null}{fmt(due.amount)} ({due.name})</strong>)}</div>}
           {!!due.left && due.was !== undefined && <div className="hint">{tf('{0} narxi yana {1} oy amal qiladi, keyin {2}.', fmt(due.amount ?? 0), due.left, fmt(due.was))}</div>}
         </div>

@@ -10,7 +10,7 @@ import { TIcon } from '../Icons';
 type Kind = 'plan' | 'owner' | 'orders' | 'admin' | 'courier' | 'customer' | 'super' | 'wait';
 /** [sarlavha, ulanmagan, ulangan] */
 const TEXT: Record<Kind, [string, string, string]> = {
-  plan: ['Tarif eslatmasi Telegramda', 'Tarif tugashidan 1 kun oldin Telegramga eslatma keladi.', 'Ulangan. Tarif tugashidan 1 kun oldin eslatma keladi.'],
+  plan: ['Tarif eslatmasi Telegramda', 'Tarif tugashidan 3 kun oldin Telegramga eslatma keladi.', 'Ulangan. Tarif tugashidan 3 kun oldin eslatma keladi.'],
   owner: ['Zakaz va tarif xabari Telegramda', 'Har yangi zakaz, kunlik hisobot va tarif eslatmasi sizga ham keladi. Sotuvchi ko‘rmay qolsa ham bilasiz.', 'Ulangan. Har yangi zakaz, kunlik hisobot va tarif eslatmasi keladi.'],
   orders: ['Yangi buyurtma Telegramda', 'Har yangi buyurtma Telegramga darhol keladi — panel yopiq bo‘lsa ham.', 'Ulangan. Har yangi buyurtma Telegramga darhol keladi.'],
   admin: ['Yangi zakazlar Telegramda', 'Yangi zakaz tushsa va kuryer arizasi kelsa, Telegramga xabar keladi. Panel yopiq bo‘lsa ham.', 'Ulangan. Yangi zakaz tushsa va kuryer arizasi kelsa, Telegramga xabar keladi.'],

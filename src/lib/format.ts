@@ -431,6 +431,9 @@ export const planShut = (p: Plan, seats: number | undefined, ps: Plan[]) => p.is
 /** Sinovga kelgan odamga hozir ochig'i: bepul → to'lovli sinov → oylik */
 export const openTrial = (seats: number | undefined, ps: Plan[]) => [freeTrial(ps), paidTrial(ps), monthlyPlan(ps)].find((p) => p && !planShut(p, seats, ps));
 
+/** Kirish tarifi (bepul yoki 15 kunlik) bu do'konga endi berilmaydi (080) */
+export const entryUsed = (s?: Pick<Store, 'trial_used' | 'first_used'> | null) => !!s && (!!s.trial_used || !!s.first_used);
+
 /** Shu do'kon oylik narxi: ochilish narxida kirgan bo'lsa o'shasi qoladi (065) */
 export const monthPrice = (s: Pick<Store, 'launch_price'>, p: Plan) => (p.is_trial ? p.price : s.launch_price ?? p.price);
 
@@ -440,7 +443,7 @@ export function planPrice(p: Plan, customPrice?: number | null, launchPrice?: nu
   return { amount: p.is_trial && !p.price ? tr('Bepul') : fmt(p.is_trial ? p.price : launchPrice ?? p.price), per: p.period_days ? tf('/ {0} kun', p.period_days) : (p.months ?? 1) > 1 ? tf('/ {0} oy', p.months) : tr('/ oy') };
 }
 
-type DueStore = Pick<Store, 'plan_id' | 'status' | 'trial_used' | 'paid_months' | 'custom_price' | 'launch_price'>;
+type DueStore = Pick<Store, 'plan_id' | 'next_plan' | 'status' | 'trial_used' | 'paid_months' | 'custom_price' | 'launch_price'>;
 /** Oylikning boshlang'ich narxi yana necha oy amal qiladi (079). Do'konsiz — yangi do'kon uchun */
 export const promoLeft = (p: Plan | undefined, s?: Pick<Store, 'paid_months'> | null) => (p && !p.is_trial && !p.is_custom && p.first_price != null ? Math.max(0, (p.first_months ?? 0) - (s?.paid_months ?? 0)) : 0);
 /**
@@ -448,7 +451,7 @@ export const promoLeft = (p: Plan | undefined, s?: Pick<Store, 'paid_months'> | 
  * 3 oylik — doim bir narx; individual — kelishilgani
  */
 export function planDue(s: DueStore, plans: Plan[]): { plan?: Plan; amount: number | null; was?: number; left?: number; name?: string } {
-  let plan = plans.find((p) => p.id === s.plan_id);
+  let plan = plans.find((p) => p.id === (s.next_plan ?? s.plan_id));
   if (plan?.is_trial && (s.trial_used || s.status === 'APPROVED')) plan = monthlyPlan(plans) || plan;
   const amount = s.custom_price ?? (plan && !plan.is_custom ? monthPrice(s, plan) : null), name = plan && tr(plan.name), left = s.custom_price == null ? promoLeft(plan, s) : 0;
   return left && plan?.first_price != null && amount !== null ? { plan, amount: plan.first_price, was: amount, left, name } : { plan, amount, name };

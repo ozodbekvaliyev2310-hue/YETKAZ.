@@ -252,7 +252,7 @@ export default function HomePage() {
             </ol>
           </section>
           <section className="card partner">
-            <div><strong>Do‘kon yoki oshxonangiz bormi?</strong><span>{trial && settings.trial_left !== 0 ? tf('Mahsulotlaringizni qo‘ying va buyurtma oling: {0} kun bepul.', trial.period_days) : paid ? tf('Mahsulotlaringizni qo‘ying va buyurtma oling: {0} kun sinov — {1}.', paid.period_days, fmt(paid.price)) : 'Mahsulotlaringizni qo‘ying va onlayn buyurtma oling.'}</span></div>
+            <div><strong>Do‘kon yoki oshxonangiz bormi?</strong><span>{trial && settings.trial_left !== 0 ? tf('Mahsulotlaringizni qo‘ying va buyurtma oling: {0} kun bepul.', trial.period_days) : paid ? tf('Mahsulotlaringizni qo‘ying va buyurtma oling: {0} kunlik tarif — {1}.', paid.period_days, fmt(paid.price)) : 'Mahsulotlaringizni qo‘ying va onlayn buyurtma oling.'}</span></div>
             <Link href="/pricing/" className="btn btn-primary">Do‘konimni qo‘shish</Link>
           </section>
           <InstallCard />

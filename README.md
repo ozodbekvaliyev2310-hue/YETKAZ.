@@ -1035,3 +1035,10 @@ Ariza yuborilgach (`/pricing/` va `/panel/`) “Ilovani o‘rnating: yopiq bo‘
 - 7-oy narxi to'lovdan oldin ko'rinadigan joylar: Oylik kartasi, ariza, Yordam, Shartlar, egasining Tarif sahifasi. Olib tashlanmasin.
 - Video: `dokon-ochish-10.mp4` (4:10): yangi narxlar, kodsiz topshirish, yangi 13-qadam "Kuryerni ulang".
 - Sinov: sqltest "079", sb/tarif80.py (53).
+
+## 105. Yangi tariflar: 10 / 15 / 30 / 90 kun (080, 1-yanvar 2027)
+- Birinchi 5 ta do'konga 10 kun bepul (`TRIAL`). Joy to'lgach o'rniga 15 kunlik 89 000 (`SINOV15`, har do'kon va raqamga 1 marta, belgi: `stores.used15`). Keyin faqat 30 kunlik 149 000 (`START`) yoki 90 kunlik 399 000 (`UCHOY`): aniq 30 va 90 kun. 103–104-banddagi narxlar bekor.
+- Muddat birinchi mahsulotdan boshlanadi (`trial_start`), kuryer kutilmaydi, ko'pi bilan 7 kun.
+- Egasi tanlagani `stores.next_plan` da turadi, tarif va muddat faqat admin tasdiqlagach almashadi (`admin_pay`).
+- Eslatma 3 kun oldin (`remind_plans`). Admin → Arizalar: "Bepul: 3/5 band". Do'konlar: "15 kunlik ishlatilgan: ha/yo'q".
+- Video: `dokon-ochish-11.mp4`. Sinov: sqltest "080", sb/tarif80.py (54).

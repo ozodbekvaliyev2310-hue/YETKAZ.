@@ -135,6 +135,9 @@ export interface Store {
   /** 079: jami to'langan oylar: birinchi 6 oyi chegirmali */
   paid_months?: number;
   trial_wait_until?: string | null;
+  /** 080: egasi tanlagan keyingi tarif (admin tasdiqlagach amalda); 15 kunlik ishlatilgan */
+  next_plan?: string | null;
+  used15?: boolean;
   approved_at?: string | null;
   custom_price?: number | null;
   launch_price?: number | null;

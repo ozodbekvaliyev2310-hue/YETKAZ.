@@ -94,14 +94,14 @@ async function loadApp(storeId: string): Promise<App | null> {
 /** 078: sinov do'kon tayyor bo'lganda boshlanadi */
 const waits = (a: App | null) => !!a?.trial_wait_until && new Date(a.trial_wait_until).getTime() > Date.now();
 function appText(a: App): string {
-  const period = a.is_trial ? (a.period_days || 7) + ' kun' : a.plan_name === '3 oylik' ? '3 oy' : '1 oy';
+  const period = a.period_days ? a.period_days + ' kun' : '1 oy';
   return `🆕 <b>Yangi do‘kon arizasi ${code(a)}</b>\n\n` +
     `Do‘kon: <b>${esc(a.name)}</b> • ${esc(a.category)}\n` +
     `Tarif: ${esc(a.plan_name)}${a.amount !== null ? ' — <b>' + (a.is_trial && !a.amount ? 'bepul' : som(a.amount)) + '</b>' : ' — kelishiladi'}\n` +
     `Egasi: ${esc(a.owner_name || '—')} • ${esc(phone(a.phone))}\n` +
     `Manzil: ${esc(a.address || '—')}\n` +
     `Yuborilgan: ${when(a.created_at)}\n\n` +
-    (a.is_trial && !a.amount ? 'Telegramingizga joylashuv, mahsulotlar, yetkazish, rasm va video kelgach ' : 'Chek kelgach ') + `<b>✅ Tasdiqlash</b>ni bosing — do‘kon shu zahoti ishga tushadi` + (a.is_trial ? `. ${period} muddat mahsulot joylanib, kuryer ulangach boshlanadi (ko‘pi bilan 7 kun kutiladi).` : ` (+${period}).`);
+    (a.is_trial && !a.amount ? 'Telegramingizga joylashuv, mahsulotlar, yetkazish, rasm va video kelgach ' : 'Chek kelgach ') + `<b>✅ Tasdiqlash</b>ni bosing — do‘kon shu zahoti ishga tushadi` + (a.is_trial ? `. ${period} muddat birinchi mahsulot joylangach boshlanadi (ko‘pi bilan 7 kun kutiladi).` : ` (+${period}).`);
 }
 
 const appKeyboard = (id: string): Btn[][] => [
@@ -136,9 +136,9 @@ async function onApproved(storeId: string) {
   const slug = ((await db.from('stores').select('slug').eq('id', storeId).maybeSingle()).data as { slug?: string } | null)?.slug;
   const link = slug ? `${SITE_URL}/${slug}` : '';
   const text = `🎉 <b>«${esc(a.name)}» ishga tushdi!</b>\n\n` +
-    (a.is_trial && !a.amount ? '' : 'To‘lov qabul qilindi. ') + `Do‘kon mijozlarga ko‘rinmoqda.` + (waits(a) ? `\nTarif: ${esc(a.plan_name)}. ${a.period_days || 7} kun mahsulot joylab, kuryerni ulaganingizdan keyin sanaladi (ko‘pi bilan 7 kun kutamiz).` : a.plan_paid_until ? `\nTarif: ${esc(a.plan_name)} — ${day(a.plan_paid_until)} gacha.` : '') +
+    (a.is_trial && !a.amount ? '' : 'To‘lov qabul qilindi. ') + `Do‘kon mijozlarga ko‘rinmoqda.` + (waits(a) ? `\nTarif: ${esc(a.plan_name)}. ${a.period_days || 10} kun birinchi mahsulotni joylaganingizdan keyin sanaladi (ko‘pi bilan 7 kun kutamiz).` : a.plan_paid_until ? `\nTarif: ${esc(a.plan_name)} — ${day(a.plan_paid_until)} gacha.` : '') +
     (link ? `\n\n🔗 <b>Do‘koningiz havolasi</b> (Instagram bioga qo‘ying):\n${link}` : '') +
-    `\n\n<b>Endi 2 ish:</b>\n1. Sotuvchi panelida mahsulotlarni qo‘shing.\n2. Sotuvchi va Kuryer panellarida ham “Telegramni ulash”ni bosing — yangi buyurtma shunda telefonga keladi.\n\n🎁 <b>1 oy bepul:</b> 2 ta tanish do‘konni olib keling. Ular oylikni to‘lasa, sizga 1 oy bepul. Havola: panel → Do‘kon → 1 oy bepul olish.`;
+    `\n\n<b>Endi 2 ish:</b>\n1. Sotuvchi panelida mahsulotlarni qo‘shing.\n2. Sotuvchi va Kuryer panellarida ham “Telegramni ulash”ni bosing — yangi buyurtma shunda telefonga keladi.\n\n🎁 <b>1 oy bepul:</b> 2 ta tanish do‘konni olib keling. Ular 30 yoki 90 kunlik tarifni to‘lasa, sizga 1 oy bepul. Havola: panel → Do‘kon → 1 oy bepul olish.`;
   let sent = 0;
   for (const chat of a.owner_chats) {
     if (await say(chat, text, [[{ text: 'Panelni ochish', web_app: { url: SITE_URL + PANEL } }]])) sent++;
@@ -424,7 +424,8 @@ async function welcome(chat: number, list: Account[], ask: boolean): Promise<voi
   if (ask && list.some((a) => ['pro', 'ariza'].includes(a.kind))) { await say(chat, 'Sizda do‘kon bor: <b>' + esc(list.find((a) => ['pro', 'ariza'].includes(a.kind))!.store || 'do‘koningiz') + '</b>. Holati va sozlamasi panelda.', [[appBtn('Panelni ochish', PANEL)]]); return; }
   const { data } = await db.from('plans').select('price,period_days').eq('id', 'TRIAL').maybeSingle();
   const t = data as { price: number; period_days: number } | null;
-  const free = t && !t.price ? `${t.period_days} kun bepul sinab ko‘rasiz. ` : '';
+  const left = t && !t.price ? Number((await db.rpc('trial_left', {})).data ?? 0) : 0; // 080: joy to'lgan bo'lsa bepul deb aytilmaydi
+  const free = t && left > 0 ? `${t.period_days} kun bepul ishlaysiz. ` : '';
   if (!ask) await say(chat, 'Assalomu alaykum! 👋\nBu <b>YETKAZGO</b> boti: do‘kon va oshxonalardan yetkazib berish.', menuFor(list));
   await say(chat, `🏪 <b>Do‘koningizni YETKAZGO’ga qo‘shing</b>\n\n${free}Ariza shu yerda, Telegramdan chiqmasdan to‘ldiriladi:\n\n1. “Do‘kon ochish”ni bosing\n2. Telefon raqamingizni bir bosishda yuboring\n3. Do‘kon nomi, manzili va rasmini kiriting\n\nJavobi shu botga keladi.` + (ask ? '' : '\n\nBuyurtma bermoqchimisiz? “Saytni ochish”ni bosing.'),
     [[appBtn('🏪 Do‘kon ochish', APPLY)], ...(ask ? [] : [[appBtn('🛍 Saytni ochish', '/')], [appBtn('🔑 Panelim bor, kirish', PANEL)]])]);
@@ -637,7 +638,7 @@ async function onTelegram(u: Update) {
     const t = await loadApp(id);
     // Xabar bepul sinov deb kelgan, lekin bepul joy tugab ariza to'lovli sinovga o'tgan (048): chek so'ralmasdan ochilib ketmasin
     if (t && t.status === 'PENDING' && t.amount && /— bepul/.test(q.message.text || '')) {
-      await tg('editMessageText', { chat_id: chat, message_id: mid, text: appText(t) + '\n\nBepul joylar tugadi, ariza to‘lovli sinovga o‘tdi.', parse_mode: 'HTML', disable_web_page_preview: true, reply_markup: { inline_keyboard: appKeyboard(id) } });
+      await tg('editMessageText', { chat_id: chat, message_id: mid, text: appText(t) + '\n\nBepul joylar tugadi, ariza 15 kunlik tarifga o‘tdi.', parse_mode: 'HTML', disable_web_page_preview: true, reply_markup: { inline_keyboard: appKeyboard(id) } });
       await tg('answerCallbackQuery', { callback_query_id: q.id, text: 'Bepul joy tugagan. Endi bu ariza to‘lovli: ' + som(t.amount) + '. Chek kelgach qayta bosing.', show_alert: true });
       return json({ ok: true });
     }
@@ -670,7 +671,7 @@ async function onTelegram(u: Update) {
   const stamp = when(new Date().toISOString());
   let tail = '', alert = '';
   if (res === 'approved') {
-    tail = `✅ <b>Tasdiqlandi</b> — ${stamp}\nDo‘kon ishga tushdi` + (waits(a) ? '. Sinov do‘kon tayyor bo‘lgach boshlanadi.' : a?.plan_paid_until ? `, tarif ${day(a.plan_paid_until)} gacha.` : '.');
+    tail = `✅ <b>Tasdiqlandi</b> — ${stamp}\nDo‘kon ishga tushdi` + (waits(a) ? '. Muddat birinchi mahsulot joylangach boshlanadi.' : a?.plan_paid_until ? `, tarif ${day(a.plan_paid_until)} gacha.` : '.');
     alert = 'Tasdiqlandi — do‘kon ishga tushdi';
   } else if (res === 'rejected') {
     tail = `❌ <b>Rad etildi</b> — ${stamp}`; alert = 'Ariza rad etildi';

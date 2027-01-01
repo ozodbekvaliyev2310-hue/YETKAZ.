@@ -13,7 +13,7 @@ export function StoreRules({ trial, free }: { trial?: boolean; free?: boolean })
   const list: [string, string, string][] = [
     ['qrcode', tf('Kamida {0} ta QR kod', QR_MIN), 'Bittasi kirish eshigida, bittasi kassada turadi'],
     ['building-store', 'Har stolda bittadan QR kod', 'Mijoz o‘tiradigan har bir joyda. Stolingiz bo‘lmasa, bu shart sizga kerak emas'],
-    ...(trial ? [] : [['address-book', tf('Kamida {0} ta QR vizitka', CARDS_MIN), 'Faqat oylik tarifda. Har zakazga bittadan qo‘shib berasiz'] as [string, string, string]]),
+    ...(trial ? [] : [['address-book', tf('Kamida {0} ta QR vizitka', CARDS_MIN), 'Faqat 30 va 90 kunlik tarifda. Har zakazga bittadan qo‘shib berasiz'] as [string, string, string]]),
     ...(free ? [['brand-telegram', 'Telegramga ma’lumot', tf('Joylashuv, mahsulotlar, yetkazish, rasm va video: {0}', SUPPORT_TG)] as [string, string, string]] : []),
   ];
   return (
@@ -61,5 +61,5 @@ export function TrialSend({ store }: { store: Store }) {
 /** Bepul joy yetmadi: ariza 15 kunlik to'lovli sinovga o'tgan (048). Egasi kutilmagan summa ko'rib adashmasin */
 export function TrialMoved({ plan }: { plan?: Plan }) {
   if (!plan) return null;
-  return <div className="notice">{tj('Bepul joylar tugadi, shuning uchun arizangiz {0} kunlik sinovga o‘tdi: {1}. Xohlasangiz to‘laysiz va do‘kon ochiladi. To‘lamasangiz, hech narsa yechilmaydi.', plan.period_days, <strong>{fmt(plan.price)}</strong>)}</div>;
+  return <div className="notice">{tj('Bepul joylar tugadi, shuning uchun arizangiz {0} kunlik tarifga o‘tdi: {1}. Xohlasangiz to‘laysiz va do‘kon ochiladi. To‘lamasangiz, hech narsa yechilmaydi.', plan.period_days, <strong>{fmt(plan.price)}</strong>)}</div>;
 }

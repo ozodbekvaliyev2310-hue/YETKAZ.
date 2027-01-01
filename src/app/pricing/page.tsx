@@ -11,7 +11,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { useApp } from '@/lib/app';
 import { supabase, errText } from '@/lib/supabase';
-import { STORE_TYPES, defaultSchedule, fmt, normalizePhone, scheduleError, svgFallback, cleanDelivery, deliveryProblem, districtIdOf, planDue, planPrice, freeTrial, longPlan, monthlyPlan, openTrial, promoLeft, trialWaits, paidTrial, planShut, dateLabel, SUPPORT_TG, SUPPORT_TG_URL } from '@/lib/format';
+import { STORE_TYPES, defaultSchedule, fmt, normalizePhone, scheduleError, svgFallback, cleanDelivery, deliveryProblem, districtIdOf, planDue, planPrice, freeTrial, entryUsed, longPlan, monthlyPlan, openTrial, promoLeft, trialWaits, paidTrial, planShut, dateLabel, SUPPORT_TG, SUPPORT_TG_URL } from '@/lib/format';
 import { TIcon } from '@/components/Icons';
 import { OwnerSteps, ownerKey } from '@/components/OwnerFlow';
 import { PlatformPay } from '@/components/PlatformPay';
@@ -52,6 +52,16 @@ function PricingInner() {
     return () => { on = false; clearTimeout(t); window.removeEventListener('yetkaz:online', ask); };
   }, [ready, uidNow]);
   const wait = !!session && myStore === undefined; // do'koni bor-yo'qligi hali noma'lum
+  // 080: kirish tarifini (bepul yoki 15 kunlik) olgan do'konga u umuman ko'rsatilmaydi; do'koni o'chgan bo'lsa raqami bo'yicha
+  const [spent, setSpent] = useState(false);
+  useEffect(() => {
+    if (!uidNow || !profile?.phone) return;
+    let on = true;
+    supabase.rpc('trial_available', { p_phone: profile.phone }).then(({ data, error }) => { if (on && !error) setSpent(data === false); });
+    return () => { on = false; };
+  }, [uidNow, profile?.phone]);
+  const entryOff = (!!session && spent) || entryUsed(myStore);
+  const running = !!myStore && (myStore.status === 'PENDING' || (!!myStore.plan_paid_until && new Date(myStore.plan_paid_until).getTime() > nowMs()));
 
   // Panel yoki xodim hisobidan do'kon ochilmaydi (server ham to'xtatadi)
   const worker = profile?.role === 'manager' || profile?.role === 'courier';
@@ -150,7 +160,7 @@ function PricingInner() {
       )}
       {myStore && myStore.status !== 'PENDING' && (
         <div className={'notice ' + (myStore.status === 'APPROVED' ? 'green' : myStore.status === 'BLOCKED' ? 'red' : '')}>{tj('Do‘koningiz: {0} — {1}{2}', <strong>{myStore.name}</strong>, myStore.status === 'APPROVED' && (myStore.plan_paid_until && new Date(myStore.plan_paid_until).getTime() > nowMs()
-            ? trialWaits(myStore) ? <>{tj('ochildi. Sinov mahsulot joylab, kuryerni ulagach boshlanadi. {0}', <Link href="/seller/" style={{ textDecoration: 'underline' }}>Panelga o‘tish</Link>)}</> : <>{tj('faol, tarif {0} gacha to‘langan. {1}', dateLabel(myStore.plan_paid_until), <Link href="/seller/" style={{ textDecoration: 'underline' }}>Panelga o‘tish</Link>)}</>
+            ? trialWaits(myStore) ? <>{tj('ochildi. Muddat birinchi mahsulotni joylagach boshlanadi. {0}', <Link href="/seller/" style={{ textDecoration: 'underline' }}>Panelga o‘tish</Link>)}</> : <>{tj('faol, tarif {0} gacha to‘langan. {1}', dateLabel(myStore.plan_paid_until), <Link href="/seller/" style={{ textDecoration: 'underline' }}>Panelga o‘tish</Link>)}</>
             : <>{tj('tasdiqlangan, lekin tarif to‘lanmagan — do‘kon mijozlarga ko‘rinmaydi. To‘lov: {0}', <a href={SUPPORT_TG_URL} target="_blank" rel="noopener noreferrer" className="warn-link">{SUPPORT_TG}</a>)}</>), myStore.status === 'BLOCKED' && (canRedo ? (hasOrders ? 'yopilgan. Unda buyurtmalar tarixi bor, shuning uchun o‘chirilmaydi — qayta ochishingiz mumkin. Alohida yangi do‘kon kerak bo‘lsa, boshqa raqam bilan oching.' : 'yopilgan. Pastdan tarif tanlasangiz, u o‘chiriladi va yangisi ochiladi.') : <>{tj('yopilgan. Ochish uchun adminga yozing: {0}', <a href={SUPPORT_TG_URL} target="_blank" rel="noopener noreferrer" className="warn-link">{SUPPORT_TG}</a>)}</>))}</div>
       )}
       {myStore && (myStore.status === 'PENDING' || (myStore.status === 'APPROVED' && !(myStore.plan_paid_until && new Date(myStore.plan_paid_until).getTime() > nowMs()))) && (() => {
@@ -159,24 +169,26 @@ function PricingInner() {
       })()}
 
       {(() => {
-        const free = freeTrial(plans), paid = paidTrial(plans), monthly = monthlyPlan(plans);
-        return monthly && (free || paid) ? (
+        const free = freeTrial(plans), paid = paidTrial(plans), monthly = monthlyPlan(plans), long = longPlan(plans);
+        if (!monthly) return null;
+        const entry = entryOff ? undefined : free && seats !== 0 ? free : paid; // joy to'lgach bepul yozuv o'rniga 15 kunlik chiqadi
+        return (
           <div className="plan-flow">
-            <span className="plan-ways">
-              {free && <span className={seats === 0 ? 'off' : ''}><b>{tj('{0} kun bepul', free.period_days)}</b> — {settings.trial_slots ? tf('birinchi {0} ta do‘konga', settings.trial_slots) : 'birinchi do‘konlarga'}</span>}
-              {paid && <span><b>{tj('{0} kun — {1}', paid.period_days, fmt(paid.price))}</b> — bepul joy tugagach</span>}
-            </span><TIcon name="arrow-right" size={16} />
-            <span>{tj('keyin {0} — {1} tagacha mahsulot', <b>{tj('har oy {0}', promoLeft(monthly, myStore) ? <><s className="was">{fmt(monthly.price)}</s>{fmt(monthly.first_price ?? 0)}</> : fmt(monthly.price))}</b>, monthly.max_products)}</span>
-            {(() => { const l = longPlan(plans); return l ? <span>{tj('yoki {0}', <b>{tf('{0} oylik — {1}', l.months, fmt(l.price))}</b>)}</span> : null; })()}
+            {entry && <><span className="plan-ways">
+              {entry.price ? <><b>{tf('{0} kunlik — {1}', entry.period_days, fmt(entry.price))}</b><span>{tf('{0} kunlik tarif faqat birinchi marta ulanadigan do‘konlar uchun', entry.period_days)}</span></>
+                : <b>{tf('Birinchi {0} ta do‘konga {1} kun BEPUL', settings.trial_slots ?? 5, entry.period_days)}</b>}
+            </span><TIcon name="arrow-right" size={16} /></>}
+            <span>{tj('{0} yoki {1}', <b style={{ whiteSpace: 'nowrap' }}>{tf('{0} kunlik — {1}', monthly.period_days ?? 30, fmt(monthly.price))}</b>, long ? <b style={{ whiteSpace: 'nowrap' }}>{tf('{0} kunlik — {1}', long.period_days ?? 90, fmt(long.price))}</b> : '')}</span>
+            {!settings.service_fee_enabled && <span>Komissiya 0%. Mijozdan xizmat haqi olinmaydi.</span>}
           </div>
-        ) : null;
+        );
       })()}
 
       <div className="plan-grid">
         {plans.length === 0 && (ready
           ? <ErrorBox text="Tariflar yuklanmadi. Internetni tekshirib, qayta urinib ko‘ring." onRetry={() => window.location.reload()} />
           : <Loader kind="cards" />)}
-        {plans.filter((pl) => !planShut(pl, seats, plans) || myStore?.plan_id === pl.id).map((pl) => {
+        {plans.filter((pl) => (myStore?.plan_id === pl.id && (!pl.is_trial || running)) || (!planShut(pl, seats, plans) && !(pl.is_trial && entryOff))).map((pl) => {
           const long = (pl.months ?? 1) > 1, first = !pl.is_trial && !long && !pl.is_custom && promoLeft(pl, myStore) ? pl.first_price : null; // 6 oyi o'tgan do'konga boshlang'ich narx ko'rsatilmaydi
           const featured = !pl.is_trial && !pl.is_custom && !long;
           const pr = planPrice(pl);
@@ -186,11 +198,11 @@ function PricingInner() {
               <div className="between">
                 <strong style={{ fontSize: 19 }}>{pl.name}</strong>
                 {gratis && <span className={'badge ' + (shut ? 'badge-red' : 'badge-green')}>{shut ? 'Joy tugadi' : seats !== undefined ? tf('{0} ta joy qoldi', seats) : 'Boshlash uchun'}</span>}
-                {pl.is_trial && !gratis && <span className={'badge ' + (shut ? 'badge-amber' : 'badge-green')}>{shut ? 'Keyingi navbat' : 'Hozir ochiq'}</span>}
-                {featured && <span className="badge badge-solid">Sinovdan keyin</span>}
+                {pl.is_trial && !gratis && <span className="badge badge-green">1 marta</span>}
+                {featured && <span className="badge badge-solid">Asosiy tarif</span>}
               </div>
               <div className="tabular plan-price">{first != null ? <><s className="was">{pr.amount}</s>{fmt(first)}<small> {pr.per}</small></> : <>{pr.amount}{pr.per && <small> {pr.per}</small>}</>}</div>
-              <p style={{ fontSize: 13, color: 'var(--muted)' }}>{gratis && settings.trial_slots ? tf('Faqat birinchi {0} ta do‘konga: 7 kun to‘liq ishlab ko‘ring, to‘lovsiz. Bitta raqamga 1 marta.', settings.trial_slots) : first != null ? tf('Birinchi {0} oy shu narxda, {1}-oydan — {2}.', pl.first_months, (pl.first_months ?? 0) + 1, fmt(pl.price)) : pl.description}</p>
+              <p style={{ fontSize: 13, color: 'var(--muted)' }}>{gratis && settings.trial_slots ? tf('Birinchi {0} ta do‘konga. {1} kun to‘liq ishlaysiz, to‘lovsiz.', settings.trial_slots, pl.period_days) : first != null ? tf('Birinchi {0} oy shu narxda, {1}-oydan — {2}.', pl.first_months, (pl.first_months ?? 0) + 1, fmt(pl.price)) : pl.description}</p>
               <div className="plan-feats col g-2">
                 {pl.is_custom ? (
                   <>
@@ -203,7 +215,7 @@ function PricingInner() {
                     <div><TIcon name="check" size={16} sw={2.4} /><span>{tj('{0} tagacha mahsulot', <strong>{pl.max_products}</strong>)}</span></div>
                     <div><TIcon name="check" size={16} sw={2.4} /><span>3 ta panel: egasi, sotuvchi, kuryer</span></div>
                     <div><TIcon name="check" size={16} sw={2.4} /><span>QR kod, promokod, o‘z yetkazish narxi</span></div>
-                    <div><TIcon name="check" size={16} sw={2.4} /><span>Tugashidan 1 kun oldin eslatma</span></div>
+                    <div><TIcon name="check" size={16} sw={2.4} /><span>Tugashidan 3 kun oldin eslatma</span></div>
                   </>
                 )}
               </div>
@@ -224,7 +236,7 @@ function PricingInner() {
               ) : (
                 <button type="button" className={'btn ' + (featured ? 'btn-primary' : 'btn-outline')} style={{ marginTop: 'auto' }}
                   disabled={wait || shut} onClick={() => start(pl.id)}>
-                  {wait ? 'Tekshirilmoqda...' : shut ? (gratis ? 'Bepul joylar tugadi' : 'Bepul joylar tugagach ochiladi') : pl.is_trial ? 'Sinovdan boshlash' : 'Ulanish'}
+                  {wait ? 'Tekshirilmoqda...' : shut ? (gratis ? 'Bepul joylar tugadi' : 'Bepul joylar tugagach ochiladi') : gratis ? 'Bepul boshlash' : 'Ulanish'}
                 </button>
               )}
             </div>
@@ -235,8 +247,8 @@ function PricingInner() {
       <section className="card col g-3 rules-card">
         <div><h2>Do‘kon ochish shartlari</h2><p>Hamma tarifda bir xil. Tayyor QR fayllarni panelingizdan bepul yuklab olasiz, chop etish do‘kon hisobidan.</p></div>
         <StoreRules />
-        <p className="hint">{tj('Bepul sinovda yana: ariza yuborgach {0} ga joylashuv, mahsulotlar, yetkazish, rasm va videoni yuborasiz. Shundan keyin do‘kon ochiladi.', <a href={SUPPORT_TG_URL} target="_blank" rel="noopener noreferrer" className="warn-link">{SUPPORT_TG}</a>)}</p>
-        <p className="hint">Sinov do‘kon tayyor bo‘lganda boshlanadi: mahsulot joylangan va kuryer ulangan. Ko‘pi bilan 7 kun kutamiz, keyin o‘zi boshlanadi.</p>
+        <p className="hint">{tj('Bepul tarifda yana: ariza yuborgach {0} ga joylashuv, mahsulotlar, yetkazish, rasm va videoni yuborasiz. Shundan keyin do‘kon ochiladi.', <a href={SUPPORT_TG_URL} target="_blank" rel="noopener noreferrer" className="warn-link">{SUPPORT_TG}</a>)}</p>
+        <p className="hint">Bepul va 15 kunlik muddat birinchi mahsulotni joylagan paytingizdan boshlanadi. Ko‘pi bilan 7 kun kutamiz, keyin o‘zi boshlanadi.</p>
       </section>
 
       {wizPlan && profile && (
@@ -335,8 +347,8 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
       setBusy(false);
       const now = n.error ? seats : Number(n.data); // sahifa ochiq turganda joy tugagan bo'lishi mumkin
       setSeats(now);
-      if (!error && data === false) { setErr('Bu do‘kon raqami bilan sinovdan foydalanilgan. Oylik tarif bilan ochishingiz mumkin.'); setFix(!!month); return; }
-      if (planShut(pl, now, plans)) { setErr(pl.price ? 'Hozir bepul joy bor: yuqoridan 7 kunlik bepul sinovni tanlang' : 'Bepul joylar tugadi. Yuqoridan “Sinov — 15 kun” yoki “Oylik” tarifni tanlang'); return; }
+      if (!error && data === false) { setErr('Bu do‘kon raqami bilan kirish tarifi ishlatilgan. 30 yoki 90 kunlik tarif bilan ochishingiz mumkin.'); setFix(!!month); return; }
+      if (planShut(pl, now, plans)) { setErr(pl.price ? 'Hozir bepul joy bor: yuqoridan bepul tarifni tanlang' : 'Bepul joylar tugadi. Yuqoridan 15, 30 yoki 90 kunlik tarifni tanlang'); return; }
     }
     // Do‘kon o'z tumaniga yetkazadi deb belgilab qo'yamiz; boshqasini egasi o'zi tanlaydi
     if (step === 2 && f.home !== homeDistrict && homeDistrict !== null && f.dl.areas.every((a) => a.district_id === f.home)) set({ home: homeDistrict, dl: { ...f.dl, areas: [{ district_id: homeDistrict, fee: null }] } });
@@ -413,11 +425,11 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
       <div className="plan-pick">
         {plans.filter((p) => !p.is_custom && !planShut(p, seats, plans) && !(used && p.is_trial)).map((p) => (
           <button key={p.id} type="button" className={'plan-opt' + (f.plan === p.id ? ' active' : '')} onClick={() => set({ plan: p.id })} aria-pressed={f.plan === p.id} disabled={planShut(p, seats, plans)}>
-            <strong>{p.name}</strong><span className="tabular">{planShut(p, seats, plans) ? (p.price ? 'Bepul joy tugagach' : 'Joylar tugadi') : <>{promoLeft(p) ? fmt(p.first_price ?? 0) : planPrice(p).amount} {planPrice(p).per}{promoLeft(p) ? tf(', {0}-oydan {1}', promoLeft(p) + 1, fmt(p.price)) : ''}</>}</span>
+            <strong>{p.name}</strong><span className="tabular">{planShut(p, seats, plans) ? (p.price ? 'Bepul joy to‘lgach' : 'Joylar tugadi') : <>{promoLeft(p) ? fmt(p.first_price ?? 0) : planPrice(p).amount} {planPrice(p).per}{promoLeft(p) ? tf(', {0}-oydan {1}', promoLeft(p) + 1, fmt(p.price)) : ''}</>}</span>
           </button>
         ))}
       </div>
-      {used && <p className="hint">Sinovdan avval foydalangansiz, shuning uchun oylik tarif tanlandi.</p>}
+      {used && <p className="hint">Kirish tarifidan avval foydalangansiz, shuning uchun 30 yoki 90 kunlik tarif chiqdi.</p>}
       <div><label className="field-label" htmlFor="wz-name">Do‘kon nomi</label><input id="wz-name" className="input" value={f.name} maxLength={80} onChange={(e) => set({ name: e.target.value })} placeholder="Masalan: Navbahor oshxonasi" /></div>
       <div><label className="field-label" htmlFor="wz-cat">Turi</label>
         <select id="wz-cat" className="select" value={f.category} onChange={(e) => set({ category: e.target.value })}>{STORE_TYPES.map((c) => <option key={c}>{c}</option>)}</select>
@@ -472,7 +484,7 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
         </label>
       <label className="row g-2" style={{ fontSize: 13.5, alignItems: 'flex-start' }}>
         <input id="wz-agree" type="checkbox" checked={agree} onChange={(e) => { setErr(''); setAgree(e.target.checked); }} style={{ marginTop: 3 }} />
-        <span>{tj('Ma’lumotlar va suratlar haqiqiy. {0}', free ? 'To‘lov so‘ralmaydi: Telegramga yuborganlaringizni ko‘rib, do‘konni ochamiz. 7 kun bepul muddat mahsulot joylab, kuryer ulagach boshlanadi.' : 'Yuborgach to‘lov kartasi chiqadi — chekni Telegramda yuborasiz, tasdiqlangach do‘kon darhol ishga tushadi.')}</span>
+        <span>{tj('Ma’lumotlar va suratlar haqiqiy. {0}', free ? tf('To‘lov so‘ralmaydi: Telegramga yuborganlaringizni ko‘rib, do‘konni ochamiz. {0} kun bepul muddat birinchi mahsulotdan boshlanadi.', freeTrial(plans)?.period_days ?? 10) : 'Yuborgach to‘lov kartasi chiqadi — chekni Telegramda yuborasiz, tasdiqlangach do‘kon darhol ishga tushadi.')}</span>
       </label>
     </div>
   );
@@ -484,7 +496,7 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
         <div className="steps" aria-hidden="true">{STEPS.map((_, i) => <span key={i} className={i < step ? 'on' : ''} />)}</div>
         <form className="col g-4" onSubmit={(e) => { e.preventDefault(); if (step < STEPS.length) next(); else submit(); }}>
           {body}
-          {err && <div className="notice red wz-err" role="alert"><span>{err}</span>{fix && month && <button type="button" className="btn btn-primary btn-sm" onClick={() => { set({ plan: month.id }); setStep(2); }}>Oylik tarif bilan davom etish</button>}</div>}
+          {err && <div className="notice red wz-err" role="alert"><span>{err}</span>{fix && month && <button type="button" className="btn btn-primary btn-sm" onClick={() => { set({ plan: month.id }); setStep(2); }}>30 kunlik bilan davom etish</button>}</div>}
           <div className="grid-2 wz-acts">
             {step > 1 ? <button type="button" className="btn btn-outline" onClick={prev}>Orqaga</button> : <button type="button" className="btn btn-outline" onClick={cancel}>Keyinroq</button>}
             <button type="submit" className="btn btn-primary" disabled={busy || loading > 0}>{loading ? 'Rasm yuklanmoqda...' : step < STEPS.length ? (busy ? 'Tekshirilmoqda...' : 'Davom etish') : busy ? 'Yuborilmoqda...' : 'Arizani yuborish'}</button>
