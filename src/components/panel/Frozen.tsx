@@ -10,6 +10,7 @@ import { supabase } from '@/lib/supabase';
 import type { Store } from '@/lib/types';
 import { TIcon } from '../Icons';
 import { PlatformPay } from '../PlatformPay';
+import { NextPlan } from './NextPlan';
 
 const ended = (s: Store) => !s.plan_paid_until || new Date(s.plan_paid_until).getTime() <= nowMs();
 const suspect = (s: Store) => s.status === 'BLOCKED' || (s.status === 'APPROVED' && ended(s));
@@ -36,7 +37,7 @@ export function useFrozen(store: Store | null | undefined): boolean | undefined 
 }
 
 /** Muzlagan do'kon paneli o'rnida. owner — to'lov kartasi ham chiqadi */
-export function FrozenScreen({ store, owner }: { store: Store; owner?: boolean }) {
+export function FrozenScreen({ store, owner, onChange }: { store: Store; owner?: boolean; onChange?: () => void }) {
   const { plans } = useApp();
   const due = planDue({ ...store, status: 'APPROVED' }, plans), pay = ended(store);
   return (
@@ -50,6 +51,7 @@ export function FrozenScreen({ store, owner }: { store: Store; owner?: boolean }
         {owner && !pay && <p>{tj('Sababini so‘rang: {0}', <a className="warn-link" href={SUPPORT_TG_URL} target="_blank" rel="noopener noreferrer">{SUPPORT_TG}</a>)}</p>}
         <Link href="/profile/" className="btn btn-outline">Profil</Link>
       </div>
+      {owner && pay && store.status === 'APPROVED' && <NextPlan store={store} onDone={onChange} />}
       {owner && pay && <PlatformPay amount={due.amount} was={due.was} planName={due.name} storeName={store.name} app={store} phone={store.phone} renew />}
     </div>
   );

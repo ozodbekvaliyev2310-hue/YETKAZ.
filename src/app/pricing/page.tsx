@@ -11,7 +11,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { useApp } from '@/lib/app';
 import { supabase, errText } from '@/lib/supabase';
-import { STORE_TYPES, defaultSchedule, fmt, normalizePhone, scheduleError, svgFallback, cleanDelivery, deliveryProblem, districtIdOf, planDue, planPrice, freeTrial, longPlan, monthlyPlan, openTrial, trialWaits, paidTrial, planShut, dateLabel, SUPPORT_TG, SUPPORT_TG_URL } from '@/lib/format';
+import { STORE_TYPES, defaultSchedule, fmt, normalizePhone, scheduleError, svgFallback, cleanDelivery, deliveryProblem, districtIdOf, planDue, planPrice, freeTrial, longPlan, monthlyPlan, openTrial, promoLeft, trialWaits, paidTrial, planShut, dateLabel, SUPPORT_TG, SUPPORT_TG_URL } from '@/lib/format';
 import { TIcon } from '@/components/Icons';
 import { OwnerSteps, ownerKey } from '@/components/OwnerFlow';
 import { PlatformPay } from '@/components/PlatformPay';
@@ -66,7 +66,7 @@ function PricingInner() {
   }, [dost]);
   useEffect(() => {
     if (!wanted || !ready || !session || !profile || myStore !== null || !plans.length || worker) return;
-    let p = plans.find((x) => x.id === wanted && !x.is_custom && x.id !== longPlan(plans)?.id);
+    let p = plans.find((x) => x.id === wanted && !x.is_custom);
     if (!p || planShut(p, seats, plans)) p = openTrial(seats, plans); // bepul joy tugagan bo'lsa — to'lovli sinov
     if (p) setWizPlan(p.id);
   }, [wanted, ready, session, profile, myStore, plans, worker, seats]);
@@ -166,8 +166,8 @@ function PricingInner() {
               {free && <span className={seats === 0 ? 'off' : ''}><b>{tj('{0} kun bepul', free.period_days)}</b> — {settings.trial_slots ? tf('birinchi {0} ta do‘konga', settings.trial_slots) : 'birinchi do‘konlarga'}</span>}
               {paid && <span><b>{tj('{0} kun — {1}', paid.period_days, fmt(paid.price))}</b> — bepul joy tugagach</span>}
             </span><TIcon name="arrow-right" size={16} />
-            {monthly.first_price != null && <><span>{tj('keyin birinchi oy — {0}', <><s className="was">{fmt(monthly.price)}</s><b>{fmt(monthly.first_price)}</b></>)}</span><TIcon name="arrow-right" size={16} /></>}
-            <span>{tj('keyin {0} — {1} tagacha mahsulot', <b>{tj('har oy {0}', fmt(monthly.price))}</b>, monthly.max_products)}</span>
+            <span>{tj('keyin {0} — {1} tagacha mahsulot', <b>{tj('har oy {0}', promoLeft(monthly, myStore) ? <><s className="was">{fmt(monthly.price)}</s>{fmt(monthly.first_price ?? 0)}</> : fmt(monthly.price))}</b>, monthly.max_products)}</span>
+            {(() => { const l = longPlan(plans); return l ? <span>{tj('yoki {0}', <b>{tf('{0} oylik — {1}', l.months, fmt(l.price))}</b>)}</span> : null; })()}
           </div>
         ) : null;
       })()}
@@ -177,7 +177,7 @@ function PricingInner() {
           ? <ErrorBox text="Tariflar yuklanmadi. Internetni tekshirib, qayta urinib ko‘ring." onRetry={() => window.location.reload()} />
           : <Loader kind="cards" />)}
         {plans.filter((pl) => !planShut(pl, seats, plans) || myStore?.plan_id === pl.id).map((pl) => {
-          const long = (pl.months ?? 1) > 1, first = !pl.is_trial && !long && !pl.is_custom && !myStore?.first_used ? pl.first_price : null; // birinchi oydan o'tgan do'konga chegirma ko'rsatilmaydi
+          const long = (pl.months ?? 1) > 1, first = !pl.is_trial && !long && !pl.is_custom && promoLeft(pl, myStore) ? pl.first_price : null; // 6 oyi o'tgan do'konga boshlang'ich narx ko'rsatilmaydi
           const featured = !pl.is_trial && !pl.is_custom && !long;
           const pr = planPrice(pl);
           const shut = planShut(pl, seats, plans); const gratis = pl.is_trial && !pl.price;
@@ -189,8 +189,8 @@ function PricingInner() {
                 {pl.is_trial && !gratis && <span className={'badge ' + (shut ? 'badge-amber' : 'badge-green')}>{shut ? 'Keyingi navbat' : 'Hozir ochiq'}</span>}
                 {featured && <span className="badge badge-solid">Sinovdan keyin</span>}
               </div>
-              <div className="tabular plan-price">{first != null ? <><s className="was">{pr.amount}</s>{fmt(first)}<small> / birinchi oy</small></> : <>{pr.amount}{pr.per && <small> {pr.per}</small>}</>}</div>
-              <p style={{ fontSize: 13, color: 'var(--muted)' }}>{gratis && settings.trial_slots ? tf('Faqat birinchi {0} ta do‘konga: 7 kun to‘liq ishlab ko‘ring, to‘lovsiz. Bitta raqamga 1 marta.', settings.trial_slots) : first != null ? tf('Sinovdan keyingi birinchi oy — {0}, har do‘konga 1 marta. Keyin har oy — {1}.', fmt(first), fmt(pl.price)) : long && monthlyPlan(plans) ? tf('Birinchi oydan keyin tanlanadi. Har oy to‘lagandan {0} arzon.', fmt((monthlyPlan(plans)?.price ?? 0) * (pl.months ?? 1) - pl.price)) : pl.description}</p>
+              <div className="tabular plan-price">{first != null ? <><s className="was">{pr.amount}</s>{fmt(first)}<small> {pr.per}</small></> : <>{pr.amount}{pr.per && <small> {pr.per}</small>}</>}</div>
+              <p style={{ fontSize: 13, color: 'var(--muted)' }}>{gratis && settings.trial_slots ? tf('Faqat birinchi {0} ta do‘konga: 7 kun to‘liq ishlab ko‘ring, to‘lovsiz. Bitta raqamga 1 marta.', settings.trial_slots) : first != null ? tf('Birinchi {0} oy shu narxda, {1}-oydan — {2}.', pl.first_months, (pl.first_months ?? 0) + 1, fmt(pl.price)) : pl.description}</p>
               <div className="plan-feats col g-2">
                 {pl.is_custom ? (
                   <>
@@ -209,15 +209,13 @@ function PricingInner() {
               </div>
               {pl.is_custom ? (
                 <a href={SUPPORT_TG_URL} target="_blank" rel="noopener noreferrer" className="btn btn-telegram" style={{ marginTop: 'auto' }}>{tj('{0}Telegramda yozish', <TIcon name="brand-telegram" size={18} />)}</a>
-              ) : long && !(myStore?.status === 'APPROVED' && myStore.first_used) ? (
-                <button type="button" className="btn btn-outline" style={{ marginTop: 'auto' }} disabled>Birinchi oydan keyin ochiladi</button>
               ) : canRedo ? (
                 <button type="button" className={'btn ' + (featured ? 'btn-primary' : 'btn-outline')} style={{ marginTop: 'auto' }} disabled={wiping || hasOrders === null} onClick={() => (hasOrders ? reopen() : restart(pl.id))}>
                   {hasOrders ? (wiping ? 'Ochilmoqda...' : 'Do‘konni qayta ochish') : wiping ? 'O‘chirilmoqda...' : 'Yangi do‘kon ochish'}
                 </button>
               ) : myStore && myStore.status !== 'BLOCKED' && myStore.plan_id === pl.id ? (
                 <div className="plan-mine"><TIcon name={myStore.status === 'APPROVED' ? 'circle-check' : 'clock'} size={17} sw={2.2} />{myStore.status === 'APPROVED' ? 'Hozirgi tarifingiz' : 'Shu tarif tanlangan — ko‘rib chiqilmoqda'}</div>
-              ) : myStore?.status === 'APPROVED' && myStore.first_used && !pl.is_trial && myStore.custom_price == null ? (
+              ) : myStore?.status === 'APPROVED' && !pl.is_trial && !trialWaits(myStore) && myStore.custom_price == null ? (
                 <Link href="/seller/?b=tarif" className="btn btn-outline" style={{ marginTop: 'auto' }}>Panelda tanlash</Link>
               ) : myStore ? (
                 <a href={SUPPORT_TG_URL} target="_blank" rel="noopener noreferrer" className="btn btn-outline" style={{ marginTop: 'auto' }}>
@@ -413,9 +411,9 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
   if (step === 1) body = (
     <div className="col g-3">
       <div className="plan-pick">
-        {plans.filter((p) => !p.is_custom && p.id !== longPlan(plans)?.id && !planShut(p, seats, plans) && !(used && p.is_trial)).map((p) => (
+        {plans.filter((p) => !p.is_custom && !planShut(p, seats, plans) && !(used && p.is_trial)).map((p) => (
           <button key={p.id} type="button" className={'plan-opt' + (f.plan === p.id ? ' active' : '')} onClick={() => set({ plan: p.id })} aria-pressed={f.plan === p.id} disabled={planShut(p, seats, plans)}>
-            <strong>{p.name}</strong><span className="tabular">{planShut(p, seats, plans) ? (p.price ? 'Bepul joy tugagach' : 'Joylar tugadi') : <>{planPrice(p).amount} {planPrice(p).per}</>}</span>
+            <strong>{p.name}</strong><span className="tabular">{planShut(p, seats, plans) ? (p.price ? 'Bepul joy tugagach' : 'Joylar tugadi') : <>{promoLeft(p) ? fmt(p.first_price ?? 0) : planPrice(p).amount} {planPrice(p).per}{promoLeft(p) ? tf(', {0}-oydan {1}', promoLeft(p) + 1, fmt(p.price)) : ''}</>}</span>
           </button>
         ))}
       </div>

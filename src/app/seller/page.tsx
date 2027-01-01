@@ -14,7 +14,7 @@ import { PairsEditor } from '@/components/panel/PairsEditor';
 import { SaleCard } from '@/components/panel/SaleCard';
 import { AccessDenied, PanelHub, PanelLoading, PanelShell, usePanelAccess, type HubRow, type NavItem } from '@/components/panel/PanelShell';
 import { QrModal } from '@/components/Catalog';
-import { MENU_SECTIONS, SHOP_SECTIONS, dateLabel, planDue, planPrice, longPlan, monthlyPlan, trialWaits, SUPPORT_TG, SUPPORT_TG_URL, expiryWhen, fmt, hoursLabel, nextOpenShort, prettyPhone, storeOpenNow } from '@/lib/format';
+import { MENU_SECTIONS, SHOP_SECTIONS, dateLabel, planDue, planPrice, trialWaits, SUPPORT_TG, SUPPORT_TG_URL, expiryWhen, fmt, hoursLabel, nextOpenShort, prettyPhone, storeOpenNow } from '@/lib/format';
 import { PanelPasswords } from '@/components/panel/PanelPasswords';
 import { CashBoard } from '@/components/panel/CashBoard';
 import { PanelTour } from '@/components/panel/PanelTour';
@@ -25,6 +25,7 @@ import { panelInfo } from '@/lib/panels';
 import { NEW_COUNT, OPEN_ORDERS } from '@/components/OrderBell';
 import { PlatformPay } from '@/components/PlatformPay';
 import { FrozenScreen, useFrozen } from '@/components/panel/Frozen';
+import { NextPlan } from '@/components/panel/NextPlan';
 import { DeliveryBoard } from '@/components/panel/DeliveryBoard';
 import { LinkCard } from '@/components/panel/LinkCard';
 import { LayoutCard } from '@/components/panel/LayoutPick';
@@ -127,7 +128,7 @@ export default function SellerPage() {
   if (store === undefined) return loadErr ? <ErrorBox text={loadErr} onRetry={loadStore} /> : <PanelLoading />;
   if (!store) return <div className="notice red">Sizga do‘kon biriktirilmagan. Administrator bilan bog‘laning.</div>;
   if (frozen === undefined) return <PanelLoading />;
-  if (frozen) return <FrozenScreen store={store} owner={isOwner} />;
+  if (frozen) return <FrozenScreen store={store} owner={isOwner} onChange={loadStore} />;
 
   const inside = boss ? OWNER_IN.filter((k) => !['tarif', 'dost'].includes(k) || isOwner) : SELLER_IN;
   const nav: NavItem[] = [
@@ -230,37 +231,16 @@ export default function SellerPage() {
       {section === 'dost' && <InviteShop store={store} />}
       {section === 'tarif' && <div className="col g-4">
         <div className="card col g-1" style={{ padding: 15, fontSize: 14 }}>
-          <div>{tj('Tarif: {0}{1}', <strong>{plan?.name || store.plan_id}</strong>, plan ? ' — ' + planPrice(plan, store.custom_price, store.launch_price).amount + ' ' + planPrice(plan, store.custom_price, store.launch_price).per : '')}</div>
+          <div>{tj('Tarif: {0}{1}', <strong>{plan?.name || store.plan_id}</strong>, plan ? ' — ' + (!plan.is_trial && due.amount !== null ? fmt(due.amount) : planPrice(plan, store.custom_price, store.launch_price).amount) + ' ' + planPrice(plan, store.custom_price, store.launch_price).per : '')}</div>
           <div>{tj('To‘langan muddat: {0}', <strong>{waits ? 'sinov hali boshlanmadi' : paid ? dateLabel(paid) : 'to‘lanmagan'}</strong>)}</div>
           {due.amount !== null && <div>{tj('Keyingi to‘lov: {0}', <strong className="tabular">{due.was ? <s className="was">{fmt(due.was)}</s> : null}{fmt(due.amount)} ({due.name})</strong>)}</div>}
+          {!!due.left && due.was !== undefined && <div className="hint">{tf('{0} narxi yana {1} oy amal qiladi, keyin {2}.', fmt(due.amount ?? 0), due.left, fmt(due.was))}</div>}
         </div>
-        {isOwner && store.status === 'APPROVED' && <NextPlan store={store} onDone={loadStore} />}
+        {isOwner && store.status === 'APPROVED' && !waits && <NextPlan store={store} onDone={loadStore} />}
         {payNow && <PlatformPay amount={due.amount} was={due.was} planName={due.name} storeName={store.name} app={store} phone={store.phone} renew />}
         <TelegramReminders kind="plan" />
       </div>}
     </PanelShell>
-  );
-}
-
-/** Keyingi to'lov: oylik yoki 3 oylik (birinchi oydan keyin, 078). Hozirgi to'langan muddat o'zgarmaydi */
-function NextPlan({ store, onDone }: { store: Store; onDone: () => void }) {
-  const { plans, toast } = useApp();
-  const [busy, setBusy] = useState(false);
-  const month = monthlyPlan(plans), long = longPlan(plans), cur = plans.find((p) => p.id === store.plan_id);
-  if (!month || !long || cur?.is_custom || store.custom_price != null) return null;
-  if (!store.first_used) return <p className="hint">{tj('{0} oylik tarif ({1}) birinchi oydan keyin shu yerda ochiladi.', long.months, fmt(long.price))}</p>;
-  const pick = async (id: string) => {
-    if (id === store.plan_id || busy) return;
-    setBusy(true);
-    const { error } = await supabase.rpc('choose_plan', { p_plan: id });
-    setBusy(false);
-    if (error) toast(errText(error), 'error'); else { toast('Keyingi to‘lov tanlandi. To‘langan muddatingiz o‘zgarmadi'); onDone(); }
-  };
-  return (
-    <div><span className="field-label">Keyingi to‘lovni tanlang</span>
-      <div className="plan-pick">{[month, long].map((p) => { const pr = planPrice(p, null, store.launch_price); return (
-        <button key={p.id} type="button" className={'plan-opt' + (store.plan_id === p.id ? ' active' : '')} aria-pressed={store.plan_id === p.id} disabled={busy} onClick={() => pick(p.id)}><strong>{p.name}</strong><span className="tabular">{pr.amount} {pr.per}</span></button>); })}</div>
-    </div>
   );
 }
 

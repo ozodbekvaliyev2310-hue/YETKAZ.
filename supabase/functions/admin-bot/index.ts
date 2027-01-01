@@ -94,7 +94,7 @@ async function loadApp(storeId: string): Promise<App | null> {
 /** 078: sinov do'kon tayyor bo'lganda boshlanadi */
 const waits = (a: App | null) => !!a?.trial_wait_until && new Date(a.trial_wait_until).getTime() > Date.now();
 function appText(a: App): string {
-  const period = a.is_trial ? (a.period_days || 7) + ' kun' : '1 oy';
+  const period = a.is_trial ? (a.period_days || 7) + ' kun' : a.plan_name === '3 oylik' ? '3 oy' : '1 oy';
   return `🆕 <b>Yangi do‘kon arizasi ${code(a)}</b>\n\n` +
     `Do‘kon: <b>${esc(a.name)}</b> • ${esc(a.category)}\n` +
     `Tarif: ${esc(a.plan_name)}${a.amount !== null ? ' — <b>' + (a.is_trial && !a.amount ? 'bepul' : som(a.amount)) + '</b>' : ' — kelishiladi'}\n` +

@@ -422,7 +422,7 @@ export const supportTgLink = (text: string) => tf('{0}?text=', SUPPORT_TG_URL) +
 export const freeTrial = (ps: Plan[]) => ps.find((p) => p.is_trial && !p.price);
 export const paidTrial = (ps: Plan[]) => ps.find((p) => p.is_trial && p.price > 0);
 export const monthlyPlan = (ps: Plan[]) => ps.find((p) => !p.is_trial && !p.is_custom && (p.months ?? 1) === 1);
-/** 3 oylik: birinchi oylik to'lovdan keyin tanlanadi (078) */
+/** 3 oylik: xohlagan payt tanlanadi, narxi o'zgarmaydi (079) */
 export const longPlan = (ps: Plan[]) => ps.find((p) => !p.is_trial && !p.is_custom && (p.months ?? 1) > 1);
 /** Sinov hali boshlanmagan: do'kon tayyor bo'lishi kutilyapti */
 export const trialWaits = (s: Pick<Store, 'trial_wait_until'>) => !!s.trial_wait_until && new Date(s.trial_wait_until).getTime() > nowDate().getTime();
@@ -440,26 +440,25 @@ export function planPrice(p: Plan, customPrice?: number | null, launchPrice?: nu
   return { amount: p.is_trial && !p.price ? tr('Bepul') : fmt(p.is_trial ? p.price : launchPrice ?? p.price), per: p.period_days ? tf('/ {0} kun', p.period_days) : (p.months ?? 1) > 1 ? tf('/ {0} oy', p.months) : tr('/ oy') };
 }
 
-type DueStore = Pick<Store, 'plan_id' | 'status' | 'trial_used' | 'first_used' | 'custom_price' | 'launch_price'>;
+type DueStore = Pick<Store, 'plan_id' | 'status' | 'trial_used' | 'paid_months' | 'custom_price' | 'launch_price'>;
+/** Oylikning boshlang'ich narxi yana necha oy amal qiladi (079). Do'konsiz — yangi do'kon uchun */
+export const promoLeft = (p: Plan | undefined, s?: Pick<Store, 'paid_months'> | null) => (p && !p.is_trial && !p.is_custom && p.first_price != null ? Math.max(0, (p.first_months ?? 0) - (s?.paid_months ?? 0)) : 0);
 /**
- * Shu do'kon hozir qancha to'laydi (bazadagi store_due() bilan bir xil). Bepul sinovga ariza — 0; sinovdan keyingi birinchi oy — chegirmali (was — oddiy narxi);
- * keyin oylik yoki 3 oylik; individual — kelishilgani
+ * Shu do'kon hozir qancha to'laydi (bazadagi store_due() bilan bir xil). Bepul sinovga ariza — 0; oylik: birinchi 6 oy boshlang'ich narx (was — oddiysi, left — yana necha oy);
+ * 3 oylik — doim bir narx; individual — kelishilgani
  */
-export function planDue(s: DueStore, plans: Plan[]): { plan?: Plan; amount: number | null; was?: number; name?: string } {
+export function planDue(s: DueStore, plans: Plan[]): { plan?: Plan; amount: number | null; was?: number; left?: number; name?: string } {
   let plan = plans.find((p) => p.id === s.plan_id);
   if (plan?.is_trial && (s.trial_used || s.status === 'APPROVED')) plan = monthlyPlan(plans) || plan;
-  const amount = s.custom_price ?? (plan && !plan.is_custom ? monthPrice(s, plan) : null);
-  const name = plan && tr(plan.name);
-  if (plan && amount !== null && s.custom_price == null && plan.first_price != null && s.trial_used && !s.first_used && !plan.is_trial) return { plan, amount: plan.first_price, was: amount, name: tf('{0} — birinchi oy', name) };
-  return { plan, amount, name };
+  const amount = s.custom_price ?? (plan && !plan.is_custom ? monthPrice(s, plan) : null), name = plan && tr(plan.name), left = s.custom_price == null ? promoLeft(plan, s) : 0;
+  return left && plan?.first_price != null && amount !== null ? { plan, amount: plan.first_price, was: amount, left, name } : { plan, amount, name };
 }
-/** Admin "necha oy to'landi" desa, jami summa: birinchi oy chegirmasi 1 marta, birinchi oydan keyin 3 ga bo'linsa 3 oylik narxida */
-export function payTotal(s: DueStore, plans: Plan[], months: number): number {
-  const own = plans.find((p) => p.id === s.plan_id), month = own?.is_custom ? own : monthlyPlan(plans), long = longPlan(plans);
-  const one = s.custom_price ?? (month ? monthPrice(s, month) : 0);
-  if (own?.is_custom || s.custom_price != null) return one * months;
-  if (s.first_used) return long && months % (long.months ?? 3) === 0 ? (long.price * months) / (long.months ?? 3) : one * months;
-  return (s.trial_used && month?.first_price != null ? month.first_price : one) + one * (months - 1);
+/** Admin qaysi tarifda necha oy to'langanini tanlasa, jami summa */
+export function payTotal(s: DueStore, plans: Plan[], plan: Plan | undefined, months: number): number {
+  if (plan?.is_custom || s.custom_price != null || !plan) return (s.custom_price ?? 0) * months;
+  if ((plan.months ?? 1) > 1) return (plan.price * months) / (plan.months ?? 1);
+  const n = Math.min(months, promoLeft(plan, s));
+  return n * (plan.first_price ?? 0) + (months - n) * monthPrice(s, plan);
 }
 
 /** Do‘kon uchun amaldagi limitlar (individual shartlar bo'lsa — o'shalar) */

@@ -34,9 +34,11 @@ export interface Plan {
   id: string; name: string; price: number; max_products: number; max_staff: number; description: string; sort: number;
   /** kunlarda (bepul sinov — 7); null — kalendar oy */
   period_days: number | null;
-  /** 078: nechta oyga (3 oylik — 3); birinchi oy narxi (sinovdan keyin, har do'konga 1 marta) */
+  /** 078: nechta oyga (3 oylik — 3); boshlang'ich narx (birinchi oylar) */
   months?: number;
   first_price?: number | null;
+  /** 079: first_price necha oy amal qiladi (6) */
+  first_months?: number;
   is_trial: boolean;
   /** Individual: narx va limit do‘kon bilan kelishiladi */
   is_custom: boolean;
@@ -130,6 +132,8 @@ export interface Store {
   trial_used?: boolean;
   /** 078: birinchi oylik to'lov bo'lgan; sinov do'kon tayyor bo'lishini kutyapti (ko'pi bilan shu paytgacha) */
   first_used?: boolean;
+  /** 079: jami to'langan oylar: birinchi 6 oyi chegirmali */
+  paid_months?: number;
   trial_wait_until?: string | null;
   approved_at?: string | null;
   custom_price?: number | null;

@@ -10,7 +10,7 @@ import { isPinned, pointOn } from '@/lib/joy';
 import { copyText } from '@/lib/copy';
 import { useApp } from '@/lib/app';
 import { supabase, errText } from '@/lib/supabase';
-import { statusOf, roleName, uz, monthlyPlan, monthPrice, payTotal, planDue, trialWaits, orderNo, orderNoText, COURIER_HOURS, COURIER_TRANSPORT, PAY_LABEL, PAY_STATUS_LABEL, ROLE_LABEL, STATUS_LABEL, WEEKDAYS_SHORT, dateTimeLabel, dayLabel, fmt, isFinalStatus, prettyPhone, svgFallback, tashkentDate, areasLabel, freeLabel, fullDateTime, agoLabel, dateLabel, loginPhone, normalizePhone, phoneEmail, hoursLabel, appCode } from '@/lib/format';
+import { statusOf, roleName, uz, longPlan, monthlyPlan, monthPrice, payTotal, promoLeft, planDue, trialWaits, orderNo, orderNoText, COURIER_HOURS, COURIER_TRANSPORT, PAY_LABEL, PAY_STATUS_LABEL, ROLE_LABEL, STATUS_LABEL, WEEKDAYS_SHORT, dateTimeLabel, dayLabel, fmt, isFinalStatus, prettyPhone, svgFallback, tashkentDate, areasLabel, freeLabel, fullDateTime, agoLabel, dateLabel, loginPhone, normalizePhone, phoneEmail, hoursLabel, appCode } from '@/lib/format';
 import { useSection } from '@/lib/resume';
 import type { CourierApplication, Order, OrderStatus, Plan, Profile, Role, Settings, Store } from '@/lib/types';
 import { Empty, ErrorBox, Img, Loader, Modal, ModalHead, StatCard } from '../ui';
@@ -179,7 +179,11 @@ function StoreReview({ s, regionName, onClose, onApprove, canEdit }: { s: StoreR
 export function ApproveModal({ s, onClose, onDone }: { s: StoreRow; onClose: () => void; onDone: () => void }) {
   const { toast, plans, profile, refreshProfile } = useApp();
   const own = plans.find((p: Plan) => p.id === s.plan_id);
-  const [months, setMonths] = useState(own?.months && s.first_used ? own.months : 1);
+  const month = own?.is_custom ? own : monthlyPlan(plans), long = own?.is_custom || s.custom_price != null ? undefined : longPlan(plans);
+  // To'lov: [tarif, necha oy]. Do'kon tanlagan tarif tayyor turadi
+  const pays: [Plan, number][] = [...(month ? [1, 2, 3, 6, 12].map((m): [Plan, number] => [month, m]) : []), ...(long ? [1, 2, 4].map((k): [Plan, number] => [long, k * (long.months ?? 3)]) : [])];
+  const [pay, setPay] = useState(Math.max(0, pays.findIndex(([p]) => p.id === s.plan_id)));
+  const [payPlan, months] = pays[pay] || [month, 1];
   const [busy, setBusy] = useState(false);
   const [seen, setSeen] = useState(false); // sinov: Telegramdagi joylashuv, taom, yetkazish, rasm va video ko'rilgan
   const pl = own;
@@ -196,7 +200,7 @@ export function ApproveModal({ s, onClose, onDone }: { s: StoreRow; onClose: () 
   const go = async () => {
     setBusy(true);
     const { error } = trial ? await supabase.rpc('admin_set_store_status', { p_store: s.id, p_status: 'APPROVED', p_months: 1 })
-      : await supabase.rpc('admin_paid_months', { p_store: s.id, p_months: months });
+      : await supabase.rpc('admin_pay', { p_store: s.id, p_plan: payPlan?.is_custom ? null : payPlan?.id, p_months: months });
     setBusy(false);
     if (error) { toast(errText(error), 'error'); return; }
     toast(free ? tf('{0} — ochildi. {1} kun bepul muddat do‘kon tayyor bo‘lgach boshlanadi', s.name, pl?.period_days || 7) : trial ? tf('{0} — to‘lov qabul qilindi. {1} kunlik sinov do‘kon tayyor bo‘lgach boshlanadi', s.name, pl?.period_days || 15) : tf('{0} — to‘lov qabul qilindi, do‘kon ishga tushdi', s.name));
@@ -210,10 +214,10 @@ export function ApproveModal({ s, onClose, onDone }: { s: StoreRow; onClose: () 
         {trial === null ? <Loader kind="inline" /> : trial && !free ? <div className="notice green">{tj('To‘lov: {0}. {1} kun do‘kon tayyor bo‘lgach (mahsulot va kuryer bor) boshlanadi, ko‘pi bilan 7 kun kutiladi.', <strong className="tabular">{fmt(price)}</strong>, pl?.period_days)}</div> : free ? <div className="notice green">{tj('{0} To‘lov olinmaydi. Muddat do‘kon tayyor bo‘lgach (mahsulot va kuryer bor) boshlanadi, ko‘pi bilan 7 kun kutiladi.', <strong>{tj('{0} kun bepul.', pl?.period_days)}</strong>)}</div> : <>
           {pl?.is_trial && s.status === 'PENDING' && <div className="notice red">Sinov bu do‘konga berilmaydi: raqami ishlatgan yoki bepul joylar tugagan. Oylik to‘lov bilan ochiladi.</div>}
           <label className="field-label" htmlFor="ap-months">Necha oy to‘landi?</label>
-          <select id="ap-months" className="select" value={months} onChange={(e) => setMonths(Number(e.target.value))}>
-            {[1, 2, 3, 6, 12].map((m) => <option key={m} value={m}>{tf('{0} oy — {1}', m, fmt(payTotal(s, plans, m)))}</option>)}
+          <select id="ap-months" className="select" value={pay} onChange={(e) => setPay(Number(e.target.value))}>
+            {pays.map(([p, m], i) => <option key={p.id + m} value={i}>{tf('{0}: {1} oy — {2}', tr(p.name), m, fmt(payTotal(s, plans, p, m)))}</option>)}
           </select>
-          <div style={{ fontSize: 12.5, color: 'var(--muted)' }}>{tj('To‘lashi kerak: {0}', <strong className="tabular">{fmt(payTotal(s, plans, months))}</strong>)}{s.trial_used && !s.first_used && s.custom_price == null && due?.first_price != null ? ' • ' + tf('birinchi oy {0}, keyin har oy {1}', fmt(due.first_price), fmt(price)) : ''}</div>
+          <div style={{ fontSize: 12.5, color: 'var(--muted)' }}>{tj('To‘lashi kerak: {0}', <strong className="tabular">{fmt(payTotal(s, plans, payPlan, months))}</strong>)}{!payPlan?.is_custom && promoLeft(payPlan, s) ? ' • ' + tf('{0} narxi yana {1} oy', fmt(payPlan?.first_price ?? 0), promoLeft(payPlan, s)) : ''}</div>
         </>}
         {s.status !== 'APPROVED' && <div className="notice green">Tasdiqlangan zahoti do‘kon ishga tushadi: mijozlarga ko‘rinadi, egasi panelini ochadi.</div>}
         {free && asks && <label className="check-row" style={{ alignItems: 'flex-start' }}><input id="ap-seen" type="checkbox" checked={seen} onChange={(e) => setSeen(e.target.checked)} style={{ marginTop: 3 }} /><span>Telegramda joylashuvi, mahsulotlari, yetkazishi, rasm va videosini ko‘rdim</span></label>}
@@ -674,7 +678,7 @@ export function AdminSettings() {
     if (error) toast(errText(error), 'error'); else toast('Sozlamalar saqlandi (sahifani yangilang)');
   };
   const savePlan = async (p: Plan) => {
-    const { error } = await supabase.from('plans').update({ price: p.price, max_products: p.max_products, max_staff: p.max_staff, description: p.description, first_price: p.first_price ?? null }).eq('id', p.id);
+    const { error } = await supabase.from('plans').update({ price: p.price, max_products: p.max_products, max_staff: p.max_staff, description: p.description, first_price: p.first_price ?? null, ...(p.first_months != null ? { first_months: p.first_months } : {}) }).eq('id', p.id);
     if (error) toast(errText(error), 'error'); else toast(tf('{0} saqlandi', p.name));
   };
   const num = (k: keyof Settings) => (
@@ -709,8 +713,9 @@ export function AdminSettings() {
             <>
             <label className="field-label">{tj('Narx / {0}{1}', p.period_days ? tf('{0} kun', p.period_days) : (p.months ?? 1) > 1 ? tf('{0} oy', p.months) : 'oy', p.is_trial ? ' (sinov, 1 marta)' : '')}</label>
             <MoneyInput label={tf('{0} narxi', p.name)} value={p.price} onChange={(v) => setPlans(plans.map((x, j) => (j === i ? { ...x, price: v ?? 0 } : x)))} />
-            {p.first_price != null && <><label className="field-label">Birinchi oy (sinovdan keyin, 1 marta)</label>
-            <MoneyInput label="Birinchi oy narxi" value={p.first_price} onChange={(v) => setPlans(plans.map((x, j) => (j === i ? { ...x, first_price: v ?? 0 } : x)))} /></>}
+            {p.first_price != null && <><label className="field-label">Birinchi oylar narxi</label>
+            <MoneyInput label="Birinchi oylar narxi" value={p.first_price} onChange={(v) => setPlans(plans.map((x, j) => (j === i ? { ...x, first_price: v ?? 0 } : x)))} />
+            <label className="field-label">Bu narx necha oy</label><input aria-label="Bu narx necha oy" className="input tabular" type="number" min={0} max={24} value={p.first_months ?? 0} onChange={(e) => setPlans(plans.map((x, j) => (j === i ? { ...x, first_months: Math.min(24, Math.max(0, Math.round(Number(e.target.value) || 0))) } : x)))} /></>}
             </>
             )}
             <div className="grid-2">

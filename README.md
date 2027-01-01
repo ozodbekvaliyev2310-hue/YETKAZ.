@@ -1028,3 +1028,10 @@ Ariza yuborilgach (`/pricing/` va `/panel/`) “Ilovani o‘rnating: yopiq bo‘
 - Sinov `trial_start()` bilan boshlanadi: mahsulot bor va `courier_ready`. Ko'pi bilan 7 kun (`trial_wait_until`), keyin `remind_plans()` o'zi boshlaydi.
 - Bir oy 30 kundan kam bo'lmaydi. Oldin to'langan muddatlarga tegilmagan.
 - Sinov: sqltest "078", sb/tarif80.py (47).
+
+## 104. 122 000 olti oy, 3 oylik 399 000 (079, 1-yanvar 2027)
+- Oylik: birinchi 6 oy 122 000 dan (`plans.first_months`), 7-oydan 199 000. Nechta oy to'langani: `stores.paid_months`. 3 oylik: har doim 399 000, arizada ham, keyin ham, muzlagan ekranda ham tanlanadi (`NextPlan.tsx`).
+- Summa: `store_due()` va `planDue()` / `payTotal()`. Admin: `admin_pay(do'kon, tarif, oy)`; "7" → Sozlamalarda "Birinchi oylar narxi" va "Bu narx necha oy" o'zgaradi. 103-banddagi 499 000 va "1 marta" qoidasi bekor.
+- 7-oy narxi to'lovdan oldin ko'rinadigan joylar: Oylik kartasi, ariza, Yordam, Shartlar, egasining Tarif sahifasi. Olib tashlanmasin.
+- Video: `dokon-ochish-10.mp4` (4:10): yangi narxlar, kodsiz topshirish, yangi 13-qadam "Kuryerni ulang".
+- Sinov: sqltest "079", sb/tarif80.py (53).
