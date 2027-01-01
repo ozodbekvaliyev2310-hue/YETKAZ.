@@ -135,14 +135,16 @@ async function onNewApp(storeId: string) {
 /* ---------------- 081: tarif to'lovi cheki ---------------- */
 type Pay = { id: number; amount: number; paid_at: string; card_mask: string; check_path: string | null };
 const lastPay = async (store: string): Promise<Pay | null> => (await db.from('plan_payments').select('id,amount,paid_at,card_mask,check_path').eq('store_id', store).eq('state', 'YANGI').order('id', { ascending: false }).limit(1).maybeSingle()).data as Pay | null;
-const payText = (p: Pay, must: number | null) => `Summa: <b>${som(p.amount)}</b>${must !== null && must !== p.amount ? ` ⚠️ tarif narxi ${som(must)}` : ''}\nVaqt: <b>${when(p.paid_at)}</b>\nKarta: <b>${esc(p.card_mask)}</b>`;
+const payLow = (p: Pay, must: number | null) => must !== null && p.amount < must;
+const payText = (p: Pay, must: number | null) => `Summa: <b>${som(p.amount)}</b>${must !== null && must !== p.amount ? ` ⚠️ tarif narxi ${som(must)}${payLow(p, must) ? '. Summa kam, tasdiqlanmaydi: panelda chekni rad eting' : ''}` : ''}\nVaqt: <b>${when(p.paid_at)}</b>\nKarta: <b>${esc(p.card_mask)}</b>`;
 /** Chek keldi → Super Admin'ga: rasm va uch qiymat. Yangi arizani shu yerda, uzaytirishni panelda tasdiqlaydi */
 async function onPlanCheck(storeId: string) {
   const [a, p] = await Promise.all([loadApp(storeId), lastPay(storeId)]);
   if (!a || !p) return json({ sent: 0, skipped: true });
   const fresh = a.status === 'PENDING';
-  const text = `💳 <b>Tarif cheki keldi</b>\n«${esc(a.name)}» ${code(a)}${fresh ? ' • yangi ariza' : ' • uzaytirish'}\n\n${payText(p, fresh ? a.amount : null)}\n\nUchalasini chek va bank ilovangiz bilan solishtiring.`;
-  const keys: Btn[][] = [...(fresh ? [[{ text: '✅ Uchalasi to‘g‘ri, tasdiqlash', callback_data: 'ox:' + a.id }]] : []), [{ text: 'Panelda tekshirish', url: SITE_URL + '/admin/?b=' + (fresh ? 'apps' : 'shops') }]];
+  const due = fresh ? a.amount : Number(((await db.rpc('store_due', { p_store: storeId })).data as { amount?: number } | null)?.amount) || null;
+  const text = `💳 <b>Tarif cheki keldi</b>\n«${esc(a.name)}» ${code(a)}${fresh ? ' • yangi ariza' : ' • uzaytirish'}\n\n${payText(p, due)}\n\nUchalasini chek va bank ilovangiz bilan solishtiring.`;
+  const keys: Btn[][] = [...(fresh && !payLow(p, due) ? [[{ text: '✅ Uchalasi to‘g‘ri, tasdiqlash', callback_data: 'ox:' + a.id }]] : []), [{ text: 'Panelda tekshirish', url: SITE_URL + '/admin/?b=' + (fresh ? 'apps' : 'shops') }]];
   const url = p.check_path ? (await db.storage.from('docs').createSignedUrl(p.check_path, 86400)).data?.signedUrl : null;
   let sent = 0;
   for (const chat of await admins()) {
@@ -669,7 +671,7 @@ async function onTelegram(u: Update) {
     if (act === 'ok' && t && t.status === 'PENDING' && t.amount !== 0) {
       const p = await lastPay(id);
       if (!p) { await tg('answerCallbackQuery', { callback_query_id: q.id, text: 'Chek hali kelmagan. Telegramda kelgan bo‘lsa, panelda summa, vaqt va kartani yozib tasdiqlang.', show_alert: true }); return json({ ok: true }); }
-      await tg('editMessageText', { chat_id: chat, message_id: mid, text: appText(t) + '\n\n💳 <b>Chek</b>\n' + payText(p, t.amount), parse_mode: 'HTML', disable_web_page_preview: true, reply_markup: { inline_keyboard: [[{ text: '✅ Uchalasi to‘g‘ri, tasdiqlash', callback_data: 'ox:' + id }], [{ text: '↩ Orqaga', callback_data: 'bk:' + id }]] } });
+      await tg('editMessageText', { chat_id: chat, message_id: mid, text: appText(t) + '\n\n💳 <b>Chek</b>\n' + payText(p, t.amount), parse_mode: 'HTML', disable_web_page_preview: true, reply_markup: { inline_keyboard: [...(payLow(p, t.amount) ? [] : [[{ text: '✅ Uchalasi to‘g‘ri, tasdiqlash', callback_data: 'ox:' + id }]]), [{ text: '↩ Orqaga', callback_data: 'bk:' + id }]] } });
       await tg('answerCallbackQuery', { callback_query_id: q.id, text: 'Summa, vaqt va kartani chek bilan solishtiring' });
       return json({ ok: true });
     }

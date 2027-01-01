@@ -1055,3 +1055,11 @@ Ariza yuborilgach (`/pricing/` va `/panel/`) “Ilovani o‘rnating: yopiq bo‘
 - Referal: 2 do'kon kamida 2 oydan to'lasa 1 oy bepul; manzil, karta, telefon bir xil bo'lsa hisoblanmaydi (`same_shop`).
 - Jonli bazaga: avval alohida `alter type payment_status add value if not exists 'NAQD_OLINDI'`, keyin 081. `000_qayta.sql` faqat yig'ma o'rnatish fayli uchun.
 - Video: `dokon-ochish-12.mp4`. Sinov: sb/t81.py (196), e2e.py (65), tarif80, yangi75, hack, bot100.
+
+## 107. Mustaqil audit: 25 sinov (082, 1-yanvar 2027)
+- `plan_must()`: tarif uchun kerakli summa, saytdagi `payTotal()` bilan bir xil. `admin_confirm_pay` chekdagi summa kam bo'lsa ochmaydi; arzonroq berish kerak bo'lsa Individual tarif.
+- Bitta chek (karta + summa + daqiqa yoki o'sha rasm) ikkinchi marta o'tmaydi (`plan_pay_row`).
+- Kirish tarifi (bepul, 15 kunlik) faqat arizada tasdiqlanadi.
+- 2 daqiqa: o'sha internetdan 2 tagacha raqami farqli telefon yoki o'sha manzil ham kutadi (`orders_gap`, `phone_near`).
+- Ikki bepul do'kon bir vaqtda tasdiqlansa navbat bilan o'tadi.
+- Sinov: sb/audit.py (reset1.sh dan keyin), ekran: sb/audit_ui.py.

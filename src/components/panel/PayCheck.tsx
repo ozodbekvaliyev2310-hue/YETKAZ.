@@ -36,13 +36,14 @@ export function PayCheck({ store, must, onProof, onReject }: { store: string; mu
     if (now?.check_path) docSignedUrl(now.check_path).then((u) => setUrl(u || ''));
   }, [store, toast]);
   useEffect(() => { load(); }, [load]);
-  const all = ok.every(Boolean);
+  const all = ok.every(Boolean), low = (a: number | null | undefined) => must !== null && !!a && a < must; // 082: summa kam bo'lsa server ham ochmaydi
+  const gap = (a: number) => tf(low(a) ? 'Tarif narxi {0}. Summa kam: tasdiqlanmaydi, chekni rad eting' : 'Tarif narxi {0}. Farq qilyapti', fmt(must ?? 0));
   useEffect(() => {
     if (row === undefined) return;
-    if (row) { onProof(all ? { id: row.id } : null); return; }
+    if (row) { onProof(all && !low(row.amount) ? { id: row.id } : null); return; }
     const at = new Date(`${day}T${time}:00+05:00`), c = card.replace(/\D/g, '');
-    onProof(sum && sum >= 1000 && time && !Number.isNaN(at.getTime()) && c.length === 16 ? { amount: sum, at: at.toISOString(), card: c } : null);
-  }, [row, all, sum, day, time, card]); // eslint-disable-line react-hooks/exhaustive-deps
+    onProof(sum && sum >= 1000 && !low(sum) && time && !Number.isNaN(at.getTime()) && c.length === 16 ? { amount: sum, at: at.toISOString(), card: c } : null);
+  }, [row, all, sum, day, time, card, must]); // eslint-disable-line react-hooks/exhaustive-deps
   const reject = async () => {
     if (!row || (no || '').trim().length < 3) { toast('Sababini yozing', 'error'); return; }
     const { error } = await supabase.rpc('admin_reject_pay', { p_payment: row.id, p_reason: (no || '').trim() });
@@ -59,14 +60,14 @@ export function PayCheck({ store, must, onProof, onReject }: { store: string; mu
       {row ? <>
         <strong>Uchalasini chek bilan solishtiring va belgilang</strong>
         {url ? <a href={url} target="_blank" rel="noopener noreferrer"><img src={url} alt="Chek" className="pp-check" /></a> : row.check_path ? <Loader kind="inline" /> : null}
-        {tick(0, 'Summa', fmt(row.amount), must !== null && row.amount !== must ? tf('Tarif narxi {0}. Farq qilyapti', fmt(must)) : undefined)}
+        {tick(0, 'Summa', fmt(row.amount), must !== null && row.amount !== must ? gap(row.amount) : undefined)}
         {tick(1, 'Vaqt', dateTimeLabel(row.paid_at))}
         {tick(2, 'Karta raqami', row.card_mask)}
         {no === null ? <button type="button" className="auth-link" onClick={() => setNo('')}>Chek to‘g‘ri kelmadi, rad etish</button>
           : <div className="col g-2"><input className="input" value={no} maxLength={200} autoFocus placeholder="Sabab (masalan: summa to‘g‘ri kelmadi)" aria-label="Sabab" onChange={(e) => setNo(e.target.value)} /><button type="button" className="btn btn-danger-soft" onClick={reject}>Chekni rad etish</button></div>}
       </> : <>
         <div className="notice">Egasi saytda chek yubormagan. Chekni Telegramda olgan bo‘lsangiz, undagi uch ma’lumotni o‘zingiz yozing.</div>
-        <div><label className="field-label" htmlFor="pc-sum">Summa</label><MoneyInput id="pc-sum" label="Summa" value={sum} onChange={setSum} />{must !== null && sum !== null && sum !== must && <small style={{ color: 'var(--red)' }}>{tf('Tarif narxi {0}. Farq qilyapti', fmt(must))}</small>}</div>
+        <div><label className="field-label" htmlFor="pc-sum">Summa</label><MoneyInput id="pc-sum" label="Summa" value={sum} onChange={setSum} />{must !== null && sum !== null && sum !== must && <small style={{ color: 'var(--red)' }}>{gap(sum)}</small>}</div>
         <div className="grid-2 pf-2">
           <div><label className="field-label" htmlFor="pc-day">Kuni</label><input id="pc-day" type="date" className="input" value={day} max={tashkentDate()} onChange={(e) => setDay(e.target.value)} /></div>
           <div><label className="field-label" htmlFor="pc-time">Vaqti</label><input id="pc-time" type="time" className="input" value={time} onChange={(e) => setTime(e.target.value)} /></div>

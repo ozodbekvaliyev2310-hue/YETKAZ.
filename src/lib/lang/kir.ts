@@ -1690,6 +1690,7 @@ const d: Record<string, string> = {
  "Chek rad etildi, egasiga xabar ketdi": "Чек рад этилди, эгасига хабар кетди",
  "Uchalasini chek bilan solishtiring va belgilang": "Учаласини чек билан солиштиринг ва белгиланг",
  "Summa": "Сумма",
+ "Tarif narxi {0}. Summa kam: tasdiqlanmaydi, chekni rad eting": "Тариф нархи {0}. Сумма кам: тасдиқланмайди, чекни рад этинг",
  "Tarif narxi {0}. Farq qilyapti": "Тариф нархи {0}. Фарқ қиляпти",
  "Chek to‘g‘ri kelmadi, rad etish": "Чек тўғри келмади, рад этиш",
  "Sabab (masalan: summa to‘g‘ri kelmadi)": "Сабаб (масалан: сумма тўғри келмади)",

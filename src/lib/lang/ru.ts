@@ -1690,6 +1690,7 @@ const d: Record<string, string> = {
  "Chek rad etildi, egasiga xabar ketdi": "Чек отклонён, владельцу отправлено сообщение",
  "Uchalasini chek bilan solishtiring va belgilang": "Сверьте все три значения с чеком и отметьте",
  "Summa": "Сумма",
+ "Tarif narxi {0}. Summa kam: tasdiqlanmaydi, chekni rad eting": "Цена тарифа {0}. Сумма меньше: подтвердить нельзя, отклоните чек",
  "Tarif narxi {0}. Farq qilyapti": "Цена тарифа {0}. Не совпадает",
  "Chek to‘g‘ri kelmadi, rad etish": "Чек не сходится, отклонить",
  "Sabab (masalan: summa to‘g‘ri kelmadi)": "Причина (например: сумма не совпала)",
