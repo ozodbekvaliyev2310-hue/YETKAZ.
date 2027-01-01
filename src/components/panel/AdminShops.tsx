@@ -8,7 +8,7 @@ import { useApp } from '@/lib/app';
 import { supabase, errText } from '@/lib/supabase';
 import { wipeStore } from '@/lib/wipe';
 import { fetchAll } from '@/lib/all';
-import { agoLabel, expiryWhen, loginPhone, prettyPhone, svgFallback } from '@/lib/format';
+import { agoLabel, expiryWhen, fmt, planDue, trialWaits, loginPhone, prettyPhone, svgFallback } from '@/lib/format';
 import type { Profile, Store } from '@/lib/types';
 import { Empty, Img, Loader } from '../ui';
 import { TIcon } from '../Icons';
@@ -93,10 +93,11 @@ export function AdminShops() {
                 <strong>{s.name}</strong>
                 <span>{s.owner?.full_name || 'Egasi'} • {plans.find((p) => p.id === s.plan_id)?.name || s.plan_id}</span>
               </div>
-              <span className={'badge ' + (ice ? 'badge-red' : left <= 3 * DAY ? 'badge-amber' : 'badge-green')}>{ice ? (s.status === 'BLOCKED' && !s.approved_at ? 'Rad etilgan' : 'Muzlagan') : tf('{0} kun qoldi', days)}</span>
+              <span className={'badge ' + (ice ? 'badge-red' : left <= 3 * DAY ? 'badge-amber' : 'badge-green')}>{ice ? (s.status === 'BLOCKED' && !s.approved_at ? 'Rad etilgan' : 'Muzlagan') : trialWaits(s) ? 'Sinov kutyapti' : tf('{0} kun qoldi', days)}</span>
             </div>
             <div className="shop-when">
-              {s.plan_paid_until ? <>{tj('Tarif {0}: {1}', over ? 'tugagan' : 'tugaydi', <strong>{expiryWhen(s.plan_paid_until)}</strong>)}</> : 'Tarif to‘lanmagan'}
+              {trialWaits(s) ? <>{tj('Sinov boshlanmagan: mahsulot va kuryer kutilyapti, {0} gacha', <strong>{expiryWhen(s.trial_wait_until as string)}</strong>)}</> : s.plan_paid_until ? <>{tj('Tarif {0}: {1}', over ? 'tugagan' : 'tugaydi', <strong>{expiryWhen(s.plan_paid_until)}</strong>)}</> : 'Tarif to‘lanmagan'}
+              {(() => { const d = planDue({ ...s, status: 'APPROVED' }, plans); return d.amount !== null ? <span>{tj('Keyingi to‘lov: {0}', <strong className="tabular">{fmt(d.amount)} ({d.name})</strong>)}</span> : null; })()}
               {!ice && <span>{tj('QR shartlari: {0}', <strong>{([['joy', 'eshik va kassa'], ['stol', 'stollar'], ['vizitka', 'vizitka']] as const).map(([k, l]) => ((s.qr_done || []).includes(k) ? '✓ ' : '✕ ') + tr(l)).join(' • ')}</strong>)}</span>}
               {sent[s.id] && <span>{tj('Oxirgi eslatma: {0}', agoLabel(sent[s.id]))}</span>}
             </div>

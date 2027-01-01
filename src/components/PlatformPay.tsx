@@ -24,8 +24,8 @@ function payMessage(o: { app?: { id: string; app_no?: number | null }; storeName
  * Telegram tugmasi chatni tayyor xabar bilan ochadi (ariza raqami, do‘kon, tarif, summa);
  * eski Telegram ilovalari matnni qo'ymasa ham xabar nusxalangan bo'ladi — joylashtirish kifoya.
  */
-export function PlatformPay({ amount, planName, storeName, app, phone, renew = false, compact = false }: {
-  amount: number | null; planName?: string; storeName?: string; app?: { id: string; app_no?: number | null }; phone?: string; renew?: boolean; compact?: boolean;
+export function PlatformPay({ amount, was, planName, storeName, app, phone, renew = false, compact = false }: {
+  amount: number | null; was?: number; planName?: string; storeName?: string; app?: { id: string; app_no?: number | null }; phone?: string; renew?: boolean; compact?: boolean;
 }) {
   const [copied, setCopied] = useState(false);
   const { toast } = useApp();
@@ -41,7 +41,7 @@ export function PlatformPay({ amount, planName, storeName, app, phone, renew = f
     <div className={'pp-card' + (compact ? ' compact' : '')}>
       <div className="between g-2 wrap">
         <span className="pp-title"><TIcon name="credit-card" size={18} sw={2} />{renew ? 'Tarifni uzaytirish' : 'Tarif to‘lovi'}</span>
-        <strong className="pp-amount tabular">{amount !== null ? fmt(amount) : 'Kelishilgan summa'}</strong>
+        <strong className="pp-amount tabular">{was ? <s className="was">{fmt(was)}</s> : null}{amount !== null ? fmt(amount) : 'Kelishilgan summa'}</strong>
       </div>
       {(planName || app) && <div className="pp-plan between g-2 wrap"><span>{planName}</span>{app && <span className="pp-app">{tj('Ariza raqami {0}', <b className="app-code">{appCode(app)}</b>)}</span>}</div>}
       <div className="pp-num-row">

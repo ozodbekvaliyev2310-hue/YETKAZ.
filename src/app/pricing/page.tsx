@@ -11,7 +11,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { useApp } from '@/lib/app';
 import { supabase, errText } from '@/lib/supabase';
-import { STORE_TYPES, defaultSchedule, fmt, normalizePhone, scheduleError, svgFallback, cleanDelivery, deliveryProblem, districtIdOf, planDue, planPrice, freeTrial, monthlyPlan, openTrial, paidTrial, planShut, dateLabel, SUPPORT_TG, SUPPORT_TG_URL } from '@/lib/format';
+import { STORE_TYPES, defaultSchedule, fmt, normalizePhone, scheduleError, svgFallback, cleanDelivery, deliveryProblem, districtIdOf, planDue, planPrice, freeTrial, longPlan, monthlyPlan, openTrial, trialWaits, paidTrial, planShut, dateLabel, SUPPORT_TG, SUPPORT_TG_URL } from '@/lib/format';
 import { TIcon } from '@/components/Icons';
 import { OwnerSteps, ownerKey } from '@/components/OwnerFlow';
 import { PlatformPay } from '@/components/PlatformPay';
@@ -66,7 +66,7 @@ function PricingInner() {
   }, [dost]);
   useEffect(() => {
     if (!wanted || !ready || !session || !profile || myStore !== null || !plans.length || worker) return;
-    let p = plans.find((x) => x.id === wanted && !x.is_custom);
+    let p = plans.find((x) => x.id === wanted && !x.is_custom && x.id !== longPlan(plans)?.id);
     if (!p || planShut(p, seats, plans)) p = openTrial(seats, plans); // bepul joy tugagan bo'lsa — to'lovli sinov
     if (p) setWizPlan(p.id);
   }, [wanted, ready, session, profile, myStore, plans, worker, seats]);
@@ -150,12 +150,12 @@ function PricingInner() {
       )}
       {myStore && myStore.status !== 'PENDING' && (
         <div className={'notice ' + (myStore.status === 'APPROVED' ? 'green' : myStore.status === 'BLOCKED' ? 'red' : '')}>{tj('Do‘koningiz: {0} — {1}{2}', <strong>{myStore.name}</strong>, myStore.status === 'APPROVED' && (myStore.plan_paid_until && new Date(myStore.plan_paid_until).getTime() > nowMs()
-            ? <>{tj('faol, tarif {0} gacha to‘langan. {1}', dateLabel(myStore.plan_paid_until), <Link href="/seller/" style={{ textDecoration: 'underline' }}>Panelga o‘tish</Link>)}</>
+            ? trialWaits(myStore) ? <>{tj('ochildi. Sinov mahsulot joylab, kuryerni ulagach boshlanadi. {0}', <Link href="/seller/" style={{ textDecoration: 'underline' }}>Panelga o‘tish</Link>)}</> : <>{tj('faol, tarif {0} gacha to‘langan. {1}', dateLabel(myStore.plan_paid_until), <Link href="/seller/" style={{ textDecoration: 'underline' }}>Panelga o‘tish</Link>)}</>
             : <>{tj('tasdiqlangan, lekin tarif to‘lanmagan — do‘kon mijozlarga ko‘rinmaydi. To‘lov: {0}', <a href={SUPPORT_TG_URL} target="_blank" rel="noopener noreferrer" className="warn-link">{SUPPORT_TG}</a>)}</>), myStore.status === 'BLOCKED' && (canRedo ? (hasOrders ? 'yopilgan. Unda buyurtmalar tarixi bor, shuning uchun o‘chirilmaydi — qayta ochishingiz mumkin. Alohida yangi do‘kon kerak bo‘lsa, boshqa raqam bilan oching.' : 'yopilgan. Pastdan tarif tanlasangiz, u o‘chiriladi va yangisi ochiladi.') : <>{tj('yopilgan. Ochish uchun adminga yozing: {0}', <a href={SUPPORT_TG_URL} target="_blank" rel="noopener noreferrer" className="warn-link">{SUPPORT_TG}</a>)}</>))}</div>
       )}
       {myStore && (myStore.status === 'PENDING' || (myStore.status === 'APPROVED' && !(myStore.plan_paid_until && new Date(myStore.plan_paid_until).getTime() > nowMs()))) && (() => {
         const due = planDue(myStore, plans);
-        return due.amount === 0 ? null : <PlatformPay amount={due.amount} planName={due.plan?.name} storeName={myStore.name} app={myStore} phone={myStore.phone} renew={myStore.status === 'APPROVED'} />;
+        return due.amount === 0 ? null : <PlatformPay amount={due.amount} was={due.was} planName={due.name} storeName={myStore.name} app={myStore} phone={myStore.phone} renew={myStore.status === 'APPROVED'} />;
       })()}
 
       {(() => {
@@ -166,6 +166,7 @@ function PricingInner() {
               {free && <span className={seats === 0 ? 'off' : ''}><b>{tj('{0} kun bepul', free.period_days)}</b> — {settings.trial_slots ? tf('birinchi {0} ta do‘konga', settings.trial_slots) : 'birinchi do‘konlarga'}</span>}
               {paid && <span><b>{tj('{0} kun — {1}', paid.period_days, fmt(paid.price))}</b> — bepul joy tugagach</span>}
             </span><TIcon name="arrow-right" size={16} />
+            {monthly.first_price != null && <><span>{tj('keyin birinchi oy — {0}', <><s className="was">{fmt(monthly.price)}</s><b>{fmt(monthly.first_price)}</b></>)}</span><TIcon name="arrow-right" size={16} /></>}
             <span>{tj('keyin {0} — {1} tagacha mahsulot', <b>{tj('har oy {0}', fmt(monthly.price))}</b>, monthly.max_products)}</span>
           </div>
         ) : null;
@@ -176,7 +177,8 @@ function PricingInner() {
           ? <ErrorBox text="Tariflar yuklanmadi. Internetni tekshirib, qayta urinib ko‘ring." onRetry={() => window.location.reload()} />
           : <Loader kind="cards" />)}
         {plans.filter((pl) => !planShut(pl, seats, plans) || myStore?.plan_id === pl.id).map((pl) => {
-          const featured = !pl.is_trial && !pl.is_custom;
+          const long = (pl.months ?? 1) > 1, first = !pl.is_trial && !long && !pl.is_custom && !myStore?.first_used ? pl.first_price : null; // birinchi oydan o'tgan do'konga chegirma ko'rsatilmaydi
+          const featured = !pl.is_trial && !pl.is_custom && !long;
           const pr = planPrice(pl);
           const shut = planShut(pl, seats, plans); const gratis = pl.is_trial && !pl.price;
           return (
@@ -187,8 +189,8 @@ function PricingInner() {
                 {pl.is_trial && !gratis && <span className={'badge ' + (shut ? 'badge-amber' : 'badge-green')}>{shut ? 'Keyingi navbat' : 'Hozir ochiq'}</span>}
                 {featured && <span className="badge badge-solid">Sinovdan keyin</span>}
               </div>
-              <div className="tabular plan-price">{pr.amount}{pr.per && <small> {pr.per}</small>}</div>
-              <p style={{ fontSize: 13, color: 'var(--muted)' }}>{gratis && settings.trial_slots ? tf('Faqat birinchi {0} ta do‘konga: 7 kun to‘liq ishlab ko‘ring, to‘lovsiz. Bitta raqamga 1 marta.', settings.trial_slots) : pl.description}</p>
+              <div className="tabular plan-price">{first != null ? <><s className="was">{pr.amount}</s>{fmt(first)}<small> / birinchi oy</small></> : <>{pr.amount}{pr.per && <small> {pr.per}</small>}</>}</div>
+              <p style={{ fontSize: 13, color: 'var(--muted)' }}>{gratis && settings.trial_slots ? tf('Faqat birinchi {0} ta do‘konga: 7 kun to‘liq ishlab ko‘ring, to‘lovsiz. Bitta raqamga 1 marta.', settings.trial_slots) : first != null ? tf('Sinovdan keyingi birinchi oy — {0}, har do‘konga 1 marta. Keyin har oy — {1}.', fmt(first), fmt(pl.price)) : long && monthlyPlan(plans) ? tf('Birinchi oydan keyin tanlanadi. Har oy to‘lagandan {0} arzon.', fmt((monthlyPlan(plans)?.price ?? 0) * (pl.months ?? 1) - pl.price)) : pl.description}</p>
               <div className="plan-feats col g-2">
                 {pl.is_custom ? (
                   <>
@@ -207,12 +209,16 @@ function PricingInner() {
               </div>
               {pl.is_custom ? (
                 <a href={SUPPORT_TG_URL} target="_blank" rel="noopener noreferrer" className="btn btn-telegram" style={{ marginTop: 'auto' }}>{tj('{0}Telegramda yozish', <TIcon name="brand-telegram" size={18} />)}</a>
+              ) : long && !(myStore?.status === 'APPROVED' && myStore.first_used) ? (
+                <button type="button" className="btn btn-outline" style={{ marginTop: 'auto' }} disabled>Birinchi oydan keyin ochiladi</button>
               ) : canRedo ? (
                 <button type="button" className={'btn ' + (featured ? 'btn-primary' : 'btn-outline')} style={{ marginTop: 'auto' }} disabled={wiping || hasOrders === null} onClick={() => (hasOrders ? reopen() : restart(pl.id))}>
                   {hasOrders ? (wiping ? 'Ochilmoqda...' : 'Do‘konni qayta ochish') : wiping ? 'O‘chirilmoqda...' : 'Yangi do‘kon ochish'}
                 </button>
               ) : myStore && myStore.status !== 'BLOCKED' && myStore.plan_id === pl.id ? (
                 <div className="plan-mine"><TIcon name={myStore.status === 'APPROVED' ? 'circle-check' : 'clock'} size={17} sw={2.2} />{myStore.status === 'APPROVED' ? 'Hozirgi tarifingiz' : 'Shu tarif tanlangan — ko‘rib chiqilmoqda'}</div>
+              ) : myStore?.status === 'APPROVED' && myStore.first_used && !pl.is_trial && myStore.custom_price == null ? (
+                <Link href="/seller/?b=tarif" className="btn btn-outline" style={{ marginTop: 'auto' }}>Panelda tanlash</Link>
               ) : myStore ? (
                 <a href={SUPPORT_TG_URL} target="_blank" rel="noopener noreferrer" className="btn btn-outline" style={{ marginTop: 'auto' }}>
                   <TIcon name="brand-telegram" size={18} />{myStore.status === 'BLOCKED' ? 'Adminga yozish' : 'Shu tarifga o‘tish'}
@@ -232,6 +238,7 @@ function PricingInner() {
         <div><h2>Do‘kon ochish shartlari</h2><p>Hamma tarifda bir xil. Tayyor QR fayllarni panelingizdan bepul yuklab olasiz, chop etish do‘kon hisobidan.</p></div>
         <StoreRules />
         <p className="hint">{tj('Bepul sinovda yana: ariza yuborgach {0} ga joylashuv, mahsulotlar, yetkazish, rasm va videoni yuborasiz. Shundan keyin do‘kon ochiladi.', <a href={SUPPORT_TG_URL} target="_blank" rel="noopener noreferrer" className="warn-link">{SUPPORT_TG}</a>)}</p>
+        <p className="hint">Sinov do‘kon tayyor bo‘lganda boshlanadi: mahsulot joylangan va kuryer ulangan. Ko‘pi bilan 7 kun kutamiz, keyin o‘zi boshlanadi.</p>
       </section>
 
       {wizPlan && profile && (
@@ -406,7 +413,7 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
   if (step === 1) body = (
     <div className="col g-3">
       <div className="plan-pick">
-        {plans.filter((p) => !p.is_custom && !planShut(p, seats, plans) && !(used && p.is_trial)).map((p) => (
+        {plans.filter((p) => !p.is_custom && p.id !== longPlan(plans)?.id && !planShut(p, seats, plans) && !(used && p.is_trial)).map((p) => (
           <button key={p.id} type="button" className={'plan-opt' + (f.plan === p.id ? ' active' : '')} onClick={() => set({ plan: p.id })} aria-pressed={f.plan === p.id} disabled={planShut(p, seats, plans)}>
             <strong>{p.name}</strong><span className="tabular">{planShut(p, seats, plans) ? (p.price ? 'Bepul joy tugagach' : 'Joylar tugadi') : <>{planPrice(p).amount} {planPrice(p).per}</>}</span>
           </button>
@@ -467,7 +474,7 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
         </label>
       <label className="row g-2" style={{ fontSize: 13.5, alignItems: 'flex-start' }}>
         <input id="wz-agree" type="checkbox" checked={agree} onChange={(e) => { setErr(''); setAgree(e.target.checked); }} style={{ marginTop: 3 }} />
-        <span>{tj('Ma’lumotlar va suratlar haqiqiy. {0}', free ? 'To‘lov so‘ralmaydi: Telegramga yuborganlaringizni ko‘rib, do‘konni ochamiz va 7 kun bepul ishlaydi.' : 'Yuborgach to‘lov kartasi chiqadi — chekni Telegramda yuborasiz, tasdiqlangach do‘kon darhol ishga tushadi.')}</span>
+        <span>{tj('Ma’lumotlar va suratlar haqiqiy. {0}', free ? 'To‘lov so‘ralmaydi: Telegramga yuborganlaringizni ko‘rib, do‘konni ochamiz. 7 kun bepul muddat mahsulot joylab, kuryer ulagach boshlanadi.' : 'Yuborgach to‘lov kartasi chiqadi — chekni Telegramda yuborasiz, tasdiqlangach do‘kon darhol ishga tushadi.')}</span>
       </label>
     </div>
   );

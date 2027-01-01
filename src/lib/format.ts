@@ -421,7 +421,11 @@ export const supportTgLink = (text: string) => tf('{0}?text=', SUPPORT_TG_URL) +
 /** Bepul sinov (birinchi do'konlar), to'lovli sinov (bepul joy tugagach) va oylik tarif */
 export const freeTrial = (ps: Plan[]) => ps.find((p) => p.is_trial && !p.price);
 export const paidTrial = (ps: Plan[]) => ps.find((p) => p.is_trial && p.price > 0);
-export const monthlyPlan = (ps: Plan[]) => ps.find((p) => !p.is_trial && !p.is_custom);
+export const monthlyPlan = (ps: Plan[]) => ps.find((p) => !p.is_trial && !p.is_custom && (p.months ?? 1) === 1);
+/** 3 oylik: birinchi oylik to'lovdan keyin tanlanadi (078) */
+export const longPlan = (ps: Plan[]) => ps.find((p) => !p.is_trial && !p.is_custom && (p.months ?? 1) > 1);
+/** Sinov hali boshlanmagan: do'kon tayyor bo'lishi kutilyapti */
+export const trialWaits = (s: Pick<Store, 'trial_wait_until'>) => !!s.trial_wait_until && new Date(s.trial_wait_until).getTime() > nowDate().getTime();
 /** Hozir tanlab bo'lmaydi: bepulida joy tugagan, to'lovlisi esa bepul joy bor payt yopiq turadi. seats — qolgan bepul joylar (undefined — hali noma'lum) */
 export const planShut = (p: Plan, seats: number | undefined, ps: Plan[]) => p.is_trial && (p.price ? !!seats && !!freeTrial(ps) : seats === 0);
 /** Sinovga kelgan odamga hozir ochig'i: bepul → to'lovli sinov → oylik */
@@ -433,14 +437,29 @@ export const monthPrice = (s: Pick<Store, 'launch_price'>, p: Plan) => (p.is_tri
 /** "Bepul / 7 kun", "199 000 so‘m / oy", individual — "Kelishiladi" */
 export function planPrice(p: Plan, customPrice?: number | null, launchPrice?: number | null): { amount: string; per: string } {
   if (p.is_custom) return customPrice != null ? { amount: fmt(customPrice), per: tr('/ oy') } : { amount: tr('Kelishiladi'), per: '' };
-  return { amount: p.is_trial && !p.price ? tr('Bepul') : fmt(p.is_trial ? p.price : launchPrice ?? p.price), per: p.period_days ? tf('/ {0} kun', p.period_days) : tr('/ oy') };
+  return { amount: p.is_trial && !p.price ? tr('Bepul') : fmt(p.is_trial ? p.price : launchPrice ?? p.price), per: p.period_days ? tf('/ {0} kun', p.period_days) : (p.months ?? 1) > 1 ? tf('/ {0} oy', p.months) : tr('/ oy') };
 }
 
-/** Shu do'kon hozir qancha to'laydi. Bepul sinovga ariza — 0 (to'lov so'ralmaydi); sinovdan keyin — oylik tarif narxi; individual — kelishilgani */
-export function planDue(s: Pick<Store, 'plan_id' | 'status' | 'trial_used' | 'custom_price' | 'launch_price'>, plans: Plan[]): { plan?: Plan; amount: number | null } {
+type DueStore = Pick<Store, 'plan_id' | 'status' | 'trial_used' | 'first_used' | 'custom_price' | 'launch_price'>;
+/**
+ * Shu do'kon hozir qancha to'laydi (bazadagi store_due() bilan bir xil). Bepul sinovga ariza — 0; sinovdan keyingi birinchi oy — chegirmali (was — oddiy narxi);
+ * keyin oylik yoki 3 oylik; individual — kelishilgani
+ */
+export function planDue(s: DueStore, plans: Plan[]): { plan?: Plan; amount: number | null; was?: number; name?: string } {
   let plan = plans.find((p) => p.id === s.plan_id);
   if (plan?.is_trial && (s.trial_used || s.status === 'APPROVED')) plan = monthlyPlan(plans) || plan;
-  return { plan, amount: s.custom_price ?? (plan && !plan.is_custom ? monthPrice(s, plan) : null) };
+  const amount = s.custom_price ?? (plan && !plan.is_custom ? monthPrice(s, plan) : null);
+  const name = plan && tr(plan.name);
+  if (plan && amount !== null && s.custom_price == null && plan.first_price != null && s.trial_used && !s.first_used && !plan.is_trial) return { plan, amount: plan.first_price, was: amount, name: tf('{0} — birinchi oy', name) };
+  return { plan, amount, name };
+}
+/** Admin "necha oy to'landi" desa, jami summa: birinchi oy chegirmasi 1 marta, birinchi oydan keyin 3 ga bo'linsa 3 oylik narxida */
+export function payTotal(s: DueStore, plans: Plan[], months: number): number {
+  const own = plans.find((p) => p.id === s.plan_id), month = own?.is_custom ? own : monthlyPlan(plans), long = longPlan(plans);
+  const one = s.custom_price ?? (month ? monthPrice(s, month) : 0);
+  if (own?.is_custom || s.custom_price != null) return one * months;
+  if (s.first_used) return long && months % (long.months ?? 3) === 0 ? (long.price * months) / (long.months ?? 3) : one * months;
+  return (s.trial_used && month?.first_price != null ? month.first_price : one) + one * (months - 1);
 }
 
 /** Do‘kon uchun amaldagi limitlar (individual shartlar bo'lsa — o'shalar) */

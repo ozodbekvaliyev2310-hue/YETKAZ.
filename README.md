@@ -1021,3 +1021,10 @@ Ariza yuborilgach (`/pricing/` va `/panel/`) “Ilovani o‘rnating: yopiq bo‘
 - So'zlar: "Yetkaza olmayman" / "Zakazni bekor qilish", "Siz ishdasiz", "Tugadimi? Bosing", jurnalda "Zakaz / Kirim / Qaytdi". Yetkazmayotgan do'konda savatda bitta sabab.
 - Savatdagi − / + 36 px; rasmsiz buyumga quti belgisi (qoshiq-vilka emas).
 - Sinov: sb/kor79.py, kor79b.py, kor79c.py (hamma ekran surati), yangi75, yangi78, bot100.
+
+## 103. Tariflar: 122 000 va 3 oylik (078, 1-yanvar 2027)
+- Birinchi 5 ta do'kon 7 kun bepul; keyingilari 15 kun 77 000; sinovdan keyingi birinchi oy 122 000 (`stores.first_used`, 1 marta); keyin oyiga 199 000; 3 oylik 499 000 (`plans.UCHOY`, birinchi oydan keyin, egasi `choose_plan()` bilan tanlaydi).
+- Summa ikki joyda bir xil hisoblanadi: `store_due()` (eslatma) va `planDue()` / `payTotal()` (sayt, admin). Narxlar "7" → Sozlamalar → Tariflar da o'zgaradi, Tariflar/Yordam/Shartlar o'zi yangilanadi (`PlanRules.tsx`).
+- Sinov `trial_start()` bilan boshlanadi: mahsulot bor va `courier_ready`. Ko'pi bilan 7 kun (`trial_wait_until`), keyin `remind_plans()` o'zi boshlaydi.
+- Bir oy 30 kundan kam bo'lmaydi. Oldin to'langan muddatlarga tegilmagan.
+- Sinov: sqltest "078", sb/tarif80.py (47).

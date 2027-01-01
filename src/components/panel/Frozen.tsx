@@ -50,7 +50,7 @@ export function FrozenScreen({ store, owner }: { store: Store; owner?: boolean }
         {owner && !pay && <p>{tj('Sababini so‘rang: {0}', <a className="warn-link" href={SUPPORT_TG_URL} target="_blank" rel="noopener noreferrer">{SUPPORT_TG}</a>)}</p>}
         <Link href="/profile/" className="btn btn-outline">Profil</Link>
       </div>
-      {owner && pay && <PlatformPay amount={due.amount} planName={due.plan?.name} storeName={store.name} app={store} phone={store.phone} renew />}
+      {owner && pay && <PlatformPay amount={due.amount} was={due.was} planName={due.name} storeName={store.name} app={store} phone={store.phone} renew />}
     </div>
   );
 }

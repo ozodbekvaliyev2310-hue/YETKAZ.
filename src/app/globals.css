@@ -2499,3 +2499,6 @@ body { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-are
 .kr-top { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 8px; }
 .kr-top > .btn { width: 100%; justify-content: center; }
 .pf-save + .btn-danger-soft { margin-top: 34px; }
+
+/* 078: chizilgan eski narx (199 000) chegirmali narx yonida */
+.was { margin-right: 8px; font-size: .62em; font-weight: 600; color: var(--muted); text-decoration: line-through; } .plan-price .was { display: block; margin: 0 0 2px; } .plan-flow .was, .card > div .was { font-size: .92em; }

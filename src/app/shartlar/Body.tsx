@@ -4,11 +4,12 @@ import { tf, tj } from '@/lib/i18n';
 import { CARDS_MIN, QR_MIN } from '@/lib/rules';
 import Link from 'next/link';
 import { FeeNote } from '@/components/FeeNote';
+import { PlanRuleItems } from '@/components/PlanRules';
 import { Legal, LegalLine } from '@/components/Legal';
 
 export function Body() {
   return (
-    <Legal title="Foydalanish shartlari" date="31.12.2026">
+    <Legal title="Foydalanish shartlari" date="01.01.2027">
       <h2>YETKAZGO nima qiladi</h2>
       <p>YETKAZGO mijozni do‘kon bilan bog‘laydi: mahsulotlarni ko‘rsatadi, buyurtmani do‘konga yuboradi va holatini ko‘rsatadi. Mahsulotni do‘kon tayyorlaydi, uning sifati, tarkibi va narxiga do‘kon javob beradi.</p>
       <h2>Buyurtma</h2>
@@ -25,6 +26,7 @@ export function Body() {
       <ul>
         <li>Ma’lumot, surat va narxlar haqiqiy bo‘lishi kerak.</li>
         <li>Ariza tasdiqlangach do‘kon mijozlarga ko‘rinadi. Sinov yoki to‘langan tarif muddati tugasa, do‘kon muzlaydi: mijozlarga ko‘rinmaydi va panellari ochilmaydi. Ma’lumotlari o‘chmaydi, to‘lov tasdiqlangach qayta ochiladi.</li>
+        <PlanRuleItems />
         <li>Sinov (bepul yoki to‘lovli) bitta telefon raqamiga 1 marta beriladi. Bepul joylar soni cheklangan. Narxlar va qolgan joylar Tariflar sahifasida yozilgan.</li>
         <li>{tf('Hamma tarifda do‘kon o‘z QR kodini chiqaradi: kamida {0} ta (kirish eshigi va kassa) va har stolga bittadan. Oylik tarifda yana kamida {1} ta vizitka. Tayyor fayllar saytda bepul, chop etish do‘kon hisobidan.', QR_MIN, CARDS_MIN)}</li>
         <li>Mahsulot xavfsizligi, ruxsatnoma va soliq majburiyatlari do‘konning zimmasida.</li>

@@ -10,7 +10,7 @@ import { isPinned, pointOn } from '@/lib/joy';
 import { copyText } from '@/lib/copy';
 import { useApp } from '@/lib/app';
 import { supabase, errText } from '@/lib/supabase';
-import { statusOf, roleName, uz, monthlyPlan, monthPrice, planDue, orderNo, orderNoText, COURIER_HOURS, COURIER_TRANSPORT, PAY_LABEL, PAY_STATUS_LABEL, ROLE_LABEL, STATUS_LABEL, WEEKDAYS_SHORT, dateTimeLabel, dayLabel, fmt, isFinalStatus, prettyPhone, svgFallback, tashkentDate, areasLabel, freeLabel, fullDateTime, agoLabel, dateLabel, loginPhone, normalizePhone, phoneEmail, hoursLabel, appCode } from '@/lib/format';
+import { statusOf, roleName, uz, monthlyPlan, monthPrice, payTotal, planDue, trialWaits, orderNo, orderNoText, COURIER_HOURS, COURIER_TRANSPORT, PAY_LABEL, PAY_STATUS_LABEL, ROLE_LABEL, STATUS_LABEL, WEEKDAYS_SHORT, dateTimeLabel, dayLabel, fmt, isFinalStatus, prettyPhone, svgFallback, tashkentDate, areasLabel, freeLabel, fullDateTime, agoLabel, dateLabel, loginPhone, normalizePhone, phoneEmail, hoursLabel, appCode } from '@/lib/format';
 import { useSection } from '@/lib/resume';
 import type { CourierApplication, Order, OrderStatus, Plan, Profile, Role, Settings, Store } from '@/lib/types';
 import { Empty, ErrorBox, Img, Loader, Modal, ModalHead, StatCard } from '../ui';
@@ -178,10 +178,11 @@ function StoreReview({ s, regionName, onClose, onApprove, canEdit }: { s: StoreR
 /** Tasdiqlash / muddat uzaytirish: to'lov qabul qilingach tarif muddati qo'shiladi */
 export function ApproveModal({ s, onClose, onDone }: { s: StoreRow; onClose: () => void; onDone: () => void }) {
   const { toast, plans, profile, refreshProfile } = useApp();
-  const [months, setMonths] = useState(1);
+  const own = plans.find((p: Plan) => p.id === s.plan_id);
+  const [months, setMonths] = useState(own?.months && s.first_used ? own.months : 1);
   const [busy, setBusy] = useState(false);
   const [seen, setSeen] = useState(false); // sinov: Telegramdagi joylashuv, taom, yetkazish, rasm va video ko'rilgan
-  const pl = plans.find((p: Plan) => p.id === s.plan_id);
+  const pl = own;
   // Sinov (bepul yoki to'lovli): raqam oldin ishlatmagan bo'lsa beriladi; ishlatgan bo'lsa — oylik to'lov (server ham tekshiradi)
   const [trial, setTrial] = useState<boolean | null>(pl?.is_trial ? (s.trial_used ? false : null) : false);
   useEffect(() => {
@@ -198,7 +199,7 @@ export function ApproveModal({ s, onClose, onDone }: { s: StoreRow; onClose: () 
       : await supabase.rpc('admin_paid_months', { p_store: s.id, p_months: months });
     setBusy(false);
     if (error) { toast(errText(error), 'error'); return; }
-    toast(free ? tf('{0} — ochildi, {1} kun bepul boshlandi', s.name, pl?.period_days || 7) : trial ? tf('{0} — to‘lov qabul qilindi, {1} kunlik sinov boshlandi', s.name, pl?.period_days || 15) : tf('{0} — to‘lov qabul qilindi, do‘kon ishga tushdi', s.name));
+    toast(free ? tf('{0} — ochildi. {1} kun bepul muddat do‘kon tayyor bo‘lgach boshlanadi', s.name, pl?.period_days || 7) : trial ? tf('{0} — to‘lov qabul qilindi. {1} kunlik sinov do‘kon tayyor bo‘lgach boshlanadi', s.name, pl?.period_days || 15) : tf('{0} — to‘lov qabul qilindi, do‘kon ishga tushdi', s.name));
     if (s.owner_id === profile?.id) refreshProfile(); // admin o'z do'konini ochdi — “Do‘konim” tugmasi darrov chiqadi
     onDone();
   };
@@ -206,13 +207,13 @@ export function ApproveModal({ s, onClose, onDone }: { s: StoreRow; onClose: () 
     <Modal open onClose={onClose}>
       <div className="col g-3">
         <ModalHead title={s.name} sub={appCode(s) + ' • ' + tr(s.status === 'APPROVED' ? 'Tarif muddatini uzaytirish' : free ? 'Bepul sinovni boshlash' : 'To‘lovni qabul qilish va tasdiqlash')} onClose={onClose} />
-        {trial === null ? <Loader kind="inline" /> : trial && !free ? <div className="notice green">{tj('To‘lov: {0}. Muddat tasdiqlagan paytingizdan {1} kun, keyin oylik tarif.', <strong className="tabular">{fmt(price)}</strong>, pl?.period_days)}</div> : free ? <div className="notice green">{tj('{0} To‘lov olinmaydi. Muddat hozir, tasdiqlagan paytingizdan boshlanadi.', <strong>{tj('{0} kun bepul.', pl?.period_days)}</strong>)}</div> : <>
+        {trial === null ? <Loader kind="inline" /> : trial && !free ? <div className="notice green">{tj('To‘lov: {0}. {1} kun do‘kon tayyor bo‘lgach (mahsulot va kuryer bor) boshlanadi, ko‘pi bilan 7 kun kutiladi.', <strong className="tabular">{fmt(price)}</strong>, pl?.period_days)}</div> : free ? <div className="notice green">{tj('{0} To‘lov olinmaydi. Muddat do‘kon tayyor bo‘lgach (mahsulot va kuryer bor) boshlanadi, ko‘pi bilan 7 kun kutiladi.', <strong>{tj('{0} kun bepul.', pl?.period_days)}</strong>)}</div> : <>
           {pl?.is_trial && s.status === 'PENDING' && <div className="notice red">Sinov bu do‘konga berilmaydi: raqami ishlatgan yoki bepul joylar tugagan. Oylik to‘lov bilan ochiladi.</div>}
           <label className="field-label" htmlFor="ap-months">Necha oy to‘landi?</label>
           <select id="ap-months" className="select" value={months} onChange={(e) => setMonths(Number(e.target.value))}>
-            {[1, 2, 3, 6, 12].map((m) => <option key={m} value={m}>{tj('{0} oy', m)}</option>)}
+            {[1, 2, 3, 6, 12].map((m) => <option key={m} value={m}>{tf('{0} oy — {1}', m, fmt(payTotal(s, plans, m)))}</option>)}
           </select>
-          <div style={{ fontSize: 12.5, color: 'var(--muted)' }}>{tj('Tarif: {0} — {1} ({2} × {3})', due?.name, fmt(price * months), months, fmt(price))}</div>
+          <div style={{ fontSize: 12.5, color: 'var(--muted)' }}>{tj('To‘lashi kerak: {0}', <strong className="tabular">{fmt(payTotal(s, plans, months))}</strong>)}{s.trial_used && !s.first_used && s.custom_price == null && due?.first_price != null ? ' • ' + tf('birinchi oy {0}, keyin har oy {1}', fmt(due.first_price), fmt(price)) : ''}</div>
         </>}
         {s.status !== 'APPROVED' && <div className="notice green">Tasdiqlangan zahoti do‘kon ishga tushadi: mijozlarga ko‘rinadi, egasi panelini ochadi.</div>}
         {free && asks && <label className="check-row" style={{ alignItems: 'flex-start' }}><input id="ap-seen" type="checkbox" checked={seen} onChange={(e) => setSeen(e.target.checked)} style={{ marginTop: 3 }} /><span>Telegramda joylashuvi, mahsulotlari, yetkazishi, rasm va videosini ko‘rdim</span></label>}
@@ -450,7 +451,7 @@ export function AdminStores({ canEdit }: { canEdit: boolean }) {
                         {plans.map((p) => <option key={p.id} value={p.id} disabled={p.is_trial && !!s.trial_used && s.plan_id !== p.id}>{p.name}{p.is_trial && s.trial_used ? ' (ishlatilgan)' : ''}</option>)}
                       </select>) : plans.find((p) => p.id === s.plan_id)?.name || s.plan_id}
                       {s.custom_price != null && <div style={{ fontSize: 11, color: 'var(--muted)' }} className="tabular">{tj('{0} / oy • {1} mahsulot', fmt(s.custom_price), s.custom_max_products)}</div>}</div></td>
-                    <td data-l="To‘langan"><span className={'badge ' + (active ? 'badge-green' : 'badge-amber')}>{paid ? dateLabel(paid) : 'yo‘q'}</span></td>
+                    <td data-l="To‘langan"><span className={'badge ' + (active ? 'badge-green' : 'badge-amber')}>{trialWaits(s) ? 'sinov kutyapti' : paid ? dateLabel(paid) : 'yo‘q'}</span></td>
                     {canEdit && (
                       <td className="td-act">
                         <div className="row g-2 wrap">
@@ -673,7 +674,7 @@ export function AdminSettings() {
     if (error) toast(errText(error), 'error'); else toast('Sozlamalar saqlandi (sahifani yangilang)');
   };
   const savePlan = async (p: Plan) => {
-    const { error } = await supabase.from('plans').update({ price: p.price, max_products: p.max_products, max_staff: p.max_staff, description: p.description }).eq('id', p.id);
+    const { error } = await supabase.from('plans').update({ price: p.price, max_products: p.max_products, max_staff: p.max_staff, description: p.description, first_price: p.first_price ?? null }).eq('id', p.id);
     if (error) toast(errText(error), 'error'); else toast(tf('{0} saqlandi', p.name));
   };
   const num = (k: keyof Settings) => (
@@ -706,8 +707,10 @@ export function AdminSettings() {
               <span style={{ fontSize: 12.5, color: 'var(--muted)' }}>Narx va limit har do‘kon uchun alohida: Do‘konlar → Tarif → Individual. Quyidagilar — yangi individual do‘kon uchun boshlang‘ich qiymat.</span>
             ) : (
             <>
-            <label className="field-label">{tj('Narx / {0}{1}', p.period_days ? tf('{0} kun', p.period_days) : 'oy', p.is_trial ? ' (sinov, 1 marta)' : '')}</label>
+            <label className="field-label">{tj('Narx / {0}{1}', p.period_days ? tf('{0} kun', p.period_days) : (p.months ?? 1) > 1 ? tf('{0} oy', p.months) : 'oy', p.is_trial ? ' (sinov, 1 marta)' : '')}</label>
             <MoneyInput label={tf('{0} narxi', p.name)} value={p.price} onChange={(v) => setPlans(plans.map((x, j) => (j === i ? { ...x, price: v ?? 0 } : x)))} />
+            {p.first_price != null && <><label className="field-label">Birinchi oy (sinovdan keyin, 1 marta)</label>
+            <MoneyInput label="Birinchi oy narxi" value={p.first_price} onChange={(v) => setPlans(plans.map((x, j) => (j === i ? { ...x, first_price: v ?? 0 } : x)))} /></>}
             </>
             )}
             <div className="grid-2">
