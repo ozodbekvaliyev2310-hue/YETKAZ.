@@ -8,6 +8,7 @@ import { LANG_SCRIPT } from '@/lib/lang-script';
 import { OrderBell } from '@/components/OrderBell';
 import { HelpNotice } from '@/components/HelpChat';
 import { Resume } from '@/components/Resume';
+import { Yol } from '@/components/Yol';
 import { earlyScript } from '@/lib/early';
 import { TG_SCRIPT } from '@/lib/tg-script';
 import { TgShell } from '@/components/TgShell';
@@ -74,7 +75,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <HelpNotice />
           <Header />
           <main className="main">
-            <div className="container"><RouteFade>{children}</RouteFade></div>
+            <div className="container"><Yol /><RouteFade>{children}</RouteFade></div>
           </main>
           <FloatCart />
           <Footer />

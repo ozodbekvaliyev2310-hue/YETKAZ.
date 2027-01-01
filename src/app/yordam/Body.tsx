@@ -14,6 +14,10 @@ export function Body() {
   return (
     <div className="col g-4 help">
       <h1>Yordam va aloqa</h1>
+      <section className="card help-tg">
+        <div><strong>Qanday ishlashini bilmayapsizmi?</strong><span>Zakaz berish, do‘kon ochish va kuryerlik: har qadam rasmi bilan.</span></div>
+        <Link className="btn btn-primary" href="/qanday/">Ko‘rish</Link>
+      </section>
       <HelpChat />
       <section className="card help-tg">
         <div><strong>Zakaz bo‘yicha savolmi?</strong><span>Zakaz bergan do‘koningizga qo‘ng‘iroq qiling, raqami buyurtma sahifasida.</span></div>

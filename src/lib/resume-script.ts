@@ -3,7 +3,7 @@ export const ALIVE_KEY = 'yetkaz_alive';
 export const HOUR = 36e5;
 export const RESUME_HOURS = 24 * 30; // 30 kun
 /** Faqat bor sahifalarga qaytariladi: noto'g'ri havola (404) bosgan odam keyin har safar o'sha 404 ga tushib qolmasin */
-export const PAGES = 'store|cart|orders|track|pricing|login|panel|seller|courier|admin|profile|yordam|shartlar|maxfiylik|hisobni-ochirish';
+export const PAGES = 'store|cart|orders|track|pricing|login|panel|seller|courier|admin|profile|yordam|qanday|shartlar|maxfiylik|hisobni-ochirish';
 
 /** Bosh manzil yozilganda faqat ish panellari o'zi ochiladi; mijozga doim bosh sahifa (egasi tanlagan, 29-dekabr) */
 export const PANELS = 'panel|seller|courier|admin';

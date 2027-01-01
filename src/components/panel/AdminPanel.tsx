@@ -467,7 +467,7 @@ export function AdminStores({ canEdit }: { canEdit: boolean }) {
                       <div className="adm-dates">{s.created_at ? tf('Ariza: {0}', fullDateTime(s.created_at)) : ''}{s.approved_at ? tf(' • Tasdiqlangan: {0}', fullDateTime(s.approved_at)) : ''}</div></td>
                     <td data-l="Egasi"><div>{s.owner?.full_name}<div style={{ fontSize: 11, color: 'var(--muted)' }}>{ownerPhone(s)}{ownerPhone(s) !== prettyPhone(s.phone) ? tf(' • do‘kon: {0}', prettyPhone(s.phone)) : ''}</div></div></td>
                     <td data-l="Tarif"><div>{canEdit ? (
-                      <select className="select" style={{ height: 32, width: 'auto' }} value={s.plan_id} onChange={(e) => changePlan(s, e.target.value)}>
+                      <select className="select" aria-label="Tarif" style={{ height: 32, width: 'auto' }} value={s.plan_id} onChange={(e) => changePlan(s, e.target.value)}>
                         {plans.map((p) => <option key={p.id} value={p.id} disabled={p.is_trial && entryUsed(s) && s.plan_id !== p.id}>{p.name}{p.is_trial && entryUsed(s) ? ' (ishlatilgan)' : ''}</option>)}
                       </select>) : plans.find((p) => p.id === s.plan_id)?.name || s.plan_id}
                       {s.custom_price != null && <div style={{ fontSize: 11, color: 'var(--muted)' }} className="tabular">{tj('{0} / oy • {1} mahsulot', fmt(s.custom_price), s.custom_max_products)}</div>}</div></td>
@@ -638,10 +638,10 @@ export function AdminUsers() {
         <span style={{ fontSize: 12, color: 'var(--muted)' }}>Foydalanuvchi avval saytda ro‘yxatdan o‘tgan bo‘lishi kerak. Do‘kon egasiga panel do‘kon tasdiqlanganda o‘zi ochiladi.</span>
         <div className="form-row">
           <PhoneInput id="us-phone" label="Telefon raqami" value={phone} onChange={setPhone} />
-          <select className="select" value={role} onChange={(e) => setRole(e.target.value as Role)}>
+          <select className="select" aria-label="Rol" value={role} onChange={(e) => setRole(e.target.value as Role)}>
             {(['courier', 'pro_admin', 'super_admin', 'customer'] as Role[]).map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}
           </select>
-          <select className="select" value={region} onChange={(e) => setRegion(e.target.value)} disabled={role !== 'courier'}>
+          <select className="select" aria-label="Viloyat" value={region} onChange={(e) => setRegion(e.target.value)} disabled={role !== 'courier'}>
             {regions.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
           </select>
           <button type="button" className="btn btn-primary" onClick={save}>Saqlash</button>

@@ -1084,3 +1084,9 @@ Ariza yuborilgach (`/pricing/` va `/panel/`) “Ilovani o‘rnating: yopiq bo‘
 - Do'kon sharti: QR, vizitka va do'kon havolasi Instagram hamda Telegram kanalida (`qr_done` ichida `havola`).
 - Jonli bazaga tartib: 084 → sayt → 085 (eski ochiq oynalar buzilmasin).
 - Sinov: sb/t84.py, sb/ui84.py.
+
+## 110. Kirgan odamga o'rgatish (086, 1-yanvar 2027)
+- `WhoAre` (bosh sahifa): kimligini tanlaydi. Birinchi kirganda tepada, keyin pastda. `/qanday/?kim=mijoz|dokon|kuryer`: rasmli qadamlar.
+- Rasmlar `public/qanday/<uz|kir|ru>/`: ekran o'zgarsa `sb/sur.py` qayta oladi (reset1.sh dan keyin).
+- `Yol` (layout): birinchi zakazgacha har sahifada navbatdagi qadam va bosiladigan tugma ajratiladi. Holati `yetkaz_yol3_mijoz` (on/off). Yopsa yoki zakaz bersa qaytmaydi; xodimga chiqmaydi.
+- To'liq kezish sinovi: sb/kezchi.py (5 rol, 3 til, 4 o'lcham, WCAG).

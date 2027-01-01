@@ -34,7 +34,7 @@ export function AddressFields({ regionId, district, mfy, onChange, stacked, show
   const regionSel = (
     <div>
       <label className="field-label">Viloyat</label>
-      <select className="select" value={regionId} onChange={(e) => {
+      <select className="select" aria-label="Viloyat" value={regionId} onChange={(e) => {
         const d = districts.find((x) => x.region_id === e.target.value);
         onChange({ regionId: e.target.value, district: d?.name || '', mfy: '', lat: d?.lat, lng: d?.lng });
       }}>
@@ -45,7 +45,7 @@ export function AddressFields({ regionId, district, mfy, onChange, stacked, show
   const districtSel = (
     <div>
       <label className="field-label">Tuman / shahar</label>
-      <select className="select" value={dist ? district : ''} onChange={(e) => {
+      <select className="select" aria-label="Tuman yoki shahar" value={dist ? district : ''} onChange={(e) => {
         const d = regDistricts.find((x) => x.name === e.target.value);
         onChange({ regionId, district: e.target.value, mfy: '', lat: d?.lat, lng: d?.lng });
       }}>

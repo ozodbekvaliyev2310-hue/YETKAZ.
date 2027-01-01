@@ -19,6 +19,8 @@ import { LoadMore } from '@/components/Net';
 import { WindowList } from '@/components/WindowList';
 import { AreaAsk } from '@/components/AreaAsk';
 import { CourierJoin } from '@/components/CourierJoin';
+import { WhoAre } from '@/components/WhoAre';
+import { kim, yol } from '@/lib/yol';
 import { IconSearch, TIcon } from '@/components/Icons';
 
 type Sort = 'near' | 'rating' | 'popular' | 'open';
@@ -37,7 +39,7 @@ function readKept(): { key: string; at: number; data: HomeData } | null {
 }
 
 export default function HomePage() {
-  const { plans, settings, location, locSaved, search, setSearch, setLocOpen, favorites, favOnly, setFavOnly } = useApp();
+  const { plans, settings, location, locSaved, search, setSearch, setLocOpen, favorites, favOnly, setFavOnly, savedOrders, profile } = useApp();
   const [first] = useState(() => (memo && Date.now() - memo.at < MEMO_MS ? memo : null));
   const [sort, setSort] = useState<Sort>(first?.sort || 'near');
   // Sayt qayta ochilganda saralash joyida turadi. Eski qidiruv so'zi qaytmaydi (075): u til tugmasini yashirib, hamma do'konni to'sib qo'yardi
@@ -172,6 +174,9 @@ export default function HomePage() {
   const stores = data?.items || [];
   const total = data?.total || 0;
   const trial = freeTrial(plans), paid = paidTrial(plans);
+  // 086: birinchi kirgan odamga tepada, keyin pastda turadi
+  const [fresh, setFresh] = useState(false);
+  useEffect(() => { const f = () => setFresh(!savedOrders.length && !kim.get() && !yol.get() && !profile); f(); window.addEventListener(yol.event, f); return () => window.removeEventListener(yol.event, f); }, [savedOrders.length, profile]);
   const anyStore = (data?.cats || []).length > 0;
 
   return (
@@ -188,6 +193,8 @@ export default function HomePage() {
           <button type="button" className="chip active" onClick={() => setFavOnly(false)} aria-pressed="true">{tj('{0}Sevimlilar{1}', <TIcon name="heart" size={16} sw={2} />, <span aria-hidden="true">×</span>)}</button>
         </div>
       )}
+
+      {fresh && !q && !favOnly && <WhoAre />}
 
       {/* Do'konlar */}
       {locSaved === false && <AreaAsk />}
@@ -243,14 +250,7 @@ export default function HomePage() {
       {/* Birinchi marta kirgan odam uchun: qanday ishlashi va do‘kon egasiga taklif */}
       {(has || locSaved === false) && !q && !favOnly && stores.length >= total && (
         <>
-          <section className="col g-3" aria-label="Qanday ishlaydi">
-            <h2 className="how-h">Qanday ishlaydi</h2>
-            <ol className="card how">
-              <li><span><TIcon name="building-store" size={22} sw={2} /></span><div><strong>Do‘konni tanlang</strong><small>Mahsulotlarni savatga qo‘shing</small></div></li>
-              <li><span><TIcon name="map-pin" size={22} sw={2} /></span><div><strong>Manzilingizni yozing</strong><small>Ro‘yxatdan o‘tish shart emas</small></div></li>
-              <li><span><TIcon name="motorbike" size={22} sw={2} /></span><div><strong>Eshigingizda kutib oling</strong><small>Naqd to‘lasangiz ham bo‘ladi</small></div></li>
-            </ol>
-          </section>
+          {!fresh && <WhoAre />}
           <section className="card partner">
             <div><strong>Do‘kon yoki oshxonangiz bormi?</strong><span>{trial && settings.trial_left !== 0 ? tf('Mahsulotlaringizni qo‘ying va buyurtma oling: {0} kun bepul.', trial.period_days) : paid ? tf('Mahsulotlaringizni qo‘ying va buyurtma oling: {0} kunlik tarif — {1}.', paid.period_days, fmt(paid.price)) : 'Mahsulotlaringizni qo‘ying va onlayn buyurtma oling.'}</span></div>
             <Link href="/pricing/" className="btn btn-primary">Do‘konimni qo‘shish</Link>
