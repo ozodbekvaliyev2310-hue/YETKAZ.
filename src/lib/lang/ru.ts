@@ -1740,6 +1740,8 @@ const d: Record<string, string> = {
  "Avval to‘lovni tekshiring: summa, vaqt va karta raqami": "Сначала проверьте оплату: сумма, время и номер карты",
  "Sotuvchi va kuryer qo‘shish": "Добавить продавца и курьера",
  "Kod bilan topshirish": "Вручение по коду",
+ "Bu internetdan do‘konga ko‘p zakaz berildi, ular hali tasdiqlanmagan. Birozdan keyin urinib ko‘ring yoki do‘konga qo‘ng‘iroq qiling": "С этого интернета в магазин уже отправлено много заказов, они ещё не подтверждены. Попробуйте чуть позже или позвоните в магазин",
+ "Bu chek allaqachon ishlatilgan. Yangi to‘lov chekini yuboring": "Этот чек уже использован. Отправьте чек нового платежа",
  "Hozir xizmat haqi olinmaydi: mahsulot va yetkazish narxini to‘laysiz.": "Сейчас сервисного сбора нет: вы платите только за товары и доставку.",
  "{0}, {1}-rasm": "{0}, фото {1}",
  "Oldingi rasm": "Предыдущее фото",

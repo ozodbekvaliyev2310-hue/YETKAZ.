@@ -1063,3 +1063,10 @@ Ariza yuborilgach (`/pricing/` va `/panel/`) “Ilovani o‘rnating: yopiq bo‘
 - 2 daqiqa: o'sha internetdan 2 tagacha raqami farqli telefon yoki o'sha manzil ham kutadi (`orders_gap`, `phone_near`).
 - Ikki bepul do'kon bir vaqtda tasdiqlansa navbat bilan o'tadi.
 - Sinov: sb/audit.py (reset1.sh dan keyin), ekran: sb/audit_ui.py.
+
+## 108. Audit, 2-bosqich (083, 1-yanvar 2027)
+- Tasdiqlangan yoki kutilayotgan chek rasmini egasi o'chira olmaydi (`doc_in_use`). Bir hisobdan 60 ta hujjat, bir do'kondan 4000 ta rasm (`docs_room`, `store_image_room`).
+- Bitta internetdan bitta do'konga ko'pi bilan 8 ta tasdiqlanmagan yangi raqam zakazi (`order_flood_guard`); zakazi yetkazilgan tanish telefonga bu chek yo'q.
+- Bepul tarifda o'xshash manzil ham bitta joy (`near_place`): "Navoiy 1", "Navoi 1", "1A", "Alisher Navoiy 1". Boshqa uy raqami o'tadi.
+- Referal: ikki egasi bitta Telegramga ulangan bo'lsa hisoblanmaydi (`same_shop`).
+- Sinov: sb/audit.py (25 sinov + qo'shimcha hujumlar).

@@ -1740,6 +1740,8 @@ const d: Record<string, string> = {
  "Avval to‘lovni tekshiring: summa, vaqt va karta raqami": "Аввал тўловни текширинг: сумма, вақт ва карта рақами",
  "Sotuvchi va kuryer qo‘shish": "Сотувчи ва курьер қўшиш",
  "Kod bilan topshirish": "Код билан топшириш",
+ "Bu internetdan do‘konga ko‘p zakaz berildi, ular hali tasdiqlanmagan. Birozdan keyin urinib ko‘ring yoki do‘konga qo‘ng‘iroq qiling": "Бу интернетдан дўконга кўп заказ берилди, улар ҳали тасдиқланмаган. Бироздан кейин уриниб кўринг ёки дўконга қўнғироқ қилинг",
+ "Bu chek allaqachon ishlatilgan. Yangi to‘lov chekini yuboring": "Бу чек аллақачон ишлатилган. Янги тўлов чекини юборинг",
  "Hozir xizmat haqi olinmaydi: mahsulot va yetkazish narxini to‘laysiz.": "Ҳозир хизмат ҳақи олинмайди: маҳсулот ва етказиш нархини тўлайсиз.",
  "{0}, {1}-rasm": "{0}, {1}-расм",
  "Oldingi rasm": "Олдинги расм",
