@@ -22,11 +22,11 @@ export function splitHouse(address: string): House {
 }
 
 /** Bo'sh satr — hammasi joyida */
-export function addressProblem(address: string, landmark: string): string {
+export function addressProblem(address: string, landmark: string, /** 087: lokatsiya yoqilgan do'konda mo'ljal majburiy emas */ free = false): string {
   const h = splitHouse(address);
   if (h.street.length < 3 || !/[A-Za-zА-Яа-яЎўҚқҒғҲҳ]{2}/.test(h.street)) return 'Ko‘cha nomini yozing';
   if (!h.noHouse && (!HOUSE.test(h.house) || !/[1-9]/.test(h.house))) return 'Uy raqamini yozing. Masalan: 12 yoki 12A';
-  if (h.noHouse && landmark.trim().length < MIN_LANDMARK) return 'Uy raqami yo‘q bo‘lsa, mo‘ljalni yozing. Masalan: 5-maktab orqasida';
+  if (!free && h.noHouse && landmark.trim().length < MIN_LANDMARK) return 'Uy raqami yo‘q bo‘lsa, mo‘ljalni yozing. Masalan: 5-maktab orqasida';
   return '';
 }
 

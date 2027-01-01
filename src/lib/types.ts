@@ -54,6 +54,8 @@ export interface Settings {
   service_fee_enabled: boolean;
   service_fee_amount: number;
   order_gap_seconds?: number;
+  /** 087: Yandex JavaScript API kaliti (ochiq, sayt nomi bilan cheklangan) */
+  yandex_key?: string | null;
   /** 041: bepul sinov joylari soni; trial_left — hozir qolgani (app_boot beradi) */
   trial_slots?: number;
   trial_left?: number;
@@ -71,6 +73,8 @@ export interface DeliveryArea { district_id: number; fee: number | null; mfys?: 
 export type StoreLayout = 'A' | 'B';
 
 export interface Store {
+  /** 087: mijozga xarita chiqadi (admin yoqadi) */
+  geo_enabled?: boolean;
   id: string;
   /** 015: ariza raqami, chiroyli 4 xonali son */
   app_no?: number | null;
@@ -241,6 +245,8 @@ export interface Order {
   customer_phone: string | null;
   /** 084: kuryer do'konga yo'lga chiqdi; mijoz yuborgan chek rasmi */
   go_at?: string | null;
+  /** 087: mijoz nuqtasi: order_points() yoki track_order() dan, faqat zakaz faol paytda */
+  point?: Pin | null;
   check_path?: string | null;
   courier_name: string | null;
   courier_phone: string | null;
@@ -303,7 +309,10 @@ export interface UserLocation {
   address: string;
   landmark: string;
   accuracy: number | null;
+  /** 087: mijoz xaritada o'zi qo'ygan nuqta (faqat lokatsiya yoqilgan do'konga yuboriladi) */
+  pin?: Pin | null;
 }
+export interface Pin { lat: number; lng: number }
 
 /** Kuryerlikka ariza (faqat super admin ko'radi) */
 export interface CourierApplication {

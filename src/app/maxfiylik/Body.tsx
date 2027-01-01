@@ -16,7 +16,7 @@ export function Body() {
         <li>{tj('{0} ism, xabar matni va xohlasangiz telefon. Faqat siz va YETKAZGO administratori ko‘radi.', <strong>YETKAZGO’ga yozganlar:</strong>)}</li>
         <li>{tj('{0} faqat o‘zingiz ulasangiz — bildirishnoma yuborish uchun Telegram raqamli belgisi (ID).', <strong>Telegram:</strong>)}</li>
       </ul>
-      <p>Joylashuvingiz (GPS) faqat “Turgan joyimni aniqlash”ni bosganingizda bir marta olinadi. Bu nuqtani buyurtma bergan do‘koningiz, kuryer va YETKAZGO administratori ko‘radi. Xarita va ko‘cha nomi uchun nuqta OpenStreetMap xizmatiga ismsiz yuboriladi. Email so‘ramaymiz, reklama kuzatuvchilari ishlatmaymiz.</p>
+      <p>Joylashuvingiz (GPS) faqat “Joylashuvimni aniqlash”ni bosganingizda bir marta olinadi. Uyingizga qo‘ygan nuqtani buyurtma yetkazilguncha do‘kon va kuryer ko‘radi, keyin faqat YETKAZGO administratori. Xarita Yandex xizmatidan ochiladi, unga ismingiz va raqamingiz yuborilmaydi. Do‘kon egasi do‘koni joyini aniqlasa, nuqta ko‘cha nomi uchun OpenStreetMap xizmatiga ismsiz yuboriladi. Email so‘ramaymiz, reklama kuzatuvchilari ishlatmaymiz.</p>
       <h2>Nima uchun ishlatamiz</h2>
       <ul>
         <li>Buyurtmani do‘konga yetkazish va sizga olib borish uchun.</li>

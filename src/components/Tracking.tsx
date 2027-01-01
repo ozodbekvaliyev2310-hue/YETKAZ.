@@ -19,9 +19,9 @@ import { ReorderButton } from './Reorder';
 export interface CourierLoc { lat: number; lng: number; updated_at: string }
 
 /** track_order() RPC javobini Order ko'rinishiga keltirish */
-export function fromTrack(r: { order: Order; items: Order['order_items']; events: Order['order_events']; courier: CourierLoc | null; payout?: Order['payout']; store_phone?: string | null; code?: string | null; view?: boolean; need_call?: boolean; told?: boolean } | null) {
+export function fromTrack(r: { order: Order; items: Order['order_items']; events: Order['order_events']; courier: CourierLoc | null; payout?: Order['payout']; store_phone?: string | null; code?: string | null; view?: boolean; point?: Order['point']; need_call?: boolean; told?: boolean } | null) {
   if (!r || !r.order) return null;
-  return { order: { ...r.order, order_items: r.items || [], order_events: r.events || [], payout: r.payout || null, store_phone: r.store_phone || null, code: r.code || null, view: !!r.view, need_call: !!r.need_call, told: !!r.told } as Order, courier: r.courier || null };
+  return { order: { ...r.order, order_items: r.items || [], order_events: r.events || [], payout: r.payout || null, store_phone: r.store_phone || null, code: r.code || null, view: !!r.view, point: r.point || null, need_call: !!r.need_call, told: !!r.told } as Order, courier: r.courier || null };
 }
 
 /** Do‘kon kartasiga o'tkazma: karta faqat shu buyurtma egasiga ko'rinadi */
@@ -145,7 +145,7 @@ export function TrackingCard({ o, onChange }: { o: Order; courierLoc?: CourierLo
   const { districts } = useApp();
   const final = o.status === 'BEKOR' || o.status === 'RAD_ETILDI';
   const [plat, plng] = o.pickup ? [o.store_lat, o.store_lng] : [o.cust_lat, o.cust_lng];
-  const pin: [number, number] | null = isPinned(plat, plng, districts.find((d) => d.region_id === o.region_id && d.name === o.district)) ? [plat, plng] : null;
+  const pin: [number, number] | null = !o.pickup && o.point ? [o.point.lat, o.point.lng] : isPinned(plat, plng, districts.find((d) => d.region_id === o.region_id && d.name === o.district)) ? [plat, plng] : null;
   const t = trackState(o.status, o.courier_name, o.pickup, o.reject_reason, !!o.ready_at, o.need_call);
   const isLate = stuckMinutes(o) > 0 && !o.ready_at;
   // tepada qo'ng'iroq tugmasi turgan bo'lsa pastda takrorlanmaydi

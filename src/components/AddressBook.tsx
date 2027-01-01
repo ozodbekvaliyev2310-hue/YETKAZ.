@@ -10,7 +10,7 @@ import { TIcon } from './Icons';
 const iconOf = (label: string) => (label === 'Uy' ? 'home' : label === 'Ish' ? 'briefcase' : 'map-pin');
 const same = (a: SavedAddress, l: UserLocation) => a.region_id === l.regionId && a.district === l.city && a.mfy === (l.mfy || '').trim()
   && a.address === l.address.trim() && a.landmark === l.landmark.trim()
-  && (l.accuracy ? Math.abs((a.lat ?? 0) - l.lat) < 1e-6 && Math.abs((a.lng ?? 0) - l.lng) < 1e-6 : !a.lat);
+  && (l.pin ? Math.abs((a.lat ?? 0) - l.pin.lat) < 1e-6 && Math.abs((a.lng ?? 0) - l.pin.lng) < 1e-6 : !a.lat);
 
 /** Saqlangan manzillar — bosilsa manzil darhol to'ladi */
 export function SavedPick({ value, onPick }: { value: UserLocation; onPick: (l: UserLocation) => void }) {
@@ -18,7 +18,7 @@ export function SavedPick({ value, onPick }: { value: UserLocation; onPick: (l: 
   if (!addresses.length) return null;
   const pick = (a: SavedAddress) => {
     const d = districts.find((x) => x.region_id === a.region_id && x.name === a.district);
-    onPick({ regionId: a.region_id, city: a.district, mfy: a.mfy, address: a.address, landmark: a.landmark, lat: a.lat ?? d?.lat ?? value.lat, lng: a.lng ?? d?.lng ?? value.lng, accuracy: a.lat && a.lng ? 1 : null });
+    onPick({ regionId: a.region_id, city: a.district, mfy: a.mfy, address: a.address, landmark: a.landmark, lat: d?.lat ?? value.lat, lng: d?.lng ?? value.lng, accuracy: null, pin: a.lat && a.lng ? { lat: a.lat, lng: a.lng } : null });
   };
   return (
     <div className="ab-list" role="group" aria-label="Saqlangan manzillar">
@@ -49,7 +49,7 @@ export function SaveAs({ value }: { value: UserLocation }) {
     const l = label.trim().slice(0, 20);
     if (!l || busy) return;
     setBusy(true);
-    const ok = await saveAddress({ label: l, region_id: value.regionId, district: value.city, mfy: (value.mfy || '').trim(), address: value.address.trim(), landmark: value.landmark.trim(), lat: value.accuracy ? value.lat : null, lng: value.accuracy ? value.lng : null });
+    const ok = await saveAddress({ label: l, region_id: value.regionId, district: value.city, mfy: (value.mfy || '').trim(), address: value.address.trim(), landmark: value.landmark.trim(), lat: value.pin?.lat ?? null, lng: value.pin?.lng ?? null });
     setBusy(false);
     if (ok) setOther(null);
   };

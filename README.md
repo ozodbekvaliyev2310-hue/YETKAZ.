@@ -1090,3 +1090,12 @@ Ariza yuborilgach (`/pricing/` va `/panel/`) “Ilovani o‘rnating: yopiq bo‘
 - Rasmlar `public/qanday/<uz|kir|ru>/`: ekran o'zgarsa `sb/sur.py` qayta oladi (reset1.sh dan keyin).
 - `Yol` (layout): birinchi zakazgacha har sahifada navbatdagi qadam va bosiladigan tugma ajratiladi. Holati `yetkaz_yol3_mijoz` (on/off). Yopsa yoki zakaz bersa qaytmaydi; xodimga chiqmaydi.
 - To'liq kezish sinovi: sb/kezchi.py (5 rol, 3 til, 4 o'lcham, WCAG).
+
+## 111. Mijoz joylashuvi xaritada (087, 1-yanvar 2027)
+- Do'konma-do'kon: `stores.geo_enabled` (standart o'chirilgan). Faqat super admin yoqadi: Admin → Do'konlar → "Lokatsiya" (`admin_set_geo`). Oynada xarita ochilmasa, yoqib bo'lmaydi.
+- Kalit: `settings.yandex_key` — JavaScript API kaliti, brauzerda ochiq turadi, shuning uchun Yandex kabinetida HTTP Referer `yetkazgo.com` bilan cheklanadi. Admin o'sha oynada bir marta yozadi.
+- `GeoBox` → `YaMap` → `lib/yandex.ts`: faqat Map, Placemark va zoom yuklanadi. Geocoder ishlatilmaydi. Skript mijoz tugmani bosib, joyi topilgandan keyin (yoki oldingi nuqtasi bor bo'lsa) yuklanadi; 15 soniyada ochilmasa manzil qo'lda yoziladi.
+- Nuqta: `orders.point_lat/point_lng` (bo'sh bo'lishi mumkin). `orders_a_point_trg` faqat yoqilgan do'konda yozadi; `cust_lat/cust_lng` doim tuman markazi. To'g'ridan hech kim o'qiy olmaydi: `order_points()` zakaz faol paytda do'kon va kuryerga, `track_order().point` mijozning o'ziga. Yetkazilgach faqat admin.
+- Telegram xabarida nuqta havolasi yo'q: xabar o'chmaydi, nuqta esa yetkazilgach yopilishi kerak. Kuryer panelda "Xaritada ochish" (`PointLink`) bilan ochadi.
+- Savat va manzil oynasidagi eski OpenStreetMap xaritasi olib tashlandi; do'kon egasi do'koni joyini belgilaydigan `PinBox` qoldi.
+- Sinov: sb/t87.py (reset1.sh dan keyin).

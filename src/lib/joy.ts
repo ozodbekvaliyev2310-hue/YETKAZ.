@@ -6,7 +6,6 @@
  */
 import type { District } from './types';
 import { lotin } from './search';
-import { joinHouse, MIN_LANDMARK, splitHouse } from './address';
 
 type Row = [string, string, number[][], 0 | 1]; // viloyat, tuman, halqalar [lat*1000, lng*1000, ...], 1 — chegarasi aniq (OSM)
 let rows: Promise<Row[]> | null = null;
@@ -90,11 +89,3 @@ const near = (a: number, b: number) => Math.abs(a - b) < 0.00001;
 export const routeTo = (lat: number, lng: number) => 'https://yandex.uz/maps/?rtext=~' + lat.toFixed(6) + ',' + lng.toFixed(6) + '&rtt=auto';
 /** Xaritada nuqtaning o'zi */
 export const pointOn = (lat: number, lng: number) => 'https://yandex.uz/maps/?pt=' + lng.toFixed(6) + ',' + lat.toFixed(6) + '&z=17&l=map';
-
-/** Nuqta belgilangan: yozilmagan joylar o'zi to'ladi, kuryer baribir aniq nuqtaga boradi */
-export function fillPinned<T extends { address: string; landmark: string; mfy?: string }>(l: T): T {
-  const h = splitHouse(l.address);
-  if (h.street.length < 3) h.street = 'Ko‘chasi yozilmagan';
-  if (!h.house) h.noHouse = true;
-  return { ...l, mfy: (l.mfy || '').trim().length < 2 ? 'Xaritadagi nuqta' : l.mfy, address: joinHouse(h), landmark: h.noHouse && l.landmark.trim().length < MIN_LANDMARK ? [l.landmark.trim(), 'Kuryer xaritadagi nuqtaga boradi'].filter(Boolean).join('. ') : l.landmark };
-}

@@ -14,9 +14,7 @@ import { useApp } from '@/lib/app';
 import { supabase, errText } from '@/lib/supabase';
 import { fmt, normalizePhone, phoneEmail } from '@/lib/format';
 import type { UserLocation } from '@/lib/types';
-import { fillPinned } from '@/lib/joy';
 import { MfyPicker } from './MfyPicker';
-import { PinBox } from './PinBox';
 import { SaveAs, SavedPick } from './AddressBook';
 import { IconArrow, IconCalendar, IconCart, IconGrid, IconHome, IconPin, IconSearch, IconUser, TIcon } from './Icons';
 import { BrandMark, BrandWord } from './Brand';
@@ -325,11 +323,13 @@ export function LocationModal() {
 
   const save = () => {
     if (!dist) { toast('Tuman yoki shaharni tanlang', 'error'); return; }
-    const l = draft.accuracy ? fillPinned(draft) : draft; // nuqta belgilangan bo'lsa, yozilmagan joylar o'zi to'ladi
+    const l = draft;
     if ((l.mfy || '').trim().length < 2) { toast('Mahallani (MFY) tanlang', 'error'); return; }
     const ap = addressProblem(l.address, l.landmark); if (ap) { toast(ap, 'error'); return; }
     // Nuqta belgilanmagan bo'lsa koordinata — tuman markazi (narx va do‘kon ro'yxati tuman/mahalla bo'yicha hisoblanadi)
-    setLocation(l.accuracy ? l : { ...l, lat: dist.lat, lng: dist.lng });
+    // 087: xarita faqat lokatsiya yoqilgan do'kon savatida; manzil almashsa eski nuqta qolmaydi
+    const moved = l.city !== location.city || l.mfy !== location.mfy || l.address !== location.address;
+    setLocation({ ...l, lat: dist.lat, lng: dist.lng, accuracy: null, pin: moved && l.pin === location.pin ? null : l.pin });
     setLocOpen(false);
     toast(tf('Manzil saqlandi: {0}', draft.city));
   };
@@ -341,9 +341,6 @@ export function LocationModal() {
       <div className="col g-4">
         <ModalHead title="Yetkazish manzili" sub="Viloyat, tuman va mahallangizni tanlang — do‘konlar va yetkazish narxi shunga qarab chiqadi" onClose={() => setLocOpen(false)} />
         <SavedPick value={draft} onPick={setDraft} />
-        <PinBox pinned={!!draft.accuracy} value={{ regionId: draft.regionId, district: draft.city, mfy: draft.mfy || '', address: draft.address, landmark: draft.landmark, lat: draft.lat, lng: draft.lng, accuracy: draft.accuracy }}
-          onPin={({ district, ...p }) => setDraft({ ...draft, ...p, city: district })}
-          onClear={() => { const d = districts.find((x) => x.region_id === draft.regionId && x.name === draft.city); setDraft({ ...draft, lat: d?.lat ?? draft.lat, lng: d?.lng ?? draft.lng, accuracy: null }); }} />
         <div className="grid-2" style={{ gap: 10 }}>
           <div>
             <label className="field-label" htmlFor="lm-region">Viloyat</label>

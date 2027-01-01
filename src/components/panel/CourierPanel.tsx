@@ -10,7 +10,7 @@ import { orderNo, PAY_STATUS_LABEL, dueAt, isPaid, payChecking, tashkentHHMM, ST
 import type { Order, OrderStatus, Profile, Store } from '@/lib/types';
 import { Empty, ErrorBox, Loader, Modal, ModalHead } from '../ui';
 import { TIcon } from '../Icons';
-import { RouteLink } from '../RouteLink';
+import { PointLink, RouteLink } from '../RouteLink';
 import { AlertSetup } from './AlertSetup';
 import { PanelTour } from './PanelTour';
 import { NotifyToggle } from './NotifyToggle';
@@ -28,7 +28,7 @@ import { ORDER_DONE, SoundButton } from '../OrderBell';
 /** 084: bitta kuryerda ko'pi bilan shuncha faol zakaz (bazada courier_load() tekshiradi) */
 const MAX_OPEN = 3;
 export type CourierTab = 'free' | 'mine' | 'history';
-type StoreInfo = Pick<Store, 'id' | 'name' | 'region_id' | 'district' | 'mfy' | 'address' | 'phone' | 'landmark' | 'storefront_url' | 'lat' | 'lng'>;
+type StoreInfo = Pick<Store, 'id' | 'name' | 'region_id' | 'district' | 'mfy' | 'address' | 'phone' | 'landmark' | 'storefront_url' | 'lat' | 'lng' | 'geo_enabled'>;
 
 export function CourierPanel({ me, tab, setTab, onCounts }: { me: Profile; tab: CourierTab; setTab: (t: CourierTab) => void; onCounts: (free: number, mine: number) => void }) {
   const { toast, regions, ask } = useApp();
@@ -63,7 +63,7 @@ export function CourierPanel({ me, tab, setTab, onCounts }: { me: Profile; tab: 
     setFree(f); setMine(m); if (!c.error) setHistory((c.data as unknown as Order[]) || []);
     const ids = Array.from(new Set([...f, ...m].map((o) => o.store_id)));
     if (ids.length) {
-      const { data, error } = await supabase.from('stores').select('id,name,region_id,district,mfy,address,phone,landmark,storefront_url,lat,lng').in('id', ids);
+      const { data, error } = await supabase.from('stores').select('id,name,region_id,district,mfy,address,phone,landmark,storefront_url,lat,lng,geo_enabled').in('id', ids);
       if (error) return; // internet uzildi: ekrandagi do‘kon manzili va telefoni o'chib ketmaydi
       const map: Record<string, StoreInfo> = {};
       (data as StoreInfo[] | null)?.forEach((s) => { map[s.id] = s; });
@@ -198,7 +198,7 @@ export function CourierPanel({ me, tab, setTab, onCounts }: { me: Profile; tab: 
               {o.comment && <span className="kr-land">{tj('Izoh: {0}', o.comment)}</span>}
               <div className="kr-acts">
                 {o.customer_phone && <a className="btn btn-soft btn-xs" href={'tel:' + o.customer_phone}><TIcon name="phone" size={14} sw={2} />{prettyPhone(o.customer_phone)}</a>}
-                <RouteLink lat={o.cust_lat} lng={o.cust_lng} region={o.region_id} district={o.district} mfy={o.mfy} address={o.address} />
+                {o.point ? <PointLink point={o.point} /> : !st?.geo_enabled && <RouteLink lat={o.cust_lat} lng={o.cust_lng} region={o.region_id} district={o.district} mfy={o.mfy} address={o.address} />}
               </div>
             </div>
           </div>

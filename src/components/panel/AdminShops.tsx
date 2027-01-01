@@ -13,6 +13,7 @@ import type { Profile, Store } from '@/lib/types';
 import { Empty, Img, Loader } from '../ui';
 import { TIcon } from '../Icons';
 import { ApproveModal, newChecks } from './AdminPanel';
+import { GeoModal } from './GeoModal';
 import { ShopSetup } from './ShopSetup';
 
 type Row = Store & { owner: Pick<Profile, 'email' | 'full_name' | 'phone'> | null };
@@ -31,6 +32,7 @@ export function AdminShops() {
   const [busy, setBusy] = useState('');
   const [act, setAct] = useState<Row | null>(null);
   const [setup, setSetup] = useState<Row | null>(null);
+  const [geo, setGeo] = useState<Row | null>(null);
   const [limit, setLimit] = useState(30);
   const [cheks, setCheks] = useState<Record<string, number>>({});
 
@@ -101,6 +103,7 @@ export function AdminShops() {
               {(() => { const d = planDue({ ...s, status: 'APPROVED' }, plans); return d.amount !== null ? <span>{tj('Keyingi to‘lov: {0}', <strong className="tabular">{fmt(d.amount)} ({d.name})</strong>)}</span> : null; })()}
               <span>{tj('15 kunlik ishlatilgan: {0}', <strong>{s.used15 ? 'ha' : 'yo‘q'}</strong>)}</span>
               {!ice && <span>{tj('QR shartlari: {0}', <strong>{([['joy', 'eshik va kassa'], ['stol', 'stollar'], ['vizitka', 'vizitka'], ['havola', 'Instagram va Telegram']] as const).map(([k, l]) => ((s.qr_done || []).includes(k) ? '✓ ' : '✕ ') + tr(l)).join(' • ')}</strong>)}</span>}
+              {!ice && <span>{tj('Lokatsiya: {0}', <strong>{s.geo_enabled ? 'yoqilgan' : 'o‘chirilgan'}</strong>)}</span>}
               {cheks[s.id] && <span>{tj('Chek keldi: {0}', <strong className="tabular">{fmt(cheks[s.id])}</strong>)}</span>}
               {sent[s.id] && <span>{tj('Oxirgi eslatma: {0}', agoLabel(sent[s.id]))}</span>}
             </div>
@@ -112,6 +115,7 @@ export function AdminShops() {
               {s.status === 'APPROVED' && <button type="button" className="btn btn-outline" disabled={busy === s.id} onClick={() => remind(s)}><TIcon name="bell" size={17} sw={2} />{busy === s.id ? 'Yuborilmoqda...' : 'Eslatma yuborish'}</button>}
               <a className="btn btn-outline" href={'tel:' + phone} aria-label={tf('Qo‘ng‘iroq: {0}', prettyPhone(phone))}>{tj('{0}Qo‘ng‘iroq', <TIcon name="phone" size={17} sw={2} />)}</a>
               {!ice && <button type="button" className="btn btn-outline" onClick={() => setSetup(s)}>Tarif</button>}
+              {!ice && <button type="button" className="btn btn-outline" onClick={() => setGeo(s)}><TIcon name="map-pin" size={17} sw={2} />Lokatsiya</button>}
               {!ice && <button type="button" className="btn btn-danger-soft" onClick={() => setStatus(s, 'BLOCKED')}><TIcon name="lock" size={17} sw={2} />Muzlatish</button>}
               {s.status === 'BLOCKED' && <button type="button" className="btn btn-danger-soft" disabled={busy === s.id} onClick={() => wipe(s)}><TIcon name="trash" size={17} sw={2} />{busy === s.id ? 'O‘chirilmoqda...' : 'Butunlay o‘chirish'}</button>}
             </div>
@@ -121,6 +125,7 @@ export function AdminShops() {
       })}
       {list.length > limit && <button type="button" className="btn btn-outline" onClick={() => setLimit((n) => n + 30)}>Yana ko‘rsatish</button>}
       {setup && <ShopSetup s={setup} onClose={() => setSetup(null)} onDone={() => { setSetup(null); load(); }} />}
+      {geo && <GeoModal s={geo} onClose={() => setGeo(null)} onDone={() => { setGeo(null); load(); }} />}
       {act && <ApproveModal s={act} onClose={() => setAct(null)} onDone={() => { setAct(null); load(); }} />}
     </div>
   );

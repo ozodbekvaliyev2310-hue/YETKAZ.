@@ -9,7 +9,7 @@ import type { Order, OrderStatus, Store } from '@/lib/types';
 import { Empty, ErrorBox, Loader } from '../ui';
 import { TIcon } from '../Icons';
 import { OrderItems } from '../OrderItems';
-import { RouteLink } from '../RouteLink';
+import { PointLink, RouteLink } from '../RouteLink';
 import { ORDER_DONE } from '../OrderBell';
 import { nowMs } from '@/lib/clock';
 import { CodeModal } from './CodeModal';
@@ -123,7 +123,7 @@ export function DeliveryBoard({ store }: { store: Store }) {
                 {o.comment && <span className="kr-land">{tj('Izoh: {0}', o.comment)}</span>}
                 <div className="kr-acts">
                   {o.customer_phone && <a className="btn btn-soft btn-xs" href={'tel:' + o.customer_phone}><TIcon name="phone" size={14} sw={2} />{prettyPhone(o.customer_phone)}</a>}
-                  <RouteLink lat={o.cust_lat} lng={o.cust_lng} region={o.region_id} district={o.district} mfy={o.mfy} address={o.address} />
+                  {o.point ? <PointLink point={o.point} /> : <RouteLink lat={o.cust_lat} lng={o.cust_lng} region={o.region_id} district={o.district} mfy={o.mfy} address={o.address} />}
                 </div>
               </div>
             </div></div>
