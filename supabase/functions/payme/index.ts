@@ -65,7 +65,7 @@ async function getOrder(account: Json | undefined): Promise<OrderRow> {
 }
 
 function validateOrder(o: OrderRow, amount: number) {
-  if (o.payment_method !== 'PAYME' || o.status !== 'AWAITING_PAYMENT' || o.payment_status !== 'PENDING') throw new RpcError(E.orderState);
+  if (o.payment_method !== 'PAYME' || o.status !== 'YANGI' || o.payment_status !== 'TOLANMADI') throw new RpcError(E.orderState);
   if (Math.round(o.total * 100) !== Math.round(amount)) throw new RpcError(E.amount);
 }
 
@@ -127,7 +127,7 @@ const methods: Record<string, (p: Json) => Promise<Json>> = {
     if (tx.state === -1 || tx.state === -2) return { transaction: String(tx.id), cancel_time: tx.cancel_time, state: tx.state };
     if (tx.state === 2) {
       const { data: o } = await db.from('orders').select('status').eq('id', tx.order_id).single();
-      if (o && (o.status === 'YETKAZILDI' || o.status === 'ON_THE_WAY')) throw new RpcError(E.cantCancel);
+      if (o && (o.status === 'YETKAZILDI' || o.status === 'KURYERDA')) throw new RpcError(E.cantCancel);
     }
     const c = await cancelTx(tx, Number(p.reason) || 0, tx.state === 2);
     return { transaction: String(c.id), cancel_time: c.cancel_time, state: c.state };

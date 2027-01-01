@@ -103,10 +103,10 @@ function ProfileInner() {
       <AddressFields stacked regionId={addr.regionId} district={addr.district} mfy={addr.mfy} onChange={(v) => setAddr({ regionId: v.regionId, district: v.district, mfy: v.mfy })} />
       <button type="button" className="btn btn-primary" disabled={busy} onClick={save}>Saqlash</button>
       {(profile.role === 'seller' || profile.role === 'super_admin') && <TelegramReminders kind={profile.role === 'seller' ? 'plan' : 'super'} />}
-      {profile.role === 'manager' && <TelegramReminders kind={profile.panel === 'admin' ? 'admin' : 'orders'} />}
+      {profile.role === 'manager' && <TelegramReminders kind="orders" />}
       {profile.role === 'courier' && <TelegramReminders kind="courier" />}
       {profile.role === 'customer' && <TelegramReminders kind="customer" />}
-      {profile.panel ? <p className="hint">Bu panelning parolini do‘kon egasi “Do‘kon” → “Parollar”da almashtiradi.</p> : (
+      {(
       <div style={{ borderTop: '1px solid var(--line)', paddingTop: 14 }} className="col g-2">
         <PasswordInput id="pf-pass" label="Yangi parol" value={pass} onChange={(v) => { setPass(v); setPassErr(''); }} error={passErr} fresh hint="Kamida 8 belgi: harf va raqam" />
         <button type="button" className="btn btn-outline" disabled={!pass || busy} onClick={changePass}>Parolni almashtirish</button>

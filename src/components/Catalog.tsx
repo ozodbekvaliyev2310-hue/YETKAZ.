@@ -306,22 +306,21 @@ async function qrPoster(store: QrStore, link: string, table = false): Promise<st
     x.fillText(monogram(store.name.replace(/[^\p{L}\p{N}\s]/gu, ' ')) || 'YK', CX, LY + 4);
   }
 
-  // do'kon nomi
+  // do'kon nomi QR ostida, katta (081)
   const { lines, size } = fitName(x, store.name.trim(), W - 160);
-  x.fillStyle = INK; x.font = `800 ${size}px ${POSTER_FONT}`;
-  let y = 480 + size / 2;
-  lines.forEach((ln) => { x.fillText(ln, CX, y); y += size * 1.12; });
-  y += 4 - size * 0.12;
+  const nameH = lines.length * size * 1.12;
   x.fillStyle = MUTED; x.font = `600 40px ${POSTER_FONT}`;
   const sub = (store.category ? store.category + ' • ' : '') + 'Mahsulotlar va yetkazib berish';
-  x.fillText(sub, CX, y + 20);
+  x.fillText(sub, CX, 462);
 
   // pastki qism qat'iy joyda: yashil chiziq, uning ustida 3 qadam; QR nom va qadamlar orasining o'rtasida
   const BAR = 110;
   const sy = H - BAR - 190; // qadam doiralari markazi
   const QS = 548, PAD = 54, CARD = QS + PAD * 2;
-  const free0 = y + 70, free1 = sy - 46 - 50;
-  const top = Math.round(free0 + Math.max(0, (free1 - free0 - CARD) / 2));
+  const free0 = 506, free1 = sy - 46 - 30, block = CARD + 34 + nameH;
+  const top = Math.round(free0 + Math.max(0, (free1 - free0 - block) / 2));
+  x.fillStyle = INK; x.font = `800 ${size}px ${POSTER_FONT}`;
+  lines.forEach((ln, i) => x.fillText(ln, CX, top + CARD + 34 + size * 0.56 + i * size * 1.12));
   const left = CX - CARD / 2;
   x.save(); x.shadowColor = 'rgba(17,155,85,0.22)'; x.shadowBlur = 60; x.shadowOffsetY = 20;
   x.fillStyle = '#FFFFFF'; rrect(x, left, top, CARD, CARD, 44); x.fill(); x.restore();
@@ -437,6 +436,27 @@ async function withDpi(b: Blob, dpi: number): Promise<Blob> {
   return new Blob([src.slice(0, 33), chunk, src.slice(33)], { type: 'image/png' }); // 33 — imzo va IHDR dan keyin
 }
 
+/** Oddiy QR (PNG, SVG) ostida do'kon nomi katta yoziladi (081) */
+async function qrNamed(name: string, link: string): Promise<string> {
+  const q = document.createElement('canvas');
+  await (await qrLib()).toCanvas(q, link, { margin: 4, width: 1024, errorCorrectionLevel: QR_LEVEL });
+  const c = document.createElement('canvas'), x = c.getContext('2d'); if (!x) throw new Error('canvas');
+  const { lines, size } = fitName(x, name, 940), h = Math.round(lines.length * size * 1.12 + 70);
+  c.width = 1024; c.height = 1024 + h;
+  x.fillStyle = '#FFFFFF'; x.fillRect(0, 0, c.width, c.height); x.drawImage(q, 0, 0, 1024, 1024);
+  x.fillStyle = '#000000'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `800 ${size}px ${POSTER_FONT}`;
+  lines.forEach((ln, i) => x.fillText(ln, 512, 1014 + size * 0.56 + i * size * 1.12));
+  return c.toDataURL('image/png');
+}
+function svgNamed(svg: string, name: string): string {
+  const m = /viewBox="0 0 ([\d.]+) ([\d.]+)"/.exec(svg); if (!m) return svg;
+  const w = Number(m[1]), x = document.createElement('canvas').getContext('2d'); if (!x) return svg;
+  const { lines, size } = fitName(x, name, 940), k = w / 1024, h = Math.round((lines.length * size * 1.12 + 70) * k * 100) / 100;
+  const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const text = lines.map((ln, i) => `<text x="${w / 2}" y="${(w - 10 * k + (size * 0.9 + i * size * 1.12) * k).toFixed(2)}" font-family="Arial, sans-serif" font-weight="800" font-size="${(size * k).toFixed(2)}" text-anchor="middle" fill="#000000">${esc(ln)}</text>`).join('');
+  return svg.replace(m[0], `viewBox="0 0 ${w} ${w + h}"`).replace(/height="[\d.]+"/, `height="${Math.round(512 * (w + h) / w)}"`).replace('<path', `<path fill="#ffffff" d="M0 0h${w}v${w + h}H0z"/><path`).replace('</svg>', text + '</svg>');
+}
+
 /** QR amallari: yuklab olish (SVG / PNG / stol kartasi), havoladan nusxa, Telegramda ulashish — QR oyna va "do'kon ochildi" kartasi uchun bitta joyda */
 /** QR fayl shu telefonda yuklab olingan: "Birinchi 3 qadam"dagi belgi uchun */
 export const QR_TAKEN = 'yetkaz:qr-olindi';
@@ -449,12 +469,12 @@ export function useQrActions(store: QrStore) {
   const download = async (format: 'svg' | 'png' | 'poster' | 'sheet' | 'card' | 'start') => {
     try {
       if (format === 'svg') {
-        const s = await (await qrLib()).toString(link, { type: 'svg', margin: 4, width: 512, errorCorrectionLevel: QR_LEVEL });
+        const s = svgNamed(await (await qrLib()).toString(link, { type: 'svg', margin: 4, width: 512, errorCorrectionLevel: QR_LEVEL }), store.name.trim());
         const url = URL.createObjectURL(new Blob([s], { type: 'image/svg+xml;charset=utf-8' }));
         save(url, store.slug + '-qr.svg');
         setTimeout(() => URL.revokeObjectURL(url), 1000);
       } else if (format === 'png') {
-        save(await (await qrLib()).toDataURL(link, { margin: 4, width: 1024, errorCorrectionLevel: QR_LEVEL }), store.slug + '-qr.png');
+        save(await qrNamed(store.name.trim(), link), store.slug + '-qr.png');
       } else if (format === 'card') {
         const url = URL.createObjectURL(await qrCard(store, link));
         save(url, store.slug + '-vizitka-90x50.png');
@@ -545,6 +565,7 @@ export function QrModal({ store, open, onClose, kit, duty }: { store: QrStore & 
       <div className="col g-4" style={{ alignItems: 'center', textAlign: 'center' }}>
         <div style={{ width: '100%' }}><ModalHead title={tf('{0} — QR kodi', store.name)} sub="Skanerlansa shu do‘kon ochiladi" onClose={onClose} /></div>
         <div className="qr-box" dangerouslySetInnerHTML={{ __html: svg }} />
+        <strong className="qr-nm">{store.name}</strong>
         <div style={{ fontSize: 12, fontFamily: 'monospace', color: 'var(--muted)', wordBreak: 'break-all' }}>{link}</div>
         {local && <div className="notice red" style={{ width: '100%', textAlign: 'left' }}>Bu sinov manzili. Serverga qo‘yganda .env da NEXT_PUBLIC_SITE_URL ni haqiqiy domen qiling — QR o‘sha manzilga ishlaydi.</div>}
         {kit && <QrKit store={store} duty={duty} />}

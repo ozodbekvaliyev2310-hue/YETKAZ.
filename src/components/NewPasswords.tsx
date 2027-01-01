@@ -31,11 +31,9 @@ export function NewPasswords() {
     try {
       const { data, error } = await supabase.from('stores').select('id').eq('owner_id', v.uid).maybeSingle();
       if (error || !data) { tries.current++; return; } // ariza hali yuborilmagan
-      const r = await supabase.rpc('set_panel_passwords', { p_admin: v.admin || null, p_sotuvchi: v.sotuvchi, p_kuryer: v.kuryer });
-      if (!r.error || /Parollar qo.yilgan/.test(r.error.message || '')) passPack.set({ ...v, ready: true });
-      else if (!isLost(r.error)) { passPack.clear(); toast(tf('Panel parollari saqlanmadi: {0}. Panel ochilgach “Do‘kon” → “Parollar”da qo‘yasiz', errText(r.error)), 'error'); }
+      passPack.set({ ...v, ready: true });
     } finally { busy.current = false; }
-  }, [uid, toast]);
+  }, [uid]);
   useEffect(() => {
     if (!waiting) return;
     const t = setInterval(finish, 5000), one = setTimeout(finish, 1500);
@@ -57,30 +55,30 @@ export function NewPasswords() {
   };
 
   if (!p?.ready) return null;
-  const rows = (['pro', 'admin', 'sotuvchi', 'kuryer'] as const).filter((k) => k !== 'admin' || p.admin).map((k) => ({ k, info: k === 'pro' ? { ...PANELS.find((x) => x.key === k)!, title: 'Admin (egasi)' } : PANELS.find((x) => x.key === k)!, pass: p[k] ?? null }));
+  const rows = [{ k: 'pro' as const, info: PANELS[0], pass: p.pro ?? null }];
   const copy = async (id: string, text: string) => {
     if (await copyText(text)) { setCopied(id); setTimeout(() => setCopied((c) => (c === id ? '' : c)), 1800); } else toast('Nusxalab bo‘lmadi. Skrinshot oling', 'error');
   };
-  const all = [tf('«{0}» — YETKAZGO parollari', p.name), ...rows.map((r) => r.info.title + ': ' + (r.k === 'pro' ? prettyPhone(p.phone) + ' • ' + (r.pass || tr('o‘zingiz qo‘ygan parol')) : r.pass)), siteUrl()].join('\n');
+  const all = [tf('«{0}» — YETKAZGO paroli', p.name), ...rows.map((r) => r.info.title + ': ' + prettyPhone(p.phone) + ' • ' + (r.pass || tr('o‘zingiz qo‘ygan parol'))), siteUrl()].join('\n');
   const close = async () => {
-    if (!(await ask('Parollarni saqlab oldingizmi? Ular qayta ko‘rsatilmaydi.', 'Ha, saqlab oldim'))) return;
+    if (!(await ask('Parolni saqlab oldingizmi? U qayta ko‘rsatilmaydi.', 'Ha, saqlab oldim'))) return;
     passPack.clear(); ownerKey.clear(); setP(null);
   };
   return (
     <Modal open onClose={close}>
       <div className="col g-3 np">
-        <ModalHead title="Parollaringiz tayyor" sub={p.name} onClose={close} />
-        <div className="notice red"><strong>Parollarni saqlab oling, ular qayta ko‘rsatilmaydi.</strong></div>
+        <ModalHead title="Parolingiz tayyor" sub={p.name} onClose={close} />
+        <div className="notice red"><strong>Parolni saqlab oling, u qayta ko‘rsatilmaydi.</strong></div>
         {rows.map((r) => (
           <div key={r.k} className="np-row">
             <span className="door-ic"><TIcon name={r.info.icon} size={20} sw={1.9} /></span>
-            <span className="door-txt"><strong>{r.info.title}</strong><span>{r.info.text}</span>{r.k === 'pro' && <span className="tabular">{prettyPhone(p.phone)}</span>}</span>
+            <span className="door-txt"><strong>{r.info.title}</strong><span>{r.info.text}</span><span className="tabular">{prettyPhone(p.phone)}</span></span>
             {r.pass ? <><code id={'np-' + r.k} data-raw="">{r.pass}</code><button type="button" className="btn btn-outline btn-sm" onClick={() => copy(r.k, r.pass as string)}>{copied === r.k ? 'Nusxalandi ✓' : 'Nusxalash'}</button></>
               : <><em>O‘zingiz qo‘ygan parol</em><button type="button" className="btn btn-soft btn-sm" disabled={making} onClick={makePro}>{making ? 'Yaratilmoqda...' : 'Yangi parol yaratish'}</button></>}
           </div>
         ))}
-        <button type="button" className="btn btn-soft" onClick={() => copy('all', all)}>{copied === 'all' ? 'Nusxalandi ✓' : tf('Hammasini nusxalash ({0} ta panel)', rows.length)}</button>
-        <p className="hint">Sotuvchi va kuryer parolini ishchilaringizga o‘zingiz aytasiz. Keyin istalgan payt almashtirasiz: “Do‘kon” → “Parollar”.</p>
+        <button type="button" className="btn btn-soft" onClick={() => copy('all', all)}>{copied === 'all' ? 'Nusxalandi ✓' : 'Raqam va parolni nusxalash'}</button>
+        <p className="hint">Sotuvchi va kuryerga hisobni do‘kon tasdiqlangach “Do‘kon” → “Jamoa”da ochasiz: har biriga alohida parol.</p>
         <button type="button" className="btn btn-primary" onClick={close}>Saqlab oldim</button>
       </div>
     </Modal>

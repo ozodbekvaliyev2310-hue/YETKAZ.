@@ -12,7 +12,7 @@ import { useApp } from '@/lib/app';
 import { unsaved } from '@/lib/unsaved';
 import { supabase, errText } from '@/lib/supabase';
 import {
-  MENU_SECTIONS, SHOP_SECTIONS, STORE_TYPES, PAY_LABEL, PAY_STATUS_LABEL, STATUS_LABEL, statusOf, dateTimeLabel, fmt, normalizePhone, prettyPhone, scheduleError, cleanDelivery, deliveryMode, deliveryProblem,
+  MENU_SECTIONS, SHOP_SECTIONS, STORE_TYPES, PAY_LABEL, PAY_STATUS_LABEL, isPaid, STATUS_LABEL, statusOf, dateTimeLabel, fmt, normalizePhone, prettyPhone, scheduleError, cleanDelivery, deliveryMode, deliveryProblem,
   planLimits, siteUrl, dateLabel,
 } from '@/lib/format';
 import type { CourierApplication, Order, OrderStatus, Plan, Product, Profile, StockMode, Store } from '@/lib/types';
@@ -40,6 +40,9 @@ import { QuickMenu } from './QuickMenu';
 import { AddProduct, addKey } from './AddProduct';
 import { SaleCard } from './SaleCard';
 import { FakeModal } from './FakeModal';
+import { CodeModal } from './CodeModal';
+import { PaidMark } from './PaidMark';
+import { ORDER_ALL } from '@/lib/order-cols';
 import { fetchAll } from '@/lib/all';
 import { copyText } from '@/lib/copy';
 import { alreadySaved, uuid } from '@/lib/sure';
@@ -58,7 +61,7 @@ import { INVITE_ROLE, prettyCode } from '../Invite';
 type OFilter = 'new' | 'work' | 'done' | 'refund' | 'owed';
 const GROUPS: Record<OFilter, OrderStatus[]> = {
   new: ['YANGI'],
-  work: ['TASDIQLANDI', 'TAYYORLANMOQDA', 'TAYYOR', 'ON_THE_WAY'],
+  work: ['TASDIQLANDI', 'TAYYORLANMOQDA', 'KURYERDA'],
   refund: ['BEKOR', 'RAD_ETILDI'],
   owed: ['YETKAZILDI'],
   done: ['YETKAZILDI', 'BEKOR', 'RAD_ETILDI'],
@@ -101,9 +104,9 @@ export function OrdersBoard({ store, onNewCount, onSelf }: { store: Store; onNew
     const t = q.trim();
     // Raqam, telefon yoki ism yozilsa hamma bo'limdan qidiriladi: zakaz qaysi bo'limda turgani bilinmaydi
     const everywhere = !!t && filter !== 'refund' && filter !== 'owed';
-    let query = supabase.from('orders').select('*, order_items(*)').eq('store_id', store.id).in('status', everywhere ? ALL : GROUPS[filter]);
+    let query = supabase.from('orders').select(ORDER_ALL).eq('store_id', store.id).in('status', everywhere ? ALL : GROUPS[filter]);
     if (filter === 'refund') query = query.eq('payment_status', 'REFUND_NEEDED');
-    if (filter === 'owed') query = query.eq('payment_method', 'TRANSFER').eq('payment_status', 'PENDING').gt('status_at', new Date(nowMs() - 7 * 864e5).toISOString());
+    if (filter === 'owed') query = query.eq('payment_status', 'TOLANMADI').gt('status_at', new Date(nowMs() - 7 * 864e5).toISOString());
     query = findOrders(query, t, 'customer_name');
     const [{ data, error }, calls] = await Promise.all([
       query.order('created_at', { ascending: filter !== 'done' && !everywhere }).limit(limit),
@@ -113,7 +116,7 @@ export function OrdersBoard({ store, onNewCount, onSelf }: { store: Store; onNew
     if (error) { setBad(errText(error)); if (!quiet) toast(errText(error), 'error'); return; }
     setBad('');
     if (calls?.data) setNeedCall((calls.data as (number | string)[]).map(Number));
-    setOrders((data as Order[]) || []);
+    setOrders((data as unknown as Order[]) || []);
   }, [store.id, filter, q, limit, toast]);
 
   const refresh = useCallback(() => { loadCounts(); load(true); }, [loadCounts, load]);
@@ -142,18 +145,27 @@ export function OrdersBoard({ store, onNewCount, onSelf }: { store: Store; onNew
     setBusyId(null);
     if (error) { toast(errText(error), 'error'); refresh(); return false; }
     follow(o, s);
-    toast(orderNo(o.id) + ' → ' + tr(s === 'RAD_ETILDI' && o.pickup && o.status === 'TAYYOR' ? 'Kelmadi' : s === 'RAD_ETILDI' && o.status === 'ON_THE_WAY' ? 'Mijoz olmadi' : statusOf(o, s)));
+    toast(orderNo(o.id) + ' → ' + tr(s === 'RAD_ETILDI' && o.ready_at ? 'Kelmadi' : s === 'RAD_ETILDI' && o.status === 'KURYERDA' ? 'Mijoz olmadi' : statusOf(o, s)));
     refresh(); window.dispatchEvent(new Event(ORDER_DONE));
     return true;
   };
 
   const confirmCall = async (o: Order) => {
     setBusyId(o.id);
-    const { error } = await supabase.rpc('confirm_call', { p_order_id: o.id });
+    const { error } = await supabase.rpc('store_confirm', { p_order_id: o.id });
     setBusyId(null);
     if (error) toast(errText(error), 'error'); else { follow(o, 'TASDIQLANDI'); toast(orderNo(o.id) + ' → ' + STATUS_LABEL.TASDIQLANDI); }
     refresh(); window.dispatchEvent(new Event(ORDER_DONE));
   };
+  /** Olib ketish tayyor: holat emas, belgi. Mijozga xabar ketadi (081) */
+  const ready = async (o: Order) => {
+    setBusyId(o.id);
+    const { error } = await supabase.rpc('order_ready', { p_order_id: o.id });
+    setBusyId(null);
+    if (error) toast(errText(error), 'error'); else toast(orderNo(o.id) + ' → ' + tr('Tayyor'));
+    refresh();
+  };
+  const [hand, setHand] = useState<Order | null>(null); // topshirish: mijozdagi kod
   const release = async (o: Order) => {
     if (!(await ask(o.courier_id ? tf('{0}: {1} buyurtmadan olinsinmi? Boshqa kuryerlarga yana jiringlaydi.', orderNo(o.id), o.courier_name || 'Kuryer') : tf('{0} kuryerlarga berilsinmi?', orderNo(o.id)), o.courier_id ? 'Kuryerni almashtirish' : 'Kuryerga berish'))) return;
     setBusyId(o.id);
@@ -168,14 +180,6 @@ export function OrdersBoard({ store, onNewCount, onSelf }: { store: Store; onNew
     if (!(await ask(q, act === 'keldi' ? 'Ha, tushdi' : act === 'kelmadi' ? 'Ha, tushmagan' : 'Ha, qaytardim'))) return;
     setBusyId(o.id);
     const { error } = await supabase.rpc('store_transfer', { p_order_id: o.id, p_act: act });
-    setBusyId(null);
-    if (error) toast(errText(error), 'error'); else toast('Saqlandi');
-    refresh();
-  };
-  const fixClosed = async (o: Order) => {
-    if (!(await ask(tf('{0} aslida mijozga berilganmi? Savdoga qo‘shiladi.', orderNo(o.id)), 'Ha, berilgan'))) return;
-    setBusyId(o.id);
-    const { error } = await supabase.rpc('fix_auto_closed', { p_order_id: o.id });
     setBusyId(null);
     if (error) toast(errText(error), 'error'); else toast('Saqlandi');
     refresh();
@@ -213,6 +217,9 @@ export function OrdersBoard({ store, onNewCount, onSelf }: { store: Store; onNew
             {!o.pickup && <div><TIcon name="map-pin" size={18} sw={2} /><span><strong>{[o.district, o.mfy, o.address].filter(Boolean).join(', ')}</strong>{o.landmark ? <small>{tj('Mo‘ljal: {0}', o.landmark)}</small> : null}<RouteLink onlyExact lat={o.cust_lat} lng={o.cust_lng} region={o.region_id} district={o.district} /></span></div>}
             {o.courier_name ? <div><TIcon name="motorbike" size={18} sw={2} /><span><strong>{o.courier_name}</strong><small>Kuryer</small></span></div> : null}
             {o.call_checked_at && <div><TIcon name="phone" size={18} sw={2} /><span><strong>{o.call_checked_name || 'Xodim'}</strong><small>{tj('Mijoz bilan gaplashdi • {0}', dateTimeLabel(o.call_checked_at))}</small></span></div>}
+            {o.accepted_at && <div><TIcon name="circle-check" size={18} sw={2} /><span><strong>{o.accepted_name || 'Xodim'}</strong><small>{tj('Qabul qildi • {0}', dateTimeLabel(o.accepted_at))}</small></span></div>}
+            {o.delivered_at && <div><TIcon name="home" size={18} sw={2} /><span><strong>{o.delivered_name || 'Xodim'}</strong><small>{tj('Yetkazdi • {0}', dateTimeLabel(o.delivered_at))}</small></span></div>}
+            {o.paid_at && isPaid(o) && <div><TIcon name="cash" size={18} sw={2} /><span><strong>{o.paid_name || 'Xodim'}</strong><small>{tj('{0} • {1}', PAY_STATUS_LABEL[o.payment_status], dateTimeLabel(o.paid_at))}</small></span></div>}
           </div>
 
           <div className="oc-sum">
@@ -220,7 +227,7 @@ export function OrdersBoard({ store, onNewCount, onSelf }: { store: Store; onNew
             {!o.pickup && <span>{tj('Yetkazish{0}', <b className="tabular">{o.delivery_fee ? fmt(o.delivery_fee) : 'Bepul'}</b>)}</span>}
             {o.service_fee > 0 && <span>{tj('Xizmat haqi{0}', <b className="tabular">{fmt(o.service_fee)}</b>)}</span>}
             <span className="oc-total">{tj('Jami{0}', <b className="tabular">{fmt(o.total)}</b>)}</span>
-            <em className={o.payment_status === 'PAID' ? 'ok' : ''}>{PAY_LABEL[o.payment_method]} • {PAY_STATUS_LABEL[o.payment_status]}</em>
+            <em className={isPaid(o) ? 'ok' : ''}>{PAY_LABEL[o.payment_method]} • {PAY_STATUS_LABEL[o.payment_status]}</em>
           </div>
   </>;
 
@@ -244,24 +251,24 @@ export function OrdersBoard({ store, onNewCount, onSelf }: { store: Store; onNew
         <div className="notice oc-call"><span>{tj('{0} ta zakaz joyida turib qoldi. Holatini belgilang.', counts.stuck)}</span><button type="button" className="btn btn-outline btn-sm" onClick={() => goto('work')}>Ko‘rish</button></div>
       )}
       {!!counts.owed && filter !== 'owed' && (
-        <div className="notice oc-call"><span>{tj('{0} ta yetkazilgan zakazda karta o‘tkazmasi tasdiqlanmagan. Pul tushganini tekshiring.', counts.owed)}</span><button type="button" className="btn btn-outline btn-sm" onClick={() => goto('owed')}>Ko‘rish</button></div>
+        <div className="notice oc-call"><span>{tj('{0} ta yetkazilgan zakazda to‘lov belgilanmagan yoki tasdiqlanmagan.', counts.owed)}</span><button type="button" className="btn btn-outline btn-sm" onClick={() => goto('owed')}>Ko‘rish</button></div>
       )}
       {filter === 'refund' && <h3 className="oc-h">Pulni qaytarish kerak</h3>}
-      {filter === 'owed' && <h3 className="oc-h">Pul tushganini tekshiring</h3>}
+      {filter === 'owed' && <h3 className="oc-h">To‘lovi belgilanmagan zakazlar</h3>}
       {orders === null ? (bad ? <ErrorBox text={bad} onRetry={() => load()} /> : <Loader kind="list" />) : !orders.length ? <Empty>{q ? 'Qidiruv bo‘yicha buyurtma topilmadi.' : filter === 'new' ? 'Yangi buyurtma yo‘q. Kelsa, shu yerda chiqadi va telefon jiringlaydi.' : 'Bu bo‘limda buyurtma yo‘q.'}</Empty> : (now ? [now] : orders).map((o) => (
         <article key={o.id} className={'card oc' + (now ? ' one' : '') + (o.status === 'YANGI' ? ' new' : '')} style={busyId === o.id ? { opacity: 0.6 } : undefined}>
           <header className="oc-head">
             <div><strong>{orderNo(o.id)}</strong><span>{tj('Buyurtma vaqti: {0}', dateTimeLabel(o.created_at))}</span></div>
-            <span className={'badge ' + (o.status === 'BEKOR' || o.status === 'RAD_ETILDI' ? 'badge-red' : 'badge-green')}>{statusOf(o)}</span>
+            <span className={'badge ' + (o.status === 'BEKOR' || o.status === 'RAD_ETILDI' ? 'badge-red' : 'badge-green')}>{isNew(o) ? 'Tasdiq kutilmoqda' : statusOf(o)}</span>
           </header>
           {o.pickup && <span className="badge badge-ink" style={{ alignSelf: 'flex-start' }}>{tj('{0}Olib ketish — mijoz o‘zi keladi', <TIcon name="building-store" size={14} sw={2.2} />)}</span>}
 
           <OrderItems items={o.order_items} />
           {o.comment && <div className="notice">{tj('Izoh: {0}', <strong>{o.comment}</strong>)}</div>}
 
-          {now ? <div className="oc-one"><strong className="tabular">{fmt(o.total)}</strong><span>{[tr(PAY_LABEL[o.payment_method]) + (o.payment_status === 'PAID' ? ' • ' + tr(PAY_STATUS_LABEL.PAID) : ''), o.pickup ? '' : [o.mfy || o.district, o.address].filter(Boolean).join(', ')].filter(Boolean).join(' • ')}</span></div> : info(o)}
+          {now ? <div className="oc-one"><strong className="tabular">{fmt(o.total)}</strong><span>{[tr(PAY_LABEL[o.payment_method]) + (isPaid(o) ? ' • ' + tr(PAY_STATUS_LABEL[o.payment_status]) : ''), o.pickup ? '' : [o.mfy || o.district, o.address].filter(Boolean).join(', ')].filter(Boolean).join(' • ')}</span></div> : info(o)}
           {stuckMinutes(o) > 0 && (() => { const [n, u] = spentParts(stuckMinutes(o)); return <p className="oc-tip oc-late"><TIcon name="clock" size={16} sw={2.2} /> {u === 'soat' ? tf('{0} soatdan beri “{1}” holatida. Unutilmadimi?', n, statusOf(o)) : tf('{0} daqiqadan beri “{1}” holatida. Unutilmadimi?', n, statusOf(o))}</p>; })()}
-          {o.payment_method === 'TRANSFER' && o.payment_status === 'PENDING' && (GROUPS.work.includes(o.status) || o.status === 'YETKAZILDI') && (
+          {o.payment_method === 'TRANSFER' && o.payment_status === 'TOLANMADI' && (GROUPS.work.includes(o.status) || o.status === 'YETKAZILDI') && (
             <div className={'notice oc-pay' + (o.transfer_at && !o.transfer_no_at ? ' green' : '')}>
               <span>{o.transfer_no_at ? 'Pul tushmagan deb belgilangan. Tushsa, belgilang.' : o.transfer_at ? tj('Mijoz {0} o‘tkazdim dedi • {1}. Kartangizni tekshiring.', <strong className="tabular">{fmt(o.total)}</strong>, dateTimeLabel(o.transfer_at)) : 'Mijoz hali pul o‘tkazmadi.'}</span>
               {<div className="row g-2 wrap">
@@ -270,6 +277,8 @@ export function OrdersBoard({ store, onNewCount, onSelf }: { store: Store; onNew
               </div>}
             </div>
           )}
+          {o.payment_status === 'TOLANMADI' && (o.status === 'YETKAZILDI' || o.status === 'KURYERDA' || !!o.ready_at) && (o.pickup || !o.courier_id)
+            ? <PaidMark o={o} onDone={refresh} /> : o.status === 'YETKAZILDI' && o.payment_status === 'TOLANMADI' && o.payment_method === 'CASH' ? <div className="notice">{tj('Kuryer pulni olganini hali belgilamadi: {0}', <strong>{o.courier_name || 'Kuryer'}</strong>)}</div> : null}
           {o.payment_method === 'TRANSFER' && o.payment_status === 'REFUND_NEEDED' && (
             <div className="notice red oc-pay">
               <span>{o.transfer_ok_at ? tj('Mijoz {0} o‘tkazgan. Buyurtma yopildi — pulni qaytaring.', <strong className="tabular">{fmt(o.total)}</strong>) : tj('Mijoz {0} o‘tkazdim degan. Kartangizni tekshiring, tushgan bo‘lsa qaytaring.', <strong className="tabular">{fmt(o.total)}</strong>)}</span>
@@ -281,33 +290,33 @@ export function OrdersBoard({ store, onNewCount, onSelf }: { store: Store; onNew
           )}
           {o.auto_closed && o.status === 'RAD_ETILDI' && o.payment_status !== 'REFUNDED' && (
             <div className="notice oc-pay"><span>12 soat ichida natijasi belgilanmagani uchun o‘zi yopildi.</span>
-              <div className="row g-2 wrap"><button type="button" className="btn btn-outline btn-sm" disabled={busyId === o.id} onClick={() => fixClosed(o)}>Aslida yetkazilgan edi</button></div></div>
+            </div>
           )}
           {o.reject_reason && <div className="notice red">{tj('Sabab: {0}', o.reject_reason)}</div>}
           {!!lost[o.id] && <div className="notice oc-call"><span>{tj('Doimiy mijoz yangi telefondan yozgan: {0} ta eski zakazi bonusga sanalmayapti.', lost[o.id])}</span><button type="button" className="btn btn-outline btn-sm" disabled={busyId === o.id} onClick={() => restore(o)}>Bonusni tiklash</button></div>}
           {o.pickup && isNew(o) && <p className="oc-tip">Yangi mijoz: avval qo‘ng‘iroq qilib, buyurtmani so‘rang.</p>}
 
-          {!o.pickup && !GROUPS.done.includes(o.status) && <p className="oc-tip">{o.status === 'YANGI' ? 'Kuryer qabul qilishi kutilmoqda.' : o.courier_name ? o.courier_name === 'Kuryer' ? 'Zakaz kuryerda' : tf('Zakaz kuryerda: {0}', o.courier_name) : 'Kuryer kutilmoqda.'}{!o.courier_id && <button type="button" className="warn-link" onClick={onSelf}>Kuryer bo‘lmasa, o‘zim bajaraman</button>}</p>}
+          {!o.pickup && !GROUPS.done.includes(o.status) && <p className="oc-tip">{o.status === 'YANGI' ? (isNew(o) ? 'TASDIQ KUTILMOQDA: yangi raqam. Mijozga qo‘ng‘iroq qilib tasdiqlang, shundan keyin tayyorlanadi.' : 'Kuryer qabul qilishi kutilmoqda.') : o.courier_name ? o.courier_name === 'Kuryer' ? 'Zakaz kuryerda' : tf('Zakaz kuryerda: {0}', o.courier_name) : 'Kuryer kutilmoqda.'}{!o.courier_id && <button type="button" className="warn-link" onClick={onSelf}>Kuryer bo‘lmasa, o‘zim bajaraman</button>}</p>}
           <div className="oc-main">
             <a className="btn btn-soft" href={'tel:' + o.customer_phone}>{tj('{0}Qo‘ng‘iroq', <TIcon name="phone" size={18} sw={2} />)}</a>
-            {o.pickup && isNew(o) && <button type="button" className="btn btn-primary" disabled={busyId === o.id || rest} onClick={() => confirmCall(o)}>Gaplashdim, tasdiqlash</button>}
+            {isNew(o) && <button type="button" className="btn btn-primary" disabled={busyId === o.id || rest} onClick={() => confirmCall(o)}>Gaplashdim, tasdiqlash</button>}
             {o.pickup && o.status === 'YANGI' && !isNew(o) && <button type="button" className="btn btn-primary" disabled={busyId === o.id || rest} onClick={() => setStatus(o, 'TASDIQLANDI')}>Qabul qilish</button>}
             {o.pickup && o.status === 'TASDIQLANDI' && <button type="button" className="btn btn-primary" disabled={busyId === o.id || rest} onClick={() => setStatus(o, 'TAYYORLANMOQDA')}>Tayyorlashni boshlash</button>}
-            {o.pickup && o.status === 'TAYYORLANMOQDA' && <button type="button" className="btn btn-primary" disabled={busyId === o.id || rest} onClick={() => setStatus(o, 'TAYYOR')}>{o.pickup ? 'Tayyor — mijozga xabar' : 'Tayyor — kuryerga'}</button>}
-            {o.pickup && o.status === 'TAYYOR' && <button type="button" className="btn btn-primary" disabled={busyId === o.id} onClick={() => setStatus(o, 'YETKAZILDI')}>Mijoz olib ketdi</button>}
-            {o.pickup && o.status === 'TAYYOR' && <button type="button" className="btn btn-danger-soft" disabled={busyId === o.id} onClick={async () => { if (await ask(tf('{0}: mijoz kelmadimi? Buyurtma yopiladi, zaxira qaytmaydi.', orderNo(o.id)), 'Ha, kelmadi')) setStatus(o, 'RAD_ETILDI'); }}>Kelmadi</button>}
+            {o.pickup && o.status === 'TAYYORLANMOQDA' && !o.ready_at && <button type="button" className="btn btn-primary" disabled={busyId === o.id || rest} onClick={() => ready(o)}>Tayyor — mijozga xabar</button>}
+            {o.ready_at && o.status === 'TAYYORLANMOQDA' && <button type="button" className="btn btn-primary" disabled={busyId === o.id} onClick={() => setHand(o)}>Mijoz olib ketdi</button>}
+            {o.ready_at && o.status === 'TAYYORLANMOQDA' && <button type="button" className="btn btn-danger-soft" disabled={busyId === o.id} onClick={async () => { if (await ask(tf('{0}: mijoz kelmadimi? Buyurtma yopiladi, zaxira qaytmaydi.', orderNo(o.id)), 'Ha, kelmadi')) setStatus(o, 'RAD_ETILDI'); }}>Kelmadi</button>}
           </div>
           <div className="oc-more">
             {!now && <button type="button" onClick={() => printTicket(o, getPaper())}>Chek</button>}
-            {!o.pickup && (o.status === 'ON_THE_WAY' || (GROUPS.work.includes(o.status) && o.courier_id)) && <button type="button" disabled={busyId === o.id} onClick={() => release(o)}>{o.courier_id ? 'Kuryerni almashtirish' : 'Kuryerga berish'}</button>}
-            {!o.pickup && o.status === 'ON_THE_WAY' && <button type="button" className="red" disabled={busyId === o.id} onClick={async () => { if (await ask(tf('{0}: mijoz olmadimi? Buyurtma yopiladi, zaxira qaytmaydi.', orderNo(o.id)), 'Ha, olmadi')) setStatus(o, 'RAD_ETILDI'); }}>Mijoz olmadi</button>}
+            {!o.pickup && (o.status === 'KURYERDA' || (GROUPS.work.includes(o.status) && o.courier_id)) && <button type="button" disabled={busyId === o.id} onClick={() => release(o)}>{o.courier_id ? 'Kuryerni almashtirish' : 'Kuryerga berish'}</button>}
+            {!o.pickup && o.status === 'KURYERDA' && <button type="button" className="red" disabled={busyId === o.id} onClick={async () => { if (await ask(tf('{0}: mijoz olmadimi? Buyurtma yopiladi, zaxira qaytmaydi.', orderNo(o.id)), 'Ha, olmadi')) setStatus(o, 'RAD_ETILDI'); }}>Mijoz olmadi</button>}
             {['YANGI', 'TASDIQLANDI', 'TAYYORLANMOQDA'].includes(o.status) && <button type="button" className="red" onClick={() => { setReason(''); setRejectFor(o); }}>Rad etish</button>}
-            {now || GROUPS.done.includes(o.status) || o.status === 'AWAITING_PAYMENT' || o.payment_status !== 'PENDING' ? null : <button type="button" className="red" disabled={busyId === o.id} onClick={() => setFk(o)}>Soxta buyurtma</button>}
+            {now || GROUPS.done.includes(o.status) || o.payment_status !== 'TOLANMADI' ? null : <button type="button" className="red" disabled={busyId === o.id} onClick={() => setFk(o)}>{o.status === 'KURYERDA' ? 'Soxta buyurtma' : 'Mijoz bilan muammo'}</button>}
           </div>
-          {now && <details className="oc-det" open={o.status === 'ON_THE_WAY' || undefined}><summary>Batafsil: mijoz, manzil, chek</summary>
+          {now && <details className="oc-det" open={o.status === 'KURYERDA' || undefined}><summary>Batafsil: mijoz, manzil, chek</summary>
             {info(o)}
             <div className="oc-more"><button type="button" onClick={() => printTicket(o, getPaper())}>Chek</button>
-            {o.status === 'AWAITING_PAYMENT' || o.payment_status !== 'PENDING' ? null : <button type="button" className="red" disabled={busyId === o.id} onClick={() => setFk(o)}>Soxta buyurtma</button>}
+            {o.payment_status !== 'TOLANMADI' ? null : <button type="button" className="red" disabled={busyId === o.id} onClick={() => setFk(o)}>{o.status === 'KURYERDA' ? 'Soxta buyurtma' : 'Mijoz bilan muammo'}</button>}
             </div>
           </details>}
         </article>
@@ -322,6 +331,7 @@ export function OrdersBoard({ store, onNewCount, onSelf }: { store: Store; onNew
         <div className="load-more"><button type="button" className="btn btn-outline" onClick={() => setLimit((l) => l + PAGE)}>{tj('Yana {0} ta ko‘rsatish', PAGE)}</button></div>
       )}
 
+      <CodeModal o={hand} onClose={() => setHand(null)} onDone={(o) => { toast(orderNo(o.id) + ' → ' + tr(statusOf(o, 'YETKAZILDI'))); refresh(); window.dispatchEvent(new Event(ORDER_DONE)); }} />
       <FakeModal o={fk} onClose={() => setFk(null)} onDone={refresh} />
       <Modal open={!!rejectFor} onClose={() => setRejectFor(null)}>
         <div className="col g-3">
@@ -633,11 +643,11 @@ export function ProductsAdmin({ store, plan, onStore }: { store: Store; plan?: P
 /* ------------------------------------------------------------------ */
 interface Invite { id: number; role: 'manager' | 'courier'; name: string; code: string; expires_at: string }
 const TEAM = {
-  manager: { title: 'Menejer', hint: 'Mahsulot joylaydi', icon: 'list-check' },
+  manager: { title: 'Sotuvchi', hint: 'Mahsulot joylaydi, zakaz tayyorlaydi', icon: 'list-check' },
   courier: { title: 'Kuryer', hint: 'Faqat do‘koningiz buyurtmalari', icon: 'motorbike' },
 } as const;
 
-/** Jamoa: menejer va do‘konning o'z kuryerlari. Odam taklif kodi bilan o'zi ro'yxatdan o'tadi va parolini o'zi qo'yadi */
+/** Jamoa (081): egasi ism, telefon va ishini yozadi, sayt shu raqamga hisob ochib, vaqtinchalik parol beradi. Raqamda hisob bor bo'lsa, taklif kodi beriladi */
 export function StaffAdmin({ store, onChange }: { store: Store; onChange?: () => void }) {
   const { toast, ask } = useApp();
   const [staff, setStaff] = useState<Profile[] | null>(null);
@@ -645,7 +655,9 @@ export function StaffAdmin({ store, onChange }: { store: Store; onChange?: () =>
   const [apps, setApps] = useState<CourierApplication[]>([]);
   const [deciding, setDeciding] = useState(0);
   const [bad, setBad] = useState('');
-  const role = 'courier'; // 067: 3 ta panel yetadi, qo'shiladigani faqat kuryer
+  const [role, setRole] = useState<'manager' | 'courier'>('courier');
+  const [phone, setPhone] = useState('+998 ');
+  const [made, setMade] = useState<{ name: string; role: 'manager' | 'courier'; phone: string; pass: string } | null>(null);
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
@@ -674,11 +686,21 @@ export function StaffAdmin({ store, onChange }: { store: Store; onChange?: () =>
   const create = async (e: React.FormEvent) => {
     e.preventDefault();
     if (name.trim().length < 2) { setErr('Ismini yozing'); return; }
+    const ph = normalizePhone(phone);
+    if (!ph) { setErr('Raqamni to‘liq yozing: +998 70 888 88 88'); return; }
     setBusy(true); setErr('');
-    const { error } = await supabase.rpc('create_invite', { p_role: role, p_name: name.trim() });
+    const { data, error } = await supabase.rpc('staff_add', { p_name: name.trim(), p_phone: ph, p_role: role });
     setBusy(false);
     if (error) { setErr(errText(error)); return; }
-    setName(''); toast('Kod tayyor — unga yuboring'); load();
+    const r = data as { have?: boolean; code?: string; pass?: string };
+    if (r.have) toast('Bu raqamda hisob bor. Taklif kodini unga yuboring: o‘zi qabul qiladi', 'info');
+    else setMade({ name: name.trim(), role, phone: ph, pass: r.pass || '' });
+    setName(''); setPhone('+998 '); load(); onChange?.();
+  };
+  const loginText = made ? `${made.name}, sizga «${store.name}» do‘konida ${INVITE_ROLE[made.role]} hisobi ochildi.\nKirish: ${siteUrl()}/login/\nRaqam: ${prettyPhone(made.phone)}\nParol: ${made.pass}\nKirgach o‘zingiz yangi parol qo‘yasiz.` : '';
+  const sendLogin = async () => {
+    if (navigator.share) { try { await navigator.share({ text: loginText }); return; } catch (e) { if ((e as Error).name === 'AbortError') return; } }
+    if (await copyText(loginText)) toast('Nusxalandi — o‘ziga yuboring'); else toast('Nusxalab bo‘lmadi. Skrinshot oling', 'error');
   };
   const send = async (i: Invite) => {
     const text = `${i.name}, sizni «${store.name}» do‘koniga ${INVITE_ROLE[i.role]} qilib taklif qilamiz.\nTaklif kodi: ${prettyCode(i.code)}\nOching, ro‘yxatdan o‘ting va o‘zingiz parol qo‘ying: ${siteUrl()}/login/?taklif=${i.code}`;
@@ -692,15 +714,15 @@ export function StaffAdmin({ store, onChange }: { store: Store; onChange?: () =>
     if (error) toast(errText(error), 'error'); else load();
   };
   const remove = async (p: Profile) => {
-    if (!(await ask(tf('{0} jamoadan olinsinmi? U panelga kira olmaydi.', p.full_name), 'Jamoadan olish'))) return;
+    if (!(await ask(tf('{0} o‘chirilsinmi? U shu zahoti panelga kira olmaydi. Qo‘lidagi zakaz boshqa kuryerga o‘tadi.', p.full_name), 'O‘chirish'))) return;
     const { error } = await supabase.rpc('remove_staff', { p_user: p.id });
-    if (error) toast(errText(error), 'error'); else { toast('Jamoadan olindi', 'info'); load(); }
+    if (error) toast(errText(error), 'error'); else { toast('O‘chirildi', 'info'); load(); onChange?.(); }
   };
 
   return (
     <div className="col g-4">
       <div className="col g-1">
-        <p style={{ fontSize: 13, color: 'var(--muted)' }}>Kod yarating va yuboring. Odam shu kod bilan ro‘yxatdan o‘tadi, parolini o‘zi qo‘yadi — paneli darhol ochiladi.</p>
+        <p style={{ fontSize: 13, color: 'var(--muted)' }}>Har bir sotuvchi va kuryerga alohida hisob oching. Ishdan ketsa, o‘chirasiz: shu zahoti kira olmaydi.</p>
       </div>
       {apps.length > 0 && (
         <section className="col g-2">
@@ -710,11 +732,25 @@ export function StaffAdmin({ store, onChange }: { store: Store; onChange?: () =>
       )}
 
       <form className="card col g-3" style={{ padding: 14 }} onSubmit={create} noValidate>
-        <strong>Yangi kuryer</strong>
+        <strong>Yangi odam qo‘shish</strong>
+        <div className="grid-2" role="radiogroup" aria-label="Ishi">
+          {(['courier', 'manager'] as const).map((k) => <button key={k} type="button" role="radio" aria-checked={role === k} className={'plan-opt' + (role === k ? ' active' : '')} onClick={() => { setRole(k); setErr(''); }}><strong>{TEAM[k].title}</strong><span>{TEAM[k].hint}</span></button>)}
+        </div>
         <div><label className="field-label" htmlFor="tm-name">Ismi</label><input id="tm-name" className="input" value={name} maxLength={80} onChange={(e) => { setName(e.target.value); setErr(''); }} placeholder="Masalan: Botir Aliyev" /></div>
+        <div><label className="field-label" htmlFor="tm-phone">Telefon raqami</label><PhoneInput id="tm-phone" value={phone} onChange={(v) => { setPhone(v); setErr(''); }} /></div>
         {err && <div className="notice red" role="alert">{err}</div>}
-        <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? 'Yaratilmoqda...' : 'Taklif kodi yaratish'}</button>
+        <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? 'Ochilmoqda...' : 'Hisob ochish'}</button>
       </form>
+      <Modal open={!!made} onClose={() => setMade(null)}>
+        {made && <div className="col g-3">
+          <ModalHead title="Hisob ochildi" sub={made.name + ' • ' + tr(TEAM[made.role].title)} onClose={() => setMade(null)} />
+          <div className="op-login"><span>Kirish raqami</span><strong className="tabular">{prettyPhone(made.phone)}</strong></div>
+          <b className="tm-code rp-code" id="tm-pass" data-raw="">{made.pass}</b>
+          <p className="hint">Bu vaqtinchalik parol, qayta ko‘rinmaydi. Faqat shu odamning o‘ziga yuboring: kirgach o‘zi yangi parol qo‘yadi.</p>
+          <button type="button" className="btn btn-primary" onClick={sendLogin}>Unga yuborish</button>
+          <button type="button" className="btn btn-outline" onClick={() => setMade(null)}>Yuborib bo‘ldim</button>
+        </div>}
+      </Modal>
 
       {invites.length > 0 && (
         <section className="col g-2">
@@ -731,10 +767,10 @@ export function StaffAdmin({ store, onChange }: { store: Store; onChange?: () =>
 
       <section className="col g-2">
         <h3 className="tm-h">Ishlayotganlar</h3>
-        {!staff ? (bad ? <ErrorBox text={bad} onRetry={load} /> : <Loader kind="list" />) : !staff.length ? <Empty>Hali hech kim yo‘q. Kuryer qo‘shmasangiz, buyurtmani hududdagi platforma kuryerlari oladi.</Empty> : staff.map((p) => (
+        {!staff ? (bad ? <ErrorBox text={bad} onRetry={load} /> : <Loader kind="list" />) : !staff.length ? <Empty>Hali hech kim yo‘q. Do‘kon zakaz olishi uchun kuryer qo‘shing yoki “O‘zim yetkazaman”ni yoqing.</Empty> : staff.map((p) => (
           <div key={p.id} className="card tm-row">
             <div className="tm-main"><strong>{p.full_name || prettyPhone(p.phone)}</strong><span>{TEAM[p.role as 'manager' | 'courier'].title}{p.phone ? ' • ' + prettyPhone(p.phone) : ''}</span></div>
-            <div className="tm-acts">{p.phone && <a href={'tel:' + p.phone} className="btn btn-soft btn-sm">Qo‘ng‘iroq</a>}<ResetPassword p={p} /><button type="button" className="btn btn-danger-soft btn-sm" onClick={() => remove(p)}>Jamoadan olish</button></div>
+            <div className="tm-acts">{p.phone && <a href={'tel:' + p.phone} className="btn btn-soft btn-sm">Qo‘ng‘iroq</a>}<ResetPassword p={p} /><button type="button" className="btn btn-danger-soft btn-sm" onClick={() => remove(p)}>O‘chirish</button></div>
           </div>
         ))}
         {!!staff?.some((p) => p.role === 'courier') && <p style={{ fontSize: 12.5, color: 'var(--muted)' }}>{store.needs_courier ? '“Kuryer kerak” yoqilgan: buyurtmalarni platforma kuryerlari ham ko‘radi.' : 'Buyurtmalarni faqat o‘z kuryerlaringiz ko‘radi. Yetishmasa, “Do‘kon” → “Yetkazish”da “Kuryer kerak”ni yoqing.'}</p>}

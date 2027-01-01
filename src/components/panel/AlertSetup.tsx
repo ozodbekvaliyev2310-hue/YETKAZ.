@@ -9,7 +9,6 @@ import { useApp } from '@/lib/app';
 import { errText, supabase } from '@/lib/supabase';
 import { notifyState, pushOn, type NotifyState } from '@/lib/notify';
 import { onSound, soundReady } from '@/lib/sound';
-import { doorPath } from '@/lib/panels';
 import { telegramLinkUrl } from '@/lib/telegram';
 import { InstallButton, useInstall } from '../Install';
 import { SoundButton } from '../OrderBell';
@@ -159,7 +158,7 @@ export function AlertSetup({ place, courier = false, onOpen }: { place: 'top' | 
  * Egasi: sotuvchi va kuryer telefoni ham zakazni eshitadimi (062).
  * Sotuvchi va kuryer ulangach o'zi yo'qoladi.
  */
-export function OwnerAlerts({ slug }: { slug: string }) {
+export function OwnerAlerts({ onGo }: { onGo: () => void }) {
   const [s, setS] = useState<{ seller: number; courier: number } | null>(null);
   useEffect(() => {
     const f = () => { if (!document.hidden) supabase.rpc('store_alerts').then(({ data, error }) => { if (!error) setS(data as { seller: number; courier: number }); }); };
@@ -174,8 +173,8 @@ export function OwnerAlerts({ slug }: { slug: string }) {
         <span>Sotuvchi yoki kuryeringiz bo‘lsa, ularning telefonida ham yoqing.</span>
       </div>
       <div className="al-app"><ol>
-        <Step n={1} ok={s.seller > 0} title="Sotuvchi ovozini yoqing" text={s.seller ? tf('{0} ta telefon ulangan', s.seller) : 'Sotuvchi panelida “Yoqish”ni bosing'} action={<Link className="btn btn-outline btn-sm" href={doorPath(slug, 'sotuvchi')}>Ochish</Link>} />
-        <Step n={2} ok={s.courier > 0} title="Kuryer ovozini yoqing" text={s.courier ? tf('{0} ta telefon ulangan', s.courier) : 'Kuryer o‘z telefonida shu ishni qiladi'} action={<Link className="btn btn-outline btn-sm" href={doorPath(slug, 'kuryer')}>Ochish</Link>} />
+        <Step n={1} ok={s.seller > 0} title="Sotuvchi ovozini yoqing" text={s.seller ? tf('{0} ta telefon ulangan', s.seller) : 'U o‘z raqami bilan kirib, “Yoqish”ni bosadi'} action={<button type="button" className="btn btn-outline btn-sm" onClick={onGo}>Jamoa</button>} />
+        <Step n={2} ok={s.courier > 0} title="Kuryer ovozini yoqing" text={s.courier ? tf('{0} ta telefon ulangan', s.courier) : 'Kuryer o‘z telefonida shu ishni qiladi'} action={<button type="button" className="btn btn-outline btn-sm" onClick={onGo}>Jamoa</button>} />
       </ol></div>
     </section>
   );

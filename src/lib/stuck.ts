@@ -1,13 +1,14 @@
 import { nowMs } from './clock';
 import type { Order } from './types';
 
-/** Zakaz shu holatda qancha tursa "unutilgan" (daqiqa). Bazadagi stuck_minutes() bilan bir xil bo'lsin (038) */
+/** Zakaz shu holatda qancha tursa "unutilgan" (daqiqa). Bazadagi order_stuck_after() bilan bir xil bo'lsin (038) */
 function stuckAfter(o: Order): number | null {
+  if (o.ready_at) return o.status === 'TAYYORLANMOQDA' ? 60 : null;
+  if (o.seek_at && !o.courier_id) return 15;
   switch (o.status) {
     case 'TASDIQLANDI': return 10;
     case 'TAYYORLANMOQDA': return (o.prep_minutes ?? 30) + 10;
-    case 'TAYYOR': return o.pickup ? 60 : o.courier_id ? 20 : 15;
-    case 'ON_THE_WAY': return 60;
+    case 'KURYERDA': return 60;
     default: return null;
   }
 }

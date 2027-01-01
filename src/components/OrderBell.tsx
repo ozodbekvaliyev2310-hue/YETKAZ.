@@ -52,7 +52,7 @@ export function OrderBell() {
     if (!me) return;
     if (store || courier) {
       const base = supabase.from('orders').select('id,customer_name,store_name,total,created_at,order_items(*)');
-      const { data, error } = await (courier ? base.in('status', ['YANGI', 'TASDIQLANDI', 'TAYYORLANMOQDA', 'TAYYOR']).eq('pickup', false).is('courier_id', null) : base.eq('store_id', store as string).eq('status', 'YANGI')).order('created_at', { ascending: false }).limit(50);
+      const { data, error } = await (courier ? base.in('status', ['YANGI', 'TASDIQLANDI', 'TAYYORLANMOQDA', 'KURYERDA']).eq('pickup', false).is('courier_id', null) : base.eq('store_id', store as string).eq('status', 'YANGI')).order('created_at', { ascending: false }).limit(50);
       if (!error) {
         const no = courier ? skipped() : [];
         const rows = courier && resting() ? [] : ((data as unknown as Row[]) || []).filter((r) => !no.includes(r.id)); // 075: dam olayotgan yoki “ololmayman” degan kuryerga chalinmaydi

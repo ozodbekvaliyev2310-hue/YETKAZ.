@@ -22,11 +22,12 @@ export function InviteShop({ store }: { store: Pick<Store, 'slug' | 'name'> }) {
       <strong>2 ta do‘kon olib keling: 1 oy bepul</strong>
       <ol className="ios-steps">
         <li>Pastdagi havolani tanish do‘konlarga yuboring.</li>
-        <li>Ular shu havoladan do‘kon ochib, 30 yoki 90 kunlik tarifni to‘laydi.</li>
-        <li>2 tasi to‘lagach, tarifingizga 1 oy o‘zi qo‘shiladi. Yana 2 tasi to‘lasa, yana 1 oy.</li>
+        <li>Ular shu havoladan do‘kon ochib, jami 2 oy uchun tarif to‘laydi.</li>
+        <li>2 tasi 2 oydan to‘lagach, tarifingizga 1 oy o‘zi qo‘shiladi. Yana 2 tasi bo‘lsa, yana 1 oy.</li>
       </ol>
+      <p className="hint">O‘zingizning boshqa do‘koningiz hisoblanmaydi: telefon, manzil yoki karta raqami bir xil bo‘lmasin.</p>
       <div className="inv-n" role="img" aria-label={tf('To‘lagan do‘konlar: {0} / 2', n.paid)}><i className={n.paid > 0 ? 'on' : ''} /><i /><b className="tabular">{n.paid} / 2</b></div>
-      {n.wait > 0 && <p className="hint">{tf('{0} ta do‘kon ochgan, hali 30 yoki 90 kunlik tarifni to‘lamagan.', n.wait)}</p>}
+      {n.wait > 0 && <p className="hint">{tf('{0} ta do‘kon ochgan, hali 2 oy to‘lamagan.', n.wait)}</p>}
       {n.months > 0 && <p className="hint">{tf('Siz olgan bepul oylar: {0}', n.months)}</p>}
       <a className="link-url" href={link} target="_blank" rel="noopener noreferrer" data-raw="">{link.replace(/^https?:\/\//, '')}</a>
       <div className="grid-2">

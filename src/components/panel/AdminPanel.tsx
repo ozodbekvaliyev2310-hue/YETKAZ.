@@ -1,6 +1,8 @@
 'use client';
 
 import { nowMs } from '@/lib/clock';
+import { ORDER_ALL } from '@/lib/order-cols';
+import { PayCheck, type PayProof } from './PayCheck';
 import { findOrders, fold } from '@/lib/search';
 import { tf, tj, tr } from '@/lib/i18n';
 import { mapAddress } from '@/lib/address';
@@ -175,6 +177,12 @@ function StoreReview({ s, regionName, onClose, onApprove, canEdit }: { s: StoreR
   );
 }
 
+/** Tekshirilmagan cheklar: do'kon → summa */
+export async function newChecks(): Promise<Record<string, number>> {
+  const { data } = await supabase.from('plan_payments').select('store_id,amount').eq('state', 'YANGI').limit(1000);
+  return Object.fromEntries(((data as { store_id: string; amount: number }[] | null) || []).map((x) => [x.store_id, x.amount]));
+}
+
 /** Tasdiqlash / muddat uzaytirish: to'lov qabul qilingach tarif muddati qo'shiladi */
 export function ApproveModal({ s, onClose, onDone }: { s: StoreRow; onClose: () => void; onDone: () => void }) {
   const { toast, plans, profile, refreshProfile } = useApp();
@@ -197,10 +205,12 @@ export function ApproveModal({ s, onClose, onDone }: { s: StoreRow; onClose: () 
   const due = pl?.is_trial && !trial ? monthlyPlan(plans) : pl;
   const price = s.custom_price ?? (due ? monthPrice(s, due) : 0);
   const asks = s.status !== 'APPROVED';
+  const [proof, setProof] = useState<PayProof | null>(null); // 081: summa, vaqt va karta solishtirilgan
   const go = async () => {
     setBusy(true);
-    const { error } = trial ? await supabase.rpc('admin_set_store_status', { p_store: s.id, p_status: 'APPROVED', p_months: 1 })
-      : await supabase.rpc('admin_pay', { p_store: s.id, p_plan: payPlan?.is_custom ? null : payPlan?.id, p_months: months });
+    const by = proof && ('id' in proof ? { p_payment: proof.id } : { p_amount: proof.amount, p_at: proof.at, p_card: proof.card });
+    const { error } = free ? await supabase.rpc('admin_set_store_status', { p_store: s.id, p_status: 'APPROVED', p_months: 1 })
+      : await supabase.rpc('admin_confirm_pay', { p_store: s.id, p_plan: trial ? s.plan_id : payPlan?.is_custom ? null : payPlan?.id, p_months: trial ? 1 : months, ...by });
     setBusy(false);
     if (error) { toast(errText(error), 'error'); return; }
     toast(free ? tf('{0} — ochildi. {1} kun bepul muddat birinchi mahsulotdan boshlanadi', s.name, pl?.period_days || 10) : trial ? tf('{0} — to‘lov qabul qilindi. {1} kun birinchi mahsulotdan boshlanadi', s.name, pl?.period_days || 15) : tf('{0} — to‘lov qabul qilindi, do‘kon ishga tushdi', s.name));
@@ -211,7 +221,7 @@ export function ApproveModal({ s, onClose, onDone }: { s: StoreRow; onClose: () 
     <Modal open onClose={onClose}>
       <div className="col g-3">
         <ModalHead title={s.name} sub={appCode(s) + ' • ' + tr(s.status === 'APPROVED' ? 'Tarif muddatini uzaytirish' : free ? 'Bepul muddatni boshlash' : 'To‘lovni qabul qilish va tasdiqlash')} onClose={onClose} />
-        {trial === null ? <Loader kind="inline" /> : trial && !free ? <div className="notice green">{tj('To‘lov: {0}. {1} kun birinchi mahsulot joylangach boshlanadi, ko‘pi bilan 7 kun kutiladi.', <strong className="tabular">{fmt(price)}</strong>, pl?.period_days)}</div> : free ? <div className="notice green">{tj('{0} To‘lov olinmaydi. Muddat birinchi mahsulot joylangach boshlanadi, ko‘pi bilan 7 kun kutiladi.', <strong>{tj('{0} kun bepul.', pl?.period_days)}</strong>)}</div> : <>
+        {trial === null ? <Loader kind="inline" /> : trial && !free ? <div className="notice green">{tj('To‘lov: {0}. {1} kun birinchi mahsulot joylangach boshlanadi, ko‘pi bilan 3 kun kutiladi.', <strong className="tabular">{fmt(price)}</strong>, pl?.period_days)}</div> : free ? <div className="notice green">{tj('{0} To‘lov olinmaydi. Muddat birinchi mahsulot joylangach boshlanadi, ko‘pi bilan 3 kun kutiladi.', <strong>{tj('{0} kun bepul.', pl?.period_days)}</strong>)}</div> : <>
           {pl?.is_trial && s.status === 'PENDING' && <div className="notice red">Kirish tarifi bu do‘konga berilmaydi: raqami ishlatgan yoki bepul joylar to‘lgan. 30 yoki 90 kunlik bilan ochiladi.</div>}
           <label className="field-label" htmlFor="ap-months">Nima to‘landi?</label>
           <select id="ap-months" className="select" value={pay} onChange={(e) => setPay(Number(e.target.value))}>
@@ -219,9 +229,10 @@ export function ApproveModal({ s, onClose, onDone }: { s: StoreRow; onClose: () 
           </select>
           <div style={{ fontSize: 12.5, color: 'var(--muted)' }}>{tj('To‘lashi kerak: {0}', <strong className="tabular">{fmt(payTotal(s, plans, payPlan, months))}</strong>)}{!payPlan?.is_custom && promoLeft(payPlan, s) ? ' • ' + tf('{0} narxi yana {1} oy', fmt(payPlan?.first_price ?? 0), promoLeft(payPlan, s)) : ''}</div>
         </>}
+        {trial !== null && !free && <PayCheck store={s.id} must={trial ? price : payTotal(s, plans, payPlan, months)} onProof={setProof} onReject={onDone} />}
         {s.status !== 'APPROVED' && <div className="notice green">Tasdiqlangan zahoti do‘kon ishga tushadi: mijozlarga ko‘rinadi, egasi panelini ochadi.</div>}
         {free && asks && <label className="check-row" style={{ alignItems: 'flex-start' }}><input id="ap-seen" type="checkbox" checked={seen} onChange={(e) => setSeen(e.target.checked)} style={{ marginTop: 3 }} /><span>Telegramda joylashuvi, mahsulotlari, yetkazishi, rasm va videosini ko‘rdim</span></label>}
-        <button type="button" className="btn btn-primary" disabled={busy || trial === null || (free && asks && !seen)} onClick={go}>{asks ? (free ? 'Tasdiqlash — do‘konni ochish' : 'To‘lov qildi — do‘konni ochish') : 'To‘lov qabul qilindi — tasdiqlash'}</button>
+        <button type="button" className="btn btn-primary" disabled={busy || trial === null || (free ? asks && !seen : !proof)} onClick={go}>{asks ? (free ? 'Tasdiqlash — do‘konni ochish' : 'To‘lov qildi — do‘konni ochish') : 'To‘lov qabul qilindi — tasdiqlash'}</button>
       </div>
     </Modal>
   );
@@ -298,6 +309,7 @@ export function StoreApplications({ onChange }: { onChange?: () => void }) {
   const [find, setFind] = useState('');
   const [bad, setBad] = useState('');
   const [left, setLeft] = useState<number | null>(null); // bepul: qolgan joy
+  const [cheks, setCheks] = useState<Record<string, number>>({}); // do'kon → yuborilgan chek summasi
   const slots = settings.trial_slots ?? 5;
 
   const load = useCallback(async () => {
@@ -306,6 +318,7 @@ export function StoreApplications({ onChange }: { onChange?: () => void }) {
     if (error) setBad(errText(error)); else { setBad(''); setRows((data as StoreRow[]) || []); }
     const n = await supabase.rpc('trial_left', {});
     if (!n.error) setLeft(Number(n.data));
+    setCheks(await newChecks());
   }, [toast]);
   useEffect(() => { load(); }, [load]);
   useEffect(() => {
@@ -334,7 +347,7 @@ export function StoreApplications({ onChange }: { onChange?: () => void }) {
       </div>
       <TelegramReminders hideWhenLinked kind="super" />
       {left !== null && <div className={'notice ' + (left ? 'green' : 'red')}>{left ? tj('{0}. Joy do‘konni ochganingizda band bo‘ladi.', <strong className="tabular">{tf('Bepul: {0}/{1} band', Math.max(0, slots - left), slots)}</strong>) : tj('{0}. Bepul yopildi: yangi do‘konlarga 15 kunlik chiqadi.', <strong className="tabular">{tf('Bepul: {0}/{1} band', slots, slots)}</strong>)}</div>}
-      {rows.length > 0 && <div className="notice">{tj('Bepul ariza: Telegramdagi rasm va videoni ko‘rib, tasdiqlang. To‘lovli ariza: chekdagi raqamni (masalan {0}) qidirib, tasdiqlang.', <span className="app-code">#7676</span>)}</div>}
+      {rows.length > 0 && <div className="notice">{tj('Bepul ariza: Telegramdagi rasm va videoni ko‘rib, tasdiqlang. To‘lovli ariza: “Chek keldi” yozilganini ochib, summa, vaqt va kartani solishtiring. Raqam bo‘yicha qidirish: {0}.', <span className="app-code">#7676</span>)}</div>}
       {rows.length > 0 && (
         <input className="input" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Ariza raqami, do‘kon nomi yoki telefon — masalan 7676" aria-label="Arizani qidirish" />
       )}
@@ -350,7 +363,7 @@ export function StoreApplications({ onChange }: { onChange?: () => void }) {
                 <strong className="app-name">{s.name}</strong>
                 <span className="app-sub"><span className="app-code">{appCode(s)}</span> {s.category}</span>
               </div>
-              <span className={'badge ' + (free ? 'badge-green' : 'badge-amber')}>{free ? 'Bepul' : 'To‘lov kutilmoqda'}</span>
+              <span className={'badge ' + (free || cheks[s.id] ? 'badge-green' : 'badge-amber')}>{free ? 'Bepul' : cheks[s.id] ? 'Chek keldi' : 'To‘lov kutilmoqda'}</span>
             </div>
             <div className="app-time">
               <TIcon name="clock" size={15} sw={2} />
@@ -370,7 +383,7 @@ export function StoreApplications({ onChange }: { onChange?: () => void }) {
               <li><span>Tasdiq</span><strong>Ma’lumotlar to‘g‘riligini tasdiqlagan ✓</strong></li>
             </ol>
             <div className="app-acts">
-              <button type="button" className="btn btn-primary" onClick={() => setAct(s)}>{free ? 'Tasdiqlash — do‘konni ochish' : 'To‘lov qildi — do‘konni ochish'}</button>
+              <button type="button" className="btn btn-primary" onClick={() => setAct(s)}>{free ? 'Tasdiqlash — do‘konni ochish' : cheks[s.id] ? 'Chekni tekshirish' : 'To‘lov qildi — do‘konni ochish'}</button>
               <button type="button" className="btn btn-outline" onClick={() => setView(s)}>To‘liq ko‘rish</button>
               <button type="button" className="btn btn-danger-soft" onClick={() => reject(s)}>Rad etish</button>
             </div>
@@ -503,21 +516,21 @@ export function AdminOrders({ canEdit }: { canEdit: boolean }) {
   const [f, setF] = useSection('zakazlar', 'active');
   const [q, setQ] = useState('');
   const [limit, setLimit] = useState(50);
-  const [counts, setCounts] = useState<{ new: number; work: number; done: number; unpaid: number; refund: number; today: number } | null>(null);
+  const [counts, setCounts] = useState<{ new: number; work: number; done: number; owed: number; refund: number; today: number } | null>(null);
 
   const [bad, setBad] = useState('');
   const gen = useRef(0); // sekin internetda eski bo'lim javobi yangisining ustiga tushmasin
   const load = useCallback(async () => {
     const my = ++gen.current;
-    let query = supabase.from('orders').select('*, order_items(*)');
+    let query = supabase.from('orders').select(ORDER_ALL);
     if (f === 'refund') query = query.eq('payment_status', 'REFUND_NEEDED');
-    if (f === 'active') query = query.in('status', ['YANGI', 'TASDIQLANDI', 'TAYYORLANMOQDA', 'TAYYOR', 'ON_THE_WAY']);
-    if (f === 'unpaid') query = query.eq('status', 'AWAITING_PAYMENT');
+    if (f === 'active') query = query.in('status', ['YANGI', 'TASDIQLANDI', 'TAYYORLANMOQDA', 'KURYERDA']);
+    if (f === 'unpaid') query = query.eq('status', 'YETKAZILDI').eq('payment_status', 'TOLANMADI');
     const t = q.trim();
     query = findOrders(query, t, 'store_name');
     const { data, error } = await query.order('created_at', { ascending: false }).limit(limit);
     if (my !== gen.current) return;
-    if (error) setBad(errText(error)); else { setBad(''); setRows((data as Order[]) || []); }
+    if (error) setBad(errText(error)); else { setBad(''); setRows((data as unknown as Order[]) || []); }
     const c = await supabase.rpc('order_counts', {});
     if (c.data) setCounts(c.data as typeof counts);
   }, [f, q, limit]);
@@ -537,8 +550,8 @@ export function AdminOrders({ canEdit }: { canEdit: boolean }) {
   };
 
   const tabs: [string, string, number | undefined][] = [
-    ['active', 'Faol', counts ? counts.new + counts.work : undefined], ['unpaid', 'To‘lov kutilmoqda', counts?.unpaid],
-    ['refund', 'Qaytarish kerak', counts?.refund], ['all', 'Barchasi', counts ? counts.new + counts.work + counts.done + counts.unpaid : undefined],
+    ['active', 'Faol', counts ? counts.new + counts.work : undefined], ['unpaid', 'To‘lov belgilanmagan', counts?.owed],
+    ['refund', 'Qaytarish kerak', counts?.refund], ['all', 'Barchasi', counts ? counts.new + counts.work + counts.done : undefined],
   ];
 
   return (
@@ -564,7 +577,7 @@ export function AdminOrders({ canEdit }: { canEdit: boolean }) {
                 <tr key={o.id}>
                   <td className="td-main"><div className="ord-what"><OrderThumbs items={o.order_items} /><span><strong>{orderNo(o.id)}</strong><small>{(o.order_items || []).map((i) => i.name + ' × ' + i.qty).join(', ')}</small></span></div></td><td data-l="Do‘kon">{o.store_name}</td>
                   <td data-l="Mijoz"><div>{o.customer_name}{o.pickup ? ' • olib ketadi' : ''}<div><a className="ord-tel tabular" href={'tel:' + o.customer_phone}>{prettyPhone(o.customer_phone)}</a></div></div></td>
-                  <td data-l="Holat"><span className={'badge ' + (o.status === 'BEKOR' || o.status === 'RAD_ETILDI' ? 'badge-red' : o.status === 'AWAITING_PAYMENT' ? 'badge-amber' : 'badge-green')}>{statusOf(o)}</span></td>
+                  <td data-l="Holat"><span className={'badge ' + (o.status === 'BEKOR' || o.status === 'RAD_ETILDI' ? 'badge-red' : 'badge-green')}>{statusOf(o)}</span></td>
                   <td data-l="To‘lov"><div>{PAY_LABEL[o.payment_method]}<div style={{ fontSize: 11, color: o.payment_status === 'REFUND_NEEDED' ? 'var(--red)' : 'var(--muted)' }}>{PAY_STATUS_LABEL[o.payment_status]}</div></div></td>
                   <td data-l="Jami" className="tabular">{fmt(o.total)}</td>
                   <td data-l="Vaqt">{dateTimeLabel(o.created_at)}</td>

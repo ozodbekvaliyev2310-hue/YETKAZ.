@@ -11,6 +11,7 @@ import { PhoneInput } from '@/components/PhoneInput';
 import { supabase, errText } from '@/lib/supabase';
 import { orderNo, PAY_LABEL, trackState, dateTimeLabel, fmt, isFinalStatus, normalizePhone } from '@/lib/format';
 import type { Order } from '@/lib/types';
+import { ORDER_ALL } from '@/lib/order-cols';
 import { Empty, ErrorBox, Loader } from '@/components/ui';
 import { fromTrack } from '@/components/Tracking';
 import { ReorderButton } from '@/components/Reorder';
@@ -35,10 +36,16 @@ export default function OrdersPage() {
     let fail: unknown = null;
     // 1) Hisobdagi buyurtmalar (ro'yxatdan o'tgan bo'lsa)
     if (session) {
-      const { data, error } = await supabase.from('orders').select('*, order_items(*)').eq('customer_id', session.user.id)
+      const { data, error } = await supabase.from('orders').select(ORDER_ALL).eq('customer_id', session.user.id)
         .order('created_at', { ascending: false }).limit(50);
       if (error) fail = error;
-      (data as Order[] | null)?.forEach((o) => map.set(o.id, o));
+      const list = (data as unknown as Order[] | null) || [];
+      if (list.length) { // kalitlar alohida beriladi: xodimga chiqmaydi (081)
+        const t = await supabase.rpc('my_order_tokens', { p_ids: list.map((o) => o.id) });
+        if (t.error) fail = t.error;
+        const key = new Map(((t.data as { id: number; token: string }[] | null) || []).map((x) => [Number(x.id), x.token]));
+        list.forEach((o) => { const k = key.get(o.id); if (k) map.set(o.id, { ...o, tracking_token: k }); });
+      }
     }
     // 2) Shu qurilmadan berilgan buyurtmalar (havola orqali)
     if (fail) seen.current.forEach((o) => { if (o.customer_id === session?.user.id) map.set(o.id, o); });
@@ -123,7 +130,7 @@ export default function OrdersPage() {
                     <strong style={{ fontSize: 16 }}>{orderNo(o.id)} — {o.store_name}</strong>
                     <div style={{ fontSize: 12.5, color: 'var(--muted)' }}>{dateTimeLabel(o.created_at)} • {PAY_LABEL[o.payment_method]}</div>
                   </div>
-                  <span className={'badge ' + (o.status === 'BEKOR' || o.status === 'RAD_ETILDI' ? 'badge-red' : o.status === 'AWAITING_PAYMENT' ? 'badge-amber' : 'badge-green')}>{trackState(o.status, o.courier_name, o.pickup, o.reject_reason).title}</span>
+                  <span className={'badge ' + (o.status === 'BEKOR' || o.status === 'RAD_ETILDI' ? 'badge-red' : 'badge-green')}>{trackState(o.status, o.courier_name, o.pickup, o.reject_reason, !!o.ready_at, o.need_call).title}</span>
                 </div>
                 <div className="ord-what"><OrderThumbs items={o.order_items} /><span>{(o.order_items || []).map((i) => i.name + ' × ' + i.qty).join(', ')}</span></div>
                 <div className="between">

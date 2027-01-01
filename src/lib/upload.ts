@@ -63,9 +63,9 @@ export async function uploadAvatar(userId: string, file: File, previous?: string
  * Guvohnoma kabi hujjatlar — yopiq 'docs' omboriga (ochiq havola yo'q). Qaytadi: fayl yo'li "<userId>/<uuid>.webp".
  * Ko'rish uchun docSignedUrl() — faqat egasi va admin uchun ishlaydi (ombor qoidasi).
  */
-export async function uploadDoc(userId: string, file: File): Promise<string> {
+export async function uploadDoc(userId: string, file: File, mark = ''): Promise<string> {
   const ready = await prepareImage(file, 'document');
-  const path = `${userId}/${uid()}.${ready.name.split('.').pop() || 'webp'}`;
+  const path = `${userId}/${mark}${uid()}.${ready.name.split('.').pop() || 'webp'}`;
   const { error } = await supabase.storage.from('docs').upload(path, ready, { upsert: false, contentType: ready.type });
   if (error) throw error;
   return path;

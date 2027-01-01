@@ -15,7 +15,6 @@ import { SaleCard } from '@/components/panel/SaleCard';
 import { AccessDenied, PanelHub, PanelLoading, PanelShell, usePanelAccess, type HubRow, type NavItem } from '@/components/panel/PanelShell';
 import { QrModal } from '@/components/Catalog';
 import { MENU_SECTIONS, SHOP_SECTIONS, dateLabel, planDue, planPrice, trialWaits, SUPPORT_TG, SUPPORT_TG_URL, expiryWhen, fmt, hoursLabel, nextOpenShort, prettyPhone, storeOpenNow } from '@/lib/format';
-import { PanelPasswords } from '@/components/panel/PanelPasswords';
 import { CashBoard } from '@/components/panel/CashBoard';
 import { PanelTour } from '@/components/panel/PanelTour';
 import { InviteShop } from '@/components/panel/InviteShop';
@@ -26,7 +25,7 @@ import { NEW_COUNT, OPEN_ORDERS } from '@/components/OrderBell';
 import { PlatformPay } from '@/components/PlatformPay';
 import { FrozenScreen, useFrozen } from '@/components/panel/Frozen';
 import { NextPlan } from '@/components/panel/NextPlan';
-import { DeliveryBoard } from '@/components/panel/DeliveryBoard';
+import { DeliveryBoard, OwnerRides } from '@/components/panel/DeliveryBoard';
 import { LinkCard } from '@/components/panel/LinkCard';
 import { LayoutCard } from '@/components/panel/LayoutPick';
 import { NoCourier } from '@/components/panel/NoCourier';
@@ -68,16 +67,16 @@ function Pairs({ store, onDone }: { store: Store; onDone: () => void }) {
 /** Kam kerak bo'limlar: hammasi “Do‘kon” (sotuvchida “Yana”) ichida */
 const SECTIONS: Record<string, string> = {
   vaqt: 'Ish vaqti', yetkaz: 'Yetkazish', nom: 'Nomi va telefon', rasm: 'Rasm va ko‘rinish', manzil: 'Manzil', bonus: 'Aksiya va bonus', promos: 'Promokodlar',
-  customers: 'Mijozlar', staff: 'Jamoa', panels: 'Parollar', havola: 'QR kod va havola', xabar: 'Ovoz va Telegram', inventory: 'Ombor jurnali', delivery: 'O‘zim yetkazaman', tarif: 'Tarif va to‘lov', dost: '1 oy bepul olish', chegirma: 'Chegirma', yoniga: 'Yoniga taklif',
+  customers: 'Mijozlar', staff: 'Jamoa', havola: 'QR kod va havola', xabar: 'Ovoz va Telegram', inventory: 'Ombor jurnali', delivery: 'O‘zim yetkazaman', tarif: 'Tarif va to‘lov', dost: '1 oy bepul olish', chegirma: 'Chegirma', yoniga: 'Yoniga taklif',
 };
 const PARTS: SetPart[] = ['vaqt', 'yetkaz', 'nom', 'rasm', 'manzil', 'bonus', 'xabar'];
-const SELLER_IN = ['xabar', 'inventory', 'yoniga'], OWNER_IN = Object.keys(SECTIONS).filter((k) => !['inventory', 'yoniga'].includes(k));
+const SELLER_IN = ['xabar', 'inventory', 'yoniga'], OWNER_IN = Object.keys(SECTIONS);
 
 export default function SellerPage() {
   const { status, profile } = usePanelAccess(['seller', 'manager', 'super_admin'], '/seller/');
-  // 067: Egasi — do'kon ma'lumoti va tushum; Sotuvchi — faqat mahsulot (zakazni ko'radi); zakazni kuryer qabul qiladi va yetkazadi
+  // 081: Egasi — hammasi; Sotuvchi — mahsulot va tayyorlash (tushumni ko'rmaydi); zakazni kuryer qabul qiladi va yetkazadi
   const isOwner = profile?.role === 'seller' || profile?.role === 'super_admin';
-  const boss = isOwner || profile?.panel === 'admin';
+  const boss = isOwner;
   const { plans } = useApp();
   const [store, setStore] = useState<Store | null | undefined>(undefined);
   const [picked, setSection] = useSection('seller', '');
@@ -90,14 +89,12 @@ export default function SellerPage() {
     window.addEventListener(NEW_COUNT, n); window.addEventListener(OPEN_ORDERS, o);
     return () => { window.removeEventListener(NEW_COUNT, n); window.removeEventListener(OPEN_ORDERS, o); };
   }, [setSection]);
-  const [noPass, setNoPass] = useState(0); // paroli hali qo'yilmagan panellar
   const [apps, setApps] = useState(0); // kuryer bo'lmoqchi bo'lganlar
   const [bump, setBump] = useState(0);
   const ownStore = boss ? store?.id : undefined;
   useEffect(() => {
     if (!ownStore) return;
     const f = () => { if (!document.hidden) supabase.from('courier_applications').select('id').eq('store_id', ownStore).eq('status', 'NEW').limit(100).then(({ data }) => { if (data) setApps(data.length); }); };
-    supabase.from('profiles').select('panel').eq('store_id', ownStore).not('panel', 'is', null).then(({ data, error }) => { if (!error) { const has = ((data as { panel: string }[]) || []).map((p) => p.panel); setNoPass(['sotuvchi', 'kuryer'].filter((k) => !has.includes(k)).length); } });
     f(); const t = setInterval(f, 60000); return () => clearInterval(t);
   }, [ownStore, picked, bump]);
 
@@ -124,15 +121,15 @@ export default function SellerPage() {
 
   const frozen = useFrozen(store);
   if (status === 'loading') return <PanelLoading />;
-  if (status === 'denied' || !profile || (profile.role === 'super_admin' && !profile.store_id)) return <AccessDenied profile={profile!} need="do‘kon egalari va menejerlar" />;
+  if (status === 'denied' || !profile || (profile.role === 'super_admin' && !profile.store_id)) return <AccessDenied profile={profile!} need="do‘kon egalari va sotuvchilar" />;
   if (store === undefined) return loadErr ? <ErrorBox text={loadErr} onRetry={loadStore} /> : <PanelLoading />;
   if (!store) return <div className="notice red">Sizga do‘kon biriktirilmagan. Administrator bilan bog‘laning.</div>;
   if (frozen === undefined) return <PanelLoading />;
   if (frozen) return <FrozenScreen store={store} owner={isOwner} onChange={loadStore} />;
 
-  const inside = boss ? OWNER_IN.filter((k) => !['tarif', 'dost'].includes(k) || isOwner) : SELLER_IN;
+  const inside = boss ? OWNER_IN : SELLER_IN;
   const nav: NavItem[] = [
-    ...(boss ? [{ key: 'store', label: 'Do‘kon', icon: 'building-store', badge: apps + noPass }, ...(isOwner ? [{ key: 'stats', label: 'Tushum', icon: 'cash' }] : [])] : [{ key: 'products', label: 'Mahsulot', icon: 'package' }]),
+    ...(boss ? [{ key: 'store', label: 'Do‘kon', icon: 'building-store', badge: apps }, { key: 'products', label: 'Mahsulot', icon: 'package' }, ...(isOwner ? [{ key: 'stats', label: 'Tushum', icon: 'cash' }] : [])] : [{ key: 'products', label: 'Mahsulot', icon: 'package' }]),
     { key: 'orders', label: 'Zakazlar', icon: 'receipt', badge: newCount },
     ...(boss ? [] : [{ key: 'store', label: 'Yana', icon: 'layout-grid' }]),
   ];
@@ -181,12 +178,13 @@ export default function SellerPage() {
       row('customers', 'address-book', 'Kim, necha marta olgan, izohlar'),
     ] },
     { title: 'Ishchilar', rows: [
-      row('staff', 'users', apps ? tf('{0} ta yangi ariza', apps) : 'Kuryerlar', apps),
-      row('panels', 'lock', noPass ? 'Parol qo‘yilmagan' : 'Sotuvchi va kuryer paroli', noPass),
+      row('staff', 'users', apps ? tf('{0} ta yangi ariza', apps) : 'Sotuvchi va kuryer qo‘shish, o‘chirish', apps),
       row('delivery', 'motorbike', 'Kuryersiz ishlasangiz'),
     ] },
     { title: 'Boshqa', rows: [
       row('xabar', 'bell', 'Zakaz ovozi, xabar, chek qog‘ozi'),
+      row('yoniga', 'plus', 'Zakazga suv, non kabilarni taklif qilish'),
+      row('inventory', 'list-check', 'Mahsulot kirim-chiqimi'),
       ...(isOwner ? [row('tarif', 'credit-card', waits ? 'Muddat hali boshlanmadi' : paid ? tf('{0} gacha', dateLabel(paid)) : 'To‘lanmagan')] : []),
       ...site,
     ] },
@@ -203,15 +201,15 @@ export default function SellerPage() {
       warn={section === nav[0].key || section === 'tarif' ? warn && <>{warn}{payNow && section !== 'tarif' && <button type="button" className="btn btn-primary btn-sm" style={{ marginTop: 10, width: '100%' }} onClick={() => { setSection('tarif'); window.scrollTo({ top: 0 }); }}>To‘lash</button>}</> : null}
       status={<OpenPill store={store} boss={boss} onChanged={loadStore} />}>
       {store.status === 'PENDING' && section === nav[0].key && <div className="notice" style={{ marginBottom: 12 }}>Do‘kon hali tasdiqlanmagan. Tasdiqlangach mijozlar buyurtma bera boshlaydi.</div>}
-      {section === nav[0].key && live && <NoCourier store={store} boss={boss} />}
+      {section === nav[0].key && live && <NoCourier store={store} boss={boss} onGo={(k) => { setSection(k); window.scrollTo({ top: 0 }); }} />}
       {section === nav[0].key && store.status === 'APPROVED' && <PanelTour who={boss ? 'egasi' : 'sotuvchi'} />}
       {section === nav[0].key && isOwner && <OwnerNotice storeId={store.id} />}
       {section === (boss ? 'orders' : nav[0].key) && <AlertSetup place="bar" onOpen={() => { setSection('xabar'); window.scrollTo({ top: 0 }); }} />}
       {section === 'orders' && (boss ? <OrdersBoard store={store} onNewCount={setNewCount} onSelf={() => { setSection('delivery'); window.scrollTo({ top: 0 }); }} /> : <KitchenBoard store={store} />)}
       {section === 'store' && isOwner && store.status === 'APPROVED' && <TodayBox onOpen={() => { setSection('stats'); window.scrollTo({ top: 0 }); }} />}
       {section === 'store' && boss && store.status === 'APPROVED' && <FirstSteps store={store} onGo={(k) => { setSection(k); window.scrollTo({ top: 0 }); }} />}
-      {section === 'products' && !boss && <ProductsAdmin store={store} plan={plan} onStore={loadStore} />}
-      {section === 'delivery' && <><DeliveryBoard store={store} />{!isOwner && <CashBoard />}</>}
+      {section === 'products' && <ProductsAdmin store={store} plan={plan} onStore={loadStore} />}
+      {section === 'delivery' && <div className="col g-3"><OwnerRides store={store} onDone={loadStore} /><DeliveryBoard store={store} /></div>}
       {section === 'chegirma' && <SaleCard store={store} onSaved={loadStore} />}
       {section === 'yoniga' && <Pairs store={store} onDone={() => { loadStore(); home(); }} />}
       {section === 'stats' && <div className="col g-4"><CashBoard /><ProBoard /><ProMonth /><PayoutSettings storeId={store.id} /></div>}
@@ -219,12 +217,11 @@ export default function SellerPage() {
 
       {part && <div className="col g-4">
         {part === 'rasm' && <LayoutCard key={'k' + store.layout} store={store} onSaved={loadStore} />}
-        {part === 'xabar' && <><AlertSetup place="top" /><AlertSetup place="bottom" /><PaperPick />{boss && <OwnerAlerts slug={store.slug} />}</>}
+        {part === 'xabar' && <><AlertSetup place="top" /><AlertSetup place="bottom" /><PaperPick />{boss && <OwnerAlerts onGo={() => { setSection('staff'); window.scrollTo({ top: 0 }); }} />}</>}
         {(part !== 'xabar' || (isOwner && store.daily_report !== undefined)) && <StoreSettings key={store.id + part} store={store} part={part} onSaved={saved} />}
       </div>}
       {section === 'havola' && <div className="col g-4"><LinkCard store={store} /><QrOpen store={store} duty={boss} /></div>}
       {section === 'staff' && <StaffAdmin store={store} onChange={() => setBump((n) => n + 1)} />}
-      {section === 'panels' && <PanelPasswords store={store} onChange={() => setBump((n) => n + 1)} />}
       {section === 'promos' && <PromosAdmin store={store} />}
       {section === 'customers' && <div className="col g-5"><CustomersList store={store} /><Reviews /></div>}
       {section === 'inventory' && <InventoryLog store={store} />}

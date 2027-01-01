@@ -1,10 +1,10 @@
 export type Role = 'customer' | 'seller' | 'manager' | 'courier' | 'pro_admin' | 'super_admin';
 export type StoreStatus = 'PENDING' | 'APPROVED' | 'BLOCKED';
 export type OrderStatus =
-  | 'AWAITING_PAYMENT' | 'YANGI' | 'TASDIQLANDI' | 'TAYYORLANMOQDA' | 'TAYYOR'
-  | 'ON_THE_WAY' | 'YETKAZILDI' | 'BEKOR' | 'RAD_ETILDI';
+  | 'YANGI' | 'TASDIQLANDI' | 'TAYYORLANMOQDA'
+  | 'KURYERDA' | 'YETKAZILDI' | 'BEKOR' | 'RAD_ETILDI';
 export type PaymentMethod = 'CASH' | 'TRANSFER' | 'CLICK' | 'PAYME';
-export type PaymentStatus = 'PENDING' | 'PAID' | 'REFUND_NEEDED' | 'REFUNDED';
+export type PaymentStatus = 'TOLANMADI' | 'NAQD_OLINDI' | 'KARTA_KELDI' | 'REFUND_NEEDED' | 'REFUNDED';
 
 export interface Profile {
   id: string;
@@ -13,7 +13,9 @@ export interface Profile {
   phone: string;
   role: Role;
   store_id: string | null;
-  /** 028: do'kon panelining umumiy hisobi (odam emas) */
+  /** 081: hisobni do'kon egasi ochgan */
+  made_by?: string | null;
+  /** eski umumiy panel hisobi (081 da yopilgan) */
   panel?: 'admin' | 'sotuvchi' | 'kuryer' | null;
   region_id: string | null;
   home_region: string | null;
@@ -109,6 +111,8 @@ export interface Store {
   needs_courier?: boolean;
   /** 074: kuryeriga xabar boradi. Bormasa do'kon yetkazishga zakaz olmaydi */
   courier_ready?: boolean;
+  /** 081: egasi o'zi yetkazadi */
+  owner_rides?: boolean;
   /** 075: kuryer ulangan, lekin hammasi dam olyapti (faqat stores_full) */
   courier_rest?: boolean;
   /** 041: "chiqardim" deb belgilangan QR shartlari: joy, stol, vizitka */
@@ -208,6 +212,20 @@ export interface Order {
   transfer_at?: string | null;
   transfer_ok_at?: string | null;
   transfer_no_at?: string | null;
+  /** 081: olib ketish tayyor; kuryer kutilyapti; son band qilingan; kim qabul qildi, kim yetkazdi, pulni kim belgiladi */
+  ready_at?: string | null;
+  seek_at?: string | null;
+  held?: boolean;
+  accepted_at?: string | null;
+  accepted_name?: string | null;
+  delivered_at?: string | null;
+  delivered_name?: string | null;
+  paid_at?: string | null;
+  paid_name?: string | null;
+  /** faqat mijozga (track_order): topshirish kodi; view — telefon va raqam bilan topilgan; need_call — yangi raqam, tasdiq kutilmoqda */
+  code?: string | null;
+  view?: boolean;
+  need_call?: boolean;
   auto_closed?: boolean;
   id: number;
   tracking_token: string;

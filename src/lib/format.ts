@@ -15,19 +15,17 @@ export const TRACK_STEPS = ['Qabul qilindi', 'Tayyorlanmoqda', 'Kuryerda', 'Yetk
 export const PICKUP_STEPS = ['Qabul qilindi', 'Tayyorlanmoqda', 'Tayyor', 'Olib ketildi'] as const;
 
 /** step: 0 — do‘kon hali qabul qilmagan, 1–4 — TRACK_STEPS bo'yicha; -1 — bekor / rad / to'lov kutilmoqda */
-export function trackState(status: OrderStatus, courier?: string | null, pickup?: boolean, reason?: string | null): { step: number; title: string; sub: string } {
+export function trackState(status: OrderStatus, courier?: string | null, pickup?: boolean, reason?: string | null, ready?: boolean, call?: boolean): { step: number; title: string; sub: string } {
   if (pickup) {
-    if (status === 'TAYYOR') return { step: 3, title: 'Tayyor', sub: 'Kelib olib ketishingiz mumkin' };
+    if (status === 'TAYYORLANMOQDA' && ready) return { step: 3, title: 'Tayyor', sub: 'Kelib olib ketishingiz mumkin' };
     if (status === 'YETKAZILDI') return { step: 4, title: 'Olib ketildi', sub: 'Xaridingiz uchun rahmat!' };
     if (status === 'RAD_ETILDI' && /olib ketmadi/.test(reason || '')) return { step: -1, title: 'Olib ketilmadi', sub: '' };
   }
   switch (status) {
-    case 'AWAITING_PAYMENT': return { step: -1, title: 'To‘lov kutilmoqda', sub: 'To‘lovdan keyin buyurtma do‘konga yuboriladi' };
-    case 'YANGI': return { step: 0, title: 'Do‘konga yuborildi', sub: 'Do‘kon qabul qilishini kutyapmiz' };
+    case 'YANGI': return call ? { step: 0, title: 'Tasdiq kutilmoqda', sub: 'Do‘kon sizga qo‘ng‘iroq qilib tasdiqlaydi' } : { step: 0, title: 'Do‘konga yuborildi', sub: 'Do‘kon qabul qilishini kutyapmiz' };
     case 'TASDIQLANDI': return { step: 1, title: 'Qabul qilindi', sub: 'Do‘kon buyurtmangizni qabul qildi' };
     case 'TAYYORLANMOQDA': return { step: 2, title: 'Tayyorlanmoqda', sub: 'Do‘kon buyurtmangizni tayyorlayapti' };
-    case 'TAYYOR': return { step: 2, title: 'Buyurtma tayyor', sub: courier ? tf('Kuryer {0} do‘kondan olib ketadi', courier) : 'Kuryer olib ketishini kutyapti' };
-    case 'ON_THE_WAY': return { step: 3, title: 'Kuryerda', sub: courier ? tf('{0} sizga olib boryapti', courier) : 'Kuryer sizga olib boryapti' };
+    case 'KURYERDA': return { step: 3, title: 'Kuryerda', sub: courier ? tf('{0} sizga olib boryapti', courier) : 'Kuryer sizga olib boryapti' };
     case 'YETKAZILDI': return { step: 4, title: 'Yetkazildi', sub: 'Xaridingiz uchun rahmat!' };
     case 'BEKOR': return { step: -1, title: 'Bekor qilindi', sub: '' };
     default: return { step: -1, title: /^Mijoz buyurtmani olmadi/.test(reason || '') ? 'Buyurtma topshirilmadi' : /natijasini belgilamadi/.test(reason || '') ? 'Buyurtma yopildi' : 'Do‘kon qabul qila olmadi', sub: '' };
@@ -35,23 +33,23 @@ export function trackState(status: OrderStatus, courier?: string | null, pickup?
 }
 
 export const STATUS_LABEL: Record<OrderStatus, string> = {
-  AWAITING_PAYMENT: 'To‘lov kutilmoqda',
   YANGI: 'Yangi',
   TASDIQLANDI: 'Tasdiqlandi',
   TAYYORLANMOQDA: 'Tayyorlanmoqda',
-  TAYYOR: 'Tayyor',
-  ON_THE_WAY: 'Yo‘lda',
+  KURYERDA: 'Kuryerda',
   YETKAZILDI: 'Yetkazildi',
   BEKOR: 'Bekor qilindi',
   RAD_ETILDI: 'Rad etildi',
 };
 
 /** Panel uchun holat nomi: olib ketishda "Yetkazildi" o'rniga "Olib ketildi" */
-export const statusOf = (o: { status: OrderStatus; pickup?: boolean; reject_reason?: string | null }, s: OrderStatus = o.status): string =>
-  o.pickup && s === 'YETKAZILDI' ? 'Olib ketildi' : o.pickup && s === 'RAD_ETILDI' && /olib ketmadi/.test(o.reject_reason || '') ? 'Kelmadi' : s === 'RAD_ETILDI' && /^Mijoz buyurtmani olmadi/.test(o.reject_reason || '') ? 'Mijoz olmadi' : STATUS_LABEL[s];
+export const statusOf = (o: { status: OrderStatus; pickup?: boolean; reject_reason?: string | null; ready_at?: string | null }, s: OrderStatus = o.status): string =>
+  o.pickup && o.ready_at && s === 'TAYYORLANMOQDA' ? 'Tayyor' : o.pickup && s === 'YETKAZILDI' ? 'Olib ketildi' : o.pickup && s === 'RAD_ETILDI' && /olib ketmadi/.test(o.reject_reason || '') ? 'Kelmadi' : s === 'RAD_ETILDI' && /^Mijoz buyurtmani olmadi/.test(o.reject_reason || '') ? 'Mijoz olmadi' : STATUS_LABEL[s];
 
 export const PAY_LABEL = { CASH: 'Naqd pul', TRANSFER: 'Do‘kon kartasiga o‘tkazma', CLICK: 'Click', PAYME: 'Payme' } as const;
-export const PAY_STATUS_LABEL = { PENDING: 'To‘lanmagan', PAID: 'To‘langan', REFUND_NEEDED: 'Qaytarish kerak', REFUNDED: 'Qaytarildi' } as const;
+/** 081: to'lov holat emas, alohida belgi */
+export const isPaid = (o: { payment_status: string }) => o.payment_status === 'NAQD_OLINDI' || o.payment_status === 'KARTA_KELDI';
+export const PAY_STATUS_LABEL = { TOLANMADI: 'To‘lanmagan', NAQD_OLINDI: 'Naqd olindi', KARTA_KELDI: 'Kartaga keldi', REFUND_NEEDED: 'Qaytarish kerak', REFUNDED: 'Qaytarildi' } as const;
 
 export const COURIER_TRANSPORT: Record<string, string> = { PIYODA: 'Piyoda', VELOSIPED: 'Velosiped', SKUTER: 'Skuter / moto', MASHINA: 'Mashina' };
 export const COURIER_HOURS: Record<string, string> = { '2-4': 'Kuniga 2–4 soat', '4-8': 'Kuniga 4–8 soat', TOLIQ: 'To‘liq kun', DAM: 'Faqat dam olish kunlari' };
@@ -70,7 +68,7 @@ export const roleName = (p: { role: keyof typeof ROLE_LABEL; panel?: string | nu
   p.panel ? ({ admin: 'Admin paneli', sotuvchi: 'Sotuvchi paneli', kuryer: 'Kuryer paneli' }[p.panel] || ROLE_LABEL[p.role]) : ROLE_LABEL[p.role];
 
 export const ROLE_LABEL = {
-  customer: 'Mijoz', seller: 'Do‘kon egasi', manager: 'Menejer', courier: 'Kuryer',
+  customer: 'Mijoz', seller: 'Do‘kon egasi', manager: 'Sotuvchi', courier: 'Kuryer',
   pro_admin: 'Pro Admin', super_admin: 'Super Admin',
 } as const;
 

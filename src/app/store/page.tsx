@@ -212,7 +212,7 @@ function StoreInner() {
   const areaNames = (store.delivery_areas || []).map((a) => districts.find((d) => d.id === a.district_id)?.name).filter(Boolean).join(', ');
 
   const here = panelHere(profile, store);
-  const canAdd = here === 'sotuvchi'; // taomni faqat sotuvchi qo'shadi (033)
+  const canAdd = here === 'sotuvchi' || here === 'pro';
 
   return (
     <div className="col g-5">

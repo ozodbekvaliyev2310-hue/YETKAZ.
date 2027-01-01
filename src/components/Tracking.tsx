@@ -4,7 +4,7 @@ import { nowMs } from '@/lib/clock';
 import { tf, tj } from '@/lib/i18n';
 import { OrderItems } from '@/components/OrderItems';
 import { useEffect, useState } from 'react';
-import { PAY_LABEL, PICKUP_STEPS, TRACK_STEPS, fmt, isFinalStatus, paymentUrl, prettyPhone, tashkentHHMM, trackState } from '@/lib/format';
+import { PICKUP_STEPS, TRACK_STEPS, fmt, isFinalStatus, prettyPhone, tashkentHHMM, trackState } from '@/lib/format';
 import type { Order, OrderStatus } from '@/lib/types';
 import { stuckMinutes } from '@/lib/stuck';
 import { isPinned, pointOn, routeTo } from '@/lib/joy';
@@ -18,9 +18,9 @@ import { ReorderButton } from './Reorder';
 export interface CourierLoc { lat: number; lng: number; updated_at: string }
 
 /** track_order() RPC javobini Order ko'rinishiga keltirish */
-export function fromTrack(r: { order: Order; items: Order['order_items']; events: Order['order_events']; courier: CourierLoc | null; payout?: Order['payout']; store_phone?: string | null; code?: string | null; told?: boolean } | null) {
+export function fromTrack(r: { order: Order; items: Order['order_items']; events: Order['order_events']; courier: CourierLoc | null; payout?: Order['payout']; store_phone?: string | null; code?: string | null; view?: boolean; need_call?: boolean; told?: boolean } | null) {
   if (!r || !r.order) return null;
-  return { order: { ...r.order, order_items: r.items || [], order_events: r.events || [], payout: r.payout || null, store_phone: r.store_phone || null, told: !!r.told } as Order, courier: r.courier || null };
+  return { order: { ...r.order, order_items: r.items || [], order_events: r.events || [], payout: r.payout || null, store_phone: r.store_phone || null, code: r.code || null, view: !!r.view, need_call: !!r.need_call, told: !!r.told } as Order, courier: r.courier || null };
 }
 
 /** Do‘kon kartasiga o'tkazma: karta faqat shu buyurtma egasiga ko'rinadi */
@@ -100,20 +100,21 @@ function TransferInfo({ o, onDone }: { o: Order; onDone: () => void }) {
     if (!(o.order_events || []).some((e) => e.status === 'TASDIQLANDI') || Date.parse(o.status_at || '') < nowMs() - 3 * 864e5) return null;
     return <div className="notice col g-2"><span>Do‘kon kartasiga pul o‘tkazib bo‘lganmidingiz?</span><SaidButton o={o} onDone={onDone}>Ha, o‘tkazganman</SaidButton></div>;
   }
-  if (o.payment_status === 'PAID') return o.status === 'YETKAZILDI' ? null : <div className="notice green">Pul do‘kon kartasiga tushdi. Boshqa to‘lov yo‘q.</div>;
+  if (o.payment_status === 'NAQD_OLINDI') return null;
+  if (o.payment_status === 'KARTA_KELDI') return o.status === 'YETKAZILDI' ? null : <div className="notice green">Pul do‘kon kartasiga tushdi. Boshqa to‘lov yo‘q.</div>;
   return o.status === 'YETKAZILDI' && !o.payout ? null : <PayoutBox o={o} onDone={onDone} />;
 }
 
 const STEP_ICONS = ['circle-check', 'package', 'motorbike', 'home'];
 /** Har bosqich qaysi holat yozilganda boshlangan */
-const STEP_EVENTS: OrderStatus[][] = [['TASDIQLANDI'], ['TAYYORLANMOQDA'], ['ON_THE_WAY'], ['YETKAZILDI']];
+const STEP_EVENTS: OrderStatus[][] = [['TASDIQLANDI'], ['TAYYORLANMOQDA'], ['KURYERDA'], ['YETKAZILDI']];
 const PICKUP_ICONS = ['circle-check', 'package', 'building-store', 'home'];
-const PICKUP_EVENTS: OrderStatus[][] = [['TASDIQLANDI'], ['TAYYORLANMOQDA'], ['TAYYOR'], ['YETKAZILDI']];
+const PICKUP_EVENTS: OrderStatus[][] = [['TASDIQLANDI'], ['TAYYORLANMOQDA'], [], ['YETKAZILDI']]; // “Tayyor” holat emas, belgi: ready_at
 
 /** Tayyor bo'lish vaqti do‘kon tasdiqlagan paytdan hisoblanadi; yetkazish bunga kirmaydi */
 function ReadyBox({ o }: { o: Order }) {
   const n = o.prep_minutes;
-  if (n === null || n === undefined || !['AWAITING_PAYMENT', 'YANGI', 'TASDIQLANDI', 'TAYYORLANMOQDA'].includes(o.status)) return null;
+  if (n === null || n === undefined || o.ready_at || !['YANGI', 'TASDIQLANDI', 'TAYYORLANMOQDA'].includes(o.status)) return null;
   const ok = (o.order_events || []).find((e) => e.status === 'TASDIQLANDI') || (o.order_events || []).find((e) => e.status === 'TAYYORLANMOQDA');
   const eta = ok ? new Date(new Date(ok.created_at).getTime() + n * 60000) : null;
   const late = !!eta && n > 0 && eta.getTime() < nowMs();
@@ -132,15 +133,16 @@ export function TrackingCard({ o, onChange }: { o: Order; courierLoc?: CourierLo
   const final = o.status === 'BEKOR' || o.status === 'RAD_ETILDI';
   const [plat, plng] = o.pickup ? [o.store_lat, o.store_lng] : [o.cust_lat, o.cust_lng];
   const pin: [number, number] | null = isPinned(plat, plng, districts.find((d) => d.region_id === o.region_id && d.name === o.district)) ? [plat, plng] : null;
-  const t = trackState(o.status, o.courier_name, o.pickup, o.reject_reason);
-  const isLate = stuckMinutes(o) > 0 && !(o.pickup && o.status === 'TAYYOR');
+  const t = trackState(o.status, o.courier_name, o.pickup, o.reject_reason, !!o.ready_at, o.need_call);
+  const isLate = stuckMinutes(o) > 0 && !o.ready_at;
   // tepada qo'ng'iroq tugmasi turgan bo'lsa pastda takrorlanmaydi
   const mins = (nowMs() - new Date(o.status_at || o.created_at).getTime()) / 60000;
   const waited = o.status === 'YANGI' && mins >= 5, long = o.status === 'YANGI' && mins >= 10;
-  const noRider = !o.pickup && ['TASDIQLANDI', 'TAYYORLANMOQDA', 'TAYYOR'].includes(o.status) && mins >= (o.status === 'TAYYOR' ? 30 : (o.prep_minutes ?? 30) + 30);
+  const noRider = !o.pickup && ['TASDIQLANDI', 'TAYYORLANMOQDA'].includes(o.status) && mins >= (o.seek_at ? 30 : (o.prep_minutes ?? 30) + 30);
   const callAbove = waited || isLate || (o.payment_method === 'TRANSFER' && (o.payment_status === 'REFUND_NEEDED' || o.payment_status === 'REFUNDED' || (final && !!o.transfer_no_at)));
   const icons = o.pickup ? PICKUP_ICONS : STEP_ICONS;
   const at = (i: number) => {
+    if (o.pickup && i === 2) return o.ready_at ? tashkentHHMM(new Date(o.ready_at)) : '';
     const ev = (o.order_events || []).find((x) => (o.pickup ? PICKUP_EVENTS : STEP_EVENTS)[i].includes(x.status));
     return ev ? tashkentHHMM(new Date(ev.created_at)) : '';
   };
@@ -173,13 +175,6 @@ export function TrackingCard({ o, onChange }: { o: Order; courierLoc?: CourierLo
       </div>
       <div className="track-wrap">
         <div className="col g-4" style={{ padding: 16 }}>
-          {o.status === 'AWAITING_PAYMENT' && (o.payment_method === 'CLICK' || o.payment_method === 'PAYME') && (
-            <div className="col g-2">
-              <div className="notice">Buyurtma to‘lovdan keyin do‘konga yuboriladi.</div>
-              <a className="btn btn-primary" href={paymentUrl(o.payment_method, o.id, o.total, o.tracking_token)}>{tj('{0} orqali to‘lash — {1}', PAY_LABEL[o.payment_method], fmt(o.total))}</a>
-            </div>
-          )}
-
           {/* 5 daqiqa javob bo'lmasa qo'ng'iroq qilishni aytamiz (shu holatga o'tgan vaqtdan) */}
           {waited && o.store_phone && (
             <div className="notice col g-2">
@@ -191,6 +186,9 @@ export function TrackingCard({ o, onChange }: { o: Order; courierLoc?: CourierLo
           {long && <CancelBox o={o} onDone={onChange} />}
 
           <ReadyBox o={o} />
+
+          {o.code ? <div className={'tr-code' + (o.status === 'KURYERDA' || o.ready_at ? ' on' : '')} role="note"><span><strong>Topshirish kodi</strong><small>{o.pickup ? 'Buyurtmani olganda do‘konga ayting. Oldin aytmang' : 'Buyurtmani olganda kuryerga ayting. Oldin aytmang'}</small></span><b className="tabular" data-raw="">{o.code}</b></div>
+            : o.view && !isFinalStatus(o.status) ? <div className="notice">Topshirish kodi buyurtma berilgan telefonda yoki shu telefondagi Telegram xabarida turadi.</div> : null}
 
           {isLate && <CallNote o={o}>{noRider ? 'Kuryer hali olib ketmadi. Do‘konga qo‘ng‘iroq qilib so‘rang' : 'Buyurtma kechikyaptimi? Do‘konga qo‘ng‘iroq qiling'}</CallNote>}
 

@@ -5,7 +5,8 @@ import { tf } from '@/lib/i18n';
 
 const STEPS: Record<'egasi' | 'sotuvchi' | 'kuryer', [string, string][]> = {
   egasi: [
-    ['Do‘kon', 'Ish vaqti, yetkazish narxi, QR kod, chegirma va parollar shu yerda.'],
+    ['Do‘kon', 'Ish vaqti, yetkazish narxi, QR kod, chegirma va jamoa shu yerda.'],
+    ['Mahsulot', 'Mahsulotni o‘zingiz yoki sotuvchingiz joylaydi.'],
     ['Tushum', 'Necha pul ishlaganingiz kun va oy bo‘yicha.'],
     ['Zakazlar', 'Hamma zakaz va holati. Kuryer qabul qiladi va yetkazadi.'],
   ],
@@ -16,7 +17,7 @@ const STEPS: Record<'egasi' | 'sotuvchi' | 'kuryer', [string, string][]> = {
   ],
   kuryer: [
     ['Yangi', 'Yangi zakaz shu yerda chiqadi. “Qabul qilish”ni bosing.'],
-    ['Menda', 'Mahsulotni olib “Oldim — yo‘ldaman”ni, bergach “Yetkazildi”ni bosasiz.'],
+    ['Menda', 'Mahsulotni olib “Oldim — yo‘ldaman”ni, bergach mijozdagi kodni yozib “Yetkazildi”ni bosasiz.'],
     ['Tarix', 'Nechta yetkazganingiz va do‘konga topshiradigan naqd pulingiz.'],
   ],
 };

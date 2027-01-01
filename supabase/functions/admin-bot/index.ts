@@ -6,11 +6,12 @@
 // Uch xil so'rov keladi:
 //   1) Bazadan (005_admin_bot.sql trigger, sarlavha x-cron-secret):
 //        { event: 'new_app',  store_id } — yangi ariza → Super Admin(lar)ga tugmali xabar
+//        { event: 'plan_check', store_id } — tarif to'lovi cheki keldi → Super Admin(lar)ga: rasm, summa, vaqt, karta (081)
 //        { event: 'approved', store_id } — ariza tasdiqlandi → do‘kon egasiga "ishga tushdi"
 //        { event: 'limit', items } — rasm yoki baza joyi 80% dan oshdi → Super Admin'ga (047)
 //        { event: 'site_error', msg, page, device } — mijozda sahifa buzildi → Super Admin'ga (053, kuniga ko'pi bilan 5 ta)
 //   2) Bir martalik sozlash (sarlavha x-cron-secret): { event: 'setup' } — botni shu funksiyaga ulaydi, menyusi va tavsifini yozadi (034: baza o'zi chaqiradi)
-//   Botdan foydalanish uchun avval @yetkazgoo kanaliga obuna bo'linadi (060). Bot kanalda admin bo'lmasa tekshiruv o'chiq turadi — hech kim to'silmaydi.
+//   Kanalga (@yetkazgoo) obuna faqat do'kon arizasi yuborilgandan keyin so'raladi (081). Hech kim to'silmaydi.
 //   3) Telegram'dan (webhook, sarlavha X-Telegram-Bot-Api-Secret-Token): tugma bosilishi, /start, /holat, /stop
 //
 // Xavfsizlik: tugmani faqat Telegram'i profilga ulangan Super Admin bosa oladi (bazada tekshiriladi);
@@ -101,7 +102,7 @@ function appText(a: App): string {
     `Egasi: ${esc(a.owner_name || '—')} • ${esc(phone(a.phone))}\n` +
     `Manzil: ${esc(a.address || '—')}\n` +
     `Yuborilgan: ${when(a.created_at)}\n\n` +
-    (a.is_trial && !a.amount ? 'Telegramingizga joylashuv, mahsulotlar, yetkazish, rasm va video kelgach ' : 'Chek kelgach ') + `<b>✅ Tasdiqlash</b>ni bosing — do‘kon shu zahoti ishga tushadi` + (a.is_trial ? `. ${period} muddat birinchi mahsulot joylangach boshlanadi (ko‘pi bilan 7 kun kutiladi).` : ` (+${period}).`);
+    (a.is_trial && !a.amount ? 'Telegramingizga joylashuv, mahsulotlar, yetkazish, rasm va video kelgach ' : 'Egasi chekni saytda yuboradi, u shu yerga keladi. Summa, vaqt va karta to‘g‘ri bo‘lsa, ') + `<b>✅ Tasdiqlash</b>ni bosing — do‘kon shu zahoti ishga tushadi` + (a.is_trial ? `. ${period} muddat birinchi mahsulot joylangach boshlanadi (ko‘pi bilan 3 kun kutiladi).` : ` (+${period}).`);
 }
 
 const appKeyboard = (id: string): Btn[][] => [
@@ -126,6 +127,28 @@ async function onNewApp(storeId: string) {
   for (const chat of a.admin_chats || []) {
     if (await say(chat, appText(a), appKeyboard(a.id))) sent++;
   }
+  // 081: kanalga obuna ariza tugagandan keyin so'raladi
+  for (const chat of a.owner_chats || []) await askJoin(Number(chat));
+  return json({ sent });
+}
+
+/* ---------------- 081: tarif to'lovi cheki ---------------- */
+type Pay = { id: number; amount: number; paid_at: string; card_mask: string; check_path: string | null };
+const lastPay = async (store: string): Promise<Pay | null> => (await db.from('plan_payments').select('id,amount,paid_at,card_mask,check_path').eq('store_id', store).eq('state', 'YANGI').order('id', { ascending: false }).limit(1).maybeSingle()).data as Pay | null;
+const payText = (p: Pay, must: number | null) => `Summa: <b>${som(p.amount)}</b>${must !== null && must !== p.amount ? ` ⚠️ tarif narxi ${som(must)}` : ''}\nVaqt: <b>${when(p.paid_at)}</b>\nKarta: <b>${esc(p.card_mask)}</b>`;
+/** Chek keldi → Super Admin'ga: rasm va uch qiymat. Yangi arizani shu yerda, uzaytirishni panelda tasdiqlaydi */
+async function onPlanCheck(storeId: string) {
+  const [a, p] = await Promise.all([loadApp(storeId), lastPay(storeId)]);
+  if (!a || !p) return json({ sent: 0, skipped: true });
+  const fresh = a.status === 'PENDING';
+  const text = `💳 <b>Tarif cheki keldi</b>\n«${esc(a.name)}» ${code(a)}${fresh ? ' • yangi ariza' : ' • uzaytirish'}\n\n${payText(p, fresh ? a.amount : null)}\n\nUchalasini chek va bank ilovangiz bilan solishtiring.`;
+  const keys: Btn[][] = [...(fresh ? [[{ text: '✅ Uchalasi to‘g‘ri, tasdiqlash', callback_data: 'ox:' + a.id }]] : []), [{ text: 'Panelda tekshirish', url: SITE_URL + '/admin/?b=' + (fresh ? 'apps' : 'shops') }]];
+  const url = p.check_path ? (await db.storage.from('docs').createSignedUrl(p.check_path, 86400)).data?.signedUrl : null;
+  let sent = 0;
+  for (const chat of await admins()) {
+    const r = url ? await tg('sendPhoto', { chat_id: chat, photo: url, caption: text, parse_mode: 'HTML', reply_markup: { inline_keyboard: keys } }) : null;
+    if (r?.ok || await say(chat, text, url ? [[{ text: 'Chek rasmi', url }], ...keys] : keys)) sent++;
+  }
   return json({ sent });
 }
 
@@ -136,9 +159,9 @@ async function onApproved(storeId: string) {
   const slug = ((await db.from('stores').select('slug').eq('id', storeId).maybeSingle()).data as { slug?: string } | null)?.slug;
   const link = slug ? `${SITE_URL}/${slug}` : '';
   const text = `🎉 <b>«${esc(a.name)}» ishga tushdi!</b>\n\n` +
-    (a.is_trial && !a.amount ? '' : 'To‘lov qabul qilindi. ') + `Do‘kon mijozlarga ko‘rinmoqda.` + (waits(a) ? `\nTarif: ${esc(a.plan_name)}. ${a.period_days || 10} kun birinchi mahsulotni joylaganingizdan keyin sanaladi (ko‘pi bilan 7 kun kutamiz).` : a.plan_paid_until ? `\nTarif: ${esc(a.plan_name)} — ${day(a.plan_paid_until)} gacha.` : '') +
+    (a.is_trial && !a.amount ? '' : 'To‘lov qabul qilindi. ') + `Do‘kon mijozlarga ko‘rinmoqda.` + (waits(a) ? `\nTarif: ${esc(a.plan_name)}. ${a.period_days || 10} kun birinchi mahsulotni joylaganingizdan keyin sanaladi (ko‘pi bilan 3 kun kutamiz).` : a.plan_paid_until ? `\nTarif: ${esc(a.plan_name)} — ${day(a.plan_paid_until)} gacha.` : '') +
     (link ? `\n\n🔗 <b>Do‘koningiz havolasi</b> (Instagram bioga qo‘ying):\n${link}` : '') +
-    `\n\n<b>Endi 2 ish:</b>\n1. Sotuvchi panelida mahsulotlarni qo‘shing.\n2. Sotuvchi va Kuryer panellarida ham “Telegramni ulash”ni bosing — yangi buyurtma shunda telefonga keladi.\n\n🎁 <b>1 oy bepul:</b> 2 ta tanish do‘konni olib keling. Ular 30 yoki 90 kunlik tarifni to‘lasa, sizga 1 oy bepul. Havola: panel → Do‘kon → 1 oy bepul olish.`;
+    `\n\n<b>Endi 2 ish:</b>\n1. Panelda mahsulotlarni qo‘shing.\n2. “Do‘kon” → “Jamoa”da sotuvchi va kuryerga alohida hisob oching. Ular ham “Telegramni ulash”ni bossin: yangi buyurtma shunda telefonga keladi.\n\n🎁 <b>1 oy bepul:</b> 2 ta tanish do‘konni olib keling. Ular 2 oydan to‘lasa, sizga 1 oy bepul. Havola: panel → Do‘kon → 1 oy bepul olish.`;
   let sent = 0;
   for (const chat of a.owner_chats) {
     if (await say(chat, text, [[{ text: 'Panelni ochish', web_app: { url: SITE_URL + PANEL } }]])) sent++;
@@ -206,28 +229,22 @@ async function subscribed(user: number): Promise<boolean | null> {
   if (yes) seen.set(user, Date.now() + 10 * 60000); else seen.delete(user);
   return yes;
 }
-/** Obuna so'raladi. Nima uchun kelgani saqlanadi: obuna bo'lgach qaytadan tugma bosmaydi */
-async function askJoin(chat: number, payload: string): Promise<boolean> {
+/** Ariza yuborildi: kanalga obuna so'raladi (081). Obuna bo'lgan odamga so'ralmaydi, obuna bo'lmasa ham hech narsa to'silmaydi */
+async function askJoin(chat: number): Promise<void> {
+  if (await subscribed(chat)) return;
   const { data: old } = await db.from('tg_gate').select('message_id').eq('chat_id', chat).maybeSingle();
-  const { error } = await db.from('tg_gate').upsert({ chat_id: chat, payload: payload.slice(0, 64), message_id: null, created_at: new Date().toISOString() });
-  if (error) return false;
+  if (old) return; // allaqachon so'ralgan
   const r = await tg('sendMessage', { chat_id: chat, parse_mode: 'HTML', disable_web_page_preview: true,
-    text: '📢 <b>Avval kanalimizga obuna bo‘ling</b>\n\nPastdagi tugmani bosib qo‘shiling. Obuna bo‘lishingiz bilan bot o‘zi davom etadi.',
+    text: '✅ <b>Arizangiz yuborildi</b>\n\nJavobi shu yerga keladi. Yangiliklarni o‘tkazib yubormaslik uchun kanalimizga obuna bo‘ling.',
     reply_markup: { inline_keyboard: [[{ text: '📢 Kanalga obuna bo‘lish', url: CHANNEL_URL }], [{ text: '✅ Obuna bo‘ldim', callback_data: 'sub' }]] } });
-  const id = r.id;
-  if (!id) return false;
-  await db.from('tg_gate').update({ message_id: id }).eq('chat_id', chat);
-  const before = (old as { message_id: number | null } | null)?.message_id;
-  if (before) await tg('deleteMessage', { chat_id: chat, message_id: before });
-  return true;
+  if (r.id) await db.from('tg_gate').upsert({ chat_id: chat, payload: '', message_id: r.id, created_at: new Date().toISOString() });
 }
-/** Obuna bo'ldi: kutib turgan ishi davom etadi. Yozuv bir marta olinadi — tugma va Telegram xabari birga kelsa ham ikki marta bajarilmaydi */
+/** Obuna bo'ldi: so'rov xabari o'rniga rahmat chiqadi */
 async function passJoin(chat: number): Promise<boolean> {
   const { data } = await db.from('tg_gate').delete().eq('chat_id', chat).select('payload,message_id');
   const g = ((data as { payload: string; message_id: number | null }[] | null) || [])[0];
   if (!g) return false;
-  if (g.message_id) await tg('deleteMessage', { chat_id: chat, message_id: g.message_id });
-  await onTelegram({ message: { chat: { id: chat, type: 'private' }, text: g.payload || '/start' } });
+  if (g.message_id) await tg('editMessageText', { chat_id: chat, message_id: g.message_id, text: '✅ Rahmat, obuna bo‘ldingiz. Ariza javobi shu yerga keladi.' });
   return true;
 }
 /** Kanal holati: setup javobida va Super Admin /holat yozganda ko'rinadi */
@@ -272,7 +289,7 @@ async function setup() {
 }
 
 type Update = {
-  callback_query?: { id: string; from: { id: number }; data?: string; message?: { chat: { id: number }; message_id: number; text?: string; reply_markup?: { inline_keyboard?: Btn[][] } } };
+  callback_query?: { id: string; from: { id: number }; data?: string; message?: { chat: { id: number }; message_id: number; text?: string; caption?: string; reply_markup?: { inline_keyboard?: Btn[][] } } };
   message?: { chat: { id: number; type: string }; from?: { id: number }; text?: string; contact?: { phone_number: string; user_id?: number; first_name?: string; last_name?: string }; reply_to_message?: { text?: string; from?: { is_bot?: boolean } } };
   chat_member?: { chat: { username?: string }; old_chat_member?: Member; new_chat_member?: Member };
   my_chat_member?: { chat: { username?: string }; new_chat_member?: Member };
@@ -284,7 +301,7 @@ const GETS: Record<string, string> = {
   pro: 'har yangi buyurtma, tarif eslatmasi va kunlik hisobot', admin: 'har yangi buyurtma va kuryer bo‘lmoqchi bo‘lganlar arizasi', sotuvchi: 'har yangi buyurtma',
   kuryer: 'yangi zakaz tushgani va yetkazishga tayyor buyurtmalar', ariza: 'arizangiz natijasi, keyin har yangi buyurtma va tarif eslatmasi', mijoz: 'buyurtmangiz holati',
 };
-const TITLE: Record<string, string> = { super: 'YETKAZGO boshqaruvi', pro: 'Egasi', admin: 'Egasi (Admin paroli)', sotuvchi: 'Sotuvchi', kuryer: 'Kuryer', ariza: 'Do‘kon egasi', mijoz: 'Mijoz' };
+const TITLE: Record<string, string> = { super: 'YETKAZGO boshqaruvi', pro: 'Egasi', admin: 'Egasi', sotuvchi: 'Sotuvchi', kuryer: 'Kuryer', ariza: 'Do‘kon egasi', mijoz: 'Mijoz' };
 const accLine = (a: Account) => `<b>${TITLE[a.kind] || 'YETKAZGO'}</b>${a.store && a.kind !== 'super' ? ' • ' + esc(a.store) : ''}\nKeladi: ${GETS[a.kind] || 'xabarlar'}`;
 /** Baland qo'ng'iroq: Telegram shu chatga 5 soniyagacha o'z ovozini qo'yishga ruxsat beradi */
 async function sendTone(chat: number) {
@@ -330,7 +347,7 @@ const panelKeys = (list: Account[]): Btn[][] => {
   return list.filter((a) => !seenUrl.has(PANEL_URL[a.kind]) && seenUrl.add(PANEL_URL[a.kind])).map((a) => a.kind === 'super' ? [{ text: 'Admin panel', url: SITE_URL + '/admin/' }]
     : a.kind === 'mijoz' ? [appBtn('Buyurtmalarim', '/orders/')] : [appBtn(a.kind === 'kuryer' ? 'Kuryer paneli' : 'Do‘kon paneli', PANEL + '&p=' + encodeURIComponent(PANEL_URL[a.kind]))]);
 };
-const STATUS: Record<string, string> = { YANGI: '🔔 Yangi, qabul qilinmagan', TASDIQLANDI: '✅ Qabul qilingan', TAYYORLANMOQDA: '👨‍🍳 Tayyorlanmoqda', TAYYOR: '🛍 Tayyor', ON_THE_WAY: '🛵 Yo‘lda' };
+const STATUS: Record<string, string> = { YANGI: '🔔 Yangi, qabul qilinmagan', TASDIQLANDI: '✅ Qabul qilingan', TAYYORLANMOQDA: '👨‍🍳 Tayyorlanmoqda', KURYERDA: '🛵 Kuryerda' };
 const PAY: Record<string, string> = { CASH: 'Naqd', TRANSFER: 'Kartaga o‘tkazma', CLICK: 'Click', PAYME: 'Payme' };
 const ago = (iso: string) => { const m = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 60000)); return m < 1 ? 'hozirgina' : m < 60 ? `${m} daqiqa oldin` : m < 1440 ? `${Math.floor(m / 60)} soat oldin` : day(iso); };
 type Open = { id: number; who: 'dokon' | 'menda' | 'yangi' | 'mijoz'; status: string; store: string; total: number; pickup: boolean; pay: string; paid: boolean; courier: string | null; at: string; place: string; token: string | null; items: string | null };
@@ -448,6 +465,7 @@ async function thanks(chat: number, r: Linked): Promise<void> {
   }
   await say(chat, text + '\n\nPastdagi tugmalar — bo‘limlar 👇', menuFor(list));
   if (['sotuvchi', 'kuryer'].includes(a.kind)) await sendTone(chat);
+  if (a.kind === 'ariza') await askJoin(chat);
 }
 type Linked = { ok: boolean; why?: string; account?: Account; name?: string | null; fresh?: boolean; news?: News | null };
 const uuidOf = (hex: string) => hex.replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5');
@@ -554,8 +572,6 @@ async function onTelegram(u: Update) {
   }
   if (u.message && u.message.chat.type !== 'private') return json({ ok: true }); // guruhda jim turadi
   if (u.message && await helpReply(u.message, text)) return json({ ok: true }); // 063
-  // 060: avval kanal. /stop doim ishlaydi; allaqachon ulanganlarga zakaz xabari obunasiz ham boraveradi
-  if (u.message && !/^\/stop\b/.test(text) && (await subscribed(u.message.chat.id)) === false && await askJoin(u.message.chat.id, /^\/start\b/.test(text) || sectionOf(text) ? text : '')) return json({ ok: true });
   // Panel: "Telegramni ulash" → /start u<bir martalik kod>
   const link = /^\/start u([0-9a-f]{32})$/.exec(text)?.[1];
   if (u.message && link) {
@@ -593,7 +609,7 @@ async function onTelegram(u: Update) {
   if (!q?.data || !q.message) return json({ ok: true });
   if (q.data === 'sub') {
     const yes = await subscribed(q.from.id);
-    await tg('answerCallbackQuery', { callback_query_id: q.id, ...(yes === false ? { text: 'Hali obuna bo‘lmagansiz. Avval “Kanalga obuna bo‘lish”ni bosing.', show_alert: true } : { text: 'Rahmat! Davom etamiz' }) });
+    await tg('answerCallbackQuery', { callback_query_id: q.id, ...(yes === false ? { text: 'Hali obuna bo‘lmagansiz. Avval “Kanalga obuna bo‘lish”ni bosing.', show_alert: true } : { text: 'Rahmat!' }) });
     if (yes !== false) await passJoin(q.message.chat.id);
     return json({ ok: true });
   }
@@ -605,7 +621,9 @@ async function onTelegram(u: Update) {
   const [act, id] = q.data.split(':');
   if (!UUID.test(id || '')) { await tg('answerCallbackQuery', { callback_query_id: q.id, text: 'Noto‘g‘ri tugma' }); return json({ ok: true }); }
   const chat = q.message.chat.id, mid = q.message.message_id;
-  const original = esc(q.message.text || '');
+  const pic = !q.message.text && !!q.message.caption; // chek rasmi: matni rasm ostida turadi
+  const original = esc(q.message.text || q.message.caption || '');
+  const rewrite = (text: string) => tg(pic ? 'editMessageCaption' : 'editMessageText', { chat_id: chat, message_id: mid, ...(pic ? { caption: text } : { text }), parse_mode: 'HTML', disable_web_page_preview: true });
 
   // 063: murojaat tugmalari
   if (act === 'hr' || act === 'hd') {
@@ -647,6 +665,14 @@ async function onTelegram(u: Update) {
       await tg('answerCallbackQuery', { callback_query_id: q.id, text: 'Do‘kon joylashuvi, rasmi va videosini ko‘rdingizmi?' });
       return json({ ok: true });
     }
+    // 081: to'lovli ariza cheksiz ochilmaydi; avval uch qiymat ko'rsatiladi
+    if (act === 'ok' && t && t.status === 'PENDING' && t.amount !== 0) {
+      const p = await lastPay(id);
+      if (!p) { await tg('answerCallbackQuery', { callback_query_id: q.id, text: 'Chek hali kelmagan. Telegramda kelgan bo‘lsa, panelda summa, vaqt va kartani yozib tasdiqlang.', show_alert: true }); return json({ ok: true }); }
+      await tg('editMessageText', { chat_id: chat, message_id: mid, text: appText(t) + '\n\n💳 <b>Chek</b>\n' + payText(p, t.amount), parse_mode: 'HTML', disable_web_page_preview: true, reply_markup: { inline_keyboard: [[{ text: '✅ Uchalasi to‘g‘ri, tasdiqlash', callback_data: 'ox:' + id }], [{ text: '↩ Orqaga', callback_data: 'bk:' + id }]] } });
+      await tg('answerCallbackQuery', { callback_query_id: q.id, text: 'Summa, vaqt va kartani chek bilan solishtiring' });
+      return json({ ok: true });
+    }
   }
   if (act !== 'ok' && act !== 'ox' && act !== 'nx') { await tg('answerCallbackQuery', { callback_query_id: q.id }); return json({ ok: true }); }
 
@@ -662,7 +688,7 @@ async function onTelegram(u: Update) {
     return json({ ok: false });
   }
   if (res === 'not_found') {
-    await tg('editMessageText', { chat_id: chat, message_id: mid, text: original + '\n\n⚠️ Ariza topilmadi (o‘chirilgan).', parse_mode: 'HTML' });
+    await rewrite(original + '\n\n⚠️ Ariza topilmadi (o‘chirilgan).');
     await tg('answerCallbackQuery', { callback_query_id: q.id, text: 'Ariza topilmadi' });
     return json({ ok: true });
   }
@@ -683,7 +709,7 @@ async function onTelegram(u: Update) {
     await tg('answerCallbackQuery', { callback_query_id: q.id, text: 'Bajarib bo‘lmadi' });
     return json({ ok: false });
   }
-  await tg('editMessageText', { chat_id: chat, message_id: mid, text: original + '\n\n' + tail, parse_mode: 'HTML', disable_web_page_preview: true });
+  await rewrite(original + '\n\n' + tail);
   await tg('answerCallbackQuery', { callback_query_id: q.id, text: alert });
   return json({ ok: true });
 }
@@ -714,5 +740,6 @@ Deno.serve(async (req) => {
   if (!UUID.test(storeId)) return json({ error: 'store_id kerak' }, 400);
   if (event === 'new_app') return onNewApp(storeId);
   if (event === 'approved') return onApproved(storeId);
-  return json({ error: 'event: new_app, approved yoki setup' }, 400);
+  if (event === 'plan_check') return onPlanCheck(storeId);
+  return json({ error: 'event: new_app, plan_check, approved yoki setup' }, 400);
 });

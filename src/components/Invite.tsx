@@ -9,7 +9,7 @@ import { errText, supabase } from '@/lib/supabase';
 export type InviteInfo = { store: string; role: 'manager' | 'courier'; name: string };
 export const cleanCode = (c: string) => c.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
 export const prettyCode = (c: string) => (c.length > 4 ? c.slice(0, 4) + '-' + c.slice(4) : c);
-export const INVITE_ROLE: Record<InviteInfo['role'], string> = { manager: 'menejer', courier: 'kuryer' };
+export const INVITE_ROLE: Record<InviteInfo['role'], string> = { manager: 'sotuvchi', courier: 'kuryer' };
 
 /** Taklif kodi maydoni: 8 belgi to'lishi bilan qaysi do‘kon va qaysi ish ekani chiqadi */
 export function InviteField({ code, onCode, onInfo }: { code: string; onCode: (c: string) => void; onInfo?: (i: InviteInfo | null) => void }) {

@@ -12,7 +12,7 @@ import { agoLabel, expiryWhen, fmt, planDue, trialWaits, loginPhone, prettyPhone
 import type { Profile, Store } from '@/lib/types';
 import { Empty, Img, Loader } from '../ui';
 import { TIcon } from '../Icons';
-import { ApproveModal } from './AdminPanel';
+import { ApproveModal, newChecks } from './AdminPanel';
 import { ShopSetup } from './ShopSetup';
 
 type Row = Store & { owner: Pick<Profile, 'email' | 'full_name' | 'phone'> | null };
@@ -32,11 +32,12 @@ export function AdminShops() {
   const [act, setAct] = useState<Row | null>(null);
   const [setup, setSetup] = useState<Row | null>(null);
   const [limit, setLimit] = useState(30);
+  const [cheks, setCheks] = useState<Record<string, number>>({});
 
   const load = useCallback(async () => {
     const { data, error } = await fetchAll<Store>((a, z) => supabase.rpc('stores_full').select('*, owner:profiles!stores_owner_id_fkey(email,full_name,phone)').neq('status', 'PENDING').order('plan_paid_until', { ascending: true, nullsFirst: true }).order('id').range(a, z));
     if (error) { setFailed(true); toast(errText(error), 'error'); return; }
-    setFailed(false); setRows((data as Row[]) || []);
+    setFailed(false); setRows((data as Row[]) || []); newChecks().then(setCheks);
     const { data: ns } = await supabase.from('store_notices').select('store_id,created_at').order('created_at', { ascending: false }).limit(1000);
     const m: Record<string, string> = {};
     for (const n of (ns as { store_id: string; created_at: string }[]) || []) m[n.store_id] ??= n.created_at;
@@ -100,13 +101,14 @@ export function AdminShops() {
               {(() => { const d = planDue({ ...s, status: 'APPROVED' }, plans); return d.amount !== null ? <span>{tj('Keyingi to‘lov: {0}', <strong className="tabular">{fmt(d.amount)} ({d.name})</strong>)}</span> : null; })()}
               <span>{tj('15 kunlik ishlatilgan: {0}', <strong>{s.used15 ? 'ha' : 'yo‘q'}</strong>)}</span>
               {!ice && <span>{tj('QR shartlari: {0}', <strong>{([['joy', 'eshik va kassa'], ['stol', 'stollar'], ['vizitka', 'vizitka']] as const).map(([k, l]) => ((s.qr_done || []).includes(k) ? '✓ ' : '✕ ') + tr(l)).join(' • ')}</strong>)}</span>}
+              {cheks[s.id] && <span>{tj('Chek keldi: {0}', <strong className="tabular">{fmt(cheks[s.id])}</strong>)}</span>}
               {sent[s.id] && <span>{tj('Oxirgi eslatma: {0}', agoLabel(sent[s.id]))}</span>}
             </div>
             <div className="shop-acts">
               {ice ? (over
-                ? <button type="button" className="btn btn-primary" onClick={() => setAct(s)}>To‘lov qildi — ochish</button>
+                ? <button type="button" className="btn btn-primary" onClick={() => setAct(s)}>{cheks[s.id] ? 'Chekni tekshirish' : 'To‘lov qildi — ochish'}</button>
                 : <button type="button" className="btn btn-primary" onClick={() => setStatus(s, 'APPROVED')}>Muzdan ochish</button>)
-                : <button type="button" className="btn btn-primary" onClick={() => setAct(s)}>To‘lov qildi — uzaytirish</button>}
+                : <button type="button" className="btn btn-primary" onClick={() => setAct(s)}>{cheks[s.id] ? 'Chekni tekshirish' : 'To‘lov qildi — uzaytirish'}</button>}
               {s.status === 'APPROVED' && <button type="button" className="btn btn-outline" disabled={busy === s.id} onClick={() => remind(s)}><TIcon name="bell" size={17} sw={2} />{busy === s.id ? 'Yuborilmoqda...' : 'Eslatma yuborish'}</button>}
               <a className="btn btn-outline" href={'tel:' + phone} aria-label={tf('Qo‘ng‘iroq: {0}', prettyPhone(phone))}>{tj('{0}Qo‘ng‘iroq', <TIcon name="phone" size={17} sw={2} />)}</a>
               {!ice && <button type="button" className="btn btn-outline" onClick={() => setSetup(s)}>Tarif</button>}

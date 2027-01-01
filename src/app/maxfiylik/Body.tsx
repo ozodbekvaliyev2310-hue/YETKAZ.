@@ -6,12 +6,12 @@ import { Legal, LegalLine } from '@/components/Legal';
 
 export function Body() {
   return (
-    <Legal title="Maxfiylik siyosati" date="31.12.2026">
+    <Legal title="Maxfiylik siyosati" date="01.01.2027">
       <p>YETKAZGO — do‘kon va oshxonalardan mahsulot yetkazib berish xizmati. Bu yerda qaysi ma’lumotni olishimiz, nima uchun kerakligi va uni qanday o‘chirish yozilgan.</p>
       <h2>Qanday ma’lumot olamiz</h2>
       <ul>
         <li>{tj('{0} ism, telefon, yetkazish manzili va buyurtma tarkibi. Buyurtma uchun hisob ochish kerak emas.', <strong>Mijoz:</strong>)}</li>
-        <li>{tj('{0} ism, telefon, do‘kon nomi, manzili, suratlari, mahsulotlari, ish vaqti va yetkazish narxlari. Do‘kon xohlasa, pul o‘tkaziladigan karta raqami.', <strong>Do‘kon egasi va menejer:</strong>)}</li>
+        <li>{tj('{0} ism, telefon, do‘kon nomi, manzili, suratlari, mahsulotlari, ish vaqti va yetkazish narxlari. Do‘kon xohlasa, pul o‘tkaziladigan karta raqami. Tarif to‘lovida: chek rasmi, summa, vaqt va kartaning boshi bilan oxirgi 4 raqami. Bepul tarif takror olinmasligi uchun manzil, joylashuv va kartaning qaytarib bo‘lmaydigan izi saqlanadi.', <strong>Do‘kon egasi va sotuvchi:</strong>)}</li>
         <li>{tj('{0} ism, telefon, yosh, hudud, transport turi va bo‘sh vaqti. Arizani faqat siz tanlagan do‘konning administratori va YETKAZGO administratori ko‘radi.', <strong>Kuryer:</strong>)}</li>
         <li>{tj('{0} ism, xabar matni va xohlasangiz telefon. Faqat siz va YETKAZGO administratori ko‘radi.', <strong>YETKAZGO’ga yozganlar:</strong>)}</li>
         <li>{tj('{0} faqat o‘zingiz ulasangiz — bildirishnoma yuborish uchun Telegram raqamli belgisi (ID).', <strong>Telegram:</strong>)}</li>
@@ -24,7 +24,7 @@ export function Body() {
         <li>Do‘kon hisoboti, firibgarlikning oldini olish va nizolarni hal qilish uchun.</li>
       </ul>
       <h2>Soxta buyurtmadan himoya</h2>
-      <p>Do‘kon yangi raqamga buyurtmani tasdiqlash uchun qo‘ng‘iroq qiladi va kim, qachon gaplashgani saqlanadi. Buyurtma soxta bo‘lsa, do‘kon raqamni belgilaydi: telefon, ism, buyurtma va sana qora ro‘yxatda turadi. Bitta do‘kon 2 marta belgilasa, raqam shu do‘konda, 2 ta har xil do‘kon belgilasa, hamma do‘konda bloklanadi.</p>
+      <p>Do‘kon yangi raqamga buyurtmani tasdiqlash uchun qo‘ng‘iroq qiladi va kim, qachon gaplashgani saqlanadi. Kuryer borganda buyurtma soxta chiqsa, raqam belgilanadi: telefon, ism, buyurtma, sabab va sana qora ro‘yxatda turadi. Bitta do‘kon 2 marta belgilasa, raqam shu do‘konda, 2 ta har xil do‘kon belgilasa, hamma do‘konda bloklanadi.</p>
       <p>Bu ro‘yxatni faqat belgilagan do‘konning administratori (o‘zinikini) va YETKAZGO administratori ko‘radi. Raqamingiz xato bloklangan bo‘lsa, do‘konga qo‘ng‘iroq qiling yoki bizga yozing — chiqaramiz.</p>
       <h2>Kim ko‘radi</h2>
       <p>Ism, telefon va manzilingizni faqat buyurtma bergan do‘koningiz, kuryer va YETKAZGO administratori ko‘radi. Ma’lumotni sotmaymiz.</p>

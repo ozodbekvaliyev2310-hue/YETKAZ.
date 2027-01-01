@@ -9,7 +9,7 @@ import { dateTimeLabel, prettyPhone } from '@/lib/format';
 import { Empty, ErrorBox, Loader } from '../ui';
 import { TIcon } from '../Icons';
 
-interface FlagRow { phone: string; name: string; marks: number; last_at: string; blocked: 'store' | 'all' | null; stores: string | null }
+interface FlagRow { phone: string; name: string; marks: number; last_at: string; reason?: string | null; blocked: 'store' | 'all' | null; stores: string | null }
 
 /** Qora ro'yxat. Do‘kon egasi — faqat o'z belgilari; all — hamma do‘konniki (Super Admin). Kim ko'rishini baza tekshiradi */
 export function Blacklist({ all = false }: { all?: boolean }) {
@@ -50,7 +50,7 @@ export function Blacklist({ all = false }: { all?: boolean }) {
               <div className="cu-main">
                 <strong className="truncate">{r.name || 'Ismsiz'}</strong>
                 <small className="tabular nowrap">{prettyPhone(r.phone)}</small>
-                <small>{tj('{0} marta • {1}', r.marks, dateTimeLabel(r.last_at))}</small>
+                <small>{tj('{0} marta • {1}', r.marks, dateTimeLabel(r.last_at))}</small>{r.reason && <small>{tj('Sabab: {0}', r.reason)}</small>}
                 {r.stores && <small>{r.stores}</small>}
                 <span className={'badge ' + (r.blocked ? 'badge-red' : 'badge-amber')} style={{ alignSelf: 'flex-start', marginTop: 4 }}>
                   {r.blocked === 'all' ? 'Hamma do‘konda bloklangan' : r.blocked === 'store' ? (all ? 'Bitta do‘konda bloklangan' : 'Shu do‘konda bloklangan') : 'Bloklanmagan'}

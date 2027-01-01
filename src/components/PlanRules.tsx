@@ -14,7 +14,7 @@ export function usePlanRules(): string[] {
     !settings.service_fee_enabled ? 'Komissiya 0%. Mijozdan xizmat haqi olinmaydi.' : '',
     month ? (promoLeft(month) ? tf('Oylik: birinchi {0} oy — har oy {1}, {2}-oydan — {3}.', promoLeft(month), fmt(month.first_price ?? 0), promoLeft(month) + 1, fmt(month.price)) : tf('{0} kunlik — {1}.', month.period_days ?? 30, fmt(month.price))) : '',
     long ? tf('{0} kunlik — {1}.', long.period_days ?? 90, fmt(long.price)) : '',
-    free || paid ? 'Bepul va 15 kunlik muddat birinchi mahsulotni joylagan paytingizdan boshlanadi. Ko‘pi bilan 7 kun kutamiz, keyin o‘zi boshlanadi.' : '',
+    free || paid ? 'Bepul va 15 kunlik muddat birinchi mahsulotni joylagan paytingizdan boshlanadi. Ko‘pi bilan 3 kun kutamiz, keyin o‘zi boshlanadi.' : '',
   ].filter(Boolean);
 }
 export function PlanRules() { return <ul>{usePlanRules().map((t) => <li key={t}>{t}</li>)}</ul>; }

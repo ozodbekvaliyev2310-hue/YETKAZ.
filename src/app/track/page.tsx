@@ -51,14 +51,14 @@ function TrackInner() {
   const lastStatus = useRef<string | null>(null);
   useEffect(() => {
     if (!order) return;
-    if (lastStatus.current && lastStatus.current !== order.status) { const s = trackState(order.status, order.courier_name, order.pickup, order.reject_reason); chime(order.status === 'YETKAZILDI' || (order.pickup && order.status === 'TAYYOR') ? 'ok' : 'soft'); toast(s.title + (s.sub ? ' — ' + s.sub : ''), 'info'); if (document.hidden) showNotify(s.title, s.sub || order.store_name, '/track/?t=' + token); }
-    lastStatus.current = order.status;
+    if (lastStatus.current && lastStatus.current !== order.status + (order.ready_at ? '+' : '')) { const s = trackState(order.status, order.courier_name, order.pickup, order.reject_reason, !!order.ready_at, order.need_call); chime(order.status === 'YETKAZILDI' || !!order.ready_at ? 'ok' : 'soft'); toast(s.title + (s.sub ? ' — ' + s.sub : ''), 'info'); if (document.hidden) showNotify(s.title, s.sub || order.store_name, '/track/?t=' + token); }
+    lastStatus.current = order.status + (order.ready_at ? '+' : '');
   }, [order, toast, token, chime]);
   useEffect(() => { armSound(); }, []);
 
   // Holat qabul qilinguncha 6, keyin 12 soniyada (trafik kam), sahifaga qaytilganda esa darhol yangilanadi
   const final = order ? isFinalStatus(order.status) : true;
-  const early = order?.status === 'YANGI' || order?.status === 'AWAITING_PAYMENT';
+  const early = order?.status === 'YANGI';
   useEffect(() => {
     if (final) return;
     const t = setInterval(() => { if (!document.hidden || notifyState() === 'granted') load(); }, early ? 6000 : 12000);

@@ -38,13 +38,13 @@ async function draw(k: number, store: { name: string }, link: string, font: stri
   y = 760; x.fillStyle = SOFT; box(L, y, R - L, 250, 36); x.fill();
   set(800, 52, GREEN); x.fillText(tf('Panelga kirish'), L + 50, y + 84);
   set(500, 42); let ty = y + 150;
-  for (const ln of wrap(tf('QR ni skanerlang → sahifadagi “Panel” tugmasi → o‘z panelingiz → parol. Parolni do‘kon egasidan oling, varaqqa yozmang.'), R - L - 100)) { x.fillText(ln, L + 50, ty); ty += 58; }
+  for (const ln of wrap(tf('QR ni skanerlang → sahifadagi “Panel” tugmasi → kimligingiz → o‘z raqamingiz va parolingiz. Parolni do‘kon egasi beradi, varaqqa yozmang.'), R - L - 100)) { x.fillText(ln, L + 50, ty); ty += 58; }
 
   // Uchta panel: sotuvchi va kuryer yonma-yon, egasi pastda enli
   const parts: [string, string[]][] = [
     [tf('Sotuvchi'), [tf('Mahsulotni birma-bir joylang: rasm, nom, joyi, narx'), tf('Panel ochiq tursin: zakaz kelsa 10 soniya ovoz chaladi'), tf('Zakazni ko‘rib tayyorlang: uni kuryer qabul qiladi'), tf('Mahsulot tugasa, “Tugadi” deb belgilang')]],
     [tf('Kuryer'), [tf('Yangi mijozga avval qo‘ng‘iroq qiling, keyin “Qabul qilish”ni bosing'), tf('Manzil va telefon shu yerda chiqadi'), tf('Olganda “Oldim — yo‘ldaman”, topshirganda “Yetkazildi”ni bosing'), tf('Naqd pulni mijozdan oling')]],
-    [tf('Egasi'), [tf('Ish vaqti va yetkazish narxini to‘g‘ri qo‘ying'), tf('QR kodlarni eshik, kassa va stollarga qo‘ying'), tf('Har zakazga 1 ta vizitka soling'), tf('Ishchi ketsa, parolni darhol almashtiring'), tf('Kunlik tushumni kuzating'), tf('Pul tushadigan kartani kiriting')]],
+    [tf('Egasi'), [tf('Ish vaqti va yetkazish narxini to‘g‘ri qo‘ying'), tf('QR kodlarni eshik, kassa va stollarga qo‘ying'), tf('Har zakazga 1 ta vizitka soling'), tf('Ishchi ketsa, “Jamoa”dan darhol o‘chiring'), tf('Kunlik tushumni kuzating'), tf('Pul tushadigan kartani kiriting')]],
   ];
   const cw = (R - L - 60) / 2, rows = [0, 0];
   const height = (list: string[], cw: number) => { set(500, 40); return 130 + list.reduce((n, t) => n + wrap(t, cw - 150).length * 54 + 22, 0) + 30; };

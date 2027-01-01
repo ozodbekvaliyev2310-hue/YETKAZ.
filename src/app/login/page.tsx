@@ -18,7 +18,6 @@ import { InviteField, cleanCode, type InviteInfo } from '@/components/Invite';
 import { makePassword } from '@/lib/pass-pack';
 import { doorPath, lastPanel, panelInfo, type LastPanel } from '@/lib/panels';
 import { panelPath } from '@/components/panel/PanelShell';
-import { WorkerDoor } from '@/components/WorkerDoor';
 import { GuideVideo } from '@/components/GuideVideo';
 import { courierToken } from '@/components/CourierJoin';
 
@@ -208,13 +207,12 @@ function LoginInner() {
           <button type="button" className="auth-link" aria-expanded={forgot} onClick={() => setForgot(!forgot)}>Parolni unutdim</button>
           {forgot && (
             <div className="card col g-2" style={{ padding: 14, boxShadow: 'none' }}>
-              <p style={{ fontSize: 13, lineHeight: 1.5 }}>{tj('{0} do‘kon egasiga ayting: “Jamoa” yoki “Parollar” bo‘limida yangi parol beradi.', <strong>Kuryer yoki menejer:</strong>)}</p>
+              <p style={{ fontSize: 13, lineHeight: 1.5 }}>{tj('{0} do‘kon egasiga ayting: “Jamoa” bo‘limida yangi parol beradi.', <strong>Kuryer yoki sotuvchi:</strong>)}</p>
               <p style={{ fontSize: 13, lineHeight: 1.5 }}>{tj('{0} Yordam sahifasidagi “Do‘kon egasiga” bo‘limidan bizga yozing, tekshirib vaqtinchalik parol beramiz.', <strong>Do‘kon egasi:</strong>)}</p>
               <Link className="btn btn-soft" href="/yordam/#kafe">Yordam: do‘kon egasiga</Link>
             </div>
           )}
-          <WorkerDoor />
-          <p className="auth-note">Raqami bilan ro‘yxatdan o‘tganlar shu yerdan kiradi. Sotuvchi va kuryer paneli do‘kon sahifasidagi “Panel” tugmasida ochiladi.</p>
+          <p className="auth-note">Egasi, sotuvchi va kuryer shu yerdan o‘z raqami va paroli bilan kiradi.</p>
         </form>
       ) : (
         <form className="col g-3" onSubmit={signUp} noValidate>
@@ -228,7 +226,7 @@ function LoginInner() {
           <>
           <div><label className="field-label" htmlFor="au-name">Ism va familiya</label><input id="au-name" className={cls('name')} value={name} maxLength={80} onChange={(e) => { setName(e.target.value); ok('name'); }} autoComplete="name" placeholder="Masalan: Botir Aliyev" />{note1('name')}</div>
           <div><label className="field-label" htmlFor="au-phone">Telefon raqami</label><PhoneInput id="au-phone" login value={phone} bad={bad?.f === 'phone'} onChange={(v) => { setPhone(v); ok('phone'); }} />{note1('phone')}</div>
-          {kind === 'owner' && <p className="notice green">Parol o‘ylab topmaysiz: ariza oxirida sayt parollarni yaratib beradi.</p>}
+          {kind === 'owner' && <p className="notice green">Parol o‘ylab topmaysiz: ariza oxirida sayt parol yaratib beradi.</p>}
           {kind !== 'owner' && <NewPassword id="au-new" p1={p1} p2={p2} onP1={(v) => { setP1(v); ok('p1'); }} onP2={(v) => { setP2(v); ok('p2'); }} e1={bad?.f === 'p1' ? bad.m : ''} e2={bad?.f === 'p2' ? bad.m : ''} />}
           {err && <div className="notice red" role="alert">{err}</div>}
           <button type="submit" className="btn btn-primary btn-lg" disabled={busy}>{busy ? 'Yaratilmoqda...' : kind === 'owner' ? 'Davom etish — do‘konni to‘ldirish' : 'Panelni ochish'}</button>

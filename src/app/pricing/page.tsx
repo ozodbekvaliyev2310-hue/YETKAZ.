@@ -134,7 +134,7 @@ function PricingInner() {
         <span className="badge badge-green" style={{ width: 'fit-content', margin: '0 auto' }}>Biznes hamkorlik</span>
         {by && <p className="notice green">{tj('{0} sizni YETKAZGO’ga taklif qildi.', <strong>{by}</strong>)}</p>}
         <h1 style={{ fontSize: 30, fontWeight: 800 }}>Do‘kon va oshxonalar uchun tariflar</h1>
-        <p style={{ fontSize: 14.5, color: 'var(--muted)' }}>Mahsulotlar, buyurtmalar, kuryer va hisobot — bitta panelda. Ariza yuborasiz, parollarni sayt yaratib beradi, tasdiqlangach panel ochiladi.</p>
+        <p style={{ fontSize: 14.5, color: 'var(--muted)' }}>Mahsulotlar, buyurtmalar, kuryer va hisobot — bitta panelda. Ariza yuborasiz, parolni sayt yaratib beradi, tasdiqlangach panel ochiladi.</p>
         <p style={{ fontSize: 14, color: 'var(--muted)' }}>{tj('Savolingiz bormi? Telegramda yozing: {0}', <a href={SUPPORT_TG_URL} target="_blank" rel="noopener noreferrer" className="warn-link">{SUPPORT_TG}</a>)}</p>
       </div>
 
@@ -213,7 +213,7 @@ function PricingInner() {
                 ) : (
                   <>
                     <div><TIcon name="check" size={16} sw={2.4} /><span>{tj('{0} tagacha mahsulot', <strong>{pl.max_products}</strong>)}</span></div>
-                    <div><TIcon name="check" size={16} sw={2.4} /><span>3 ta panel: egasi, sotuvchi, kuryer</span></div>
+                    <div><TIcon name="check" size={16} sw={2.4} /><span>Egasi, sotuvchi va kuryerga alohida hisob</span></div>
                     <div><TIcon name="check" size={16} sw={2.4} /><span>QR kod, promokod, o‘z yetkazish narxi</span></div>
                     <div><TIcon name="check" size={16} sw={2.4} /><span>Tugashidan 3 kun oldin eslatma</span></div>
                   </>
@@ -248,7 +248,7 @@ function PricingInner() {
         <div><h2>Do‘kon ochish shartlari</h2><p>Hamma tarifda bir xil. Tayyor QR fayllarni panelingizdan bepul yuklab olasiz, chop etish do‘kon hisobidan.</p></div>
         <StoreRules />
         <p className="hint">{tj('Bepul tarifda yana: ariza yuborgach {0} ga joylashuv, mahsulotlar, yetkazish, rasm va videoni yuborasiz. Shundan keyin do‘kon ochiladi.', <a href={SUPPORT_TG_URL} target="_blank" rel="noopener noreferrer" className="warn-link">{SUPPORT_TG}</a>)}</p>
-        <p className="hint">Bepul va 15 kunlik muddat birinchi mahsulotni joylagan paytingizdan boshlanadi. Ko‘pi bilan 7 kun kutamiz, keyin o‘zi boshlanadi.</p>
+        <p className="hint">Bepul va 15 kunlik muddat birinchi mahsulotni joylagan paytingizdan boshlanadi. Ko‘pi bilan 3 kun kutamiz, keyin o‘zi boshlanadi.</p>
       </section>
 
       {wizPlan && profile && (
@@ -350,6 +350,13 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
       if (!error && data === false) { setErr('Bu do‘kon raqami bilan kirish tarifi ishlatilgan. 30 yoki 90 kunlik tarif bilan ochishingiz mumkin.'); setFix(!!month); return; }
       if (planShut(pl, now, plans)) { setErr(pl.price ? 'Hozir bepul joy bor: yuqoridan bepul tarifni tanlang' : 'Bepul joylar tugadi. Yuqoridan 15, 30 yoki 90 kunlik tarifni tanlang'); return; }
     }
+    // 081: bitta manzil va joylashuvga kirish tarifi 1 marta beriladi
+    if (step === 2 && pl?.is_trial) {
+      setBusy(true);
+      const { data: was } = await supabase.rpc('trial_place_ok', { p_plan: pl.id, p_region: f.loc.regionId, p_district: f.loc.district, p_mfy: f.loc.mfy.trim(), p_address: f.loc.address.trim(), p_lat: (f.loc.accuracy ? null : home?.lat) ?? f.loc.lat, p_lng: (f.loc.accuracy ? null : home?.lng) ?? f.loc.lng });
+      setBusy(false);
+      if (was) { setErr(String(was)); setFix(!!month); return; }
+    }
     // Do‘kon o'z tumaniga yetkazadi deb belgilab qo'yamiz; boshqasini egasi o'zi tanlaydi
     if (step === 2 && f.home !== homeDistrict && homeDistrict !== null && f.dl.areas.every((a) => a.district_id === f.home)) set({ home: homeDistrict, dl: { ...f.dl, areas: [{ district_id: homeDistrict, fee: null }] } });
     setStep((s) => Math.min(STEPS.length, s + 1));
@@ -370,14 +377,9 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
       if (e2) { setBusy(false); setErr(errText(e2)); return; }
       passed.current = true;
     }
-    // Parollar oldin shu telefonga yoziladi, keyin bazaga: aloqa uzilsa ham egasi ularni ko'radi (NewPasswords)
+    // Parol oldin shu telefonga yoziladi: aloqa uzilsa ham egasi uni ko'radi (NewPasswords)
     const mine = ownerKey.get(), phone = profile?.phone || '';
-    const had = passPack.get(uid); // oldingi urinishdan qolgan: bazaga tushgan bo'lishi mumkin, shuning uchun o'shalar qoladi
-    const pw: { admin?: string; sotuvchi: string; kuryer: string } = had ? { ...(had.admin ? { admin: had.admin } : {}), sotuvchi: had.sotuvchi, kuryer: had.kuryer } : { sotuvchi: makePassword(), kuryer: makePassword() };
-    const pack = { uid, name: f.name.trim(), phone, pro: mine && mine.phone === phone ? mine.key : null, ...pw };
-    const pws = { p_admin: pw.admin || null, p_sotuvchi: pw.sotuvchi, p_kuryer: pw.kuryer };
-    const { error: ec } = await supabase.rpc('check_panel_passwords', pws);
-    if (ec) { setBusy(false); setErr(errText(ec)); return; }
+    const pack = { uid, name: f.name.trim(), phone, pro: mine && mine.phone === phone ? mine.key : null };
     if (profile && f.owner.trim() !== profile.full_name) {
       await supabase.from('profiles').update({ full_name: f.owner.trim() }).eq('id', profile.id);
       refreshProfile();
@@ -403,19 +405,11 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
     done.current = true; clearDraft(draftKey(uid));
     const by = readDraft<string>(DOST, 720); // boshqa do'kon taklifi bilan kelgan (064)
     if (by) supabase.rpc('set_referrer', { p_slug: by }).then(({ error: x }) => { if (!x) clearDraft(DOST); });
-    let { error: ep } = await supabase.rpc('set_panel_passwords', pws);
-    for (let i = 0; ep && isLost(ep) && i < 3; i++) {
-      await new Promise((r) => setTimeout(r, 1500 * (i + 1)));
-      ({ error: ep } = await supabase.rpc('set_panel_passwords', pws));
-    }
-    let other = false; // do'kon boshqa joydan ochilgan, parollari allaqachon berilgan: bularni ko'rsatsak yolg'on bo'ladi
-    if (ep && /Parollar qo.yilgan/.test(ep.message || '')) { other = !!error && !isLost(error) && !had; ep = null; }
     removeImages(uploads.current.filter((u) => u !== f.logo && u !== f.banner && u !== f.storefront));
     const { data: s } = await supabase.rpc('stores_full').select('*').eq('id', id as string).maybeSingle();
     setBusy(false);
-    if (other) passPack.clear(); else if (!ep) passPack.set({ ...pack, ready: true }); // aks holda NewPasswords o'zi tugatadi
-    if (ep) toast('Ariza yuborildi. Internet tiklangach parollar chiqadi, sahifani yopmang', 'info');
-    else toast(free ? 'Ariza yuborildi! Endi rasm, video va joylashuvni Telegramga yuboring.' : 'Ariza yuborildi! Endi to‘lov chekini Telegramda yuboring.');
+    passPack.set({ ...pack, ready: true });
+    toast(free ? 'Ariza yuborildi! Endi rasm, video va joylashuvni Telegramga yuboring.' : 'Ariza yuborildi! Endi to‘lov qilib, chekini shu yerda yuboring.');
     onDone((s as Store) || null);
   };
 
@@ -476,7 +470,7 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
   );
   else body = (
     <div className="col g-4">
-      <div className="notice green">Parollarni sayt o‘zi yaratadi. Ariza yuborilgach 3 ta parol chiqadi: Egasi, Sotuvchi va Kuryer. Ularni saqlab olasiz.</div>
+      <div className="notice green">Parolni sayt o‘zi yaratadi: ariza yuborilgach chiqadi, saqlab olasiz. Sotuvchi va kuryerni keyin “Jamoa”da o‘zingiz qo‘shasiz.</div>
       <div className="col g-2"><strong style={{ fontSize: 15 }}>Do‘kon ochish shartlari</strong><StoreRules trial={!!plans.find((p) => p.id === f.plan)?.is_trial} free={free} /></div>
         <label className="row g-2" style={{ fontSize: 13.5, alignItems: 'flex-start' }}>
           <input id="wz-card" type="checkbox" checked={card} onChange={(e) => { setErr(''); setCard(e.target.checked); }} style={{ marginTop: 3 }} />
@@ -484,7 +478,7 @@ function Wizard({ initialPlan, onClose, onDone }: { initialPlan: string; onClose
         </label>
       <label className="row g-2" style={{ fontSize: 13.5, alignItems: 'flex-start' }}>
         <input id="wz-agree" type="checkbox" checked={agree} onChange={(e) => { setErr(''); setAgree(e.target.checked); }} style={{ marginTop: 3 }} />
-        <span>{tj('Ma’lumotlar va suratlar haqiqiy. {0}', free ? tf('To‘lov so‘ralmaydi: Telegramga yuborganlaringizni ko‘rib, do‘konni ochamiz. {0} kun bepul muddat birinchi mahsulotdan boshlanadi.', freeTrial(plans)?.period_days ?? 10) : 'Yuborgach to‘lov kartasi chiqadi — chekni Telegramda yuborasiz, tasdiqlangach do‘kon darhol ishga tushadi.')}</span>
+        <span>{tj('Ma’lumotlar va suratlar haqiqiy. {0}', free ? tf('To‘lov so‘ralmaydi: Telegramga yuborganlaringizni ko‘rib, do‘konni ochamiz. {0} kun bepul muddat birinchi mahsulotdan boshlanadi.', freeTrial(plans)?.period_days ?? 10) : 'Yuborgach to‘lov kartasi chiqadi: to‘lab, chekini o‘sha yerda yuborasiz. Tasdiqlangach do‘kon darhol ishga tushadi.')}</span>
       </label>
     </div>
   );

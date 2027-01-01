@@ -68,7 +68,7 @@ Deno.serve(async (req) => {
   if (!Number.isInteger(orderId)) return out({ ...base, error: -5, error_note: 'Order does not exist' });
   const { data: order } = await db.from('orders').select('id,total,status,payment_method,payment_status').eq('id', orderId).maybeSingle();
   if (!order) return out({ ...base, error: -5, error_note: 'Order does not exist' });
-  if (order.payment_status === 'PAID') return out({ ...base, error: -4, error_note: 'Already paid' });
+  if (order.payment_status === 'KARTA_KELDI') return out({ ...base, error: -4, error_note: 'Already paid' });
   if (order.status === 'BEKOR' || order.status === 'RAD_ETILDI') return out({ ...base, error: -9, error_note: 'Transaction cancelled' });
   if (order.payment_method !== 'CLICK') return out({ ...base, error: -5, error_note: 'Order does not exist' });
   if (Math.abs(Number(amount) - Number(order.total)) > 0.009) return out({ ...base, error: -2, error_note: 'Incorrect parameter amount' });

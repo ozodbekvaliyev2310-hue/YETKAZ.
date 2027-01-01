@@ -7,10 +7,10 @@ import { TIcon } from './Icons';
 import { Modal, ModalHead } from './ui';
 
 /** Video almashsa: fayl nomidagi raqam oshiriladi, uzunligi va bo'lim soniyalari shu yerda yangilanadi */
-const VIDEO = '/qollanma/dokon-ochish-11.mp4', POSTER = '/qollanma/dokon-ochish-11.jpg', LENGTH = '4:10';
+const VIDEO = '/qollanma/dokon-ochish-12.mp4', POSTER = '/qollanma/dokon-ochish-12.jpg', LENGTH = '4:27';
 const PARTS: [number, string][] = [
-  [12, 'Tarif tanlash'], [30, 'Ro‘yxatdan o‘tish'], [37.5, 'Do‘kon ma’lumotlari'], [59, 'Rasm yuklash'], [69.3, 'Yetkazish narxi'], [82.3, 'Do‘kon shartlari'],
-  [92.6, 'Parollar'], [103.1, 'Telegramga yuborish'], [129.6, 'Mahsulot qo‘shish'], [151.1, 'Kuryerni ulash'], [175.2, 'Kuryer zakazni qabul qiladi'], [194.6, 'Yetkazib berish'], [203, 'QR kodlar'], [222.2, 'Sozlama va tushum'],
+  [12, 'Tarif tanlash'], [29.9, 'Ro‘yxatdan o‘tish'], [37.4, 'Do‘kon ma’lumotlari'], [58.9, 'Rasm yuklash'], [69.2, 'Yetkazish narxi'], [82.1, 'Do‘kon shartlari'],
+  [92.5, 'Parol'], [103.3, 'Telegramga yuborish'], [120.2, 'Mahsulot qo‘shish'], [143, 'Sotuvchi va kuryer qo‘shish'], [157.9, 'Kuryerni ulash'], [184.2, 'Kuryer zakazni qabul qiladi'], [202.6, 'Kod bilan topshirish'], [220.4, 'QR kodlar'], [239.7, 'Sozlama va tushum'],
 ];
 const clock = (s: number) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 

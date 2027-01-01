@@ -1042,3 +1042,16 @@ Ariza yuborilgach (`/pricing/` va `/panel/`) “Ilovani o‘rnating: yopiq bo‘
 - Egasi tanlagani `stores.next_plan` da turadi, tarif va muddat faqat admin tasdiqlagach almashadi (`admin_pay`).
 - Eslatma 3 kun oldin (`remind_plans`). Admin → Arizalar: "Bepul: 3/5 band". Do'konlar: "15 kunlik ishlatilgan: ha/yo'q".
 - Video: `dokon-ochish-11.mp4`. Sinov: sqltest "080", sb/tarif80.py (54).
+
+## 106. Bitta qoida: hisob, holat, kod, to'lov (081, 1-yanvar 2027)
+- Umumiy sotuvchi/kuryer parollari yo'q. Egasi "Jamoa"da ism, telefon, rol bilan hisob ochadi (`staff_add`), vaqtinchalik parol chiqadi. O'chirilsa (`remove_staff`) darhol kira olmaydi.
+- Holatlar: YANGI, TASDIQLANDI, TAYYORLANMOQDA, KURYERDA, YETKAZILDI, yonida BEKOR, RAD_ETILDI. Orqaga yo'l yo'q (`orders_state`). "Tayyor" holat emas, belgi: `orders.ready_at`. Kuryer almashtirish: `seek_at`.
+- To'lov alohida: TOLANMADI, NAQD_OLINDI, KARTA_KELDI. Naqdni kuryer, kartani egasi belgilaydi (`courier_paid`, `store_transfer`). Pul qaytarish belgilari (REFUND_*) faqat bekor qilingan, puli tushgan zakazda.
+- 4 xonali kod yana bor: faqat mijozda. Kuryer `courier_deliver` ga kodni yozadi, 5 xatodan keyin 30 daqiqa kutadi.
+- Mahsulot soni zakaz tasdiqlanganda kamayadi (`orders_hold`, `orders.held`).
+- Soxta: faqat KURYERDA dan keyin, sababi bilan (`fake_order`).
+- Bepul tarif: manzil, joylashuv, karta 1 marta (`trial_places`, `trial_place_ok`). Muddat birinchi mahsulotdan yoki 3 kundan keyin o'zi boshlanadi.
+- Tarif to'lovi: saytda chek + summa, vaqt, karta (`plan_pay_send`), admin solishtirib tasdiqlaydi (`admin_confirm_pay`). To'lov yozuvisiz `admin_pay` ishlamaydi.
+- Referal: 2 do'kon kamida 2 oydan to'lasa 1 oy bepul; manzil, karta, telefon bir xil bo'lsa hisoblanmaydi (`same_shop`).
+- Jonli bazaga: avval alohida `alter type payment_status add value if not exists 'NAQD_OLINDI'`, keyin 081. `000_qayta.sql` faqat yig'ma o'rnatish fayli uchun.
+- Video: `dokon-ochish-12.mp4`. Sinov: sb/t81.py (196), e2e.py (65), tarif80, yangi75, hack, bot100.

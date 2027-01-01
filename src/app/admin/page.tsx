@@ -20,11 +20,12 @@ function AdminInner() {
   const want = useSearchParams().get('b');
   const [picked, setSection] = useSection('admin', 'apps');
   // Belgi manzildan olib tashlanadi: aks holda qayta kirganda tanlangan bo'lim o'rniga doim Arizalar ochilardi
-  useEffect(() => { if (want !== 'apps' && want !== 'more' && want !== 'help' && want !== 'couriers') return; setSection(want); if (window.location.pathname === '/admin/') window.history.replaceState(null, '', '/admin/'); }, [want]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (want !== 'apps' && want !== 'shops' && want !== 'more' && want !== 'help' && want !== 'couriers') return; setSection(want); if (window.location.pathname === '/admin/') window.history.replaceState(null, '', '/admin/'); }, [want]); // eslint-disable-line react-hooks/exhaustive-deps
   const [pending, setPending] = useState(0);
   const [couriers, setCouriers] = useState(0);
   const [refunds, setRefunds] = useState(0);
   const [ending, setEnding] = useState(0); // 3 kun ichida tugaydigan tariflar (tugagani muzlaydi)
+  const [cheks, setCheks] = useState(0); // tekshirilmagan uzaytirish cheklari (081)
   const [asks, setAsks] = useState(0); // javob kutayotgan murojaatlar (063)
   const [bump, setBump] = useState(0);
 
@@ -33,6 +34,7 @@ function AdminInner() {
     supabase.from('stores').select('id').eq('status', 'PENDING').limit(500).then(({ data }) => { if (data) setPending(data.length); });
     supabase.from('courier_applications').select('id').eq('status', 'NEW').limit(500).then(({ data }) => { if (data) setCouriers(data.length); });
     supabase.rpc('stores_full').select('id,status,plan_paid_until').eq('status', 'APPROVED').gt('plan_paid_until', new Date().toISOString()).lte('plan_paid_until', new Date(Date.now() + 3 * 864e5).toISOString()).limit(500).then(({ data }) => { if (data) setEnding((data as unknown[]).length); });
+    if (profile?.role === 'super_admin') supabase.from('plan_payments').select('id,stores!inner(status)').eq('state', 'YANGI').neq('stores.status', 'PENDING').limit(500).then(({ data }) => { if (data) setCheks(data.length); });
     if (profile?.role === 'super_admin') supabase.rpc('help_list', {}).then(({ data }) => { if (data) setAsks((data as { wait: boolean }[]).filter((x) => x.wait).length); });
     supabase.rpc('order_counts', {}).then(({ data }) => { if (data) setRefunds(Number((data as { refund?: number }).refund || 0)); });
   }, [status, picked, bump, profile?.role]);
@@ -62,7 +64,7 @@ function AdminInner() {
   const section = sup ? (known || picked === 'shops' || picked === 'help' || picked === 'more' ? picked : 'apps') : known ? picked : 'stats';
   const nav: NavItem[] = !sup ? all : [
     { key: 'apps', label: 'Arizalar', icon: 'file-text', badge: pending },
-    { key: 'shops', label: 'Do‘konlar', icon: 'building-store', badge: ending },
+    { key: 'shops', label: 'Do‘konlar', icon: 'building-store', badge: cheks || ending },
     { key: 'help', label: 'Murojaatlar', icon: 'message-circle', badge: asks },
   ];
   return (
