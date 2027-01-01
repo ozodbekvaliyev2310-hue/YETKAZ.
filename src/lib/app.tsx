@@ -45,7 +45,6 @@ interface AppCtx {
   refreshProfile: () => Promise<void>;
   signOut: () => Promise<void>;
   settings: Settings;
-  setYandexKey: (k: string) => void;
   regions: Region[];
   districts: District[];
   plans: Plan[];
@@ -308,7 +307,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const was = locNow.current, l = v.pin && v.pin === was.pin && (v.city !== was.city || v.regionId !== was.regionId) ? { ...v, pin: null } : v;
     setLocationState(l); writeLS(LOC_KEY, l); setLocSaved(true); rememberPlace(l);
   }, []);
-  const setYandexKey = useCallback((yandex_key: string) => setSettings((x) => ({ ...x, yandex_key })), []);
 
   const persistCart = useCallback((items: CartItem[], storeName: string) => {
     setCart(items); setCartStoreName(storeName); writeLS(CART_KEY, { items, storeName });
@@ -367,7 +365,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const chime = useCallback((tune: Tune = 'order') => { if (sound) playTune(tune); }, [sound]);
 
   const value = useMemo<AppCtx>(() => ({
-    ready, session, profile, refreshProfile, signOut, settings, setYandexKey, regions, districts, plans,
+    ready, session, profile, refreshProfile, signOut, settings, regions, districts, plans,
     location, setLocation, locSaved, locOpen, setLocOpen, courierOpen, setCourierOpen, cart, cartStoreId, addToCart, setQty, removeItem,
     clearCart, replaceCart, loadCart, favorites, toggleFavorite, favOnly, setFavOnly, addresses, saveAddress, removeAddress, cartStoreName, search, setSearch, toasts, toast, dismissToast, sound, setSound, chime,
     savedOrders, saveOrder, guest, setGuest, ask, confirmState, answerConfirm,

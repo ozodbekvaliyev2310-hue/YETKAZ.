@@ -5,9 +5,8 @@ import { useEffect, useRef, useState } from 'react';
 import { joinHouse, splitHouse, type House } from '@/lib/address';
 
 /** Ko'cha, uy raqami, xonadon va mo'ljal — mijoz ham, do'kon ochayotgan odam ham shu bilan yozadi */
-export function HouseFields({ id, address, landmark, onChange, shop = false, free = false }: {
+export function HouseFields({ id, address, landmark, onChange, shop = false }: {
   id: string; address: string; landmark: string; onChange: (v: { address: string; landmark: string }) => void; shop?: boolean;
-  /** 087: mo'ljal har doim ixtiyoriy */ free?: boolean;
 }) {
   const [h, setH] = useState<House>(() => splitHouse(address));
   const sent = useRef(address);
@@ -45,9 +44,9 @@ export function HouseFields({ id, address, landmark, onChange, shop = false, fre
       </div>
       <label className="house-none"><input type="checkbox" checked={h.noHouse} onChange={(e) => put({ noHouse: e.target.checked, house: '' })} />{shop ? 'Binoning raqami yo‘q' : 'Uyimning raqami yo‘q'}</label>
       <div>
-        <label className="field-label" htmlFor={id + '-land'}>{tj('Mo‘ljal {0}', h.noHouse && !free ? <span className="co-opt">(shart)</span> : <span className="co-opt">(ixtiyoriy)</span>)}</label>
+        <label className="field-label" htmlFor={id + '-land'}>{tj('Mo‘ljal {0}', h.noHouse ? <span className="co-opt">(shart)</span> : <span className="co-opt">(ixtiyoriy)</span>)}</label>
         <input id={id + '-land'} className="input" value={landmark} maxLength={120} onChange={(e) => onChange({ address: sent.current, landmark: e.target.value })}
-          placeholder={shop ? 'Masalan: Dehqon bozori yonida' : free ? 'Masalan: bozor yonida, maktab orqasida' : 'Masalan: 5-maktab orqasida, ko‘k darvoza'} />
+          placeholder={shop ? 'Masalan: Dehqon bozori yonida' : 'Masalan: 5-maktab orqasida, ko‘k darvoza'} />
       </div>
     </>
   );

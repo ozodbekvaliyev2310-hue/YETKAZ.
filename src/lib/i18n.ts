@@ -31,7 +31,7 @@ export async function fetchDict(l: Lang): Promise<Dict | null> {
 /** Kirillda tuman va mahalla nomi ham kirillcha ko'rinadi (bazaga lotincha saqlanadi). Do'kon, taom nomi va mijoz yozgan matn o'zgarmaydi */
 let toKirill: ((s: string) => string) | null = null;
 export const joy = (name: string): string => (lang === 'kir' && toKirill ? toKirill(name) : name);
-const PLACE = /^\S.* (MFY|QFY|OFY|tumani|shahri|viloyati)$|^[\w/-]+-(uy|xonadon)$|^uy raqamsiz$/;
+const PLACE = /^\S.* (MFY|QFY|OFY|tumani|shahri|viloyati)$|^[\w/-]+-(uy|xonadon)$|^uy raqamsiz$|^Manzil aytilmagan$|^Xaritada belgilangan$/;
 export function activate(l: Lang, d: Dict | null) { dict = d ? new Map(Object.entries(d)) : null; rules = null; lang = l; waiting = false; }
 /** Tanlangan til hali yuklanmagan (sahifa ochilishidagi qisqa payt) */
 let waiting = typeof window !== 'undefined' && savedLang() !== 'uz';

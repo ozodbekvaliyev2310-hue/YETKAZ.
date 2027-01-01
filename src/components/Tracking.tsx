@@ -7,7 +7,8 @@ import { useEffect, useState } from 'react';
 import { PICKUP_STEPS, TRACK_STEPS, fmt, isFinalStatus, prettyPhone, tashkentHHMM, trackState } from '@/lib/format';
 import type { Order, OrderStatus } from '@/lib/types';
 import { stuckMinutes } from '@/lib/stuck';
-import { isPinned, pointOn, routeTo } from '@/lib/joy';
+import { isPinned, searchOn } from '@/lib/joy';
+import { MapButton } from './MapScreen';
 import { copyText } from '@/lib/copy';
 import { useApp } from '@/lib/app';
 import { errText, supabase } from '@/lib/supabase';
@@ -230,7 +231,9 @@ export function TrackingCard({ o, onChange }: { o: Order; courierLoc?: CourierLo
           </div>
           <div style={{ fontSize: 12.5, color: 'var(--muted)' }}>
             {o.pickup ? 'Olib ketish joyi' : 'Manzil'}: <strong style={{ color: 'var(--ink)' }}>{[o.district, o.mfy, o.address].filter(Boolean).join(', ')}</strong>{o.landmark ? ' • ' + o.landmark : ''}
-            {!final && o.status !== 'YETKAZILDI' && (o.pickup || pin) && <a className="btn btn-soft btn-sm" style={{ marginTop: 8, display: 'flex', width: 'fit-content' }} href={pin ? (o.pickup ? routeTo(...pin) : pointOn(...pin)) : 'https://yandex.uz/maps/?text=' + encodeURIComponent([o.district, o.mfy, o.address].filter(Boolean).join(', '))} target="_blank" rel="noopener noreferrer">{tj('{0}Xaritada ochish', <TIcon name="map-pin" size={16} sw={2} />)}</a>}
+            {!final && o.status !== 'YETKAZILDI' && (pin ? <div style={{ marginTop: 8 }}><MapButton className="btn btn-soft btn-sm" lat={pin[0]} lng={pin[1]} title={o.pickup ? o.store_name : 'Uyingiz'} /></div>
+              : o.pickup && <a className="btn btn-soft btn-sm" style={{ marginTop: 8, display: 'flex', width: 'fit-content' }} href={searchOn([o.district, o.mfy, o.address].filter(Boolean).join(', '))} target="_blank" rel="noopener noreferrer"><TIcon name="map-pin" size={16} sw={2} />Xaritada ochish</a>)}
+            {o.no_address && !final && o.status !== 'YETKAZILDI' && <div className="notice" style={{ marginTop: 8 }}>Do‘kon sizga qo‘ng‘iroq qilib, manzilni so‘raydi.</div>}
           </div>
           <div style={{ fontSize: 12.5, color: 'var(--muted)' }}>{tj('Qabul qiluvchi: {0}', <strong style={{ color: 'var(--ink)' }}>{o.customer_name}{o.customer_phone ? ', ' + prettyPhone(o.customer_phone) : ''}</strong>)}</div>
           {o.status === 'YANGI' && !callAbove && <p className="hint">Buyurtmada xato bo‘lsa, do‘konga qo‘ng‘iroq qiling.</p>}

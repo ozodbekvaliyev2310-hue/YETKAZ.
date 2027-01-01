@@ -1,7 +1,7 @@
 /**
  * Turgan joyni aniqlash. Tuman — o'zimizdagi chegara fayli bo'yicha (public/tumanlar.json: Toshkent, Sirdaryo, Jizzax,
  * Surxondaryo — OpenStreetMap, github.com/akbartus/geojson-uzbekistan; qolgani geoBoundaries, CC BY 3.0 IGO, chegarasi bir necha km gacha taxminiy).
- * Ko'cha nomi — OpenStreetMap Nominatim: faqat odam bosganda, sekundiga ko'pi bilan 1 ta so'rov, javob eslab qolinadi
+ * Ko'cha nomi — OpenStreetMap Nominatim: faqat odam xaritani surib to'xtaganda yoki joyi aniqlanganda, sekundiga ko'pi bilan 1 ta so'rov, javob eslab qolinadi
  * (qoidasi: https://operations.osmfoundation.org/policies/nominatim/). Javob bermasa ham hammasi ishlaydi: nuqta va tuman bor, ko'cha qo'lda yoziladi.
  */
 import type { District } from './types';
@@ -85,7 +85,9 @@ export function whereAmI(): Promise<{ lat: number; lng: number; accuracy: number
 export const isPinned = (lat: number, lng: number, d?: Pick<District, 'lat' | 'lng'> | null) => !!d && !(near(lat, d.lat) && near(lng, d.lng)) && !(near(lat, 40.3842) && near(lng, 71.7843));
 const near = (a: number, b: number) => Math.abs(a - b) < 0.00001;
 
-/** Kuryer yo'li: aynan nuqtaga. Telefonda Yandex Xarita ilovasi bo'lsa, o'sha ochiladi */
-export const routeTo = (lat: number, lng: number) => 'https://yandex.uz/maps/?rtext=~' + lat.toFixed(6) + ',' + lng.toFixed(6) + '&rtt=auto';
-/** Xaritada nuqtaning o'zi */
-export const pointOn = (lat: number, lng: number) => 'https://yandex.uz/maps/?pt=' + lng.toFixed(6) + ',' + lat.toFixed(6) + '&z=17&l=map';
+/** Yo'l: telefondagi Google Maps ilovasi, bo'lmasa brauzer */
+export const routeTo = (lat: number, lng: number) => 'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=' + lat.toFixed(6) + ',' + lng.toFixed(6);
+/** Nuqtasi yo'q manzilni matni bo'yicha qidirish */
+export const searchOn = (text: string) => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(text);
+/** Odam o'qiydigan manzil nomi: "Navoiy ko'chasi, 12-uy" yoki mahalla nomi. Topilmasa bo'sh */
+export const placeName = (s: Street | null) => (s ? [s.street, s.street && s.house && s.house + '-uy', ...(s.street ? s.places.slice(0, 1) : s.places.slice(0, 2))].filter((x, i, a) => x && a.indexOf(x) === i).join(', ') : '');

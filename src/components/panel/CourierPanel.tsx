@@ -10,7 +10,8 @@ import { orderNo, PAY_STATUS_LABEL, dueAt, isPaid, payChecking, tashkentHHMM, ST
 import type { Order, OrderStatus, Profile, Store } from '@/lib/types';
 import { Empty, ErrorBox, Loader, Modal, ModalHead } from '../ui';
 import { TIcon } from '../Icons';
-import { PointLink, RouteLink } from '../RouteLink';
+import { NoAddress } from '../NoAddress';
+import { PointActs, RouteLink } from '../RouteLink';
 import { AlertSetup } from './AlertSetup';
 import { PanelTour } from './PanelTour';
 import { NotifyToggle } from './NotifyToggle';
@@ -198,12 +199,13 @@ export function CourierPanel({ me, tab, setTab, onCounts }: { me: Profile; tab: 
               {o.comment && <span className="kr-land">{tj('Izoh: {0}', o.comment)}</span>}
               <div className="kr-acts">
                 {o.customer_phone && <a className="btn btn-soft btn-xs" href={'tel:' + o.customer_phone}><TIcon name="phone" size={14} sw={2} />{prettyPhone(o.customer_phone)}</a>}
-                {o.point ? <PointLink point={o.point} /> : !st?.geo_enabled && <RouteLink lat={o.cust_lat} lng={o.cust_lng} region={o.region_id} district={o.district} mfy={o.mfy} address={o.address} />}
+                {o.point || st?.geo_enabled ? <PointActs o={o} rider={o.courier_id === me.id} geo={!!st?.geo_enabled} onDone={() => load(true)} /> : <RouteLink lat={o.cust_lat} lng={o.cust_lng} region={o.region_id} district={o.district} mfy={o.mfy} address={o.address} />}
               </div>
             </div>
           </div>
         </div>
 
+        <NoAddress o={o} onDone={() => load(true)} />
         <div className={'kr-money ' + (collect ? 'cash' : 'paid')}>
           <TIcon name={collect ? 'cash' : 'circle-check'} size={18} sw={2} />
           <span>{collect ? <>{tj('Mijozdan naqd oling: {0}', <strong className="tabular">{fmt(o.total)}</strong>)}</>
@@ -224,7 +226,7 @@ export function CourierPanel({ me, tab, setTab, onCounts }: { me: Profile; tab: 
       {tab === 'free' && mine.length >= MAX_OPEN && <div className="notice">{tj('Qo‘lingizda {0} ta zakaz bor. Yangisini olish uchun avval bittasini yetkazing.', mine.length)}</div>}
       {tab === 'free' && !free.length && <AlertSetup place="top" courier />}
 
-      {tab === 'free' && (free.length ? free.map((o) => card(o, <>{calls.includes(o.id) && <p className="oc-tip">Yangi mijoz: avval qo‘ng‘iroq qilib, buyurtmani so‘rang.</p>}<button type="button" className="btn btn-primary kr-main" disabled={busyId === o.id || mine.length >= MAX_OPEN} onClick={() => claim(o)}>{calls.includes(o.id) ? 'Gaplashdim, qabul qilish' : 'Qabul qilish'}</button>
+      {tab === 'free' && (free.length ? free.map((o) => card(o, <>{calls.includes(o.id) && !o.no_address && <p className="oc-tip">Yangi mijoz: avval qo‘ng‘iroq qilib, buyurtmani so‘rang.</p>}<button type="button" className="btn btn-primary kr-main" disabled={busyId === o.id || mine.length >= MAX_OPEN} onClick={() => claim(o)}>{calls.includes(o.id) ? 'Gaplashdim, qabul qilish' : 'Qabul qilish'}</button>
         <div className="oc-more"><button type="button" disabled={busyId === o.id} onClick={() => cannot(o)}>Men ololmayman</button>{me.store_id === o.store_id && o.status === 'YANGI' && <button type="button" className="red" onClick={() => setNo(o)}>Zakazni bekor qilish</button>}</div></>)) : <Empty>{tj('Hozir {0} yangi zakaz yo‘q. Kelsa telefon jiringlaydi.', me.store_id ? 'do‘koningizda' : 'hududingizda')}</Empty>)}
       {tab === 'free' && hidden > 0 && <button type="button" className="auth-link" onClick={() => { setSkipped([]); setSkip([]); }}>{tf('“Ololmayman” deganingiz: {0} ta. Ko‘rsatish', hidden)}</button>}
       {tab === 'mine' && owed.map((o) => <div key={'t' + o.id} className="card col g-2" style={{ padding: 14 }}><div className="between g-2"><strong className="kr-id">{orderNo(o.id)}</strong><span className="badge badge-green">{STATUS_LABEL.YETKAZILDI}</span></div><PaidMark o={o} onDone={() => load(true)} /></div>)}

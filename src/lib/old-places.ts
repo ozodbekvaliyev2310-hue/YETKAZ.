@@ -12,7 +12,7 @@ const clean = (s?: string) => (s || '').trim();
 const same = (a: UserLocation, b: UserLocation) => a.regionId === b.regionId && a.city === b.city && clean(a.mfy) === clean(b.mfy);
 
 export function rememberPlace(l: UserLocation) {
-  if (!l.city || clean(l.mfy).length < 2 || addressProblem(l.address, l.landmark)) return; // chala manzil eslab qolinmaydi
+  if (!l.city || clean(l.mfy).length < 2 || (!l.pin && addressProblem(l.address, l.landmark))) return; // chala manzil eslab qolinmaydi
   try { localStorage.setItem(KEY, JSON.stringify([l, ...read().filter((x) => !same(x, l))].slice(0, MAX))); } catch { /* xotira to'la yoki yopiq */ }
 }
 type Shop = Pick<Store, 'delivery_fee' | 'free_from' | 'delivery_areas'>;

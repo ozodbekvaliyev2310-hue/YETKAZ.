@@ -116,7 +116,7 @@ Yuborilgach do‘kon egasiga **ariza raqami** (masalan `#A1B2C3`) va to‘lov ka
 @ozodbekvaliyevv bilan chatni **tayyor xabar** bilan ochadi (ariza raqami, do‘kon, tarif, summa, telefon); xabar nusxalanadi ham —
 eski Telegram ilovasida matn chiqmasa, joylashtirish kifoya.
 
-Super Admin “Moderatsiya”da **Ko‘rish** tugmasi bilan arizani to‘liq tekshiradi (kirish surati va muqova, manzilni Yandex xaritada qidirish havolasi, jadval, yetkazish tumanlari va narxlari), so‘ng tasdiqlab, necha oy to‘langanini belgilaydi. Tarif muddati tugasa, do‘kon avtomatik yashiriladi.
+Super Admin “Moderatsiya”da **Ko‘rish** tugmasi bilan arizani to‘liq tekshiradi (kirish surati va muqova, manzilni xaritada qidirish havolasi, jadval, yetkazish tumanlari va narxlari), so‘ng tasdiqlab, necha oy to‘langanini belgilaydi. Tarif muddati tugasa, do‘kon avtomatik yashiriladi.
 Server (place_order) har buyurtmada jadval, shu do‘konning yetkazish narxi (mijoz tumani bo‘yicha, bepul chegarasi bilan) va eng kam summani **qayta tekshiradi** — brauzerda o‘zgartirib aldab bo‘lmaydi.
 
 **Buyurtma holatlari (qat’iy ketma-ketlik, serverda tekshiriladi):**
@@ -1091,11 +1091,13 @@ Ariza yuborilgach (`/pricing/` va `/panel/`) “Ilovani o‘rnating: yopiq bo‘
 - `Yol` (layout): birinchi zakazgacha har sahifada navbatdagi qadam va bosiladigan tugma ajratiladi. Holati `yetkaz_yol3_mijoz` (on/off). Yopsa yoki zakaz bersa qaytmaydi; xodimga chiqmaydi.
 - To'liq kezish sinovi: sb/kezchi.py (5 rol, 3 til, 4 o'lcham, WCAG).
 
-## 111. Mijoz joylashuvi xaritada (087, 1-yanvar 2027)
-- Do'konma-do'kon: `stores.geo_enabled` (standart o'chirilgan). Faqat super admin yoqadi: Admin → Do'konlar → "Lokatsiya" (`admin_set_geo`). Oynada xarita ochilmasa, yoqib bo'lmaydi.
-- Kalit: `settings.yandex_key` — JavaScript API kaliti, brauzerda ochiq turadi, shuning uchun Yandex kabinetida HTTP Referer `yetkazgo.com` bilan cheklanadi. Admin o'sha oynada bir marta yozadi.
-- `GeoBox` → `YaMap` → `lib/yandex.ts`: faqat Map, Placemark va zoom yuklanadi. Geocoder ishlatilmaydi. Skript mijoz tugmani bosib, joyi topilgandan keyin (yoki oldingi nuqtasi bor bo'lsa) yuklanadi; 15 soniyada ochilmasa manzil qo'lda yoziladi.
-- Nuqta: `orders.point_lat/point_lng` (bo'sh bo'lishi mumkin). `orders_a_point_trg` faqat yoqilgan do'konda yozadi; `cust_lat/cust_lng` doim tuman markazi. To'g'ridan hech kim o'qiy olmaydi: `order_points()` zakaz faol paytda do'kon va kuryerga, `track_order().point` mijozning o'ziga. Yetkazilgach faqat admin.
-- Telegram xabarida nuqta havolasi yo'q: xabar o'chmaydi, nuqta esa yetkazilgach yopilishi kerak. Kuryer panelda "Xaritada ochish" (`PointLink`) bilan ochadi.
-- Savat va manzil oynasidagi eski OpenStreetMap xaritasi olib tashlandi; do'kon egasi do'koni joyini belgilaydigan `PinBox` qoldi.
-- Sinov: sb/t87.py (reset1.sh dan keyin).
+## 111. O'z xaritamiz (087–088, 2-yanvar 2027)
+- Leaflet + OpenStreetMap, kalit kerak emas. Yandex butunlay olib tashlangan (kod, havola, `settings.yandex_key`).
+- Do'konma-do'kon: `stores.geo_enabled` (standart o'chirilgan). Faqat super admin yoqadi: Admin → Do'konlar → "Lokatsiya" (`admin_set_geo`).
+- `PinMap` (xaritaning o'zi) → `MapScreen`: `MapPick` (belgi o'rtada, joylashuv so'raladi, ruxsat bo'lmasa qo'lda) va `MapView` / `MapButton` (ko'rish). Mijoz savatda, do'kon arizada va sozlamada, kuryer panelda shuni ishlatadi.
+- Lokatsiya yoqilgan do'konda mijoz tuman va mahallani tanlaydi, ko'cha yozmaydi: `orders.address` ga xaritadagi manzil nomi yoki "Xaritada belgilangan" tushadi. "Do'kon qo'ng'iroq qilsin" → `no_address`, kuryer yoki sotuvchi manzilni `order_address_add` bilan yozadi; gaplashmasdan qabul qilib bo'lmaydi.
+- Zakaz `place_order_map(p_point, …)` orqali boradi (ichida o'sha `place_order_proof`). Saqlanadi: `point_lat, point_lng, point_name, landmark, point_src` (gps — ruxsat bilan, qol — qo'lda, oldin — avvalgi tasdiqlangan joy).
+- Kuryer: "Xaritada ochish", "Yo'l ko'rsat" (Google Maps), "Aniq joy shu yerda" (`courier_point_ok`, faqat yo'ldagi o'z zakazida). Natija `customer_points` ga raqam + mahalla bo'yicha yoziladi, 1 yilda o'chadi.
+- Maxfiylik: tasdiqlangan joy mijozga faqat o'z telefonida chiqadi (`my_sure_points`, zakaz kaliti bilan); birovning raqamini yozgan odam uyini ko'ra olmaydi. `order_map()` nuqtani faol zakazda ishlayotganlarga beradi, yetkazilgach faqat admin.
+- Manzil nomi OpenStreetMap Nominatim'dan, sekundiga 1 tagacha; javob bermasa ham zakaz ketadi. Xarita serveri bepul va kafolatsiz: mijoz ko'paysa pullik yoki o'z serveriga o'tiladi (`PinMap` dagi bitta manzil).
+- Sinov: sb/t88.py (reset1.sh dan keyin).

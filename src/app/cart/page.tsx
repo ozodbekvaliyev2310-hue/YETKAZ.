@@ -2,7 +2,7 @@
 
 import { getLang, tf, tj } from '@/lib/i18n';
 import { addressProblem } from '@/lib/address';
-import { GeoBox } from '@/components/GeoBox';
+import { MapPick } from '@/components/MapScreen';
 import { HouseFields } from '@/components/HouseFields';
 import { armSound } from '@/lib/sound';
 import { mfyLine, orderNo } from '@/lib/format';
@@ -41,11 +41,12 @@ export default function CartPage() {
   const { cart, cartStoreId, setQty, clearCart, replaceCart, settings, location, setLocation, locSaved, districts, profile, toast, guest, setGuest, saveOrder } = app;
   const router = useRouter();
   const [store, setStore] = useState<Store | null | undefined>(undefined);
-  const [back] = useState(() => takeDraft<{ step: 1 | 2 | 3; name: string; phone: string; pay: PaymentMethod; pickup?: boolean }>('savat')); // qayta ochilganda o'sha bosqich
+  const [back] = useState(() => takeDraft<{ step: 1 | 2 | 3; name: string; phone: string; pay: PaymentMethod; pickup?: boolean; callMe?: boolean }>('savat')); // qayta ochilganda o'sha bosqich
   const [name, setName] = useState(back?.name || '');
   const [phone, setPhone] = useState(back?.phone || '');
   // 1 — Savat, 2 — Manzil, 3 — Tasdiqlash
   const [step, setStep] = useState<1 | 2 | 3>(back?.step || 1);
+  const [callMe, setCallMe] = useState(!!back?.callMe); // "do'kon qo'ng'iroq qilsin": zakaz manzilsiz ketadi
   const [pay, setPay] = useState<PaymentMethod>(back?.pay || 'CASH');
   const [wantPickup, setWantPickup] = useState(!!back?.pickup);
   const [acceptsTransfer, setAcceptsTransfer] = useState<boolean | null>(null); // null — hali noma'lum
@@ -67,7 +68,7 @@ export default function CartPage() {
   useEffect(() => { try { const at = Number(localStorage.getItem(LAST_ORDER_KEY)) || 0; setUntil(at && at <= Date.now() ? at + gap : 0); } catch { /* */ } }, [gap]);
   const left = Math.max(0, Math.ceil((until - now) / 1000));
   useEffect(() => { if (left <= 0) return; const t = setInterval(() => setNow(Date.now()), 500); return () => clearInterval(t); }, [left > 0]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (cart.length) writeDraft('savat', { step, name, phone, pay, pickup: wantPickup }); }, [cart.length, step, name, phone, pay, wantPickup]);
+  useEffect(() => { if (cart.length) writeDraft('savat', { step, name, phone, pay, pickup: wantPickup, callMe }); }, [cart.length, step, name, phone, pay, wantPickup, callMe]);
   const waitText = Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
 
   // Telefonda xulosa kartasi ko'rinmasligi mumkin — xatoni bildirishnoma qilib ham ko'rsatamiz
@@ -216,23 +217,40 @@ export default function CartPage() {
     <div className="notice red" role="alert"><strong>{cartBlock}.</strong> {quote.status === 'off' ? 'Savatingiz saqlanadi: do‘kon ochilsa, shu yerdan davom etasiz.'
       : !open && store ? tf('Bugungi ish vaqti: {0}. Savatingiz saqlanadi.', todayHours(store)) : soon ? tf('Do‘kon {0} daqiqadan keyin yopiladi, tayyorlashga {1} daqiqa kerak.', soon.left, soon.need) : tf('Eng kam buyurtma {0}.', fmt(minOrder))}</div>
   );
-  const addressError = (location: UserLocation): string => {
-    if (name.trim().length < 2) return 'Ismingizni kiriting';
-    if (!normalizePhone(phone)) return 'Telefon raqamini to‘liq kiriting: +998 70 888 88 88';
+  // 087, 088: xarita faqat admin lokatsiyani yoqqan do'konda. Tuman va mahalla tanlanadi, ko'cha o'rniga nuqta va mo'ljal
+  const geo = !pickup && !!store?.geo_enabled;
+  const pin = location.pin || null;
+  const ownPin = useRef(false); // nuqtani shu safar qo'ydi
+  const [mapOpen, setMapOpen] = useState<'' | 'joy' | 'keyin'>(''); // keyin: belgilagach tasdiqlashga o'tadi
+  const home = districts.find((d) => d.region_id === location.regionId && d.name === location.city);
+  const needMap = geo && !pin && !callMe;
+  const openMap = (then: 'joy' | 'keyin') => { const e = addressError(true); if (e) { setErr(e); return; } setErr(''); setMapOpen(then); };
+  const closeMap = () => { const next = mapOpen; setMapOpen(''); if (next === 'keyin') toConfirm(true); };
+  // Oldingi zakazda kuryer aniq joyni tasdiqlagan bo'lsa (shu telefondan berilgan zakaz), o'sha nuqta chiqadi
+  const tokens = app.savedOrders.slice(0, 60).map((s) => s.token).join(',');
+  const here = useRef(location); here.current = location;
+  useEffect(() => {
+    if (!geo || !tokens) return;
+    let on = true;
+    supabase.rpc('my_sure_points', { p_tokens: tokens.split(',') }).then(({ data }) => {
+      const l = here.current, x = ((data as { region_id: string; district: string; mfy: string; lat: number; lng: number; name: string | null }[]) || []).find((v) => v.region_id === l.regionId && v.district === l.city && v.mfy === (l.mfy || '').trim());
+      if (!on || !x || ownPin.current || (l.pin && (l.pin.src === 'oldin' ? l.pin.lat === x.lat && l.pin.lng === x.lng : Math.hypot((l.pin.lat - x.lat) * 111, (l.pin.lng - x.lng) * 85) > 0.5))) return;
+      setLocation({ ...l, pin: { lat: x.lat, lng: x.lng, name: x.name, src: 'oldin' } });
+    });
+    return () => { on = false; };
+  }, [geo, tokens, location.regionId, location.city, location.mfy]); // eslint-disable-line react-hooks/exhaustive-deps
+  const addressError = (placeOnly = false): string => {
+    if (!placeOnly) { if (name.trim().length < 2) return 'Ismingizni kiriting';
+    if (!normalizePhone(phone)) return 'Telefon raqamini to‘liq kiriting: +998 70 888 88 88'; }
     if (pickup) return '';
     if (!location.city) return 'Tuman / shaharni tanlang';
     if ((location.mfy || '').trim().length < 2) return 'Mahalla (MFY) nomini tanlang yoki yozing';
-    const ap = addressProblem(location.address, location.landmark, !!store?.geo_enabled); if (ap) return ap;
+    const ap = geo ? '' : addressProblem(location.address, location.landmark); if (ap) return ap;
     if (quote.status === 'outside') return quote.mfyMiss
       ? tf('Bu do‘kon {0}ga yetkazib bermaydi. Yetkazadigan mahallalari: {1}', (location.mfy || 'mahallangiz'), mfyLine(quote.mfys))
       : tf('Bu do‘kon {0}ga yetkazib bermaydi — boshqa tumanni tanlang', location.city);
     return '';
   };
-  // 087: xarita faqat admin lokatsiyani yoqqan do'konda
-  const geo = !pickup && !!store?.geo_enabled && !!settings.yandex_key;
-  const ownPin = useRef(false); // nuqtani shu safar qo'ydi
-  const home = districts.find((d) => d.region_id === location.regionId && d.name === location.city);
-  const farPin = location.pin && home && Math.hypot((home.lat - location.pin.lat) * 111, (home.lng - location.pin.lng) * 85) > 60 ? tf('Nuqta {0}dan uzoqda. Tuman yoki nuqtani tekshiring.', location.city) : '';
   // 061: "Yoniga nima olasiz?" — bosilgan paytdagi ro'yxat saqlanadi, qo'shilgan narsa ko'zdan yo'qolmaydi
   const offers = useOffers(store, cart);
   const [side, setSide] = useState<Offer[] | null>(null);
@@ -246,12 +264,13 @@ export default function CartPage() {
     if (m) { document.getElementById('joy')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
     if (!side && offers.length) { setSide(offers); setSideFrom(cart.reduce((n, i) => n + i.qty, 0)); go(1); return; }
     // 084: oldin yozgan ismi, raqami va manzili to'liq bo'lsa, qayta so'ralmaydi: faqat tasdiqlaydi
-    if (guest.name && normalizePhone(guest.phone || '') && !addressError(location)) { go(3); return; }
+    if (guest.name && normalizePhone(guest.phone || '') && !addressError() && !needMap) { go(3); return; }
     go(2);
   };
-  const toConfirm = () => {
+  const toConfirm = (marked?: unknown) => {
     if (cartBlock) { setErr(cartBlock); return; }
-    const e = addressError(location); if (e) { setErr(e); return; }
+    const e = addressError(); if (e) { setErr(e); return; }
+    if (needMap && marked !== true) { setErr(''); setMapOpen('keyin'); return; }
     setGuest({ name: name.trim(), phone: normalizePhone(phone) || phone }); // keyingi safar qayta yozilmaydi
     go(3);
   };
@@ -275,14 +294,14 @@ export default function CartPage() {
     setErr(''); setBlockedPhone('');
     if (!store) return;
     const ph = normalizePhone(phone);
-    const ae = addressError(location);
+    const ae = addressError();
     if (ae || !ph) { setErr(ae || 'Telefon raqamini to‘liq kiriting'); go(2); return; }
     if (pay === 'TRANSFER' && acceptsTransfer === false) { setErr('Bu do‘kon karta orqali o‘tkazmani yoqmagan — naqd pulni tanlang'); return; }
     if (blockReason) { setErr(blockReason === 'Do‘kon hozir yopiq' ? 'Do‘kon hozir yopiq' : short > 0 ? tf('Bu do‘konda eng kam buyurtma {0}. Yana {1}lik mahsulot qo‘shing.', fmt(minOrder), fmt(short)) : blockReason); return; }
 
-    // 087: nuqta faqat lokatsiya yoqilgan do'konga yuboriladi, qolganida hozirgidek tuman markazi
-    const home = districts.find((d) => d.region_id === location.regionId && d.name === location.city);
-    const at = (geo && location.pin) || home || location;
+    // 087: nuqta faqat lokatsiya yoqilgan do'konga yuboriladi, qolganida tuman markazi
+    if (needMap) { go(2); return; }
+    const at = (geo && !callMe && pin) || home || location;
     setBusy(true);
     // Savat ochiq turganda do'kon narxni o'zgartirgan bo'lsa: mijoz yangi summani ko'rib, o'zi qayta bosadi
     const sent = await findPending().catch(() => null); // oldingi bosishdagi buyurtma yetib borgan bo'lsa, o'shanga o'tadi
@@ -293,10 +312,10 @@ export default function CartPage() {
       p_items: cart.map((i) => ({ product_id: i.product_id, qty: i.qty, ...(i.variant ? { variant: i.variant } : {}), ...(i.extras?.length ? { extras: i.extras } : {}) })),
       ...(pickup
         ? { p_lat: store.lat, p_lng: store.lng, p_region: store.region_id, p_district: store.district, p_mfy: store.mfy || '', p_address: store.address, p_landmark: '', p_pickup: true }
-        : { p_lat: at.lat, p_lng: at.lng, p_region: location.regionId, p_district: location.city, p_mfy: (location.mfy || '').trim(), p_address: location.address.trim(), p_landmark: location.landmark.trim() }),
+        : { p_lat: at.lat, p_lng: at.lng, p_region: location.regionId, p_district: location.city, p_mfy: (location.mfy || '').trim(), p_address: geo ? (callMe ? 'Manzil aytilmagan' : pin?.name || 'Xaritada belgilangan') : location.address.trim(), p_landmark: location.landmark.trim() }),
       p_comment: '',
       p_name: name.trim(), p_phone: ph, p_payment: pay, p_promo: promo?.code || null,
-    }, app.savedOrders.slice(0, 60).map((s) => s.token));
+    }, app.savedOrders.slice(0, 60).map((s) => s.token), geo ? { src: callMe ? 'yoq' : pin?.src || 'qol', name: callMe ? null : pin?.name || null } : undefined);
     if (error) {
       setBusy(false);
       const m = /(\d+):(\d\d) dan keyin/.exec(error.message || '');
@@ -471,26 +490,34 @@ export default function CartPage() {
           {pickup ? <div className="card co-card col g-3"><strong className="co-title">Qayerdan olib ketasiz</strong>{shopPlace}</div> : <div className="card co-card col g-3">
             <strong className="co-title">Manzil</strong>
             <SavedPick value={location} onPick={setLocation} />
-            {geo && <GeoBox apiKey={settings.yandex_key as string} pin={location.pin || null} far={farPin} onPin={(pin) => { ownPin.current = !!pin; setLocation({ ...location, pin }); }} />}
             <AddressFields deliver={{ store, subtotal }} regionId={location.regionId} district={location.city} mfy={location.mfy || ''}
               onChange={(v) => {
                 const moved = v.lat !== undefined && v.lng !== undefined;
                 const area = v.district !== location.city || v.regionId !== location.regionId;
                 const old = area || v.mfy !== location.mfy ? recallPlace(v.regionId, v.district, v.mfy, store || undefined, districts) : null;
                 // 087: hozir qo'yilgan nuqta tuman tanlanganda yo'qolmaydi, oldingi zakazdan qolgani yangi joyga o'tmaydi
-                const pin = geo && ownPin.current && location.pin ? { ...location.pin } : null;
-                if (old) { setLocation(pin ? { ...old, pin } : old); return; } // shu joyda oldin yozgan manzili
+                const keep = geo && ownPin.current && location.pin ? { ...location.pin } : null;
+                if (old) { setLocation(keep ? { ...old, pin: keep } : old); return; } // shu joyda oldin yozgan manzili
                 setLocation({ ...location, regionId: v.regionId, city: v.district, mfy: v.mfy,
-                  pin, ...(moved ? { lat: v.lat as number, lng: v.lng as number, accuracy: null } : {}),
+                  pin: keep, ...(moved ? { lat: v.lat as number, lng: v.lng as number, accuracy: null } : {}),
                   // boshqa tuman tanlansa, eski ko‘cha va uy raqami qolib ketmasin
                   ...(area ? { address: '', landmark: '' } : {}) });
               }} />
-            <HouseFields id="co" free={!!store.geo_enabled} address={location.address} landmark={location.landmark} onChange={(v) => setLocation({ ...location, ...v })} />
-            <SaveAs value={location} />
+            {geo ? <div className="pin-box">
+              {pin && !callMe ? <span className="geo-at"><TIcon name="circle-check" size={18} sw={2.2} /><span><strong>{pin.src === 'oldin' ? 'Oldingi zakazdagi aniq joyingiz' : 'Uyingiz xaritada belgilangan'}</strong>{pin.name && <small>{pin.name}</small>}{location.landmark.trim() && <small>{tj('Mo‘ljal: {0}', location.landmark)}</small>}</span></span>
+                : callMe ? <div className="notice">Do‘kon sizga qo‘ng‘iroq qilib, manzilni so‘raydi.</div> : null}
+              <button type="button" className={'btn ' + (pin || callMe ? 'btn-outline' : 'btn-primary')} onClick={() => openMap('joy')}><TIcon name="map-pin" size={18} sw={2.1} />{pin && !callMe ? 'Joyni o‘zgartirish' : 'Uyimni xaritada belgilash'}</button>
+            </div> : <HouseFields id="co" address={location.address} landmark={location.landmark} onChange={(v) => setLocation({ ...location, ...v })} />}
+            {!geo && <SaveAs value={location} />}
             {quote.status === 'outside' && <div className="notice red">{quote.mfyMiss
               ? <>{tj('Bu do‘kon {0}ga yetkazib bermaydi. Yetkazadigan mahallalari: {1}.', location.mfy, mfyLine(quote.mfys))}</>
               : <>{tj('Bu do‘kon {0}ga yetkazib bermaydi. Boshqa tumanni tanlang.', location.city)}</>}</div>}
           </div>}
+          {mapOpen && <MapPick title="Uyingizni belgilang" start={pin} around={{ lat: home?.lat ?? location.lat, lng: home?.lng ?? location.lng, name: location.city }} ask={!pin} ok="Joyim shu yerda" say="Joyingiz aniqlanmoqda. Xohlasangiz, xaritani o‘zingiz suring."
+            onOk={(p) => { ownPin.current = true; setCallMe(false); setLocation({ ...here.current, pin: p }); closeMap(); }} onClose={() => setMapOpen('')}
+            foot={<button type="button" className="auth-link soft mapx-call" onClick={() => { setCallMe(true); closeMap(); }}>Tushunmadim, do‘kon qo‘ng‘iroq qilsin</button>}>
+            <input className="input" aria-label="Mo‘ljal" maxLength={120} value={location.landmark} onChange={(e) => setLocation({ ...here.current, landmark: e.target.value })} placeholder="Mo‘ljal: uy, qavat, eshik, darvoza rangi" />
+          </MapPick>}
           <LoyaltyNote info={loyalty} />
           {err && <div className="notice red">{err}</div>}
           <div className="co-bar">
@@ -508,7 +535,7 @@ export default function CartPage() {
           <div className="notice co-rule"><strong>Qoida.</strong> Do‘kon tayyorlashni boshlagach, buyurtma bekor bo‘lmaydi. Tayyor buyurtmani olmasangiz, raqamingiz “soxta” deb belgilanadi.</div>
           <div className="card co-card col g-2">
             <div className="between"><strong className="co-title">{pickup ? 'Olib ketasiz' : 'Yetkazish manzili'}</strong><button type="button" className="co-link" onClick={() => go(2)}>O‘zgartirish</button></div>
-            {pickup ? shopPlace : <div className="co-addr"><strong>{location.address}</strong><span>{location.mfy}, {location.city}</span>{location.landmark.trim() && <span>{tj('Mo‘ljal: {0}', location.landmark)}</span>}{geo && (location.pin ? <span className="geo-ok"><TIcon name="map-pin" size={15} sw={2.2} /> Uyingiz xaritada belgilangan</span> : <button type="button" className="co-link geo-add" onClick={() => go(2)}>Uyimni xaritada belgilash</button>)}</div>}
+            {pickup ? shopPlace : <div className="co-addr">{geo && callMe ? <><strong>Do‘kon sizga qo‘ng‘iroq qilib, manzilni so‘raydi.</strong><span>{location.mfy}, {location.city}</span></> : <><strong>{geo ? pin?.name || 'Xaritada belgilangan' : location.address}</strong><span>{location.mfy}, {location.city}</span>{location.landmark.trim() && <span>{tj('Mo‘ljal: {0}', location.landmark)}</span>}{geo && <span className="geo-ok"><TIcon name="map-pin" size={15} sw={2.2} /> Uyingiz xaritada belgilangan</span>}</>}</div>}
             <div className="co-addr"><strong className="tabular">{prettyPhone(normalizePhone(phone) || phone)}</strong><span>{tj('{0}. {1} shu raqamga qo‘ng‘iroq qiladi', name, pickup ? 'Do‘kon' : 'Kuryer')}</span></div>
           </div>
           <div className="card co-card col g-3">

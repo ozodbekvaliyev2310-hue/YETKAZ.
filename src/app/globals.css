@@ -2516,5 +2516,20 @@ body { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-are
 @media (max-width: 859px) { .yol { top: calc(64px + var(--sat)); } }
 .yol-on { outline: 3px solid var(--amber, #d97706) !important; outline-offset: 3px; animation: yol-p 1.4s ease-in-out infinite; } @keyframes yol-p { 50% { outline-color: transparent; } } @media (prefers-reduced-motion: reduce) { .yol-on { animation: none; } }
 
-/* 087: lokatsiya (Yandex xarita) */
-.pin-map.ya { height: 260px; } .geo-say { font-size: 15px; } .geo-ok { display: inline-flex; align-items: center; gap: 5px; color: var(--green-text); } .geo-add { align-self: flex-start; }
+/* 088: o'z xaritamiz (Leaflet + OpenStreetMap) */
+.geo-ok { display: inline-flex; align-items: center; gap: 5px; color: var(--green-text); font-size: 14px; }
+.geo-at { display: flex; gap: 8px; color: var(--green-text); } .geo-at > span { display: flex; flex-direction: column; min-width: 0; } .geo-at strong { color: var(--ink); } .geo-at small { color: var(--muted); font-size: 13.5px; } .geo-at svg { flex: none; margin-top: 2px; }
+.pin-set { background: none; border: 0; filter: drop-shadow(0 3px 4px rgba(0,0,0,0.3)); }
+.modal:has(> .mapx) { padding: 0; overflow: hidden; max-width: 560px; height: min(760px, calc(100% - 24px)); display: flex; }
+.mapx { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; }
+.mapx-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--line); } .mapx-top h3 { font-size: 18px; }
+.mapx-map { position: relative; flex: 1; min-height: 170px; } .mapx-map .pin-map { height: 100%; border: 0; border-radius: 0; }
+.mapx-me { position: absolute; left: 12px; bottom: 26px; z-index: 600; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: 22px; background: var(--surface); border: 1px solid var(--line); color: var(--green-text); font-weight: 650; font-size: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.14); }
+.mapx-foot { display: flex; flex-direction: column; gap: 9px; padding: 12px 16px 14px; overflow-y: auto; max-height: 62%; flex: none; border-top: 1px solid var(--line); }
+.mapx-name { display: flex; gap: 7px; font-weight: 650; font-size: 15px; line-height: 1.35; } .mapx-name svg { flex: none; color: var(--green-text); margin-top: 2px; }
+.mapx-lost { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; } .mapx-lost p { font-size: 15.5px; font-weight: 650; line-height: 1.4; } .mapx-lost .btn { min-height: 44px; }
+.mapx-ok { width: 100%; min-height: 54px; font-size: 17px; flex: none; } .mapx-call { align-self: center; min-height: 44px; }
+.mapx-how { display: flex; flex-direction: column; gap: 18px; padding: 18px 16px; overflow-y: auto; font-size: 18px; } .mapx-how ol { margin: 8px 0 0; padding-left: 26px; display: grid; gap: 8px; line-height: 1.35; } .mapx-how .btn { min-height: 54px; }
+.no-addr { display: flex; flex-direction: column; gap: 8px; } .no-addr .btn { align-self: flex-start; min-height: 44px; }
+.kr-acts .btn-sm { min-height: 44px; } .kr-acts .geo-ok { min-height: 44px; }
+@media (max-width: 640px) { .backdrop .modal:has(> .mapx) { padding: 0; height: calc(100% - var(--sat) - 12px); } .mapx-foot { padding-bottom: calc(14px + var(--sab)); } }

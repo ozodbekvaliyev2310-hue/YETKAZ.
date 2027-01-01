@@ -9,7 +9,8 @@ import type { Order, OrderStatus, Store } from '@/lib/types';
 import { Empty, ErrorBox, Loader } from '../ui';
 import { TIcon } from '../Icons';
 import { OrderItems } from '../OrderItems';
-import { PointLink, RouteLink } from '../RouteLink';
+import { NoAddress } from '../NoAddress';
+import { PointActs, RouteLink } from '../RouteLink';
 import { ORDER_DONE } from '../OrderBell';
 import { nowMs } from '@/lib/clock';
 import { CodeModal } from './CodeModal';
@@ -123,10 +124,11 @@ export function DeliveryBoard({ store }: { store: Store }) {
                 {o.comment && <span className="kr-land">{tj('Izoh: {0}', o.comment)}</span>}
                 <div className="kr-acts">
                   {o.customer_phone && <a className="btn btn-soft btn-xs" href={'tel:' + o.customer_phone}><TIcon name="phone" size={14} sw={2} />{prettyPhone(o.customer_phone)}</a>}
-                  {o.point ? <PointLink point={o.point} /> : <RouteLink lat={o.cust_lat} lng={o.cust_lng} region={o.region_id} district={o.district} mfy={o.mfy} address={o.address} />}
+                  {o.point ? <PointActs o={o} /> : <RouteLink lat={o.cust_lat} lng={o.cust_lng} region={o.region_id} district={o.district} mfy={o.mfy} address={o.address} />}
                 </div>
               </div>
             </div></div>
+            <NoAddress o={o} onDone={load} />
             <div className={'kr-money ' + (cash ? 'cash' : 'paid')}>
               <TIcon name={cash ? 'cash' : 'circle-check'} size={18} sw={2} />
               <span>{cash ? tj('Mijozdan naqd oling: {0}', <strong className="tabular">{fmt(o.total)}</strong>)

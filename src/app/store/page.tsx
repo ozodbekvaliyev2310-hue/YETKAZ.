@@ -6,7 +6,8 @@ import { mapAddress } from '@/lib/address';
 import Link from 'next/link';
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { isPinned, pointOn } from '@/lib/joy';
+import { isPinned, searchOn } from '@/lib/joy';
+import { MapButton } from '@/components/MapScreen';
 import { useApp } from '@/lib/app';
 import { errText, supabase } from '@/lib/supabase';
 import { LoadMore } from '@/components/Net';
@@ -202,7 +203,7 @@ function StoreInner() {
   const quote = deliveryQuote(store, districtIdOf(districts, location.regionId, location.city), 0, location.mfy);
   const promo = activePromo(store);
   const regionName = (regions || []).find((r) => r.id === store.region_id)?.name;
-  const mapLink = isPinned(store.lat, store.lng, districts.find((d) => d.region_id === store.region_id && d.name === store.district)) ? pointOn(store.lat, store.lng) : 'https://yandex.uz/maps/?text=' + encodeURIComponent([regionName, store.district, store.mfy, mapAddress(store.address)].filter(Boolean).join(', '));
+  const pinned = isPinned(store.lat, store.lng, districts.find((d) => d.region_id === store.region_id && d.name === store.district));
   const approx = locSaved === false; // manzil hali belgilanmagan (masalan QR orqali birinchi kirish)
 
   // Bitta qator: yetkazish narxi va tayyorlanish vaqti
@@ -251,7 +252,7 @@ function StoreInner() {
           <ModalHead title="Manzil" sub={store.name} onClose={() => setFront(false)} />
           {store.storefront_url && <Img src={store.storefront_url} alt={tf('{0} kirishi', store.name)} fallback={storeArt(store.name, store.category)} className="store-entry-full" />}
           <div className="rs-addr"><strong>{[store.mfy, store.address].filter(Boolean).join(', ') || store.district}</strong><span>{store.district}{store.landmark ? tf(' • Mo‘ljal: {0}', store.landmark) : ''}</span></div>
-          <a className="btn btn-primary" href={mapLink} target="_blank" rel="noopener noreferrer">Xaritada ochish</a>
+          {pinned ? <MapButton className="btn btn-primary" lat={store.lat} lng={store.lng} title={store.name} /> : <a className="btn btn-primary" href={searchOn([regionName, store.district, store.mfy, mapAddress(store.address)].filter(Boolean).join(', '))} target="_blank" rel="noopener noreferrer">Xaritada ochish</a>}
         </div>
       </Modal>
 

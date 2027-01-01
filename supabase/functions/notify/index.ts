@@ -95,7 +95,7 @@ function readyText(o: Payload): string {
 /** Mijoz xaritada belgilagan aniq nuqta; belgilamagan bo'lsa null */
 async function pinOf(order: number): Promise<string | null> {
   const p = (await db.rpc('order_pin', { p_order: order })).data as { lat: number; lng: number } | null;
-  return p && Number.isFinite(p.lat) && Number.isFinite(p.lng) ? `https://yandex.uz/maps/?rtext=~${Number(p.lat).toFixed(6)},${Number(p.lng).toFixed(6)}&rtt=auto` : null;
+  return p && Number.isFinite(p.lat) && Number.isFinite(p.lng) ? `https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=${Number(p.lat).toFixed(6)},${Number(p.lng).toFixed(6)}` : null;
 }
 const mark = (order: number, kind: 'new' | 'ready', sent: number, all = false) => db.rpc('ring_mark', { p_order: order, p_kind: kind, p_sent: sent, p_all: all });
 

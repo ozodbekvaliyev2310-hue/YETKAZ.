@@ -20,7 +20,8 @@ import { Empty, ErrorBox, Img, Loader, Modal, ModalHead, StatCard } from '../ui'
 import { ProductCard, StoreLook } from '../Catalog';
 import { removeImages, uploadToImages } from '@/lib/upload';
 import { promoEnd, promoUntilLabel } from '@/lib/promo';
-import { RouteLink } from '../RouteLink';
+import { NoAddress } from '../NoAddress';
+import { PointActs } from '../RouteLink';
 import { DeliveryEditor, LocationPicker, ScheduleEditor, type DeliveryValue, type LocValue } from '../StoreForm';
 import { MoneyInput } from '../MoneyInput';
 import { ImagePicker } from '../ImagePicker';
@@ -228,7 +229,7 @@ export function OrdersBoard({ store, onNewCount, onSelf }: { store: Store; onNew
   const info = (o: Order) => <>
           <div className="oc-who">
             <div><TIcon name="users" size={18} sw={2} /><span><strong>{o.customer_name}</strong>{o.customer_phone ? <a className="tabular" href={'tel:' + o.customer_phone}>{prettyPhone(o.customer_phone)}</a> : GROUPS.done.includes(o.status) ? <small>Zakaz tugadi: raqam yashirildi</small> : null}</span></div>
-            {!o.pickup && <div><TIcon name="map-pin" size={18} sw={2} /><span><strong>{[o.district, o.mfy, o.address].filter(Boolean).join(', ')}</strong>{o.landmark ? <small>{tj('Mo‘ljal: {0}', o.landmark)}</small> : null}<RouteLink onlyExact lat={o.cust_lat} lng={o.cust_lng} region={o.region_id} district={o.district} /></span></div>}
+            {!o.pickup && <div><TIcon name="map-pin" size={18} sw={2} /><span><strong>{[o.district, o.mfy, o.address].filter(Boolean).join(', ')}</strong>{o.landmark ? <small>{tj('Mo‘ljal: {0}', o.landmark)}</small> : null}<span className="kr-acts"><PointActs o={o} /></span></span></div>}
             {o.courier_name ? <div><TIcon name="motorbike" size={18} sw={2} /><span><strong>{o.courier_name}</strong><small>Kuryer</small></span></div> : null}
             {o.call_checked_at && <div><TIcon name="phone" size={18} sw={2} /><span><strong>{o.call_checked_name || 'Xodim'}</strong><small>{tj('Mijoz bilan gaplashdi • {0}', dateTimeLabel(o.call_checked_at))}</small></span></div>}
             {o.accepted_at && <div><TIcon name="circle-check" size={18} sw={2} /><span><strong>{o.accepted_name || 'Xodim'}</strong><small>{tj('Qabul qildi • {0}', dateTimeLabel(o.accepted_at))}</small></span></div>}
@@ -281,6 +282,8 @@ export function OrdersBoard({ store, onNewCount, onSelf }: { store: Store; onNew
           {o.comment && <div className="notice">{tj('Izoh: {0}', <strong>{o.comment}</strong>)}</div>}
 
           {now ? <div className="oc-one"><strong className="tabular">{fmt(o.total)}</strong><span>{[tr(PAY_LABEL[o.payment_method]) + (isPaid(o) || payChecking(o) ? ' • ' + tr(payStatus(o)) : ''), o.pickup ? '' : [o.mfy || o.district, o.address].filter(Boolean).join(', ')].filter(Boolean).join(' • ')}</span></div> : info(o)}
+          <NoAddress o={o} onDone={refresh} />
+          <NoAddress o={o} onDone={refresh} />
           {stuckMinutes(o) > 0 && (() => { const [n, u] = spentParts(stuckMinutes(o)); return <p className="oc-tip oc-late"><TIcon name="clock" size={16} sw={2.2} /> {u === 'soat' ? tf('{0} soatdan beri “{1}” holatida. Unutilmadimi?', n, statusOf(o)) : tf('{0} daqiqadan beri “{1}” holatida. Unutilmadimi?', n, statusOf(o))}</p>; })()}
           {o.payment_method === 'TRANSFER' && o.payment_status === 'TOLANMADI' && (GROUPS.work.includes(o.status) || o.status === 'YETKAZILDI') && (
             <div className={'notice oc-pay' + (o.transfer_at && !o.transfer_no_at ? ' green' : '')}>

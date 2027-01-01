@@ -4,7 +4,7 @@
  */
 
 /** Lotin yozuvida qoladi: brend, texnik belgi. Qo'shimcha apostrof bilan: Telegram'da */
-const KEEP = ['YETKAZGO', 'Telegram', 'Click', 'Payme', 'Uzcard', 'iPhone', 'Android', 'Safari', 'Chrome', 'Google', 'Yandex', 'Instagram', 'QR', 'PNG', 'JPG', 'JPEG', 'SVG', 'CSV', 'Excel', 'GPS', 'SMS', 'PIN', 'PRO', 'Pro', 'VIP', 'Supabase', 'Vercel', 'Capacitor', 'Wi', 'Fi', 'Coca', 'Cola', 'IP', 'ID', 'BotFather', 'Start', 'WEBP', 'WebP'];
+const KEEP = ['YETKAZGO', 'Telegram', 'Click', 'Payme', 'Uzcard', 'iPhone', 'Android', 'Safari', 'Chrome', 'Google', 'Instagram', 'QR', 'PNG', 'JPG', 'JPEG', 'SVG', 'CSV', 'Excel', 'GPS', 'SMS', 'PIN', 'PRO', 'Pro', 'VIP', 'Supabase', 'Vercel', 'Capacitor', 'Wi', 'Fi', 'Coca', 'Cola', 'IP', 'ID', 'BotFather', 'Start', 'WEBP', 'WebP'];
 /** O'zlashma so'zlar: boshi shunday bo'lsa (qo'shimchasi bilan ham) */
 const ROOT: [string, string][] = [['aksiya', 'акция'], ['porsiya', 'порция'], ['portsiya', 'порция'], ['moderatsiya', 'модерация'], ['litsenziya', 'лицензия'], ['komissiya', 'комиссия'], ['pitsa', 'пицца'], ['kuryer', 'курьер'], ['kompyuter', 'компьютер'], ['obyekt', 'объект'], ['olivye', 'оливье'], ['filtr', 'фильтр'], ['albom', 'альбом'], ['hosting', 'хостинг'], ['mayonez', 'майонез'], ['rayon', 'район'], ['seleksiya', 'селекция'], ['payariq', 'пайариқ'], ['iyun', 'июн'], ['iyul', 'июл']];
 /** Yumshatish belgisi faqat qo'shimchasiz turganda yoziladi: пароль, лекин паролни; сентябрь, лекин сентябрда */

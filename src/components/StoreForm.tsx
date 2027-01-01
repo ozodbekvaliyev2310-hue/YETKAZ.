@@ -2,14 +2,15 @@
 
 import { tf, tj } from '@/lib/i18n';
 import { HouseFields } from './HouseFields';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useApp } from '@/lib/app';
 import { WEEKDAYS, WEEKDAYS_SHORT, defaultSchedule, deliveryProblem, fmt, type DeliveryMode } from '@/lib/format';
-import type { DaySchedule, DeliveryArea } from '@/lib/types';
+import type { DaySchedule, DeliveryArea, District, Pin } from '@/lib/types';
 import { TIcon } from './Icons';
-import { isPinned } from '@/lib/joy';
+import { isPinned, type Street } from '@/lib/joy';
+import { fillPlace } from '@/lib/fill-place';
 import { MfyPicker, mfyShort } from './MfyPicker';
-import { PinBox } from './PinBox';
+import { MapPick } from './MapScreen';
 import { MfySheet } from './MfySheet';
 import { MoneyInput } from './MoneyInput';
 import { DeliveryList } from './DeliveryList';
@@ -219,16 +220,29 @@ export function LocationPicker({ value, onChange }: { value: LocValue; onChange:
   const { regions, districts } = useApp();
   const regDistricts = districts.filter((d) => d.region_id === value.regionId);
   const dist = regDistricts.find((d) => d.name === value.district);
+  const pinned = value.accuracy === null ? false : !!value.accuracy || isPinned(value.lat, value.lng, dist);
+  const [open, setOpen] = useState(false), [busy, setBusy] = useState(false);
+  const own = useRef(false); // tumanni nuqtadan keyin o'zi almashtirdi: boshqa tegilmaydi
+  const put = async (p: Pin, s: Street | null) => {
+    setBusy(true);
+    const v = await fillPlace(value, p, s, districts, own.current).catch(() => ({ ...value, lat: p.lat, lng: p.lng, accuracy: 1 }));
+    setBusy(false); setOpen(false); onChange(v);
+  };
+  /** Nuqta tanlangan tumanga yaqin bo'lsa, tuman almashtirilganda ham joyida qoladi */
+  const spot = (d?: District) => (pinned && d && Math.hypot((d.lat - value.lat) * 111, (d.lng - value.lng) * 85) < 60 ? {} : { lat: d?.lat ?? value.lat, lng: d?.lng ?? value.lng, accuracy: null });
 
   return (
     <div className="col g-3">
-      <PinBox shop pinned={value.accuracy === null ? false : !!value.accuracy || isPinned(value.lat, value.lng, dist)} value={{ ...value, accuracy: value.accuracy ?? null }} onPin={onChange}
-        onClear={() => onChange({ ...value, lat: dist?.lat ?? value.lat, lng: dist?.lng ?? value.lng, accuracy: null })} />
+      <div className="pin-box">
+        <button type="button" className={'btn ' + (pinned ? 'btn-outline' : 'btn-primary')} onClick={() => setOpen(true)}><TIcon name="map-pin" size={18} sw={2.1} />{pinned ? 'Joyni o‘zgartirish' : 'Do‘konni xaritada belgilash'}</button>
+        {pinned ? <span className="geo-ok"><TIcon name="circle-check" size={16} sw={2.2} /> Do‘kon xaritada belgilandi</span> : <p className="hint">Kuryer va mijoz aynan shu nuqtaga keladi.</p>}
+      </div>
+      {open && <MapPick title="Do‘kon joyi" start={pinned ? { lat: value.lat, lng: value.lng } : null} around={{ lat: dist?.lat ?? value.lat, lng: dist?.lng ?? value.lng }} ask={!pinned} ok="Do‘kon shu yerda" say="Do‘konda turib belgilang." busy={busy} onOk={put} onClose={() => setOpen(false)} />}
       <div className="grid-2">
         <div><label className="field-label" htmlFor="loc-region">Viloyat</label>
           <select id="loc-region" className="select" value={value.regionId} onChange={(e) => {
             const d = districts.find((x) => x.region_id === e.target.value);
-            onChange({ ...value, regionId: e.target.value, district: '', mfy: '', address: '', landmark: '', lat: d?.lat ?? value.lat, lng: d?.lng ?? value.lng, accuracy: null });
+            onChange({ ...value, regionId: e.target.value, district: '', mfy: '', address: '', landmark: '', ...spot(d) });
           }}>
             {!value.regionId && <option value="">Viloyatni tanlang</option>}
             {regions.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
@@ -236,8 +250,8 @@ export function LocationPicker({ value, onChange }: { value: LocValue; onChange:
         </div>
         <div><label className="field-label" htmlFor="loc-district">Tuman / shahar</label>
           <select id="loc-district" className="select" value={dist ? value.district : ''} onChange={(e) => {
-            const d = regDistricts.find((x) => x.name === e.target.value);
-            onChange({ ...value, district: e.target.value, mfy: '', address: '', landmark: '', lat: d?.lat ?? value.lat, lng: d?.lng ?? value.lng, accuracy: null });
+            const d = regDistricts.find((x) => x.name === e.target.value); own.current = pinned;
+            onChange({ ...value, district: e.target.value, mfy: '', address: '', landmark: '', ...spot(d) });
           }}>
             {!dist && <option value="">{tj('Tanlang ({0} ta)', regDistricts.length)}</option>}
             {regDistricts.map((d) => <option key={d.id} value={d.name}>{d.name}</option>)}

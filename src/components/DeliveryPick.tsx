@@ -49,7 +49,7 @@ export function DeliveryPick({ store, subtotal, miss }: { store: Store; subtotal
       {old && (
         <button type="button" className="dp-row dp-old" onClick={() => { setOpen(false); setLocation(old); }}>
           <span className="dp-dot"><TIcon name="map-pin" size={13} sw={2.4} /></span>
-          <span className="dp-name"><strong>Oldingi manzilingiz</strong><small>{[old.city, old.mfy, old.address].filter(Boolean).join(', ')}</small></span>
+          <span className="dp-name"><strong>Oldingi manzilingiz</strong><small>{[old.city, old.mfy, old.address || old.pin?.name].filter(Boolean).join(', ')}</small></span>
           <strong>Tanlash</strong>
         </button>
       )}

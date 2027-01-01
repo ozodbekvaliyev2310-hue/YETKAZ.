@@ -9,7 +9,8 @@ import { tf, tj, tr } from '@/lib/i18n';
 import { mapAddress } from '@/lib/address';
 import { OrderThumbs } from '@/components/OrderItems';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { isPinned, pointOn } from '@/lib/joy';
+import { isPinned, searchOn } from '@/lib/joy';
+import { MapButton } from '../MapScreen';
 import { copyText } from '@/lib/copy';
 import { useApp } from '@/lib/app';
 import { supabase, errText } from '@/lib/supabase';
@@ -153,7 +154,7 @@ function QrThumb({ slug, name, onOpen }: { slug: string; name: string; onOpen: (
 /** Arizani to'liq ko'rish: suratlar, aniq joy, jadval, zonalar */
 function StoreReview({ s, regionName, onClose, onApprove, canEdit }: { s: StoreRow; regionName: string; onClose: () => void; onApprove: () => void; canEdit: boolean }) {
   const { districts } = useApp();
-  const map = isPinned(s.lat, s.lng, districts.find((d) => d.region_id === s.region_id && d.name === s.district)) ? pointOn(s.lat, s.lng) : 'https://yandex.uz/maps/?text=' + encodeURIComponent([regionName, s.district, s.mfy, mapAddress(s.address)].filter(Boolean).join(', '));
+  const pinned = isPinned(s.lat, s.lng, districts.find((d) => d.region_id === s.region_id && d.name === s.district));
   return (
     <Modal open onClose={onClose} wide>
       <div className="col g-4">
@@ -167,7 +168,7 @@ function StoreReview({ s, regionName, onClose, onApprove, canEdit }: { s: StoreR
           <div><span>Do‘kon telefoni</span><strong className="tabular">{prettyPhone(s.phone)}</strong></div>
           {s.card_agreed_at && <div><span>QR shartlari</span><strong>{tj('Rozi bo‘lgan: {0}', dateTimeLabel(s.card_agreed_at))}</strong></div>}
           <div><span>Manzil</span><strong>{regionName}, {s.district}{s.mfy ? ', ' + s.mfy : ''}, {s.address}{s.landmark ? ' (' + s.landmark + ')' : ''}</strong></div>
-          <div><span>Xaritada</span><strong><a href={map} target="_blank" rel="noreferrer" style={{ color: 'var(--green-text)', textDecoration: 'underline' }}>Manzilni Yandex xaritada qidirish</a></strong></div>
+          <div><span>Xaritada</span><strong>{pinned ? <MapButton lat={s.lat} lng={s.lng} title={s.name} /> : <a href={searchOn([regionName, s.district, s.mfy, mapAddress(s.address)].filter(Boolean).join(', '))} target="_blank" rel="noreferrer" style={{ color: 'var(--green-text)', textDecoration: 'underline' }}>Manzilni xaritada qidirish</a>}</strong></div>
           <div><span>Ish jadvali</span><strong>{s.schedule.map((d, i) => tr(WEEKDAYS_SHORT[i]) + ' ' + tr(dayLabel(d))).join(' • ')}</strong></div>
           <div><span>Yetkazish</span><strong>{areasLabel(s, districts)}{s.free_from ? ' • ' + freeLabel(s) : ''}</strong></div>
           <div><span>Eng kam buyurtma</span><strong>{tj('{0} • tayyorlash {1}', s.min_order ? fmt(s.min_order) : 'Yo‘q', s.prep_minutes ? tf('~{0} daq', s.prep_minutes) : '—')}</strong></div>
