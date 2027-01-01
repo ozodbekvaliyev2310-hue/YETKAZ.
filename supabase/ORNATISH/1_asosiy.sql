@@ -13273,6 +13273,9 @@ end $$;
 create or replace function backup_test_finish(p_file text, p_want jsonb, p_users uuid[]) returns json language plpgsql security definer set search_path to 'public' as $$
 declare r record; n bigint; bad text := ''; v_rows int := 0; v_tables int := 0; v_ok boolean;
 begin
+  if p_want = '{}'::jsonb or to_regclass('zaxira_sinov.profiles') is null then -- nusxa ochilmadi: shu ham yoziladi
+    perform backup_test_start(); bad := p_file || '; ';
+  end if;
   for r in select key as t, value::int as want from jsonb_each_text(p_want) loop
     execute format('select count(*) from zaxira_sinov.%I', r.t) into n;
     v_tables := v_tables + 1; v_rows := v_rows + n::int;
