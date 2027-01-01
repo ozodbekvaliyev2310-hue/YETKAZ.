@@ -80,3 +80,14 @@ export async function removeDoc(path: string | null | undefined): Promise<void> 
   if (!path) return;
   try { await supabase.storage.from('docs').remove([path]); } catch { /* */ }
 }
+
+/** 084: mijoz chekini yuboradi. Joyi bazadan olinadi (tasodifiy nom, 15 daqiqa), rasmni faqat do'kon egasi ocha oladi */
+export async function sendOrderCheck(token: string, file: File): Promise<void> {
+  const ready = await prepareImage(file, 'document');
+  const { data: path, error } = await supabase.rpc('order_check_new', { p_token: token, p_ext: (ready.name.split('.').pop() || 'webp').toLowerCase() });
+  if (error) throw error;
+  const up = await supabase.storage.from('docs').upload(path as string, ready, { upsert: false, contentType: ready.type });
+  if (up.error) throw up.error;
+  const done = await supabase.rpc('order_check_done', { p_token: token, p_path: path });
+  if (done.error) throw done.error;
+}

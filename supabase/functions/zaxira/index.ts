@@ -59,6 +59,37 @@ async function sweep() {
   return names.length;
 }
 
+/** 084: 60 kundan eski mijoz cheklari yopiq ombordan o'chadi */
+async function oldChecks() {
+  const names = ((await db.rpc('old_order_checks', { p_limit: 200 })).data as string[]) || [];
+  if (!names.length) return 0;
+  const { error } = await db.storage.from('docs').remove(names); if (error) throw error;
+  await db.from('order_checks').delete().in('path', names);
+  return names.length;
+}
+
+/** 084: oyda 1 marta. Eng oxirgi nusxa ombordan o'qiladi, alohida sxemaga tiklanadi, soni va bog'lanishlari tekshiriladi. Jonli jadvallarga tegmaydi */
+async function check() {
+  const { data: list, error } = await db.storage.from('zaxira').list('malumot', { limit: 1, sortBy: { column: 'name', order: 'desc' } });
+  const name = list?.[0]?.name;
+  if (error || !name) throw new Error('zaxira fayli topilmadi');
+  const open = async (path: string) => {
+    const { data, error: e } = await db.storage.from('zaxira').download(path);
+    if (e || !data) throw new Error(path + ' ochilmadi');
+    return JSON.parse(await new Response(data.stream().pipeThrough(new DecompressionStream('gzip'))).text());
+  };
+  const all = (await open('malumot/' + name)).jadvallar as Record<string, unknown[]>;
+  const users = ((await open('hisoblar/' + name)) as { id?: string }[]).map((u) => u.id).filter(Boolean);
+  const step = async (fn: string, args: Record<string, unknown>) => { const r = await db.rpc(fn, args); if (r.error) throw new Error(fn + ': ' + r.error.message); return r.data; };
+  await step('backup_test_start', {});
+  const want: Record<string, number> = {};
+  for (const [t, rows] of Object.entries(all)) {
+    want[t] = rows.length;
+    for (let i = 0; i < rows.length; i += SIZE) await step('backup_test_load', { p_table: t, p_rows: rows.slice(i, i + SIZE) });
+  }
+  return await step('backup_test_finish', { p_file: name, p_want: want, p_users: users });
+}
+
 async function backup() {
   const day = new Date(Date.now() + 5 * 3600e3).toISOString().slice(0, 10);
   const { data: names, error } = await db.rpc('backup_tables');
@@ -87,7 +118,9 @@ async function backup() {
   let far: string | number = 0, swept: string | number = 0;
   try { far = await outside([[`malumot/${day}.json.gz`, a], [`hisoblar/${day}.json.gz`, b]]); } catch (e) { far = 'xato: ' + String((e as Error)?.message || e).slice(0, 200); }
   if (typeof far === 'number') { try { swept = await sweep(); } catch (e) { swept = 'xato: ' + String((e as Error)?.message || e).slice(0, 200); } }
-  const out = { ok: true, day, tables: (names as string[]).length, rows, users: (users as unknown[]).length, far, swept };
+  let cheks: string | number = 0;
+  try { cheks = await oldChecks(); } catch (e) { cheks = 'xato: ' + String((e as Error)?.message || e).slice(0, 200); }
+  const out = { ok: true, day, tables: (names as string[]).length, rows, users: (users as unknown[]).length, far, swept, cheks };
   await db.from('backup_log').insert({ ok: typeof far === 'number', note: JSON.stringify(out) });
   return out;
 }
@@ -96,5 +129,13 @@ Deno.serve(async (req) => {
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
   const { data } = await db.from('notify_config').select('secret').eq('id', 1).maybeSingle();
   if (!same(req.headers.get('x-cron-secret') ?? '', (data as { secret?: string } | null)?.secret ?? '')) return json({ error: 'Ruxsat yo‘q' }, 401);
+  const b = await req.json().catch(() => ({})) as { event?: string };
+  if (b.event === 'check') {
+    try { return json(await check()); } catch (e) {
+      const note = String((e as Error)?.message || e).slice(0, 300);
+      await db.rpc('backup_test_finish', { p_file: 'ochilmadi: ' + note, p_want: {}, p_users: [] });
+      return json({ ok: false, error: note }, 500);
+    }
+  }
   try { return json(await backup()); } catch (e) { return json({ ok: false, error: String((e as Error)?.message || e).slice(0, 300) }, 500); }
 });

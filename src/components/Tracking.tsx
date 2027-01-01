@@ -11,6 +11,7 @@ import { isPinned, pointOn, routeTo } from '@/lib/joy';
 import { copyText } from '@/lib/copy';
 import { useApp } from '@/lib/app';
 import { errText, supabase } from '@/lib/supabase';
+import { sendOrderCheck } from '@/lib/upload';
 import { TIcon } from './Icons';
 import { Modal, ModalHead } from './ui';
 import { ReorderButton } from './Reorder';
@@ -41,12 +42,24 @@ function PayoutBox({ o, onDone }: { o: Order; onDone: () => void }) {
         <button type="button" className="btn btn-outline btn-sm" onClick={copy}>{copied ? 'Nusxalandi ✓' : 'Nusxalash'}</button>
       </div>
       <span className="payout-holder">{o.payout.card_holder}</span>
-      {o.transfer_no_at ? <div className="notice red">Do‘kon: “pul tushmagan” dedi. Chekni tayyorlab, do‘konga qo‘ng‘iroq qiling.</div>
-        : said ? <strong className="payout-said"><TIcon name="circle-check" size={18} sw={2.2} /> Do‘konga aytdik. Do‘kon kartasini tekshiryapti</strong>
-        : <SaidButton o={o} onDone={onDone}>Pulni o‘tkazdim</SaidButton>}
-      <span className="hint">{tj('Chekni saqlang va {0} ko‘rsating. Pul to‘g‘ridan-to‘g‘ri do‘kon hisobiga boradi.', o.pickup ? 'do‘konga' : 'kuryerga')}</span>
+      {o.transfer_no_at ? <><div className="notice red">Do‘kon: “pul tushmagan” dedi. To‘g‘ri chekni qayta yuboring yoki do‘konga qo‘ng‘iroq qiling.</div><CheckSend o={o} onDone={onDone} /></>
+        : said ? <><strong className="payout-said"><TIcon name="circle-check" size={18} sw={2.2} /> To‘lov tekshirilmoqda</strong>{o.status !== 'YETKAZILDI' && <span className="hint">{o.pickup ? 'Buyurtma kutmaydi: tayyor bo‘lsa, olib ketasiz.' : 'Buyurtma kutmaydi: kuryer yetkazib beradi, undan pul so‘ralmaydi.'}</span>}{!o.check_path && <CheckSend o={o} onDone={onDone} />}</>
+        : <CheckSend o={o} onDone={onDone} />}
+      <span className="hint">Pul to‘g‘ridan-to‘g‘ri do‘kon hisobiga boradi.</span>
     </div>
   );
+}
+
+/** 084: mijoz chek rasmini yuklaydi. Do'kon egasi ko'radi, zakaz esa kutmaydi */
+function CheckSend({ o, onDone }: { o: Order; onDone: () => void }) {
+  const { toast } = useApp();
+  const [busy, setBusy] = useState(false);
+  const send = async (file: File) => {
+    setBusy(true);
+    try { await sendOrderCheck(o.tracking_token, file); toast('Chek do‘konga yuborildi'); } catch (x) { toast(errText(x), 'error'); }
+    setBusy(false); onDone();
+  };
+  return <label className="btn btn-primary" aria-disabled={busy}><TIcon name="receipt" size={18} sw={2} />{busy ? 'Yuborilmoqda...' : 'O‘tkazdim: chek rasmini yuborish'}<input type="file" accept="image/*" hidden disabled={busy} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) send(f); }} /></label>;
 }
 
 /** 038: "Pulni o'tkazdim" — buyurtma yopilsa, do‘konda "qaytarish kerak" bo'lib turadi */
@@ -219,7 +232,7 @@ export function TrackingCard({ o, onChange }: { o: Order; courierLoc?: CourierLo
             {o.pickup ? 'Olib ketish joyi' : 'Manzil'}: <strong style={{ color: 'var(--ink)' }}>{[o.district, o.mfy, o.address].filter(Boolean).join(', ')}</strong>{o.landmark ? ' • ' + o.landmark : ''}
             {!final && o.status !== 'YETKAZILDI' && (o.pickup || pin) && <a className="btn btn-soft btn-sm" style={{ marginTop: 8, display: 'flex', width: 'fit-content' }} href={pin ? (o.pickup ? routeTo(...pin) : pointOn(...pin)) : 'https://yandex.uz/maps/?text=' + encodeURIComponent([o.district, o.mfy, o.address].filter(Boolean).join(', '))} target="_blank" rel="noopener noreferrer">{tj('{0}Xaritada ochish', <TIcon name="map-pin" size={16} sw={2} />)}</a>}
           </div>
-          <div style={{ fontSize: 12.5, color: 'var(--muted)' }}>{tj('Qabul qiluvchi: {0}', <strong style={{ color: 'var(--ink)' }}>{o.customer_name}, {prettyPhone(o.customer_phone)}</strong>)}</div>
+          <div style={{ fontSize: 12.5, color: 'var(--muted)' }}>{tj('Qabul qiluvchi: {0}', <strong style={{ color: 'var(--ink)' }}>{o.customer_name}{o.customer_phone ? ', ' + prettyPhone(o.customer_phone) : ''}</strong>)}</div>
           {o.status === 'YANGI' && !callAbove && <p className="hint">Buyurtmada xato bo‘lsa, do‘konga qo‘ng‘iroq qiling.</p>}
           <div className="row g-2 wrap">
             {o.store_phone && !callAbove && <a className="btn btn-soft btn-sm call-store" href={'tel:' + o.store_phone} aria-label={tf('Do‘konga qo‘ng‘iroq: {0}', prettyPhone(o.store_phone))}>{tj('{0}Do‘konga qo‘ng‘iroq {1}', <TIcon name="phone" size={16} sw={2} />, <span className="tabular nowrap">{prettyPhone(o.store_phone)}</span>)}</a>}

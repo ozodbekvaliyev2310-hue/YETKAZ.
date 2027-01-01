@@ -2,7 +2,7 @@
 
 import { tj } from '@/lib/i18n';
 import { useCallback, useEffect, useState } from 'react';
-import { PLATFORM_CARD, SUPPORT_TG, SUPPORT_TG_URL, appCode, cardGroups, dateTimeLabel, fmt, tashkentDate } from '@/lib/format';
+import { CHECK_TIME, PLATFORM_CARD, SUPPORT_TG, SUPPORT_TG_URL, appCode, cardGroups, dateTimeLabel, fmt, tashkentDate } from '@/lib/format';
 import { copyText } from '@/lib/copy';
 import { useApp } from '@/lib/app';
 import { errText, supabase } from '@/lib/supabase';
@@ -86,6 +86,7 @@ export function PlatformPay({ amount, was, planName, app, renew = false, compact
       {waiting && last ? (
         <div className="notice green col g-2" role="status">
           <strong>Chek yuborildi, admin tekshiryapti</strong>
+          <span>{CHECK_TIME}</span>
           <span>{tj('{0} • {1} • {2}', <b className="tabular">{fmt(last.amount)}</b>, dateTimeLabel(last.paid_at), <span className="tabular">{last.card_mask}</span>)}</span>
           <button type="button" className="auth-link" onClick={() => setAgain(true)}>Xato yozdim, qayta yuborish</button>
         </div>

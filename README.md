@@ -1070,3 +1070,17 @@ Ariza yuborilgach (`/pricing/` va `/panel/`) “Ilovani o‘rnating: yopiq bo‘
 - Bepul tarifda o'xshash manzil ham bitta joy (`near_place`): "Navoiy 1", "Navoi 1", "1A", "Alisher Navoiy 1". Boshqa uy raqami o'tadi.
 - Referal: ikki egasi bitta Telegramga ulangan bo'lsa hisoblanmaydi (`same_shop`).
 - Sinov: sb/audit.py (25 sinov + qo'shimcha hujumlar).
+
+## 109. Zakaz qoidalari va ish tartibi (084–085, 1-yanvar 2027)
+- Takroriy zakaz: ism, telefon, manzil telefonda turadi (`yetkaz_guest_v1`, `yetkaz_location_v1`). To'liq bo'lsa savat to'g'ri "Tasdiqlash"ga o'tadi.
+- Kuryer: birinchi bosgani oladi, qo'lida ko'pi bilan 3 ta faol zakaz (`courier_load` triggeri: panel, bot va almashtirish uchun bitta joy).
+- Tayyor vaqti = `accepted_at + prep_minutes` (`order_due`, saytda `dueAt`). 5 daqiqa qolganda kuryerga `go` xabari ketadi, "Yo'lga chiqdim" (`courier_go`, `orders.go_at`) ochiladi, do'kon panelida ko'rinadi.
+- Tayyor mahsulotni olmagan mijoz raqami o'zi belgilanadi (`flag_noshow`): KURYERDA yoki `ready_at` bor zakazda. Pul o'tkazgan mijoz belgilanmaydi. Qoida savatning oxirgi bosqichida, tugmadan oldin yozilgan.
+- O'tkazma cheki: `order_check_new` (tasodifiy joy, 15 daqiqa) → ombor `docs/zakaz/…` → `order_check_done`. Rasmni faqat do'kon egasi va admin ochadi, 60 kunda o'chadi. Zakaz to'lovni kutmaydi; 10 daqiqada tasdiqlanmasa egasiga eslatma.
+- Mijoz raqami: `orders.customer_phone` ni hech kim to'g'ridan o'qimaydi (085). `order_phones()` beradi: faol zakazda ishlayotganlarga, tugagach faqat egasi va adminga. Qidiruv: `order_find_phone()`. Yangi joyda `lib/order-phones.ts` ishlatiladi.
+- Zaxira sinovi: har oyning 2-kuni 03:00 da `zaxira` funksiyasi `{event:'check'}` bilan eng oxirgi nusxani `zaxira_sinov` sxemasiga tiklaydi, sonini, bog'lanishlarini va hisoblarni solishtiradi, natijani `backup_tests` ga yozadi, sxemani o'chiradi. Sana: Admin → "Zaxira nusxa". Xato bo'lsa adminga Telegram xabari.
+- Telegram to'xtasa: egasi, sotuvchi, kuryer `/login/` da telefon + parol bilan kiradi; xabarlar telefon bildirishnomasi bilan keladi.
+- ISH TARTIBI (egasi belgiladi): ariza va chek "Ish vaqtida 1 soat ichida tasdiqlanadi". 20 do'konga yetganda: yordamchi admin olinadi va Click/Payme ulanadi. "Tez orada" deb yozilmaydi.
+- Do'kon sharti: QR, vizitka va do'kon havolasi Instagram hamda Telegram kanalida (`qr_done` ichida `havola`).
+- Jonli bazaga tartib: 084 → sayt → 085 (eski ochiq oynalar buzilmasin).
+- Sinov: sb/t84.py, sb/ui84.py.

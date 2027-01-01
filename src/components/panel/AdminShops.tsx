@@ -100,7 +100,7 @@ export function AdminShops() {
               {trialWaits(s) ? <>{tj('Muddat boshlanmagan: birinchi mahsulot kutilyapti, {0} gacha', <strong>{expiryWhen(s.trial_wait_until as string)}</strong>)}</> : s.plan_paid_until ? <>{tj('Tarif {0}: {1}', over ? 'tugagan' : 'tugaydi', <strong>{expiryWhen(s.plan_paid_until)}</strong>)}</> : 'Tarif to‘lanmagan'}
               {(() => { const d = planDue({ ...s, status: 'APPROVED' }, plans); return d.amount !== null ? <span>{tj('Keyingi to‘lov: {0}', <strong className="tabular">{fmt(d.amount)} ({d.name})</strong>)}</span> : null; })()}
               <span>{tj('15 kunlik ishlatilgan: {0}', <strong>{s.used15 ? 'ha' : 'yo‘q'}</strong>)}</span>
-              {!ice && <span>{tj('QR shartlari: {0}', <strong>{([['joy', 'eshik va kassa'], ['stol', 'stollar'], ['vizitka', 'vizitka']] as const).map(([k, l]) => ((s.qr_done || []).includes(k) ? '✓ ' : '✕ ') + tr(l)).join(' • ')}</strong>)}</span>}
+              {!ice && <span>{tj('QR shartlari: {0}', <strong>{([['joy', 'eshik va kassa'], ['stol', 'stollar'], ['vizitka', 'vizitka'], ['havola', 'Instagram va Telegram']] as const).map(([k, l]) => ((s.qr_done || []).includes(k) ? '✓ ' : '✕ ') + tr(l)).join(' • ')}</strong>)}</span>}
               {cheks[s.id] && <span>{tj('Chek keldi: {0}', <strong className="tabular">{fmt(cheks[s.id])}</strong>)}</span>}
               {sent[s.id] && <span>{tj('Oxirgi eslatma: {0}', agoLabel(sent[s.id]))}</span>}
             </div>

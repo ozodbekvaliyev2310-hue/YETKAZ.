@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { tf, tj, tr } from '@/lib/i18n';
 import { useApp } from '@/lib/app';
 import { errText, supabase } from '@/lib/supabase';
-import { dateTimeLabel, orderNo, prettyPhone, statusOf } from '@/lib/format';
+import { dateTimeLabel, dueAt, orderNo, prettyPhone, statusOf, tashkentHHMM } from '@/lib/format';
 import type { Order, OrderStatus, Store } from '@/lib/types';
 import { Empty, ErrorBox, Loader } from '../ui';
 import { OrderItems } from '../OrderItems';
@@ -13,6 +13,7 @@ import { nowMs } from '@/lib/clock';
 import { CodeModal } from './CodeModal';
 import { PaidMark } from './PaidMark';
 import { ORDER_ALL } from '@/lib/order-cols';
+import { withPhones } from '@/lib/order-phones';
 
 const LIVE: OrderStatus[] = ['YANGI', 'TASDIQLANDI', 'TAYYORLANMOQDA'];
 const WAIT: Partial<Record<OrderStatus, string>> = { YANGI: 'Kuryer qabul qilishi kutilmoqda', TASDIQLANDI: 'Tayyorlang, kuryer olib ketadi', TAYYORLANMOQDA: 'Tayyorlang, kuryer olib ketadi' };
@@ -32,7 +33,7 @@ export function KitchenBoard({ store }: { store: Store }) {
   const load = useCallback(async () => {
     const { data, error } = await supabase.from('orders').select(ORDER_ALL).eq('store_id', store.id).in('status', LIVE).order('created_at').limit(50);
     if (error) { setBad(errText(error)); return; }
-    const l = (data as unknown as Order[]) || [];
+    const l = await withPhones((data as unknown as Order[]) || []);
     const p = await supabase.from('orders').select(ORDER_ALL).eq('store_id', store.id).eq('pickup', true).eq('status', 'YETKAZILDI').eq('payment_status', 'TOLANMADI').gt('status_at', new Date(nowMs() - 7 * 864e5).toISOString()).order('created_at').limit(20);
     if (!p.error) setOwed(((p.data as unknown as Order[]) || []).filter((o) => !(o.payment_method === 'TRANSFER' && o.transfer_at && !o.transfer_no_at)));
     if (l.some((o) => o.status === 'YANGI')) { const r = await supabase.rpc('store_need_calls', { p_store: store.id }); if (r.data) setCall((r.data as (number | string)[]).map(Number)); }
@@ -73,12 +74,13 @@ export function KitchenBoard({ store }: { store: Store }) {
         <article key={o.id} className={'card oc kb' + (o.status === 'YANGI' ? ' new' : '')} style={busy === o.id ? { opacity: 0.6 } : undefined}>
           <header className="oc-head"><div><strong>{orderNo(o.id)}</strong><span>{tj('Buyurtma vaqti: {0}', dateTimeLabel(o.created_at))}</span></div><span className="badge badge-green">{call.includes(o.id) ? 'Tasdiq kutilmoqda' : statusOf(o)}</span></header>
           <OrderItems items={o.order_items} prices={false} />
+          {['TASDIQLANDI', 'TAYYORLANMOQDA'].includes(o.status) && !o.ready_at && dueAt(o) && <p className="oc-tip">{tf('Tayyor bo‘lishi kerak: {0}', tashkentHHMM(dueAt(o) as Date))}</p>}
           {o.comment && <div className="notice">{tj('Izoh: {0}', <strong>{o.comment}</strong>)}</div>}
           {!o.pickup && call.includes(o.id) ? <>
-            <p className="oc-tip">{tj('Yangi raqam. Qo‘ng‘iroq qilib tasdiqlang, shundan keyin tayyorlang: {0}, {1}', o.customer_name, <a className="tabular" href={'tel:' + o.customer_phone}>{prettyPhone(o.customer_phone)}</a>)}</p>
+            <p className="oc-tip">{tj('Yangi raqam. Qo‘ng‘iroq qilib tasdiqlang, shundan keyin tayyorlang: {0}, {1}', o.customer_name, <a className="tabular" href={'tel:' + (o.customer_phone || '')}>{prettyPhone(o.customer_phone || '')}</a>)}</p>
             <div className="oc-main"><button type="button" className="btn btn-primary" disabled={busy === o.id} onClick={() => act(o, 'TASDIQLANDI')}>Gaplashdim, tasdiqlash</button></div>
-          </> : !o.pickup ? <p className="oc-tip">{o.courier_id ? 'Kuryer qabul qildi. Tayyorlang, u olib ketadi' : WAIT[o.status]}</p> : <>
-            <p className="oc-tip">{tj('Mijoz o‘zi olib ketadi: {0}, {1}', o.customer_name, <a className="tabular" href={'tel:' + o.customer_phone}>{prettyPhone(o.customer_phone)}</a>)}</p>
+          </> : !o.pickup ? <p className="oc-tip">{o.go_at && o.status !== 'KURYERDA' ? tf('Kuryer do‘konga yo‘lga chiqdi: {0}, {1}', o.courier_name || '', tashkentHHMM(new Date(o.go_at))) : o.courier_id ? 'Kuryer qabul qildi. Tayyorlang, u olib ketadi' : WAIT[o.status]}</p> : <>
+            <p className="oc-tip">{tj('Mijoz o‘zi olib ketadi: {0}, {1}', o.customer_name, <a className="tabular" href={'tel:' + (o.customer_phone || '')}>{prettyPhone(o.customer_phone || '')}</a>)}</p>
             <div className="oc-main">
               {o.status === 'YANGI' && <button type="button" className="btn btn-primary" disabled={busy === o.id} onClick={() => act(o, 'TASDIQLANDI')}>{call.includes(o.id) ? 'Gaplashdim, tasdiqlash' : 'Qabul qilish'}</button>}
               {o.status === 'TASDIQLANDI' && <button type="button" className="btn btn-primary" disabled={busy === o.id} onClick={() => act(o, 'TAYYORLANMOQDA')}>Tayyorlashni boshlash</button>}
@@ -87,7 +89,7 @@ export function KitchenBoard({ store }: { store: Store }) {
             </div>
             {o.ready_at && <PaidMark o={o} onDone={load} />}
             <div className="oc-more">{o.ready_at
-              ? <button type="button" className="red" disabled={busy === o.id} onClick={() => act(o, 'RAD_ETILDI', [tf('{0}: mijoz kelmadimi? Buyurtma yopiladi, zaxira qaytmaydi.', orderNo(o.id)), 'Ha, kelmadi'])}>Kelmadi</button>
+              ? <button type="button" className="red" disabled={busy === o.id} onClick={() => act(o, 'RAD_ETILDI', [tf('{0}: mijoz kelmadimi? Buyurtma yopiladi, zaxira qaytmaydi, raqami “soxta” deb belgilanadi.', orderNo(o.id)), 'Ha, kelmadi'])}>Kelmadi</button>
               : <button type="button" className="red" disabled={busy === o.id} onClick={() => act(o, 'RAD_ETILDI', [tf('{0} rad etilsinmi?', orderNo(o.id)), 'Rad etish'])}>Rad etish</button>}</div>
           </>}
         </article>

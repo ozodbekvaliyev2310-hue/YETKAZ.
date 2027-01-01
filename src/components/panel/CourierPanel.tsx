@@ -6,7 +6,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'reac
 import { keepIn, recall } from '@/lib/recall';
 import { useApp } from '@/lib/app';
 import { supabase, errText } from '@/lib/supabase';
-import { orderNo, PAY_STATUS_LABEL, isPaid, STATUS_LABEL, statusOf, dateTimeLabel, fmt, prettyPhone, tashkentDate } from '@/lib/format';
+import { orderNo, PAY_STATUS_LABEL, dueAt, isPaid, payChecking, tashkentHHMM, STATUS_LABEL, statusOf, dateTimeLabel, fmt, prettyPhone, tashkentDate } from '@/lib/format';
 import type { Order, OrderStatus, Profile, Store } from '@/lib/types';
 import { Empty, ErrorBox, Loader, Modal, ModalHead } from '../ui';
 import { TIcon } from '../Icons';
@@ -20,9 +20,13 @@ import { FakeModal } from './FakeModal';
 import { CodeModal } from './CodeModal';
 import { PaidMark } from './PaidMark';
 import { ORDER_ALL, ORDER_COLS } from '@/lib/order-cols';
+import { withPhones } from '@/lib/order-phones';
+import { nowMs } from '@/lib/clock';
 import Link from 'next/link';
 import { ORDER_DONE, SoundButton } from '../OrderBell';
 
+/** 084: bitta kuryerda ko'pi bilan shuncha faol zakaz (bazada courier_load() tekshiradi) */
+const MAX_OPEN = 3;
 export type CourierTab = 'free' | 'mine' | 'history';
 type StoreInfo = Pick<Store, 'id' | 'name' | 'region_id' | 'district' | 'mfy' | 'address' | 'phone' | 'landmark' | 'storefront_url' | 'lat' | 'lng'>;
 
@@ -54,7 +58,8 @@ export function CourierPanel({ me, tab, setTab, onCounts }: { me: Profile; tab: 
     supabase.rpc('my_cash').then(({ data, error }) => { if (!error) { setCash(data as { orders: number; amount: number }); keepIn('naqd_' + me.id, data); } });
     supabase.from('orders').select('delivery_fee').eq('courier_id', me.id).eq('status', 'YETKAZILDI').gte('status_at', tashkentDate() + 'T00:00:00+05:00').limit(500)
       .then(({ data, error }) => { if (!error) { const d = { n: data.length, fee: (data as { delivery_fee: number }[]).reduce((s, x) => s + x.delivery_fee, 0) }; setDay(d); keepIn('kun_' + me.id, { ...d, k: tashkentDate() }); } });
-    const f = (a.data as unknown as Order[]) || [], m = (b.data as unknown as Order[]) || [];
+    const both = await withPhones([...((a.data as unknown as Order[]) || []), ...((b.data as unknown as Order[]) || [])]);
+    const f = both.filter((o) => !o.courier_id), m = both.filter((o) => o.courier_id);
     setFree(f); setMine(m); if (!c.error) setHistory((c.data as unknown as Order[]) || []);
     const ids = Array.from(new Set([...f, ...m].map((o) => o.store_id)));
     if (ids.length) {
@@ -94,6 +99,16 @@ export function CourierPanel({ me, tab, setTab, onCounts }: { me: Profile; tab: 
     setBusyId(null); load(true);
   };
 
+  /** 084: mahsulot tayyor bo'lishiga 5 daqiqa qolganda do'konga yo'lga chiqadi, do'kon buni panelida ko'radi */
+  const [, tick] = useState(0);
+  useEffect(() => { const t = setInterval(() => tick((n) => n + 1), 15000); return () => clearInterval(t); }, []);
+  const goAt = (o: Order) => { const d = dueAt(o); return d ? new Date(d.getTime() - 5 * 60000) : null; };
+  const leave = async (o: Order) => {
+    setBusyId(o.id);
+    const { error } = await supabase.rpc('courier_go', { p_order_id: o.id });
+    if (error) toast(errText(error), 'error'); else { setMine((l) => l.map((x) => (x.id === o.id ? { ...x, go_at: new Date().toISOString() } : x))); toast(tf('{0}: yo‘lga chiqdingiz, do‘kon ko‘radi', orderNo(o.id))); }
+    setBusyId(null); load(true);
+  };
   const giveUp = async (o: Order) => {
     if (!(await ask(tf('{0}: yetkaza olmaysizmi? Zakaz boshqa kuryerlarga o‘tadi. Mahsulot sizda bo‘lsa, do‘konga qaytaring.', orderNo(o.id)), 'Ha, yetkaza olmayman'))) return;
     const { error } = await supabase.rpc('release_order', { p_order_id: o.id });
@@ -128,7 +143,7 @@ export function CourierPanel({ me, tab, setTab, onCounts }: { me: Profile; tab: 
   const owed = history.filter((o) => o.status === 'YETKAZILDI' && o.payment_status === 'TOLANMADI' && !(o.payment_method === 'TRANSFER' && o.transfer_at && !o.transfer_no_at));
   const [fk, setFk] = useState<Order | null>(null);
   const refused = async (o: Order) => {
-    if (!(await ask(tf('{0}: mijoz olmadimi? Avval unga qo‘ng‘iroq qiling. Mahsulotni do‘konga qaytarasiz.', orderNo(o.id)), 'Ha, olmadi'))) return;
+    if (!(await ask(tf('{0}: mijoz olmadimi? Avval unga qo‘ng‘iroq qiling. Raqami “soxta” deb belgilanadi, mahsulotni do‘konga qaytarasiz.', orderNo(o.id)), 'Ha, olmadi'))) return;
     const { error } = await supabase.rpc('set_order_status', { p_order_id: o.id, p_status: 'RAD_ETILDI' });
     if (error) toast(errText(error), 'error'); else toast(orderNo(o.id) + ' → ' + tr('Mijoz olmadi'), 'info');
     load();
@@ -182,7 +197,7 @@ export function CourierPanel({ me, tab, setTab, onCounts }: { me: Profile; tab: 
               {o.landmark && <span className="kr-land">{tj('Mo‘ljal: {0}', o.landmark)}</span>}
               {o.comment && <span className="kr-land">{tj('Izoh: {0}', o.comment)}</span>}
               <div className="kr-acts">
-                <a className="btn btn-soft btn-xs" href={'tel:' + o.customer_phone}><TIcon name="phone" size={14} sw={2} />{prettyPhone(o.customer_phone)}</a>
+                {o.customer_phone && <a className="btn btn-soft btn-xs" href={'tel:' + o.customer_phone}><TIcon name="phone" size={14} sw={2} />{prettyPhone(o.customer_phone)}</a>}
                 <RouteLink lat={o.cust_lat} lng={o.cust_lng} region={o.region_id} district={o.district} mfy={o.mfy} address={o.address} />
               </div>
             </div>
@@ -192,7 +207,7 @@ export function CourierPanel({ me, tab, setTab, onCounts }: { me: Profile; tab: 
         <div className={'kr-money ' + (collect ? 'cash' : 'paid')}>
           <TIcon name={collect ? 'cash' : 'circle-check'} size={18} sw={2} />
           <span>{collect ? <>{tj('Mijozdan naqd oling: {0}', <strong className="tabular">{fmt(o.total)}</strong>)}</>
-            : o.payment_method === 'TRANSFER' && !isPaid(o) ? <>{tj('Kartaga o‘tkazma ({0}): chekini so‘rang, naqd olinmaydi', <span className="tabular">{fmt(o.total)}</span>)}</>
+            : o.payment_method === 'TRANSFER' && !isPaid(o) ? <>{payChecking(o) ? tj('Kartaga o‘tkazma ({0}): to‘lov tekshirilmoqda. Mijozdan pul yoki chek so‘ramang', <span className="tabular">{fmt(o.total)}</span>) : tj('Kartaga o‘tkazma ({0}): do‘kon egasi tekshiradi. Mijozdan chek so‘ramang', <span className="tabular">{fmt(o.total)}</span>)}</>
             : <>{tj('To‘langan ({0}) — pul olinmaydi', PAY_STATUS_LABEL[o.payment_status])}</>}</span>
         </div>
         {action}
@@ -206,14 +221,17 @@ export function CourierPanel({ me, tab, setTab, onCounts }: { me: Profile; tab: 
       {tab === 'free' && <PanelTour who="kuryer" />}
       {day && (day.n > 0 || tab === 'history') && <section className="card day-box" aria-label="Bugun"><div><strong className="tabular">{day.n}</strong><span>bugun yetkazdingiz</span></div><div className="wide"><strong className="tabular">{fmt(day.fee)}</strong><span>yetkazish puli</span></div></section>}
       {tab !== 'free' && cash && cash.amount > 0 && <div className="card cb-mine"><span>Do‘konga topshirasiz (naqd)</span><strong className="tabular">{fmt(cash.amount)}</strong><small>{tj('{0} ta zakaz. Pulni bergach, do‘kon “Oldim”ni bosadi va bu summa nolga tushadi.', cash.orders)}</small></div>}
+      {tab === 'free' && mine.length >= MAX_OPEN && <div className="notice">{tj('Qo‘lingizda {0} ta zakaz bor. Yangisini olish uchun avval bittasini yetkazing.', mine.length)}</div>}
       {tab === 'free' && !free.length && <AlertSetup place="top" courier />}
 
-      {tab === 'free' && (free.length ? free.map((o) => card(o, <>{calls.includes(o.id) && <p className="oc-tip">Yangi mijoz: avval qo‘ng‘iroq qilib, buyurtmani so‘rang.</p>}<button type="button" className="btn btn-primary kr-main" disabled={busyId === o.id} onClick={() => claim(o)}>{calls.includes(o.id) ? 'Gaplashdim, qabul qilish' : 'Qabul qilish'}</button>
+      {tab === 'free' && (free.length ? free.map((o) => card(o, <>{calls.includes(o.id) && <p className="oc-tip">Yangi mijoz: avval qo‘ng‘iroq qilib, buyurtmani so‘rang.</p>}<button type="button" className="btn btn-primary kr-main" disabled={busyId === o.id || mine.length >= MAX_OPEN} onClick={() => claim(o)}>{calls.includes(o.id) ? 'Gaplashdim, qabul qilish' : 'Qabul qilish'}</button>
         <div className="oc-more"><button type="button" disabled={busyId === o.id} onClick={() => cannot(o)}>Men ololmayman</button>{me.store_id === o.store_id && o.status === 'YANGI' && <button type="button" className="red" onClick={() => setNo(o)}>Zakazni bekor qilish</button>}</div></>)) : <Empty>{tj('Hozir {0} yangi zakaz yo‘q. Kelsa telefon jiringlaydi.', me.store_id ? 'do‘koningizda' : 'hududingizda')}</Empty>)}
       {tab === 'free' && hidden > 0 && <button type="button" className="auth-link" onClick={() => { setSkipped([]); setSkip([]); }}>{tf('“Ololmayman” deganingiz: {0} ta. Ko‘rsatish', hidden)}</button>}
       {tab === 'mine' && owed.map((o) => <div key={'t' + o.id} className="card col g-2" style={{ padding: 14 }}><div className="between g-2"><strong className="kr-id">{orderNo(o.id)}</strong><span className="badge badge-green">{STATUS_LABEL.YETKAZILDI}</span></div><PaidMark o={o} onDone={() => load(true)} /></div>)}
       {tab === 'mine' && (mine.length ? mine.map((o) => card(o, <>{o.status !== 'KURYERDA'
-        ? <button type="button" className="btn btn-primary kr-main" disabled={busyId === o.id} onClick={() => setStatus(o, 'KURYERDA')}>Oldim — yo‘ldaman</button>
+        ? <>{dueAt(o) && <p className="oc-tip"><TIcon name="clock" size={16} sw={2.2} /> {o.go_at ? tf('Yo‘lga chiqdingiz: {0}. Mahsulot tayyor bo‘ladi: {1}', tashkentHHMM(new Date(o.go_at)), tashkentHHMM(dueAt(o) as Date)) : tf('Mahsulot tayyor bo‘ladi: {0}. Do‘konga {1} da chiqing', tashkentHHMM(dueAt(o) as Date), tashkentHHMM(goAt(o) as Date))}</p>}
+          {!o.go_at && dueAt(o) ? <><button type="button" className="btn btn-primary kr-main" disabled={busyId === o.id || (goAt(o) as Date).getTime() > nowMs()} onClick={() => leave(o)}>Yo‘lga chiqdim</button><button type="button" className="btn btn-outline kr-main" disabled={busyId === o.id} onClick={() => setStatus(o, 'KURYERDA')}>Oldim — yo‘ldaman</button></>
+            : <button type="button" className="btn btn-primary kr-main" disabled={busyId === o.id} onClick={() => setStatus(o, 'KURYERDA')}>Oldim — yo‘ldaman</button>}</>
         : <><PaidMark o={o} onDone={() => load(true)} /><button type="button" className="btn btn-primary kr-main" disabled={busyId === o.id} onClick={() => setHand(o)}>Yetkazildi</button></>}
         <div className="oc-more"><button type="button" onClick={() => giveUp(o)}>Yetkaza olmayman</button>{['TASDIQLANDI', 'TAYYORLANMOQDA'].includes(o.status) && <button type="button" className="red" onClick={() => setNo(o)}>Zakazni bekor qilish</button>}{o.status === 'KURYERDA' && <><button type="button" className="red" onClick={() => refused(o)}>Mijoz olmadi</button>{!isPaid(o) && <button type="button" className="red" onClick={() => setFk(o)}>Soxta buyurtma</button>}</>}</div></>)) : owed.length ? null : <Empty>Hozir qo‘lingizda zakaz yo‘q.</Empty>)}
       {tab === 'history' && (history.length ? (

@@ -4,6 +4,7 @@ import { nowMs } from '@/lib/clock';
 import { ORDER_ALL } from '@/lib/order-cols';
 import { PayCheck, type PayProof } from './PayCheck';
 import { findOrders, fold } from '@/lib/search';
+import { phoneHits, withPhones } from '@/lib/order-phones';
 import { tf, tj, tr } from '@/lib/i18n';
 import { mapAddress } from '@/lib/address';
 import { OrderThumbs } from '@/components/OrderItems';
@@ -12,7 +13,7 @@ import { isPinned, pointOn } from '@/lib/joy';
 import { copyText } from '@/lib/copy';
 import { useApp } from '@/lib/app';
 import { supabase, errText } from '@/lib/supabase';
-import { statusOf, roleName, uz, longPlan, entryUsed, monthlyPlan, monthPrice, payTotal, promoLeft, planDue, trialWaits, orderNo, orderNoText, COURIER_HOURS, COURIER_TRANSPORT, PAY_LABEL, PAY_STATUS_LABEL, ROLE_LABEL, STATUS_LABEL, WEEKDAYS_SHORT, dateTimeLabel, dayLabel, fmt, isFinalStatus, prettyPhone, svgFallback, tashkentDate, areasLabel, freeLabel, fullDateTime, agoLabel, dateLabel, loginPhone, normalizePhone, phoneEmail, hoursLabel, appCode } from '@/lib/format';
+import { statusOf, roleName, uz, longPlan, entryUsed, monthlyPlan, monthPrice, payTotal, promoLeft, planDue, trialWaits, orderNo, orderNoText, COURIER_HOURS, COURIER_TRANSPORT, PAY_LABEL, PAY_STATUS_LABEL, payStatus, ROLE_LABEL, STATUS_LABEL, WEEKDAYS_SHORT, dateTimeLabel, dayLabel, fmt, isFinalStatus, prettyPhone, svgFallback, tashkentDate, areasLabel, freeLabel, fullDateTime, agoLabel, dateLabel, loginPhone, normalizePhone, phoneEmail, hoursLabel, appCode } from '@/lib/format';
 import { useSection } from '@/lib/resume';
 import type { CourierApplication, Order, OrderStatus, Plan, Profile, Role, Settings, Store } from '@/lib/types';
 import { Empty, ErrorBox, Img, Loader, Modal, ModalHead, StatCard } from '../ui';
@@ -61,13 +62,14 @@ export function AdminStats() {
     if (!from || !to) { toast('Sanani tanlang', 'error'); return; }
     const start = new Date(from + 'T00:00:00+05:00').toISOString();
     const end = new Date(new Date(to + 'T00:00:00+05:00').getTime() + 864e5).toISOString();
-    const { data, error } = await fetchAll<Order>((a, z) => supabase.from('orders').select('id,created_at,store_name,customer_name,customer_phone,status,payment_method,payment_status,subtotal,discount,delivery_fee,service_fee,total')
+    const { data: raw, error } = await fetchAll<Order>((a, z) => supabase.from('orders').select('id,created_at,store_name,customer_name,courier_id,status,payment_method,payment_status,subtotal,discount,delivery_fee,service_fee,total')
       .gte('created_at', start).lt('created_at', end).order('id').range(a, z));
     if (error) { toast(errText(error), 'error'); return; }
+    const data = await withPhones(raw);
     const head = ['ID', 'Sana', 'Do‘kon', 'Mijoz', 'Telefon', 'Holat', 'To‘lov', 'To‘lov holati', 'Mahsulot', 'Chegirma', 'Yetkazish', 'Xizmat', 'Jami'];
     // = + - @ bilan boshlangan matn Excel'da formula bo'lib ishlab ketmasin
     const q = (v: unknown) => '"' + String(v ?? '').replace(/^(?=[=+\-@\t\r])/, typeof v === 'number' ? '' : "'").replace(/"/g, '""') + '"';
-    const rows = data.map((o) => [orderNo(o.id), dateTimeLabel(o.created_at), o.store_name, o.customer_name, o.customer_phone, statusOf(o),
+    const rows = data.map((o) => [orderNo(o.id), dateTimeLabel(o.created_at), o.store_name, o.customer_name, o.customer_phone || '', statusOf(o),
       PAY_LABEL[o.payment_method], PAY_STATUS_LABEL[o.payment_status], o.subtotal, o.discount, o.delivery_fee, o.service_fee, o.total].map(q).join(','));
     const blob = new Blob(['\uFEFF' + [head.map(q).join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob), a = document.createElement('a');
@@ -527,10 +529,12 @@ export function AdminOrders({ canEdit }: { canEdit: boolean }) {
     if (f === 'active') query = query.in('status', ['YANGI', 'TASDIQLANDI', 'TAYYORLANMOQDA', 'KURYERDA']);
     if (f === 'unpaid') query = query.eq('status', 'YETKAZILDI').eq('payment_status', 'TOLANMADI');
     const t = q.trim();
-    query = findOrders(query, t, 'store_name');
+    const hits = await phoneHits(t);
+    if (my !== gen.current) return;
+    query = findOrders(query, t, 'store_name', hits);
     const { data, error } = await query.order('created_at', { ascending: false }).limit(limit);
     if (my !== gen.current) return;
-    if (error) setBad(errText(error)); else { setBad(''); setRows((data as unknown as Order[]) || []); }
+    if (error) setBad(errText(error)); else { const list = await withPhones((data as unknown as Order[]) || []); if (my !== gen.current) return; setBad(''); setRows(list); }
     const c = await supabase.rpc('order_counts', {});
     if (c.data) setCounts(c.data as typeof counts);
   }, [f, q, limit]);
@@ -576,9 +580,9 @@ export function AdminOrders({ canEdit }: { canEdit: boolean }) {
               {rows.map((o) => (
                 <tr key={o.id}>
                   <td className="td-main"><div className="ord-what"><OrderThumbs items={o.order_items} /><span><strong>{orderNo(o.id)}</strong><small>{(o.order_items || []).map((i) => i.name + ' × ' + i.qty).join(', ')}</small></span></div></td><td data-l="Do‘kon">{o.store_name}</td>
-                  <td data-l="Mijoz"><div>{o.customer_name}{o.pickup ? ' • olib ketadi' : ''}<div><a className="ord-tel tabular" href={'tel:' + o.customer_phone}>{prettyPhone(o.customer_phone)}</a></div></div></td>
+                  <td data-l="Mijoz"><div>{o.customer_name}{o.pickup ? ' • olib ketadi' : ''}{o.customer_phone && <div><a className="ord-tel tabular" href={'tel:' + o.customer_phone}>{prettyPhone(o.customer_phone)}</a></div>}</div></td>
                   <td data-l="Holat"><span className={'badge ' + (o.status === 'BEKOR' || o.status === 'RAD_ETILDI' ? 'badge-red' : 'badge-green')}>{statusOf(o)}</span></td>
-                  <td data-l="To‘lov"><div>{PAY_LABEL[o.payment_method]}<div style={{ fontSize: 11, color: o.payment_status === 'REFUND_NEEDED' ? 'var(--red)' : 'var(--muted)' }}>{PAY_STATUS_LABEL[o.payment_status]}</div></div></td>
+                  <td data-l="To‘lov"><div>{PAY_LABEL[o.payment_method]}<div style={{ fontSize: 11, color: o.payment_status === 'REFUND_NEEDED' ? 'var(--red)' : 'var(--muted)' }}>{payStatus(o)}</div></div></td>
                   <td data-l="Jami" className="tabular">{fmt(o.total)}</td>
                   <td data-l="Vaqt">{dateTimeLabel(o.created_at)}</td>
                   {canEdit && (
@@ -760,6 +764,8 @@ function prettyAudit(t: string) { return uz(orderNoText(t).replace(ENUM_RE, (m) 
 function BackupCard() {
   const { toast } = useApp();
   const [last, setLast] = useState<{ name: string; metadata?: { size?: number } | null } | null | undefined>(undefined);
+  const [test, setTest] = useState<{ at: string; file: string; ok: boolean; tables: number; rows: number; note: string } | null>(null); // 084: oyda 1 marta tiklab ko'riladi
+  useEffect(() => { supabase.from('backup_tests').select('at,file,ok,tables,rows,note').order('id', { ascending: false }).limit(1).maybeSingle().then(({ data }) => setTest(data as typeof test)); }, []);
   useEffect(() => { supabase.storage.from('zaxira').list('malumot', { limit: 1, sortBy: { column: 'name', order: 'desc' } }).then(({ data }) => setLast((data || [])[0] || null)); }, []);
   if (!last) return null; // birinchi nusxa olinmaguncha ko'rinmaydi
   const get = async () => {
@@ -771,6 +777,7 @@ function BackupCard() {
     <div className="card col g-2" style={{ padding: 15 }}>
       <strong>Zaxira nusxa</strong>
       <span className="hint">{tf('Oxirgisi: {0}. Har kecha 02:30 da o‘zi olinadi, 14 kun saqlanadi. Ichida mijozlar telefoni bor — faylni hech kimga yubormang.', last.name.slice(0, 10).split('-').reverse().join('.'))}</span>
+      {test && <span className={test.ok ? 'hint' : 'err-text'}>{test.ok ? tf('Tiklash tekshirildi: {0}. {1} ta jadval va {2} ta qator alohida joyda ochildi. Har oyda o‘zi tekshiriladi.', dateTimeLabel(test.at), test.tables, test.rows) : tf('Tiklash tekshiruvi o‘tmadi: {0}. {1}', dateTimeLabel(test.at), test.note)}</span>}
       <button type="button" className="btn btn-outline btn-sm" onClick={get}>Telefonga yuklab olish</button>
     </div>
   );

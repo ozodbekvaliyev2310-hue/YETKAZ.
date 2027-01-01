@@ -19,13 +19,13 @@ export function near(q: string, name: string): boolean {
 }
 
 /** Zakaz qidiruvi: raqam (yetkaz2023 yoki 2023), telefon (90-123-45-67, 901234567, oxirgi 7 raqam) yoki ism/nom */
-type Q<T> = { eq(c: string, v: number): T; or(f: string): T; ilike(c: string, p: string): T };
-export function findOrders<T extends Q<T>>(query: T, text: string, nameCol: 'customer_name' | 'store_name'): T {
+type Q<T> = { eq(c: string, v: number): T; in(c: string, v: number[]): T; ilike(c: string, p: string): T };
+export function findOrders<T extends Q<T>>(query: T, text: string, nameCol: 'customer_name' | 'store_name', /** phoneHits() natijasi */ hits: number[] | null = null): T {
   const t = text.trim();
   if (!t) return query;
   const d = t.replace(/\D/g, '');
   const id = d.length >= 4 && d.length <= 8 ? orderIdOf(Number(d)) : null;
   if (/^(#|yetkaz|etkaz)[\s\d]+$/.test(fold(t)) && d) return query.eq('id', id ?? Number(d));
-  if (/^[+\d\s().-]+$/.test(t) && d.length >= 4) return id !== null && !t.startsWith('+') ? query.or(`id.eq.${id},customer_phone.ilike.*${d}*`) : query.ilike('customer_phone', '%' + d + '%');
+  if (/^[+\d\s().-]+$/.test(t) && d.length >= 4) return query.in('id', [...(hits || []), ...(id !== null && !t.startsWith('+') ? [id] : [])]);
   return query.ilike(nameCol, '%' + t.replace(/[%_\\]/g, '').replace(/[‘’ʻʼ`']/g, '%') + '%'); // tutuq belgisi har telefonda har xil
 }

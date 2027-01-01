@@ -18,10 +18,11 @@ export function Body() {
         <li>Yetkazish narxini har do‘kon o‘zi belgilaydi. Jami summa buyurtma berishdan oldin ko‘rinadi.</li>
         <li><FeeNote /></li>
         <li>Do‘kon 10 daqiqa ichida javob bermasa, buyurtmani bekor qilasiz. Qabul qilingani bekor bo‘lmaydi: do‘konga qo‘ng‘iroq qiling.</li>
+        <li>Tayyor buyurtmani olmasangiz, raqamingiz “soxta” deb belgilanadi. Bir do‘konda 2 marta bo‘lsa, shu do‘kondan buyurtma bera olmaysiz.</li>
         <li>Allergiyangiz bo‘lsa, buyurtmadan oldin do‘konga qo‘ng‘iroq qilib tarkibini so‘rang.</li>
       </ul>
       <h2>To‘lov</h2>
-      <p>Naqd pul kuryerga beriladi yoki do‘kon yoqqan bo‘lsa, uning kartasiga o‘tkaziladi. Karta orqali to‘langan, lekin bekor bo‘lgan buyurtma bo‘yicha do‘konga yoki bizga yozing.</p>
+      <p>Naqd pul kuryerga beriladi yoki do‘kon yoqqan bo‘lsa, uning kartasiga o‘tkaziladi. O‘tkazgach, chek rasmini buyurtma sahifasida yuborasiz, do‘kon egasi tekshiradi. Karta orqali to‘langan, lekin bekor bo‘lgan buyurtma bo‘yicha do‘konga yoki bizga yozing.</p>
       <h2>Do‘konlar</h2>
       <ul>
         <li>Ma’lumot, surat va narxlar haqiqiy bo‘lishi kerak.</li>
@@ -29,6 +30,7 @@ export function Body() {
         <PlanRuleItems />
         <li>Bepul va 15 kunlik tarif bitta telefon raqamiga 1 marta beriladi: shulardan biri olinadi. Bepul joylar soni cheklangan. Narxlar va qolgan joylar Tariflar sahifasida yozilgan.</li>
         <li>{tf('Hamma tarifda do‘kon o‘z QR kodini chiqaradi: kamida {0} ta (kirish eshigi va kassa) va har stolga bittadan. 30 va 90 kunlik tarifda yana kamida {1} ta vizitka. Tayyor fayllar saytda bepul, chop etish do‘kon hisobidan.', QR_MIN, CARDS_MIN)}</li>
+        <li>Do‘kon sahifasi havolasini do‘kon o‘z Instagram profiliga va Telegram kanaliga qo‘yadi.</li>
         <li>Mahsulot xavfsizligi, ruxsatnoma va soliq majburiyatlari do‘konning zimmasida.</li>
         <li>Yolg‘on ma’lumot yoki mijozga zarar yetkazilsa, do‘kon bloklanadi.</li>
       </ul>

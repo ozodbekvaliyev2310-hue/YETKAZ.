@@ -51,6 +51,14 @@ export const PAY_LABEL = { CASH: 'Naqd pul', TRANSFER: 'Do‘kon kartasiga o‘t
 export const isPaid = (o: { payment_status: string }) => o.payment_status === 'NAQD_OLINDI' || o.payment_status === 'KARTA_KELDI';
 export const PAY_STATUS_LABEL = { TOLANMADI: 'To‘lanmagan', NAQD_OLINDI: 'Naqd olindi', KARTA_KELDI: 'Kartaga keldi', REFUND_NEEDED: 'Qaytarish kerak', REFUNDED: 'Qaytarildi' } as const;
 
+/** 084: mijoz chek yubordi, do'kon egasi hali tasdiqlamadi. Zakaz to'xtamaydi */
+export const payChecking = (o: { payment_method: string; payment_status: string; transfer_at?: string | null; transfer_no_at?: string | null }) => o.payment_method === 'TRANSFER' && o.payment_status === 'TOLANMADI' && !!o.transfer_at && !o.transfer_no_at;
+export const payStatus = (o: { payment_method: string; payment_status: keyof typeof PAY_STATUS_LABEL; transfer_at?: string | null; transfer_no_at?: string | null }): string => payChecking(o) ? 'Tekshirilmoqda' : PAY_STATUS_LABEL[o.payment_status];
+/** 084: mahsulot tayyor bo'ladigan vaqt (qabul qilingandan boshlab). Bazadagi order_due() bilan bir xil */
+export const dueAt = (o: { accepted_at?: string | null; prep_minutes?: number | null }): Date | null => o.accepted_at && o.prep_minutes ? new Date(new Date(o.accepted_at).getTime() + o.prep_minutes * 60000) : null;
+/** 084: do'kon ochish arizasi va chek tekshirilishi */
+export const CHECK_TIME = 'Ish vaqtida 1 soat ichida tasdiqlanadi.';
+
 export const COURIER_TRANSPORT: Record<string, string> = { PIYODA: 'Piyoda', VELOSIPED: 'Velosiped', SKUTER: 'Skuter / moto', MASHINA: 'Mashina' };
 export const COURIER_HOURS: Record<string, string> = { '2-4': 'Kuniga 2–4 soat', '4-8': 'Kuniga 4–8 soat', TOLIQ: 'To‘liq kun', DAM: 'Faqat dam olish kunlari' };
 

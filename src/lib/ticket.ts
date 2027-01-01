@@ -1,5 +1,5 @@
 import { tf, tr } from '@/lib/i18n';
-import { orderNo, PAY_LABEL, PAY_STATUS_LABEL, dateTimeLabel, fmt, prettyPhone } from './format';
+import { orderNo, PAY_LABEL, payStatus, dateTimeLabel, fmt, prettyPhone } from './format';
 import type { Order } from './types';
 
 const PAPER_KEY = 'yetkaz_ticket_mm_v1';
@@ -44,9 +44,9 @@ export function printTicket(o: Order, mm: Paper = getPaper()) {
   if (o.service_fee > 0) row('Xizmat haqi', fmt(o.service_fee));
   row('JAMI', fmt(o.total), true);
   root.append(
-    el('div', 'tk-c', tr(PAY_LABEL[o.payment_method]) + ' • ' + tr(PAY_STATUS_LABEL[o.payment_status])),
+    el('div', 'tk-c', tr(PAY_LABEL[o.payment_method]) + ' • ' + tr(payStatus(o))),
     el('hr', ''),
-    el('div', 'tk-b', o.customer_name + ', ' + prettyPhone(o.customer_phone)),
+    el('div', 'tk-b', o.customer_name + (o.customer_phone ? ', ' + prettyPhone(o.customer_phone) : '')),
     el('div', '', o.pickup ? 'Mijoz o‘zi olib ketadi' : [o.district, o.mfy, o.address].filter(Boolean).join(', ') + (o.landmark ? ' (' + o.landmark + ')' : '')),
     el('div', 'tk-c tk-foot', 'YETKAZGO'),
   );

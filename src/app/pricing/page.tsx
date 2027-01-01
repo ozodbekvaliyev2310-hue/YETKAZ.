@@ -134,7 +134,7 @@ function PricingInner() {
         <span className="badge badge-green" style={{ width: 'fit-content', margin: '0 auto' }}>Biznes hamkorlik</span>
         {by && <p className="notice green">{tj('{0} sizni YETKAZGO’ga taklif qildi.', <strong>{by}</strong>)}</p>}
         <h1 style={{ fontSize: 30, fontWeight: 800 }}>Do‘kon va oshxonalar uchun tariflar</h1>
-        <p style={{ fontSize: 14.5, color: 'var(--muted)' }}>Mahsulotlar, buyurtmalar, kuryer va hisobot — bitta panelda. Ariza yuborasiz, parolni sayt yaratib beradi, tasdiqlangach panel ochiladi.</p>
+        <p style={{ fontSize: 14.5, color: 'var(--muted)' }}>Mahsulotlar, buyurtmalar, kuryer va hisobot — bitta panelda. Ariza yuborasiz, parolni sayt yaratib beradi, tasdiqlangach panel ochiladi. Ariza va to‘lov cheki ish vaqtida 1 soat ichida tasdiqlanadi.</p>
         <p style={{ fontSize: 14, color: 'var(--muted)' }}>{tj('Savolingiz bormi? Telegramda yozing: {0}', <a href={SUPPORT_TG_URL} target="_blank" rel="noopener noreferrer" className="warn-link">{SUPPORT_TG}</a>)}</p>
       </div>
 

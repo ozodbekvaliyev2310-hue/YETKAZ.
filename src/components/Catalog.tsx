@@ -521,7 +521,7 @@ function useQrSvg(link: string, enabled = true) {
 /** Shart bo'lgan uch xil QR: nechta kerakligi, yuklab olish va (Admin panelida) "chiqardim" belgisi */
 export function QrKit({ store, duty }: { store: QrStore & { qr_done?: string[] }; duty?: boolean }) {
   const { toast } = useApp();
-  const { download } = useQrActions(store);
+  const { download, copy } = useQrActions(store);
   const [done, setDone] = useState<string[]>(store.qr_done || []);
   const [busy, setBusy] = useState('');
   const rows: [QrKey, 'poster' | 'sheet' | 'card', string, string, string][] = [
@@ -545,6 +545,13 @@ export function QrKit({ store, duty }: { store: QrStore & { qr_done?: string[] }
           {duty && <label className="check-row"><input type="checkbox" checked={done.includes(k)} disabled={busy === k} onChange={(e) => mark(k, e.target.checked)} /><span>Chiqarib, joyiga qo‘ydim</span></label>}
         </div>
       ))}
+      {duty && (
+        <div className="qr-row">
+          <div className="qr-row-t"><strong>Instagram va Telegram <em>shart</em></strong><span>Instagram profilingizga va Telegram kanalingizga do‘kon havolasini qo‘ying</span></div>
+          <button type="button" className="btn btn-primary btn-sm" onClick={copy}>Havoladan nusxa</button>
+          <label className="check-row"><input type="checkbox" checked={done.includes('havola')} disabled={busy === 'havola'} onChange={(e) => mark('havola', e.target.checked)} /><span>Ikkalasiga qo‘ydim</span></label>
+        </div>
+      )}
       {duty && (
         <div className="qr-row">
           <div className="qr-row-t"><strong>Boshlash varag‘i</strong><span>Jamoa uchun 1 bet A4: kim nima qiladi, har kungi tekshiruv, muammo bo‘lsa nima qilish</span></div>

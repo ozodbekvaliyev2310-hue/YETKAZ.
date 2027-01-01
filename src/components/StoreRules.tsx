@@ -14,6 +14,7 @@ export function StoreRules({ trial, free }: { trial?: boolean; free?: boolean })
     ['qrcode', tf('Kamida {0} ta QR kod', QR_MIN), 'Bittasi kirish eshigida, bittasi kassada turadi'],
     ['building-store', 'Har stolda bittadan QR kod', 'Mijoz o‘tiradigan har bir joyda. Stolingiz bo‘lmasa, bu shart sizga kerak emas'],
     ...(trial ? [] : [['address-book', tf('Kamida {0} ta QR vizitka', CARDS_MIN), 'Faqat 30 va 90 kunlik tarifda. Har zakazga bittadan qo‘shib berasiz'] as [string, string, string]]),
+    ['copy', 'Do‘kon havolasi Instagram va Telegramda', 'Instagram profilingizga va Telegram kanalingizga do‘kon sahifangiz havolasini qo‘yasiz. Mijoz shu yerdan kiradi'],
     ...(free ? [['brand-telegram', 'Telegramga ma’lumot', tf('Joylashuv, mahsulotlar, yetkazish, rasm va video: {0}', SUPPORT_TG)] as [string, string, string]] : []),
   ];
   return (

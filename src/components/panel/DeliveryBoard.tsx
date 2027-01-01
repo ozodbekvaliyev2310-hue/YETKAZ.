@@ -16,6 +16,7 @@ import { CodeModal } from './CodeModal';
 import { FakeModal } from './FakeModal';
 import { PaidMark } from './PaidMark';
 import { ORDER_ALL } from '@/lib/order-cols';
+import { withPhones } from '@/lib/order-phones';
 
 const STEPS: OrderStatus[] = ['YANGI', 'TASDIQLANDI', 'TAYYORLANMOQDA', 'KURYERDA'];
 /** Yo'lga chiqquncha: bitta bosish — bitta qadam */
@@ -67,7 +68,8 @@ export function DeliveryBoard({ store }: { store: Store }) {
       const r = await supabase.rpc('store_need_calls', { p_store: store.id });
       if (r.data) setNeedCall((r.data as (number | string)[]).map(Number));
     }
-    setBad(''); setList((data as unknown as Order[]) || []);
+    const list = await withPhones((data as unknown as Order[]) || []);
+    setBad(''); setList(list);
   }, [store.id]);
   useEffect(() => {
     let on = false, n = 0;
@@ -120,7 +122,7 @@ export function DeliveryBoard({ store }: { store: Store }) {
                 {o.landmark && <span className="kr-land">{tj('Mo‘ljal: {0}', o.landmark)}</span>}
                 {o.comment && <span className="kr-land">{tj('Izoh: {0}', o.comment)}</span>}
                 <div className="kr-acts">
-                  <a className="btn btn-soft btn-xs" href={'tel:' + o.customer_phone}><TIcon name="phone" size={14} sw={2} />{prettyPhone(o.customer_phone)}</a>
+                  {o.customer_phone && <a className="btn btn-soft btn-xs" href={'tel:' + o.customer_phone}><TIcon name="phone" size={14} sw={2} />{prettyPhone(o.customer_phone)}</a>}
                   <RouteLink lat={o.cust_lat} lng={o.cust_lng} region={o.region_id} district={o.district} mfy={o.mfy} address={o.address} />
                 </div>
               </div>
@@ -140,7 +142,7 @@ export function DeliveryBoard({ store }: { store: Store }) {
               <button type="button" className="btn btn-primary kr-main" disabled={off} onClick={() => set(o, next[0])}>{tr(next[1])}</button>
             ) : (
               <><PaidMark o={o} onDone={load} /><div className="grid-2">
-                <button type="button" className="btn btn-danger-soft" disabled={off} onClick={() => set(o, 'RAD_ETILDI', [tf('{0}: mijoz olmadimi? Buyurtma yopiladi, zaxira qaytmaydi.', orderNo(o.id)), 'Ha, olmadi'])}>Mijoz olmadi</button>
+                <button type="button" className="btn btn-danger-soft" disabled={off} onClick={() => set(o, 'RAD_ETILDI', [tf('{0}: mijoz olmadimi? Buyurtma yopiladi, zaxira qaytmaydi, raqami “soxta” deb belgilanadi.', orderNo(o.id)), 'Ha, olmadi'])}>Mijoz olmadi</button>
                 <button type="button" className="btn btn-primary" disabled={off} onClick={() => setHand(o)}>Yetkazildi</button>
               </div>{!isPaid(o) && <div className="oc-more"><button type="button" className="red" onClick={() => setFk(o)}>Soxta buyurtma</button></div>}</>
             )}

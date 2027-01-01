@@ -24,15 +24,16 @@ export function Body() {
         <li>Do‘kon hisoboti, firibgarlikning oldini olish va nizolarni hal qilish uchun.</li>
       </ul>
       <h2>Soxta buyurtmadan himoya</h2>
-      <p>Do‘kon yangi raqamga buyurtmani tasdiqlash uchun qo‘ng‘iroq qiladi va kim, qachon gaplashgani saqlanadi. Kuryer borganda buyurtma soxta chiqsa, raqam belgilanadi: telefon, ism, buyurtma, sabab va sana qora ro‘yxatda turadi. Bitta do‘kon 2 marta belgilasa, raqam shu do‘konda, 2 ta har xil do‘kon belgilasa, hamma do‘konda bloklanadi.</p>
+      <p>Do‘kon yangi raqamga buyurtmani tasdiqlash uchun qo‘ng‘iroq qiladi va kim, qachon gaplashgani saqlanadi. Kuryer borganda buyurtma soxta chiqsa yoki tayyor buyurtmani olmasangiz, raqam belgilanadi: telefon, ism, buyurtma, sabab va sana qora ro‘yxatda turadi. Bitta do‘kon 2 marta belgilasa, raqam shu do‘konda, 2 ta har xil do‘kon belgilasa, hamma do‘konda bloklanadi.</p>
       <p>Bu ro‘yxatni faqat belgilagan do‘konning administratori (o‘zinikini) va YETKAZGO administratori ko‘radi. Raqamingiz xato bloklangan bo‘lsa, do‘konga qo‘ng‘iroq qiling yoki bizga yozing — chiqaramiz.</p>
       <h2>Kim ko‘radi</h2>
-      <p>Ism, telefon va manzilingizni faqat buyurtma bergan do‘koningiz, kuryer va YETKAZGO administratori ko‘radi. Ma’lumotni sotmaymiz.</p>
+      <p>Ism, telefon va manzilingizni faqat buyurtma bergan do‘koningiz, kuryer va YETKAZGO administratori ko‘radi. Buyurtma tugagach, raqamingiz sotuvchi va kuryerdan yashiriladi: uni do‘kon egasi va administrator ko‘radi. Ma’lumotni sotmaymiz.</p>
       <p>Ma’lumotlar Supabase bulutli bazasida, Yevropadagi (Germaniya) serverda saqlanadi. Sayt va zaxira nusxa Cloudflare’da turadi. Bildirishnomalar o‘zingiz yoqsangiz telefoningizga yoki Telegram orqali boradi. Onlayn to‘lov tanlansa, to‘lov Click yoki Payme sahifasida bo‘ladi — karta ma’lumotingiz bizga kelmaydi.</p>
       <p>Sayt telefoningizda xato bersa, xato matni, sahifa nomi va telefon turi bizga yuboriladi. Ismingiz, raqamingiz va manzilingiz yuborilmaydi. Bu yozuv 30 kunda o‘chadi.</p>
       <p>Saytga nechta odam kirganini Cloudflare Web Analytics hisoblaydi. U cookie ishlatmaydi, ism, raqam va buyurtmangiz yuborilmaydi.</p>
       <h2>Qancha saqlaymiz</h2>
       <ul>
+        <li>O‘tkazma cheki rasmi: uni faqat do‘kon egasi va administrator ko‘radi, 60 kundan keyin o‘chadi.</li>
         <li>Buyurtmadagi ism, telefon va manzil: 1 yil. Keyin o‘zi o‘chadi, do‘kon hisoboti uchun faqat summasi va mahsulotlari qoladi.</li>
         <li>Kuryer arizasi va qora ro‘yxatdagi raqam: 1 yil.</li>
         <li>Bazaning zaxira nusxasi: 14 kun.</li>

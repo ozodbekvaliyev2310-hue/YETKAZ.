@@ -241,6 +241,9 @@ export default function CartPage() {
     setPlaceErr(m);
     if (m) { document.getElementById('joy')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
     if (!side && offers.length) { setSide(offers); setSideFrom(cart.reduce((n, i) => n + i.qty, 0)); go(1); return; }
+    // 084: oldin yozgan ismi, raqami va manzili to'liq bo'lsa, qayta so'ralmaydi: faqat tasdiqlaydi
+    const l = !pickup && location.accuracy && !quote.partial ? fillPinned(location) : location;
+    if (guest.name && normalizePhone(guest.phone || '') && !addressError(l)) { if (l !== location) setLocation(l); go(3); return; }
     go(2);
   };
   const toConfirm = () => {
@@ -498,6 +501,12 @@ export default function CartPage() {
           <Head title="Buyurtmani tasdiqlash" onBack={() => go(2)} />
           <StepBar />
           {stopNote}
+          <div className="notice co-rule"><strong>Qoida.</strong> Do‘kon tayyorlashni boshlagach, buyurtma bekor bo‘lmaydi. Tayyor buyurtmani olmasangiz, raqamingiz “soxta” deb belgilanadi.</div>
+          <div className="card co-card col g-2">
+            <div className="between"><strong className="co-title">{pickup ? 'Olib ketasiz' : 'Yetkazish manzili'}</strong><button type="button" className="co-link" onClick={() => go(2)}>O‘zgartirish</button></div>
+            {pickup ? shopPlace : <div className="co-addr"><strong>{location.address}</strong><span>{location.mfy}, {location.city}</span>{location.landmark.trim() && <span>{tj('Mo‘ljal: {0}', location.landmark)}</span>}</div>}
+            <div className="co-addr"><strong className="tabular">{prettyPhone(normalizePhone(phone) || phone)}</strong><span>{tj('{0}. {1} shu raqamga qo‘ng‘iroq qiladi', name, pickup ? 'Do‘kon' : 'Kuryer')}</span></div>
+          </div>
           <div className="card co-card col g-3">
             <strong className="co-title">To‘lov usuli</strong>
             <div className="col g-2" role="radiogroup" aria-label="To‘lov usuli">
@@ -534,11 +543,6 @@ export default function CartPage() {
             </div>
             <div className="co-total between"><strong>Jami to‘lov</strong><strong className="tabular">{fmt(total)}</strong></div>
             {ready}
-          </div>
-          <div className="card co-card col g-2">
-            <div className="between"><strong className="co-title">{pickup ? 'Olib ketasiz' : 'Yetkazish manzili'}</strong><button type="button" className="co-link" onClick={() => go(2)}>O‘zgartirish</button></div>
-            {pickup ? shopPlace : <div className="co-addr"><strong>{location.address}</strong><span>{location.mfy}, {location.city}</span>{location.landmark.trim() && <span>{tj('Mo‘ljal: {0}', location.landmark)}</span>}</div>}
-            <div className="co-addr"><strong className="tabular">{prettyPhone(normalizePhone(phone) || phone)}</strong><span>{tj('{0}. {1} shu raqamga qo‘ng‘iroq qiladi', name, pickup ? 'Do‘kon' : 'Kuryer')}</span></div>
           </div>
           <p className="co-terms">{tj('Buyurtma berish bilan {0} va {1}ga rozilik bildirasiz', <Link href="/shartlar/">shartlar</Link>, <Link href="/maxfiylik/">maxfiylik qoidalari</Link>)}</p>
           {err && <div className="notice red">{err}</div>}

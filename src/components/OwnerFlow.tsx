@@ -24,7 +24,7 @@ const isPaid = (s: Store) => !!s.plan_paid_until && new Date(s.plan_paid_until).
 const STEPS: [string, string][] = [
   ['Parol yaratildi', 'Panelga raqamingiz va parolingiz bilan kirasiz'],
   ['Ariza yuborildi', 'Do‘kon ma’lumotlari bizda'],
-  ['Tarif tasdiqlanadi', 'To‘lov chekini yuborasiz, admin tekshirib tasdiqlaydi'],
+  ['Tarif tasdiqlanadi', 'To‘lov chekini yuborasiz. Ish vaqtida 1 soat ichida tasdiqlanadi'],
   ['Panel ochiladi', 'Mahsulot joylaysiz, buyurtma tusha boshlaydi'],
 ];
 

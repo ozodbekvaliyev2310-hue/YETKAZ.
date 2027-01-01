@@ -12,6 +12,7 @@ import { supabase, errText } from '@/lib/supabase';
 import { orderNo, PAY_LABEL, trackState, dateTimeLabel, fmt, isFinalStatus, normalizePhone } from '@/lib/format';
 import type { Order } from '@/lib/types';
 import { ORDER_ALL } from '@/lib/order-cols';
+import { withPhones } from '@/lib/order-phones';
 import { Empty, ErrorBox, Loader } from '@/components/ui';
 import { fromTrack } from '@/components/Tracking';
 import { ReorderButton } from '@/components/Reorder';
@@ -39,7 +40,7 @@ export default function OrdersPage() {
       const { data, error } = await supabase.from('orders').select(ORDER_ALL).eq('customer_id', session.user.id)
         .order('created_at', { ascending: false }).limit(50);
       if (error) fail = error;
-      const list = (data as unknown as Order[] | null) || [];
+      const list = await withPhones((data as unknown as Order[] | null) || []);
       if (list.length) { // kalitlar alohida beriladi: xodimga chiqmaydi (081)
         const t = await supabase.rpc('my_order_tokens', { p_ids: list.map((o) => o.id) });
         if (t.error) fail = t.error;

@@ -23,11 +23,11 @@ export function Body() {
       <section className="card help-list">
         <h2>Buyurtma beruvchiga</h2>
         <Q q="Qanday buyurtma beraman?">Do‘konni tanlaysiz, mahsulotlarni savatga qo‘shasiz, ism, telefon va manzilingizni yozasiz. Ro‘yxatdan o‘tish shart emas.</Q>
-        <Q q="Qanday to‘layman?">Naqd pulni kuryerga berasiz. Do‘kon yoqqan bo‘lsa, uning kartasiga o‘tkazsangiz ham bo‘ladi: karta raqami do‘kon buyurtmani qabul qilgach chiqadi. O‘tkazgach “Pulni o‘tkazdim”ni bosing: buyurtma yopilsa, pulni do‘kon qaytaradi.</Q>
+        <Q q="Qanday to‘layman?">Naqd pulni kuryerga berasiz. Do‘kon yoqqan bo‘lsa, uning kartasiga o‘tkazsangiz ham bo‘ladi: karta raqami do‘kon buyurtmani qabul qilgach chiqadi. O‘tkazgach chek rasmini shu sahifada yuboring. Do‘kon egasi tekshiradi, buyurtma esa kutmaydi. Buyurtma yopilsa, pulni do‘kon qaytaradi.</Q>
         <Q q="Yetkazish qancha turadi?">{tj('Narxni har bir do‘kon o‘zi belgilaydi. {0}', <FeeNote />)}</Q>
         <Q q="O‘zim olib ketsam bo‘ladimi?">Do‘kon yoqqan bo‘lsa — ha. Savatda “O‘zim olib ketaman”ni tanlaysiz, yetkazish puli olinmaydi. Buyurtma tayyor bo‘lganda holatida ko‘rinadi.</Q>
         <Q q="Buyurtmam qayerda ekanini qanday bilaman?">{tj('{0} sahifasida holati ko‘rinadi: qabul qilindi, tayyorlanmoqda, kuryerda, yetkazildi. Boshqa telefondan telefon va buyurtma raqami bilan topasiz.', <Link href="/orders/">Buyurtmalar</Link>)}</Q>
-        <Q q="Buyurtmani bekor qilsam bo‘ladimi?">Do‘kon 10 daqiqa ichida javob bermasa, buyurtma sahifasida “Bekor qilish” chiqadi. Qabul qilingan buyurtma bekor bo‘lmaydi: do‘konga qo‘ng‘iroq qiling.</Q>
+        <Q q="Buyurtmani bekor qilsam bo‘ladimi?">Do‘kon 10 daqiqa ichida javob bermasa, buyurtma sahifasida “Bekor qilish” chiqadi. Qabul qilingan buyurtma bekor bo‘lmaydi: do‘konga qo‘ng‘iroq qiling. Tayyor buyurtmani olmasangiz, raqamingiz “soxta” deb belgilanadi.</Q>
         <Q q="Buyurtma noto‘g‘ri keldi yoki kechikdi">Zakaz bergan do‘koningizga qo‘ng‘iroq qiling: raqami buyurtma sahifasida va do‘kon sahifasida turadi.</Q>
       </section>
 
@@ -36,6 +36,8 @@ export function Body() {
         <p>Hamkorlik va do‘kon ochish bo‘yicha Telegramda yozing. Saytda muammo bo‘lsa, yuqoridagi “YETKAZGO’ga yozing” joyiga yozing.</p>
         <a className="btn btn-telegram" href={SUPPORT_TG_URL} target="_blank" rel="noopener noreferrer"><TIcon name="brand-telegram" size={18} />{SUPPORT_TG}</a>
         <Q q="Do‘konimni qanday qo‘shaman?">{tj('{0} sahifasidan ariza yuborasiz: nom, manzil, suratlar va yetkazish narxi. Biz ko‘rib chiqib, tasdiqlaymiz.', <Link href="/pricing/">Tariflar</Link>)}</Q>
+        <Q q="Ariza qancha vaqtda tasdiqlanadi?">Ariza va to‘lov cheki ish vaqtida 1 soat ichida tasdiqlanadi.</Q>
+        <Q q="Click va Payme bormi?">20 do‘konga yetganda ulanadi. Hozir mijoz naqd to‘laydi yoki kartangizga o‘tkazadi.</Q>
         <Q q="Narxi qancha?"><PlanRules />{tj('Narxlar {0} sahifasida yozilgan.', <Link href="/pricing/">Tariflar</Link>)}</Q>
         <Q q="Panelga qanday kiraman?">{tj('{0} bo‘limidan telefon raqamingiz va parolingiz bilan. Egasi paneli ochiladi: do‘kon ma’lumoti, tushum va zakazlar. Sotuvchi va kuryer ham shu yerdan o‘z raqami va paroli bilan kiradi: hisobni egasi “Do‘kon” → “Jamoa”da ochadi.', <Link href="/login/">Do‘kon uchun</Link>)}</Q>
         <Q q="Parolni unutdim">Egasining paroli bo‘lsa, shu yerdagi Telegramga yozing: do‘kon egasi ekaningizni tekshirib, vaqtinchalik parol beramiz. Sotuvchi va kuryerga yangi parolni egasi “Do‘kon” → “Jamoa”da beradi.</Q>

@@ -237,7 +237,11 @@ export interface Order {
   store_lat: number;
   store_lng: number;
   customer_name: string;
-  customer_phone: string;
+  /** 084: bazadan alohida keladi (lib/order-phones.ts). Zakaz tugagach sotuvchi va kuryerda null */
+  customer_phone: string | null;
+  /** 084: kuryer do'konga yo'lga chiqdi; mijoz yuborgan chek rasmi */
+  go_at?: string | null;
+  check_path?: string | null;
   courier_name: string | null;
   courier_phone: string | null;
   region_id: string | null;
