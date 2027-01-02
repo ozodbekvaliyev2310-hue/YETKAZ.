@@ -61,7 +61,8 @@ export function teamLine(s: State): string {
 type Row = { id: number; chat_id: number; body: Record<string, any>; order_id: number | null; need: string | null };
 type K = { text: string; callback_data?: string; web_app?: { url: string } };
 /** Bir necha yangi zakaz — bitta xabar. Kuryerda har zakazning o'z tugmalari qatori bo'ladi */
-function bundle(rows: Row[]): { body: Record<string, any>; used: Row[] } {
+export function bundle(rows: Row[]): { body: Record<string, any>; used: Row[] } {
+  rows = rows[0].body.join ? rows.filter((m) => m.body.join) : rows.slice(0, 1); // faqat yangi zakazlar birlashadi, boshqa xabar o'zi ketadi
   if (rows.length === 1) return { body: rows[0].body, used: rows };
   const used: Row[] = []; let size = 60;
   for (const m of rows) { const n = String(m.body.text || '').length + 12; if (used.length && size + n > 3900) break; size += n; used.push(m); }
