@@ -1108,3 +1108,9 @@ Ariza yuborilgach (`/pricing/` va `/panel/`) “Ilovani o‘rnating: yopiq bo‘
 - `notify_once`: bazadagi qayta chaqiruv bitta zakaz uchun ikkinchi xabar yubormaydi.
 - Yangi buyurtma xabarida mo'ljal ham bor.
 - Sinov: sb/yuk1000.py (100 do'kon × 100 mahsulot, bir lahzada 1000 zakaz, GPS, bot, ovoz, yetkazish).
+
+## 113. “O‘zim yetkazaman” holati darrov (090, 2-yanvar 2027)
+
+- Egasi o‘zi yetkazsa va telefonini uzsa (paneldan chiqsa) yoki qayta ulasa, do‘kon holati shu zahoti yangilanadi. Oldin keyingi daqiqagacha “ochiq” ko‘rinib, zakaz “kuryer yo‘q” deb rad etilardi.
+- Ish vaqti 00:00–23:59 bo‘lsa, yarim tunda bir daqiqa “yopiq” bo‘lib qolmaydi (`store_open_at`, `storeOpenNow`).
+- Sinov: sb/t90.py.

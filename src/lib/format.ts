@@ -210,12 +210,17 @@ export function storeOpenNow(s: Pick<Store, 'schedule' | 'is_open' | 'courier_re
 function onTime(s: Pick<Store, 'schedule' | 'is_open'>, at: Date): boolean {
   if (!s.is_open || !Array.isArray(s.schedule) || s.schedule.length !== 7) return false;
   const t = tashkentHHMM(at), i = tashkentWeekday(at);
-  const d = s.schedule[i], y = s.schedule[(i + 6) % 7];
+  const d = s.schedule[i], y = s.schedule[(i + 6) % 7], x = s.schedule[(i + 1) % 7];
   if (!y.off && y.close < y.open && t < y.close) return true;
   if (d.off) return false;
   if (d.break_from && d.break_to && t >= d.break_from && t < d.break_to) return false;
   if (d.open === d.close) return true;
-  if (d.open < d.close) return t >= d.open && t < d.close;
+  if (d.open < d.close) {
+    // 090: 00:00–23:59 — kunu tun: yarim tunda bir daqiqa yopilib qolmaydi
+    if (t >= d.close) return d.close >= '23:55' && !x.off && x.open <= '00:05';
+    if (t < d.open) return d.open <= '00:05' && !y.off && y.open <= y.close && (y.close >= '23:55' || y.open === y.close);
+    return true;
+  }
   return t >= d.open;
 }
 
