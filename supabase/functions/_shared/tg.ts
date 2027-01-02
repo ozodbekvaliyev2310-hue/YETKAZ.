@@ -2,9 +2,11 @@
  * Telegramga yuborishning yagona yo'li (070). Qoidasi bitta: xabar yo'qolmaydi, ikkitalashmaydi va begonaga bormaydi.
  *  - butun bot sekundiga ko'pi bilan 25 ta yuboradi (Telegram chegarasi 30): navbat bazada, hamma nusxa uchun bitta;
  *  - "sekinlash" (429), 5xx yoki aloqa uzilsa: bir marta darrov, keyin navbat (tg_outbox) orqali qayta;
+ *  - bitta odamga ketma-ket tushgan yangi zakazlar bitta xabarda boradi (089): Telegram bitta chatga sekundiga 1 tadan ko'pini to'xtatadi;
  *  - odam botni bloklagan bo'lsa (403): ulanishi uziladi va xodim bo'lsa do'kon egasiga aytiladi.
  */
 // deno-lint-ignore-file no-explicit-any
+import { no } from './raqam.ts';
 const TOKEN = Deno.env.get('TELEGRAM_BOT_TOKEN') ?? '';
 const GAP = Number(Deno.env.get('TG_GAP_MS') ?? 40);
 const WAIT = Number(Deno.env.get('TG_TIMEOUT_MS') ?? 8000);
@@ -56,17 +58,35 @@ export function teamLine(s: State): string {
     (miss.length ? '' : '\n\n🎉 Jamoa to‘liq ulangan. Har yangi zakaz hammaga boradi.');
 }
 
+type Row = { id: number; chat_id: number; body: Record<string, any>; order_id: number | null; need: string | null };
+type K = { text: string; callback_data?: string; web_app?: { url: string } };
+/** Bir necha yangi zakaz — bitta xabar. Kuryerda har zakazning o'z tugmalari qatori bo'ladi */
+function bundle(rows: Row[]): { body: Record<string, any>; used: Row[] } {
+  if (rows.length === 1) return { body: rows[0].body, used: rows };
+  const used: Row[] = []; let size = 60;
+  for (const m of rows) { const n = String(m.body.text || '').length + 12; if (used.length && size + n > 3900) break; size += n; used.push(m); }
+  if (used.length === 1) return { body: used[0].body, used };
+  const keys: K[][] = [], open: K[][] = [];
+  for (const m of used) for (const row of (m.body.reply_markup?.inline_keyboard as K[][]) || []) {
+    const take = row.find((b) => /^ka:/.test(b.callback_data || ''));
+    if (take && m.order_id) keys.push([{ text: '✅ Qabul: ' + no(m.order_id), callback_data: take.callback_data }, { text: '🙅 Ololmayman', callback_data: 'kn:' + m.order_id }]);
+    else if (row.some((b) => b.web_app) && !open.length) open.push(row);
+  }
+  return { used, body: { ...used[0].body, text: `🔔 <b>${used.length} ta yangi buyurtma</b>\n\n` + used.map((m) => m.body.text).join('\n\n➖➖➖\n\n'), reply_markup: { inline_keyboard: [...keys, ...open] } } };
+}
+
 export function sender(db: Db) {
   ask = async (hold) => { const { data, error } = await db.rpc('tg_turn', { p_hold: hold }); return error || typeof data !== 'number' ? null : data; };
   /** Xabarni yuborish. queue — Telegram hozir ololmasa navbatga qo'yilsinmi; order/need — zakaz shu holatda qolsagina keyin yuboriladi */
-  async function send(chat: number | string, body: Record<string, unknown>, opt: { queue?: boolean; order?: number; need?: string | null } = {}): Promise<Sent & { queued?: boolean }> {
-    const { ring: _, ...clean } = body;
+  async function send(chat: number | string, body: Record<string, unknown>, opt: { queue?: boolean; order?: number; need?: string | null; /** yangi zakaz: shu chatning boshqa zakazlari bilan birga ketishi mumkin */ join?: boolean } = {}): Promise<Sent & { queued?: boolean }> {
+    const { ring: _, join: __, ...clean } = body;
+    const keep = async (sec: number) => !(await db.from('tg_outbox').insert({ chat_id: Number(chat), body: opt.join ? { ...body, join: 1 } : body, order_id: opt.order ?? null, need: opt.need ?? null, try_at: new Date(Date.now() + sec * 1000).toISOString() })).error;
+    if (opt.join && (await db.rpc('tg_chat_ok', { p_chat: Number(chat) })).data === false && await keep(1.2)) return { ok: false, status: 0, wait: 1, queued: true };
     let r = await call('sendMessage', { chat_id: chat, ...clean });
     if (later(r) && r.wait <= 2) { await pause((r.wait || 1) * 1000); r = await call('sendMessage', { chat_id: chat, ...clean }); }
     if (r.status === 403) await lost(chat);
     if (!later(r) || opt.queue === false) return r;
-    const { error } = await db.from('tg_outbox').insert({ chat_id: Number(chat), body, order_id: opt.order ?? null, need: opt.need ?? null, try_at: new Date(Date.now() + Math.max(3, r.wait) * 1000).toISOString() });
-    return { ...r, queued: !error };
+    return { ...r, queued: await keep(Math.max(3, r.wait)) };
   }
   /** Xodim ulandi yoki uzildi → do'kon egasiga */
   async function tellOwner(n: News, on: boolean) {
@@ -88,23 +108,31 @@ export function sender(db: Db) {
     let sent = 0, left = 0;
     const end = Date.now() + 40000;
     try {
+      let idle = 0;
       while (Date.now() < end) {
         const { data } = await db.rpc('outbox_take', { p_limit: 50 });
-        const list = (data as { id: number; chat_id: number; body: Record<string, unknown>; order_id: number | null; need: string | null }[]) || [];
-        if (!list.length) break;
-        const one = async (m: typeof list[number]) => {
-          const { ring, ...body } = m.body;
-          let r = await call('sendMessage', { chat_id: m.chat_id, ...body });
-          for (let k = 0; k < 3 && r.status === 429 && Date.now() < end; k++) r = await call('sendMessage', { chat_id: m.chat_id, ...body });
-          if (later(r)) { left++; return; } // vaqti bazada surilgan, keyingi safar
-          await db.from('tg_outbox').delete().eq('id', m.id);
-          if (r.status === 403) await lost(m.chat_id);
+        const list = (data as Row[]) || [];
+        if (!list.length) { if (++idle > 3) break; await pause(600); continue; } // zakazlar hozirgina tushayotgan bo'lsa, ularni ham olib ketadi
+        idle = 0;
+        const byChat = new Map<number, Row[]>();
+        for (const m of list.sort((a, b) => a.id - b.id)) byChat.set(m.chat_id, [...(byChat.get(m.chat_id) || []), m]);
+        const units = [...byChat.values()];
+        const one = async (rows: Row[]) => {
+          const { body, used } = bundle(rows), ids = used.map((m) => m.id), first = used[0];
+          const over = rows.filter((m) => !ids.includes(m.id)).map((m) => m.id);
+          if (over.length) await db.from('tg_outbox').update({ tries: 0, try_at: new Date(Date.now() + 1200).toISOString() }).in('id', over); // bitta xabarga sig'magani keyingisida
+          const { ring, join: _, ...clean } = body;
+          let r = await call('sendMessage', { chat_id: first.chat_id, ...clean });
+          for (let k = 0; k < 3 && r.status === 429 && Date.now() < end; k++) r = await call('sendMessage', { chat_id: first.chat_id, ...clean });
+          if (later(r)) { left += ids.length; return; } // vaqti bazada surilgan, keyingi safar
+          await db.from('tg_outbox').delete().in('id', ids);
+          if (r.status === 403) await lost(first.chat_id);
           if (r.ok) sent++;
           // jiringlash xabari bo'lsa: zakaz qabul qilingach o'chirish uchun eslab qolinadi
-          if (r.ok && r.id && m.order_id && ring) await db.from('tg_rings').upsert({ order_id: m.order_id, chat_id: m.chat_id, message_id: r.id, created_at: new Date().toISOString() });
+          if (r.ok && r.id && first.order_id && ring) await db.from('tg_rings').upsert({ order_id: first.order_id, chat_id: first.chat_id, message_id: r.id, created_at: new Date().toISOString() });
         };
         let i = 0;
-        await Promise.all(Array.from({ length: Math.min(8, list.length) }, async () => { while (i < list.length) await one(list[i++]); }));
+        await Promise.all(Array.from({ length: Math.min(12, units.length) }, async () => { while (i < units.length) await one(units[i++]); }));
       }
     } finally { await db.rpc('bot_lease', { p_name: 'outbox', p_sec: 0 }); }
     return { sent, left };

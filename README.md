@@ -1102,3 +1102,9 @@ Ariza yuborilgach (`/pricing/` va `/panel/`) “Ilovani o‘rnating: yopiq bo‘
 - Manzil nomi OpenStreetMap Nominatim'dan, sekundiga 1 tagacha; javob bermasa ham zakaz ketadi. Xarita serveri bepul va kafolatsiz: mijoz ko'paysa pullik yoki o'z serveriga o'tiladi (`PinMap` dagi bitta manzil).
 - Sinov: sb/t88.py (reset1.sh dan keyin).
 - 10 do'kon sinovi: sb/t10.py (reset1.sh dan keyin): ariza, chek, admin, jamoa, mahsulot, xarita, zakaz, kod, to'lov; keyin bir vaqtda 100 zakaz va oxirgi 1 dona mahsulot.
+
+## 112. Botda ketma-ket zakazlar bitta xabarda (089, 2-yanvar 2027)
+- Telegram bitta chatga sekundiga 1 tadan ko'p xabarni to'xtatadi. Birinchi zakaz darrov boradi, 1,2 soniya ichida tushganlari `tg_outbox` da (`body.join`) yig'ilib, 8 tagacha bitta xabarda ketadi: `tg_chat_ok`, `outbox_take`, `_shared/tg.ts` → `bundle`. Kuryerda har zakazning o'z "Qabul" va "Ololmayman" tugmasi; bosilganda faqat o'sha zakaz yozuvi o'zgaradi (`admin-bot` → `many`).
+- `notify_once`: bazadagi qayta chaqiruv bitta zakaz uchun ikkinchi xabar yubormaydi.
+- Yangi buyurtma xabarida mo'ljal ham bor.
+- Sinov: sb/yuk1000.py (100 do'kon × 100 mahsulot, bir lahzada 1000 zakaz, GPS, bot, ovoz, yetkazish).

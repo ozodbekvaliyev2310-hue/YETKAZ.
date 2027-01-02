@@ -472,6 +472,19 @@ async function thanks(chat: number, r: Linked): Promise<void> {
 type Linked = { ok: boolean; why?: string; account?: Account; name?: string | null; fresh?: boolean; news?: News | null };
 const uuidOf = (hex: string) => hex.replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5');
 
+/** 089: bir xabarda bir necha zakaz. Faqat bosilgan zakazning yozuvi va tugmalari o'zgaradi, qolganlari turadi */
+function many(q: NonNullable<Update['callback_query']>, order: number): ((mark: string, keys?: Btn[]) => Promise<unknown>) | null {
+  const text = q.message!.text || '', rows = q.message!.reply_markup?.inline_keyboard || [];
+  if (!/^🔔 \d+ ta yangi buyurtma/.test(text)) return null;
+  const mine = (row: Btn[]) => row.some((b) => new RegExp(`^k[abn]:${order}$`).test(b.callback_data || ''));
+  return (mark, keys) => {
+    const head = new RegExp(`(Yangi buyurtma ${orderNo(order)})(?!\\d)[^\\n]*`);
+    const at = rows.findIndex(mine), rest = rows.filter((row) => !mine(row));
+    if (keys) rest.splice(at < 0 ? 0 : at, 0, keys);
+    return tg('editMessageText', { chat_id: q.message!.chat.id, message_id: q.message!.message_id, text: esc(text).replace(head, (_, h) => `<b>${h}</b> — ${mark}`), parse_mode: 'HTML', disable_web_page_preview: true, reply_markup: { inline_keyboard: rest } });
+  };
+}
+
 /** Kuryer xabar ostidagi “Qabul qilaman”ni bosdi. Yangi raqamda avval qo'ng'iroq so'raladi (paneldagi qoida) */
 async function onTake(q: NonNullable<Update['callback_query']>, order: number, called: boolean) {
   const chat = q.message!.chat.id, mid = q.message!.message_id;
@@ -482,6 +495,13 @@ async function onTake(q: NonNullable<Update['callback_query']>, order: number, c
   const edit = (text: string, keys: Btn[][]) => tg('editMessageText', { chat_id: chat, message_id: mid, text, parse_mode: 'HTML', disable_web_page_preview: true, reply_markup: { inline_keyboard: keys } });
   const note = (text: string, alert = false) => tg('answerCallbackQuery', { callback_query_id: q.id, text: text.slice(0, 190), show_alert: alert });
   if (error || !r) { await note('Hozir bo‘lmadi. Yana bosing yoki panelda qabul qiling.', true); return json({ ok: false }); }
+  const part = many(q, order);
+  if (part && r.why !== 'begona') {
+    if (r.ok) await Promise.all([note('Qabul qilindi'), part('✅ siz oldingiz')]);
+    else if (r.why === 'call') await Promise.all([note('Yangi raqam: avval qo‘ng‘iroq qiling'), part(`📞 ${esc(r.name || 'Mijoz')}: ${esc(phone(r.phone || ''))}`, [{ text: '✅ Gaplashdim: ' + orderNo(order), callback_data: 'kb:' + order }, { text: '🙅 Ololmayman', callback_data: 'kn:' + order }])]);
+    else await Promise.all([note(r.text || 'Zakaz topilmadi', true), part('⚪️ ' + esc(r.text || 'Zakaz topilmadi'))]);
+    return json({ ok: true });
+  }
   if (r.ok) { await Promise.all([note('Qabul qilindi'), edit(old + '\n\n✅ <b>Siz qabul qildingiz</b>\nOlganingizda va yetkazganingizda panelda belgilang.', rest)]); return json({ ok: true }); }
   if (r.why === 'call') {
     await Promise.all([note('Yangi raqam: avval qo‘ng‘iroq qiling'), edit(old + `\n\n📞 <b>Yangi raqam. Avval qo‘ng‘iroq qiling:</b>\n${esc(r.name || 'Mijoz')}: ${esc(phone(r.phone || ''))}`, [[{ text: '✅ Gaplashdim, qabul qilaman', callback_data: 'kb:' + order }], [{ text: '🙅 Men ololmayman', callback_data: 'kn:' + order }], ...rest])]);
@@ -501,6 +521,12 @@ async function onDecline(q: NonNullable<Update['callback_query']>, order: number
   const old = esc((q.message!.text || '').split('\n\n📞 ')[0]);
   const rest = (q.message!.reply_markup?.inline_keyboard || []).filter((row) => !row.some((b) => /^k[abn]:/.test(b.callback_data || '')));
   const edit = (text: string, keys: Btn[][]) => tg('editMessageText', { chat_id: chat, message_id: mid, text, parse_mode: 'HTML', disable_web_page_preview: true, reply_markup: { inline_keyboard: keys } });
+  const part = many(q, order);
+  if (part && (r.ok || r.text)) {
+    await Promise.all([tg('answerCallbackQuery', { callback_query_id: q.id, text: (r.ok ? (r.left ? 'Boshqa kuryerlarda qoldi' : 'Do‘konga aytdik') : r.text!).slice(0, 190), show_alert: !r.ok }),
+      r.ok ? part('🙅 ololmayman dedingiz', [{ text: '✅ Fikrim o‘zgardi: ' + orderNo(order), callback_data: 'ka:' + order }]) : part('⚪️ ' + esc(r.text!))]);
+    return json({ ok: true });
+  }
   if (!r.ok) { await Promise.all([tg('answerCallbackQuery', { callback_query_id: q.id, text: (r.text || 'Bu zakaz sizga tegishli emas').slice(0, 190), show_alert: true }), ...(r.text ? [edit(old + '\n\n⚪️ ' + esc(r.text), rest.filter((row) => row.some((b) => b.web_app)))] : [])]); return json({ ok: true }); }
   await Promise.all([tg('answerCallbackQuery', { callback_query_id: q.id, text: r.left ? 'Boshqa kuryerlarda qoldi' : 'Do‘konga aytdik' }),
     edit(old + `\n\n🙅 <b>Ololmasligingizni aytdingiz</b>\n${r.left ? 'Zakaz boshqa kuryerlarda qoldi.' : 'Do‘konga aytdik, u boshqa kuryer topadi.'}`, [[{ text: '✅ Fikrim o‘zgardi, qabul qilaman', callback_data: 'ka:' + order }]])]);

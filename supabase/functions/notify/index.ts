@@ -39,6 +39,8 @@ type Payload = {
   code?: string | null;
   /** 059: buyurtma berilgan vaqt (xodimlarga) */
   at?: string | null;
+  /** 089: mo'ljal (xodimlarga) */
+  mark?: string | null;
 };
 
 const json = (body: unknown, status = 200) =>
@@ -79,7 +81,7 @@ function newOrderText(o: Payload): string {
   return `🔔 <b>Yangi buyurtma ${no(o.id)}</b>\n${when(o)}\n` +
     (o.items ? `${esc(o.items.slice(0, 2500))}\n` : '') +
     `Jami: <b>${som(o.total)}</b> • ${PAY[o.payment_method] || o.payment_method}\n` +
-    (o.pickup ? `🏪 <b>Olib ketish</b> — mijoz o‘zi keladi\n` : `Manzil: ${esc([o.district, o.mfy, o.address].filter(Boolean).join(', ') || '—')}\n`) +
+    (o.pickup ? `🏪 <b>Olib ketish</b> — mijoz o‘zi keladi\n` : `Manzil: ${esc([o.district, o.mfy, o.address].filter(Boolean).join(', ') || '—')}\n${o.mark ? `Mo‘ljal: ${esc(o.mark.slice(0, 200))}\n` : ''}`) +
     `\nMijoz kutyapti.`;
 }
 
@@ -224,7 +226,7 @@ async function pushTo(list: Dev[], m: Msg): Promise<number> {
 }
 
 /** opt: zakaz va holat — Telegram hozir ololmasa xabar navbatda kutadi, zakaz holati o'zgarsa ketmaydi. Qaytadi: yetgan (yoki navbatga olingan) chatlar soni */
-async function sendTelegram(chats: (number | string)[] | null, text: string | null, url?: string, map?: string | null, opt: { order?: number; need?: string | null; take?: Set<number> } = {}): Promise<number> {
+async function sendTelegram(chats: (number | string)[] | null, text: string | null, url?: string, map?: string | null, opt: { order?: number; need?: string | null; take?: Set<number>; join?: boolean } = {}): Promise<number> {
   if (!BOT_TOKEN || !text || !chats?.length) return 0;
   const { take, ...rest } = opt;
   const body = (chat: number) => ({ text, parse_mode: 'HTML', disable_web_page_preview: true, ...(url ? { reply_markup: { inline_keyboard: keysFor(take?.has(chat) ? '/courier/' : url, map, take?.has(chat) ? opt.order : null) } } : {}) });
@@ -444,7 +446,12 @@ Deno.serve(async (req) => {
     if (o.courier_id || !['YANGI', 'TASDIQLANDI', 'TAYYORLANMOQDA', 'KURYERDA'].includes(o.status)) return json({ sent: 0, skipped: true });
     o.left = Number((await db.rpc('couriers_left', { p_order: orderId })).data) || 0;
   }
-  if (event === 'new' || event === 'ready') o.at = await timeOf(orderId);
+  if (event === 'new' || event === 'ready') {
+    // 089: baza javobni kutib qayta chaqirsa ham ikkinchi xabar ketmaydi. Chala qolsa, 12 soniyadan keyin jiringlash yetkazadi
+    if ((await db.rpc('notify_once', { p_order: orderId, p_event: event })).data === false) return json({ sent: 0, skipped: true });
+    const x = (await db.from('orders').select('created_at,landmark').eq('id', orderId).maybeSingle()).data as { created_at?: string; landmark?: string | null } | null;
+    o.at = x?.created_at ?? null; o.mark = x?.landmark?.trim() || null;
+  }
   const m = pushMsg(event, o, status || o.status);
   if (!m) return json({ sent: 0, skipped: true });
   // Yangi raqam: do‘kon avval mijoz bilan gaplashishi kerak (019)
@@ -453,7 +460,11 @@ Deno.serve(async (req) => {
   const text = event === 'new' ? (call ? newOrderText(o).replace('Mijoz kutyapti.', '📞 Yangi raqam: avval qo‘ng‘iroq qiling.') : newOrderText(o)) : event === 'ready' ? readyText(o) : event === 'customer' ? customerText(o, status || o.status) : plain(m);
   // Kuryeriga xabar bormaydigan do'kon: egasi va sotuvchi buni shu zakazning o'zida biladi
   const alone = event === 'new' && (await db.rpc('order_courier_reached', { p_order: orderId })).data === false ? '\n\n⚠️ <b>Kuryeringizga xabar bormaydi</b>: u botga ulanmagan. Zakazni unga o‘zingiz ayting.' : '';
-  const [push, telegram] = await Promise.all([sendPush(toCustomer(event) ? 'customer' : event, m, orderId), sendTelegram(o.chats, text && text + alone, m.url, event === 'new' || event === 'ready' ? await pinOf(orderId) : null, { take: ['new', 'waiting', 'ready', 'nocourier'].includes(event) ? await couriersOf(orderId) : undefined, order: orderId, need: NEED(event, status || o.status) })]);
-  if (event === 'new' || event === 'ready') await mark(orderId, event, push + telegram);
+  const [push, telegram] = await Promise.all([sendPush(toCustomer(event) ? 'customer' : event, m, orderId), sendTelegram(o.chats, text && text + alone, m.url, event === 'new' || event === 'ready' ? await pinOf(orderId) : null, { take: ['new', 'waiting', 'ready', 'nocourier'].includes(event) ? await couriersOf(orderId) : undefined, order: orderId, need: NEED(event, status || o.status), join: event === 'new' || event === 'ready' })]);
+  if (event === 'new' || event === 'ready') {
+    await mark(orderId, event, push + telegram);
+    // ketma-ket tushganlari navbatda yig'ildi: 1,3 soniyadan keyin birga ketadi
+    if (telegram) await long(async () => { await new Promise((z) => setTimeout(z, 1300)); return post.outbox(); });
+  }
   return json({ sent: push + telegram, push, telegram });
 });
