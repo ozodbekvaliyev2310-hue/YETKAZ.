@@ -1101,3 +1101,4 @@ Ariza yuborilgach (`/pricing/` va `/panel/`) “Ilovani o‘rnating: yopiq bo‘
 - Maxfiylik: tasdiqlangan joy mijozga faqat o'z telefonida chiqadi (`my_sure_points`, zakaz kaliti bilan); birovning raqamini yozgan odam uyini ko'ra olmaydi. `order_map()` nuqtani faol zakazda ishlayotganlarga beradi, yetkazilgach faqat admin.
 - Manzil nomi OpenStreetMap Nominatim'dan, sekundiga 1 tagacha; javob bermasa ham zakaz ketadi. Xarita serveri bepul va kafolatsiz: mijoz ko'paysa pullik yoki o'z serveriga o'tiladi (`PinMap` dagi bitta manzil).
 - Sinov: sb/t88.py (reset1.sh dan keyin).
+- 10 do'kon sinovi: sb/t10.py (reset1.sh dan keyin): ariza, chek, admin, jamoa, mahsulot, xarita, zakaz, kod, to'lov; keyin bir vaqtda 100 zakaz va oxirgi 1 dona mahsulot.

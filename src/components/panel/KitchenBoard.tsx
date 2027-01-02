@@ -7,6 +7,7 @@ import { errText, supabase } from '@/lib/supabase';
 import { dateTimeLabel, dueAt, orderNo, prettyPhone, statusOf, tashkentHHMM } from '@/lib/format';
 import type { Order, OrderStatus, Store } from '@/lib/types';
 import { Empty, ErrorBox, Loader } from '../ui';
+import { NoAddress } from '../NoAddress';
 import { OrderItems } from '../OrderItems';
 import { ORDER_DONE } from '../OrderBell';
 import { nowMs } from '@/lib/clock';
@@ -76,8 +77,9 @@ export function KitchenBoard({ store }: { store: Store }) {
           <OrderItems items={o.order_items} prices={false} />
           {['TASDIQLANDI', 'TAYYORLANMOQDA'].includes(o.status) && !o.ready_at && dueAt(o) && <p className="oc-tip">{tf('Tayyor bo‘lishi kerak: {0}', tashkentHHMM(dueAt(o) as Date))}</p>}
           {o.comment && <div className="notice">{tj('Izoh: {0}', <strong>{o.comment}</strong>)}</div>}
+          <NoAddress o={o} onDone={load} />
           {!o.pickup && call.includes(o.id) ? <>
-            <p className="oc-tip">{tj('Yangi raqam. Qo‘ng‘iroq qilib tasdiqlang, shundan keyin tayyorlang: {0}, {1}', o.customer_name, <a className="tabular" href={'tel:' + (o.customer_phone || '')}>{prettyPhone(o.customer_phone || '')}</a>)}</p>
+            <p className="oc-tip">{tj(o.no_address ? 'Mijozga qo‘ng‘iroq qiling: {0}, {1}' : 'Yangi raqam. Qo‘ng‘iroq qilib tasdiqlang, shundan keyin tayyorlang: {0}, {1}', o.customer_name, <a className="tabular" href={'tel:' + (o.customer_phone || '')}>{prettyPhone(o.customer_phone || '')}</a>)}</p>
             <div className="oc-main"><button type="button" className="btn btn-primary" disabled={busy === o.id} onClick={() => act(o, 'TASDIQLANDI')}>Gaplashdim, tasdiqlash</button></div>
           </> : !o.pickup ? <p className="oc-tip">{o.go_at && o.status !== 'KURYERDA' ? tf('Kuryer do‘konga yo‘lga chiqdi: {0}, {1}', o.courier_name || '', tashkentHHMM(new Date(o.go_at))) : o.courier_id ? 'Kuryer qabul qildi. Tayyorlang, u olib ketadi' : WAIT[o.status]}</p> : <>
             <p className="oc-tip">{tj('Mijoz o‘zi olib ketadi: {0}, {1}', o.customer_name, <a className="tabular" href={'tel:' + (o.customer_phone || '')}>{prettyPhone(o.customer_phone || '')}</a>)}</p>

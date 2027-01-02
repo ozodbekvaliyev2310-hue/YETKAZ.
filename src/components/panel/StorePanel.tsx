@@ -283,7 +283,6 @@ export function OrdersBoard({ store, onNewCount, onSelf }: { store: Store; onNew
 
           {now ? <div className="oc-one"><strong className="tabular">{fmt(o.total)}</strong><span>{[tr(PAY_LABEL[o.payment_method]) + (isPaid(o) || payChecking(o) ? ' • ' + tr(payStatus(o)) : ''), o.pickup ? '' : [o.mfy || o.district, o.address].filter(Boolean).join(', ')].filter(Boolean).join(' • ')}</span></div> : info(o)}
           <NoAddress o={o} onDone={refresh} />
-          <NoAddress o={o} onDone={refresh} />
           {stuckMinutes(o) > 0 && (() => { const [n, u] = spentParts(stuckMinutes(o)); return <p className="oc-tip oc-late"><TIcon name="clock" size={16} sw={2.2} /> {u === 'soat' ? tf('{0} soatdan beri “{1}” holatida. Unutilmadimi?', n, statusOf(o)) : tf('{0} daqiqadan beri “{1}” holatida. Unutilmadimi?', n, statusOf(o))}</p>; })()}
           {o.payment_method === 'TRANSFER' && o.payment_status === 'TOLANMADI' && (GROUPS.work.includes(o.status) || o.status === 'YETKAZILDI') && (
             <div className={'notice oc-pay' + (o.transfer_at && !o.transfer_no_at ? ' green' : '')}>

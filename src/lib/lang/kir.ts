@@ -1936,6 +1936,7 @@ const d: Record<string, string> = {
  "Mo‘ljal: uy, qavat, eshik, darvoza rangi": "Мўлжал: уй, қават, эшик, дарвоза ранги",
  "Joy tasdiqlangan": "Жой тасдиқланган",
  "Joylashuvingiz (GPS) faqat uyingizni belgilash xaritasini ochganingizda so‘raladi, ruxsat bermasangiz ham buyurtma bera olasiz. Nuqtani buyurtma yetkazilguncha do‘kon va kuryer ko‘radi. Kuryer yetib borib tasdiqlagan joy keyingi buyurtmangiz uchun 1 yil saqlanadi. Xarita va manzil nomi OpenStreetMap xizmatidan olinadi, unga ismingiz va raqamingiz yuborilmaydi. Kuryer yo‘lni Google Maps’da ochadi. Email so‘ramaymiz, reklama kuzatuvchilari ishlatmaymiz.": "Жойлашувингиз (GPS) фақат уйингизни белгилаш харитасини очганингизда сўралади, рухсат бермасангиз ҳам буюртма бера оласиз. Нуқтани буюртма етказилгунча дўкон ва курьер кўради. Курьер етиб бориб тасдиқлаган жой кейинги буюртмангиз учун 1 йил сақланади. Харита ва манзил номи Опенстреэтмап хизматидан олинади, унга исмингиз ва рақамингиз юборилмайди. Курьер йўлни Google Мапсъда очади. Email сўрамаймиз, реклама кузатувчилари ишлатмаймиз.",
+ "Mijozga qo‘ng‘iroq qiling: {0}, {1}": "Мижозга қўнғироқ қилинг: {0}, {1}",
  "Hozir xizmat haqi olinmaydi: mahsulot va yetkazish narxini to‘laysiz.": "Ҳозир хизмат ҳақи олинмайди: маҳсулот ва етказиш нархини тўлайсиз.",
  "{0}, {1}-rasm": "{0}, {1}-расм",
  "Oldingi rasm": "Олдинги расм",

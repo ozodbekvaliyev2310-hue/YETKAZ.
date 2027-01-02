@@ -110,13 +110,14 @@ export default function SellerPage() {
   }, [profile]);
   useEffect(() => { if (status === 'ok') loadStore(); }, [status, loadStore]);
   // Boshqa telefondan yopilgan, 05:00 da o'zi ochilgan yoki tarifi uzaytirilgan do'kon holati ekranda eskirib qolmasin
+  const shut = store?.status === 'APPROVED' && store.courier_ready === false;
   useEffect(() => {
     if (status !== 'ok') return;
     const f = () => { if (!document.hidden) loadStore(); };
-    const t = setInterval(f, 60000);
+    const t = setInterval(f, shut ? 10000 : 60000); // kuryer ulansa, “zakaz olmaydi” yozuvi tez ketadi
     document.addEventListener('visibilitychange', f);
     return () => { clearInterval(t); document.removeEventListener('visibilitychange', f); };
-  }, [status, loadStore]);
+  }, [status, loadStore, shut]);
   useEffect(() => { if (!loadErr) return; window.addEventListener('yetkaz:online', loadStore); const t = setTimeout(loadStore, 8000); return () => { window.removeEventListener('yetkaz:online', loadStore); clearTimeout(t); }; }, [loadErr, loadStore]);
 
   const frozen = useFrozen(store);

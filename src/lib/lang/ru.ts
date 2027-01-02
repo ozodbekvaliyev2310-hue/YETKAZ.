@@ -1936,6 +1936,7 @@ const d: Record<string, string> = {
  "Mo‘ljal: uy, qavat, eshik, darvoza rangi": "Ориентир: дом, этаж, дверь, цвет ворот",
  "Joy tasdiqlangan": "Место подтверждено",
  "Joylashuvingiz (GPS) faqat uyingizni belgilash xaritasini ochganingizda so‘raladi, ruxsat bermasangiz ham buyurtma bera olasiz. Nuqtani buyurtma yetkazilguncha do‘kon va kuryer ko‘radi. Kuryer yetib borib tasdiqlagan joy keyingi buyurtmangiz uchun 1 yil saqlanadi. Xarita va manzil nomi OpenStreetMap xizmatidan olinadi, unga ismingiz va raqamingiz yuborilmaydi. Kuryer yo‘lni Google Maps’da ochadi. Email so‘ramaymiz, reklama kuzatuvchilari ishlatmaymiz.": "Геопозиция (GPS) запрашивается только когда вы открываете карту, чтобы отметить дом; заказать можно и без разрешения. Точку видят магазин и курьер до доставки заказа. Место, которое курьер подтвердил на месте, хранится 1 год для вашего следующего заказа. Карта и название адреса берутся из сервиса OpenStreetMap, ваше имя и номер туда не отправляются. Курьер открывает путь в Google Maps. Email не спрашиваем, рекламные трекеры не используем.",
+ "Mijozga qo‘ng‘iroq qiling: {0}, {1}": "Позвоните клиенту: {0}, {1}",
  "Hozir xizmat haqi olinmaydi: mahsulot va yetkazish narxini to‘laysiz.": "Сейчас сервисного сбора нет: вы платите только за товары и доставку.",
  "{0}, {1}-rasm": "{0}, фото {1}",
  "Oldingi rasm": "Предыдущее фото",
